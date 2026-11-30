@@ -43,7 +43,7 @@ test('Team-Abo bestellen, abbrechen, bezahlen, Plätze ändern, kündigen', asyn
   await expect(abo.getByRole('list', { name: 'Abo', exact: true })).toHaveCount(0);
 
   // Ungültige USt-IdNr.: verständlicher Hinweis, keine Kasse.
-  await abo.getByLabel(/^Monatlich/).check();
+  await abo.getByRole('radio', { name: /^Monatlich/ }).check();
   await abo.getByLabel('Plätze für Lernende').fill('5');
   await abo.getByLabel('Unternehmen (für die Rechnung)').fill('E2E Test GmbH');
   await abo.getByLabel('USt-IdNr. (optional)').fill('AT123');
@@ -63,7 +63,7 @@ test('Team-Abo bestellen, abbrechen, bezahlen, Plätze ändern, kündigen', asyn
   await expect(abo.getByRole('list', { name: 'Abo', exact: true })).toHaveCount(0);
 
   // Zweiter Anlauf mit demselben Kunden; diesmal bezahlen.
-  await abo.getByLabel(/^Monatlich/).check();
+  await abo.getByRole('radio', { name: /^Monatlich/ }).check();
   await abo.getByLabel('Plätze für Lernende').fill('5');
   await abo.getByLabel('Unternehmen (für die Rechnung)').fill('E2E Test GmbH');
   await abo.getByLabel(/Wir bestellen als Unternehmen/).check();
