@@ -188,3 +188,21 @@ Lehrkräfte sind frei, wie heute.
   nie Löschen.
 - **Abhängigkeit von Stripe:** Die Stripe-IDs liegen bei uns, Rechnungen
   werden archiviert. Ein Wechsel bleibt möglich.
+
+## 10. Stand
+
+**30.11.2026, E7.1 gebaut** (Zweig `claude/e7-1-preise-20261130`):
+
+- **Preise an einer Stelle:** `lernpfade/src/domain/preise/preise.ts` mit
+  3 Einheiten. Preisseite und später die Abrechnung nutzen dieselben Zahlen.
+- **Preisseite `/preise`:** Kostenlos, Team, Unternehmen, Bildung, häufige
+  Fragen.
+  - Verlinkt im Fuß der Startseite und auf `/organisation`; die Kopfzeile
+    bleibt unverändert.
+  - Bestellung vorerst per E-Mail, mit Hinweis auf die kommende
+    Online-Bestellung.
+  - 2 Browsertests mit axe und 375 px.
+- **AGB-Entwurf** für Unternehmen: `docs/E7-AGB-ENTWURF.md`, nicht in Kraft.
+  Er geht zur Prüfung an die Rechtsberatung; die offenen Punkte stehen am
+  Ende.
+- **Offen:** Freigabe der Preisseite; Stripe-Konto für E7.2.

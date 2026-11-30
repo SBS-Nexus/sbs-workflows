@@ -44,7 +44,7 @@ export default async function OrganisationenSeite(): Promise<React.ReactElement>
               <p>
                 Eine Organisation für alle Lernpfade: Ladet euer Team per Link ein, verteilt Rollen und behaltet
                 die Plätze im Blick. Der Lernstand bleibt bei jeder Person in ihren Pfaden; eure Organisation
-                sieht Einzelwerte nur mit deren Einwilligung.
+                sieht Einzelwerte nur mit deren Einwilligung. <a href="/preise">Preise und Testphase</a>
               </p>
             </div>
             <div className="los-head-side">
