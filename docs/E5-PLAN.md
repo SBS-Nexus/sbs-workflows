@@ -334,3 +334,46 @@ E5.2a):
 Migration `lernplaene` angewandt. Damit ist das Tor der Roadmap technisch
 erfüllt und in der Strecke geprüft. Offen sind der Rundgang mit einem echten
 Team sowie E5.4 bis E5.6.
+
+**30.11.2026, E5.4 gebaut** (Zweig `claude/e5-4-domain-20261130`):
+
+- **Migration `domains`:**
+  - Tabelle `organization_domains`: Domain, Prüfwert, bestätigt am, Beitritt
+    an oder aus, zuletzt geprüft.
+  - Ein Teilindex sorgt dafür, dass eine Domain höchstens für eine
+    Organisation bestätigt ist.
+- **Regeln** (`src/domain/organisation/domain.ts`):
+  - Eingaben werden bereinigt (auch `ada@firma.de` oder eine Adresse mit
+    Pfad); Umlautdomains in Punycode.
+  - Freemail-Anbieter und die Domains der Plattform lassen sich nicht
+    beanspruchen.
+  - Subdomains zählen nicht mit.
+  - Beitritt nur mit bestätigter Adresse genau dieser Domain, als Lernend,
+    und nur auf freie Plätze.
+- **Bestätigung:**
+  - TXT-Eintrag `_lernpfade-verifizierung.<domain>` mit
+    `lernpfade-verifizierung=<Wert>`, wie bei Microsoft 365 oder Google
+    Workspace.
+  - Abgefragt per DNS-over-HTTPS (`DOMAIN_DOH_URL`, Voreinstellung
+    Cloudflare) mit 5 s Frist.
+  - Gefragt wird nur nach der Firmendomain, nie nach Personen.
+- **Oberfläche:**
+  - Admins finden auf der Organisationsseite den Abschnitt „Beitritt per
+    Domain“: Domain hinzufügen, TXT-Eintrag mit Kopierknöpfen, prüfen,
+    Beitritt ein- und ausschalten, entfernen.
+  - Personen sehen unter `/organisation` „Organisation deiner Firma“ und
+    treten mit einem Klick bei.
+- **Prüfprotokoll:** Hinzufügen, Bestätigen, Ein- und Ausschalten, Entfernen
+  und jeder Beitritt über die Domain.
+- **Tests:**
+  - 5 Einheiten zu den Regeln und 3 zur DNS-Abfrage.
+  - 8 Integrationstests gegen Postgres, darunter: eine Domain nur für eine
+    Organisation, gleichzeitige Beitritte füllen nur freie Plätze, fremde
+    Organisationen kommen nicht heran.
+  - Strecke gegen echten ZITADEL mit DNS-Attrappe und Testdomain
+    `aipfad.test`.
+  - Ohne bestätigte Adresse kommt niemand bis zum Beitritt: Die Anmeldung
+    verlangt erst die Bestätigung, und der Dienst lehnt ab.
+- **Später:** die Domain regelmäßig neu prüfen und den Beitritt aussetzen,
+  wenn der Eintrag verschwindet. Ein Standardteam für Beitritte per Domain
+  kommt, wenn Kunden es brauchen.

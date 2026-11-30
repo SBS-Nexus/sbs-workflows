@@ -57,6 +57,7 @@ model Organization {
   invitations  Invitation[]
   auditEntries AuditEntry[]
   teams        Team[]
+  domains      OrganizationDomain[]
 
   @@map("organizations")
 }
@@ -203,3 +204,29 @@ model LearningPlanItem {
   @@index([planId, position])
   @@map("learning_plan_items")
 }
+
+/// E5.4: Domain einer Organisation. Bestätigt über einen TXT-Eintrag
+/// `_lernpfade-verifizierung.<domain>`; danach können Personen mit einer
+/// bestätigten Adresse dieser Domain als Lernende beitreten. Eine Domain ist
+/// höchstens für eine Organisation bestätigt (Teilindex in der Migration).
+model OrganizationDomain {
+  id             String    @id @default(cuid())
+  organizationId String
+  /// Klein geschrieben, Umlautdomains in Punycode.
+  domain         String
+  /// Prüfwert im TXT-Eintrag. Steht öffentlich im DNS und ist kein Geheimnis.
+  token          String
+  verifiedAt     DateTime?
+  /// Beitritt per Domain eingeschaltet; wirkt nur, solange die Domain bestätigt ist.
+  joinEnabled    Boolean   @default(true)
+  lastCheckedAt  DateTime?
+  createdBySub   String
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, domain])
+  @@index([domain])
+  @@map("organization_domains")
+}
+

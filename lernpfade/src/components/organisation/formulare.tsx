@@ -20,6 +20,11 @@ import {
   loeseEinAktion,
   verlasseAktion,
   widerrufeAktion,
+  entferneDomainAktion,
+  fuegeDomainHinzuAktion,
+  pruefeDomainAktion,
+  schalteDomainBeitrittAktion,
+  treteUeberDomainBeiAktion,
   type Antwort,
 } from '@/app/organisation/aktionen';
 import { Button } from '@/components/ui/primitives';
@@ -530,6 +535,152 @@ export function PlanLoeschenKnopf({ kuerzel, plan, name }: { kuerzel: string; pl
       <input type="hidden" name="plan" value={plan} />
       <Button type="submit" variant="secondary" disabled={laeuft}>
         {laeuft ? 'Wird gelöscht …' : 'Lernplan löschen'}
+      </Button>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}
+
+/* E5.4 — Beitritt per Domain */
+
+export function DomainHinzufuegenFormular({ kuerzel }: { kuerzel: string }): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(fuegeDomainHinzuAktion.bind(null, kuerzel), LEER);
+  const id = useId();
+  return (
+    <form action={aktion} className="vocab-form vocab-form-inline org-form">
+      <div className="vocab-field">
+        <label htmlFor={`${id}-domain`}>Domain eurer Firma</label>
+        <input
+          id={`${id}-domain`}
+          name="domain"
+          placeholder="firma.de"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          inputMode="url"
+          required
+          maxLength={253}
+        />
+      </div>
+      <Button type="submit" variant="secondary" disabled={laeuft}>
+        {laeuft ? 'Wird hinzugefügt …' : 'Domain hinzufügen'}
+      </Button>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}
+
+/** Ein Feld des DNS-Eintrags zum Abschreiben oder Kopieren. */
+function KopierFeld({ beschriftung, wert }: { beschriftung: string; wert: string }): React.ReactElement {
+  const [kopiert, setKopiert] = useState(false);
+  const id = useId();
+  return (
+    <div className="org-link">
+      <label htmlFor={id}>{beschriftung}</label>
+      <div className="org-link-zeile">
+        <input id={id} readOnly value={wert} onFocus={(e) => e.currentTarget.select()} />
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            void navigator.clipboard?.writeText(wert).then(() => setKopiert(true));
+          }}
+        >
+          {kopiert ? 'Kopiert' : 'Kopieren'}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Anleitung für den TXT-Eintrag einer noch nicht bestätigten Domain. */
+export function DnsEintrag({
+  kuerzel,
+  domain,
+  name,
+  wert,
+}: {
+  kuerzel: string;
+  domain: { id: string; name: string };
+  name: string;
+  wert: string;
+}): React.ReactElement {
+  return (
+    <div className="org-dns" aria-label={`DNS-Eintrag für ${domain.name}`} role="group">
+      <p className="org-text">
+        Lege bei eurem DNS-Anbieter einen Eintrag vom Typ <strong>TXT</strong> an. Manche Anbieter wollen als Name nur{' '}
+        <code>_lernpfade-verifizierung</code>, ohne die Domain dahinter.
+      </p>
+      <KopierFeld beschriftung="Name des TXT-Eintrags" wert={name} />
+      <KopierFeld beschriftung="Wert des TXT-Eintrags" wert={wert} />
+      <DomainPruefenKnopf kuerzel={kuerzel} domain={domain.id} />
+    </div>
+  );
+}
+
+export function DomainPruefenKnopf({ kuerzel, domain }: { kuerzel: string; domain: string }): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(pruefeDomainAktion.bind(null, kuerzel), LEER);
+  return (
+    <form action={aktion} className="org-inline">
+      <input type="hidden" name="domain" value={domain} />
+      <Button type="submit" disabled={laeuft}>
+        {laeuft ? 'Wird im DNS geprüft …' : 'Eintrag prüfen'}
+      </Button>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}
+
+export function DomainBeitrittSchalter({
+  kuerzel,
+  domain,
+  name,
+  an,
+}: {
+  kuerzel: string;
+  domain: string;
+  name: string;
+  an: boolean;
+}): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(schalteDomainBeitrittAktion.bind(null, kuerzel), LEER);
+  return (
+    <form action={aktion} className="org-inline">
+      <input type="hidden" name="domain" value={domain} />
+      <input type="hidden" name="an" value={an ? '0' : '1'} />
+      <Button type="submit" variant="secondary" size="sm" disabled={laeuft} aria-label={`Beitritt über ${name} ${an ? 'ausschalten' : 'einschalten'}`}>
+        {laeuft ? 'Wird gespeichert …' : an ? 'Beitritt ausschalten' : 'Beitritt einschalten'}
+      </Button>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}
+
+export function DomainEntfernenKnopf({ kuerzel, domain, name }: { kuerzel: string; domain: string; name: string }): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(entferneDomainAktion.bind(null, kuerzel), LEER);
+  return (
+    <form
+      action={aktion}
+      className="org-inline"
+      onSubmit={(e) => {
+        if (!window.confirm(`${name} entfernen? Wer schon beigetreten ist, bleibt Mitglied.`)) e.preventDefault();
+      }}
+    >
+      <input type="hidden" name="domain" value={domain} />
+      <Button type="submit" variant="secondary" size="sm" disabled={laeuft} aria-label={`${name} entfernen`}>
+        {laeuft ? 'Wird entfernt …' : 'Entfernen'}
+      </Button>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}
+
+export function DomainBeitretenKnopf({ domain, organisation }: { domain: string; organisation: string }): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(treteUeberDomainBeiAktion.bind(null, domain), LEER);
+  return (
+    <form action={aktion} className="org-inline">
+      <Button type="submit" disabled={laeuft}>
+        {laeuft ? 'Wird beigetreten …' : `${organisation} beitreten`}
       </Button>
       <Rueckmeldung antwort={antwort} />
     </form>
