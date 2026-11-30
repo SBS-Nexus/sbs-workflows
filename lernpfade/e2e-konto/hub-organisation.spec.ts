@@ -150,7 +150,11 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
 
   // Ohne zweiten Faktor: keine Verwaltung, sondern der Weg zur Einrichtung.
   await lernSeite.goto('/organisation');
-  await expect(lernSeite.getByRole('link', { name: 'Zweiten Faktor einrichten' })).toBeVisible();
+  const einrichten = lernSeite.getByRole('link', { name: 'Zweiten Faktor einrichten' });
+  await expect(einrichten).toBeVisible();
+  // Mit Kontoangabe, sonst kennt die Anmelde-App das Konto nicht (Rundgang 30.11.2026).
+  const kontoangabe = encodeURIComponent(lernend.email).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await expect(einrichten).toHaveAttribute('href', new RegExp(`/ui/v2/login/mfa/set\\?loginName=${kontoangabe}$`));
   await expect(lernSeite.getByRole('button', { name: 'Organisation anlegen' })).toHaveCount(0);
 });
 

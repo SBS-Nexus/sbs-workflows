@@ -127,7 +127,7 @@ export default async function OrganisationenSeite(): Promise<React.ReactElement>
                 <AnlegenFormular />
               ) : (
                 <ZweiterFaktorHinweis
-                  einrichten={zweiterFaktorAdresse(konto)}
+                  einrichten={zweiterFaktorAdresse(konto, person.email)}
                   erneutAnmelden={anmeldeAdresse('/organisation', true)}
                 />
               )}

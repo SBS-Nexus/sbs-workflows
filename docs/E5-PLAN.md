@@ -383,3 +383,17 @@ Migration `domains` angewandt. In der CI lief die Strecke gegen echten
 ZITADEL mit 12 statt 10 Tests: Domain bestätigen, beitreten, Protokoll,
 entfernen, und ohne bestätigte Adresse kein Beitritt. Offen sind der
 Rundgang mit einer echten Firmendomain sowie E5.5 und E5.6.
+
+**30.11.2026, Rundgang mit echter Firmendomain:**
+
+- Organisation „SBS Deutschland“ angelegt (Admin: persönliches Konto, nicht
+  das Verwaltungskonto des Anmeldesystems).
+- `sbsdeutschland.de` per TXT-Eintrag bei Strato bestätigt; Beitritt an,
+  im Prüfprotokoll vermerkt.
+- Gefunden und behoben:
+  - Der Link „Zweiten Faktor einrichten“ trägt jetzt die Kontoangabe
+    (`loginName`). Ohne sie zeigte die Anmelde-App „Wir wissen noch nicht,
+    wer du bist“.
+  - Nach dem Bestätigen stand noch „Domain hinzugefügt …“ da; das Formular
+    baut sich bei jeder Änderung der Liste neu auf.
+- Offen: Beitritt einer zweiten Person mit `@sbsdeutschland.de`.
