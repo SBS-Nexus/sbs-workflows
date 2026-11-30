@@ -172,6 +172,10 @@ ohne Personendaten (E6.3).
   einen Zahlungsanbieter, Rechnungen mit Umsatzsteuer.
 - **Braucht eine Entscheidung:** Preismodell und Anbieter.
 
+Vorschlag zur Entscheidung: `docs/E7-PLAN.md` (seit 30.11.2026). Zuerst das
+Team-Abo für Unternehmen über Stripe; Lernen bleibt für Privatpersonen
+kostenlos, bis der Katalog groß genug ist, dann folgt „Plus“.
+
 ## 3. Reihenfolge und Abhängigkeiten
 
 ```

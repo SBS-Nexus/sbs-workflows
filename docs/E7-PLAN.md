@@ -1,0 +1,190 @@
+# E7 · Kaufen und abrechnen – Plan
+
+Stand 30.11.2026. Gehört zu `docs/PRODUKT-ROADMAP.md`, Abschnitt E7.
+
+**Entschieden am 30.11.2026 (E7.0):**
+
+1. **Zuerst Firmen:** Team-Abo für Unternehmen. Lernen bleibt für
+   Privatpersonen kostenlos, bis jeder verfügbare Pfad mindestens 8 Module
+   hat; dann folgt „Plus“ (E7.6).
+2. **Team:** 12 € je Lernende und Monat bei Jahreszahlung, 15 € monatlich,
+   netto. Admins und Lehrkräfte sind frei.
+3. **Zahlungsanbieter Stripe.** SBS Deutschland ist Verkäufer und stellt
+   die Rechnungen.
+4. **E-Rechnung:** Der Umsatz 2026 lag unter 800.000 €. Pflicht ist sie
+   damit ab 1.1.2028. ZUGFeRD kommt trotzdem in E7.4.
+
+Konten und Kosten entstehen erst nach deinem Okay; Geheimnisse trägst du
+selbst ein.
+
+## 1. Ausgangslage (geprüft am 30.11.2026)
+
+| Bereich        | Stand                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lernen         | Alles kostenlos. PythonPfad 4 Module, SQLPfad 4 Module, AIPfad 9 Module (im Aufbau), VokabelPfad lokal im Browser; weitere Pfade geplant.                                 |
+| Organisationen | Live seit E5: Organisation, Rollen, Einladungen, Teams, Teamstand mit Einwilligung, CSV, Lernpläne, Beitritt per Domain (E5.4). Testphase mit 10 Plätzen, Status `TRIAL`. |
+| Plätze         | Nur Lernende belegen einen Platz; Admins und Lehrkräfte nicht (`belegtPlatz`).                                                                                            |
+| Recht          | Impressum, Datenschutz, AVV-Vorlage live (E6.1). Keine AGB, keine Widerrufsbelehrung, keine Preisangaben.                                                                 |
+| Betrieb        | Status, Alarm, Fehlerberichte live (E6.2/E6.3). Sicherungen erst ab Railway Pro (17.12.2026, E6.4).                                                                       |
+
+## 2. Markt (Listenpreise, Stand Herbst 2026)
+
+| Anbieter          | Team / Business                              | Privat                                       |
+| ----------------- | -------------------------------------------- | -------------------------------------------- |
+| DataCamp          | 28 USD je Person und Monat, jährlich         | Premium ≈ 330 USD im Jahr                    |
+| Codecademy        | 25 USD je Platz und Monat, jährlich          | Pro ≈ 20 USD im Monat jährlich, 40 monatlich |
+| LinkedIn Learning | ≈ 380 USD je Lizenz und Jahr (2–20 Lizenzen) | ≈ 20 USD im Monat jährlich                   |
+
+Quellen: Preisseiten und Vergleiche der Anbieter (DataCamp, Codecademy
+Checkout, LinkedIn-Vergleich Oktober 2026). Rabattaktionen (etwa DataCamp
+14 USD) sind nicht eingerechnet.
+
+**Einordnung:** Lernpfade ist deutschsprachig und datensparsam (EU, keine
+Tracker, Einzelwerte nur mit Einwilligung) und hat Lernpläne und Teamstand
+eingebaut. Der Katalog ist aber noch klein. Darum liegt der Preis bewusst unter
+den großen Anbietern; er steigt mit dem Katalog.
+
+## 3. Empfehlung des Boards
+
+1. **Zuerst Firmen, Privatpersonen später.** Für Firmen gibt es heute schon
+   einen klaren Mehrwert: Organisation, Lernpläne, Teamstand, Domain-Beitritt.
+   Für Privatpersonen wäre ein Bezahlplan bei 4 bis 9 Modulen je Pfad zu früh
+   und bremst das Wachstum. **Lernen bleibt für Privatpersonen kostenlos**,
+   bis jeder verfügbare Pfad mindestens 8 Module hat. Dann folgt „Plus“
+   (Etappe E7.6).
+2. **Team-Abo nur für Unternehmen** (B2B, mit Firmenname und, in der EU
+   außerhalb Deutschlands, USt-IdNr.). Das hält die erste Stufe rechtlich
+   schlank: kein Widerrufsrecht, kein Kündigungsbutton, keine
+   OSS-Umsatzsteuer. Das kommt erst mit „Plus“.
+3. **Stripe als Zahlungsanbieter**, mit Lernpfade (SBS Deutschland) als
+   Verkäufer. Begründung in Abschnitt 5.
+4. **Ein Abo für alle Pfade.** Abgerechnet wird auf der Plattform (Hub); die
+   Apps fragen nur ab, ob eine Person über eine zahlende Organisation lernt.
+
+## 4. Preise (Vorschlag)
+
+Netto, zuzüglich Umsatzsteuer. Gezählt werden nur Lernende; Admins und
+Lehrkräfte sind frei, wie heute.
+
+| Plan              | Für                                 | Preis                                                                            | Enthalten                                                                                                    |
+| ----------------- | ----------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Kostenlos**     | Privatpersonen                      | 0 €                                                                              | Alle Pfade, Wiederholen, Fortschritt, VokabelPfad                                                            |
+| **Team**          | Unternehmen, 3 bis 49 Lernende      | **12 € je Lernende und Monat bei Jahreszahlung** (144 € im Jahr), 15 € monatlich | Organisation, Rollen, Teams, Lernpläne, Teamstand, CSV, Beitritt per Domain, Prüfprotokoll, AVV              |
+| **Unternehmen**   | ab 50 Lernende                      | ab 9 € je Lernende und Monat, Jahresvertrag, auf Angebot                         | Alles aus Team, dazu Kauf auf Rechnung mit Bestellnummer, unterschriebene AVV, Firmen-SSO (E5.5), Onboarding |
+| **Bildung**       | Schulen, Hochschulen, Gemeinnützige | 50 % auf Team                                                                    | wie Team                                                                                                     |
+| **Plus** (später) | Privatpersonen                      | 9,90 € im Monat oder 79 € im Jahr, inklusive Umsatzsteuer                        | kommt mit E7.6, wenn der Katalog groß genug ist                                                              |
+
+- **Testphase:** 30 Tage Team kostenlos mit bis zu 10 Lernenden, ohne
+  Zahlungsdaten. Das entspricht dem heutigen `TRIAL`. Danach liest die
+  Organisation weiter, lädt aber niemanden mehr ein, bis ein Abo besteht.
+  Gelöscht wird nichts.
+- **Plätze:** Das Abo hat eine Menge (Plätze). Mehr Lernende als Plätze ist
+  nicht möglich; hinzubuchen geht jederzeit (anteilig). Abbuchen wirkt zum
+  Ende der Laufzeit.
+- **Preisänderung:** Bestehende Abos behalten ihren Preis bis zur
+  Verlängerung.
+
+## 5. Zahlungsanbieter
+
+| Option                       | Für                                                                                                              | Gegen                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Stripe** (empfohlen)       | Abos, Plätze, Kundenportal, SEPA-Lastschrift, Karte, Kauf auf Rechnung (Überweisung), Rechnungen; EU-Sitz Irland | Umsatzsteuer bleibt bei uns (für B2B einfach: 19 % oder Reverse Charge)                                        |
+| Paddle / Lemon Squeezy (MoR) | übernehmen die Umsatzsteuer weltweit                                                                             | ≈ 5 % + 0,50 € je Zahlung; Rechnung kommt vom Anbieter, nicht von uns, für Firmenkunden und Einkauf hinderlich |
+| Mollie                       | Sitz in den Niederlanden                                                                                         | weniger Abo-Funktionen, kein Steuer- und Plätze-Modell                                                         |
+
+**Kosten mit Stripe** (Listenpreise, ohne Gewähr):
+
+- Zahlung: EU-Karten etwa 1,5 % + 0,25 €; SEPA-Lastschrift 0,35 €.
+- Abo-Verwaltung (Billing): 0,7 % des Umsatzes.
+- Keine Grundgebühr.
+- Stripe Tax (+0,5 %) erst mit „Plus“ (OSS).
+- Beispiel: 50 Lernende à 144 € sind 7.200 € im Jahr. Die Gebühren liegen
+  dann bei etwa 0,7 % (SEPA) bis 2,2 % (Karte).
+
+## 6. Recht und Steuern
+
+- **Stufe B2B (E7.1–E7.5):**
+  - **AGB für Unternehmer** mit Laufzeit, Verlängerung, Kündigung, Plätzen,
+    Preisänderung, Haftung und Verfügbarkeit. Die AVV ist Teil des Vertrags
+    (Vorlage aus E6.1).
+  - **Bestellung** nur mit Bestätigung „Ich handle als Unternehmen“ und
+    Firmenangaben.
+  - **Umsatzsteuer:** in Deutschland 19 %. EU-Firmen mit geprüfter USt-IdNr.
+    zahlen ohne Umsatzsteuer (Reverse Charge, VIES-Prüfung). Für Kunden
+    außerhalb der EU klären wir das vor dem ersten solchen Verkauf.
+  - **Rechnungen** nach § 14 UStG mit fortlaufender Nummer, Aufbewahrung
+    10 Jahre (GoBD).
+  - **E-Rechnung:** Ab 1.1.2027 muss sie ausstellen, wer 2026 mehr als
+    800.000 € Umsatz hatte; ab 1.1.2028 gilt das für alle. Erlaubt sind
+    XRechnung oder ZUGFeRD; ein einfaches PDF reicht dann nicht mehr. Stripe
+    liefert nur PDF. Darum erzeugen wir zu jeder Rechnung zusätzlich
+    ZUGFeRD (E7.4) oder lassen sie im Buchhaltungsprogramm entstehen.
+    SBS Deutschland lag 2026 unter 800.000 € Umsatz; Pflicht ist sie also ab
+    1.1.2028.
+  - **Datenschutz:** Stripe als Empfänger in den Datenschutzhinweisen nennen.
+    Stripe ist für die Zahlungsabwicklung teils selbst verantwortlich.
+  - **Prüfung durch Rechtsberatung** vor dem ersten echten Verkauf
+    (AGB, Bestellablauf).
+- **Stufe Plus, Privatpersonen (E7.6):**
+  - Bestellknopf „zahlungspflichtig bestellen“ (§ 312j BGB) und Preise
+    brutto (PAngV).
+  - Widerrufsbelehrung mit Muster-Widerrufsformular. Bei digitalen Inhalten
+    muss die Person ausdrücklich zustimmen, dass die Leistung vor Ablauf der
+    Widerrufsfrist beginnt (§ 356 Abs. 5 BGB).
+  - **Kündigungsbutton** (§ 312k BGB): ständig erreichbar und ohne Anmeldung
+    nutzbar. Nach Berichten über aktuelle BGH-Rechtsprechung (2026) darf die
+    Kündigung nicht hinter einer Anmeldung liegen; das prüft die
+    Rechtsberatung vor der Umsetzung. Dazu eine eigene Bestätigungsseite
+    ohne Halteangebote.
+  - OSS-Umsatzsteuer für Privatkunden in anderen EU-Ländern über Stripe Tax;
+    die Meldung macht die Steuerberatung.
+
+## 7. Technik (Zielbild)
+
+- **Hub verwaltet Abos:** neue Tabellen `BillingCustomer` (Organisation,
+  Stripe-Kunden-ID, Rechnungsadresse, USt-IdNr.) und `Subscription` (Plan,
+  Status, Plätze, Laufzeitende, Stripe-IDs). Jede Änderung steht im
+  Prüfprotokoll.
+- **Bezahlen über Stripe Checkout** (gehostet, keine Kartendaten bei uns).
+  **Verwalten über das Stripe-Kundenportal**: Zahlungsart, Rechnungen,
+  Plätze, Kündigung.
+- **Webhooks** `POST /api/abrechnung/stripe`: Signatur geprüft, jedes Ereignis
+  nur einmal verarbeitet. Eingang geht in die Datenbank, dann wird
+  verarbeitet. Status der Organisation: `TRIAL` → `ACTIVE` → bei Zahlungsausfall
+  nach Mahnfrist `SUSPENDED` (nur lesen, nichts gelöscht).
+- **Plätze aus dem Abo:** `Organization.seats` folgt der Abo-Menge; die
+  vorhandene Platzlogik (Sperre beim Beitritt) bleibt unverändert.
+- **Apps:** In Stufe B2B müssen die Apps nichts freischalten, denn Lernen
+  bleibt frei. Erst mit „Plus“ kommt ein Vertrag `docs/learning-berechtigung/`
+  (bytegleich, wie die Team-Quelle). Die Apps fragen dann den Hub per
+  Diensttoken, mit Zwischenspeicher und Rückfall auf den letzten bekannten
+  Stand.
+- **Geheimnisse** (Stripe-Schlüssel, Webhook-Geheimnis) trägst du selbst bei
+  Railway ein; ich sehe sie nie.
+- **Testmodus zuerst:** Alles läuft zuerst im Stripe-Testmodus, mit Strecke
+  (Checkout, Webhook, Plätze, Kündigung, Zahlungsausfall). Live geht es erst
+  nach deinem Okay.
+
+## 8. Etappen
+
+| Etappe                           | Inhalt                                                                                                                                 | Braucht                                                                     | Tor                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **E7.0 Entscheidungen**          | Preise, Anbieter, Reihenfolge, Frage E-Rechnung                                                                                        | erledigt am 30.11.2026                                                      | Entscheidungen oben im Plan                                            |
+| **E7.1 Preisseite und Recht**    | `/preise` im Hub (Team, Unternehmen, Bildung, kostenlos), AGB für Unternehmer, Datenschutz um Stripe ergänzt                           | Freigabe der Texte; Prüfung durch Rechtsberatung vor dem ersten Verkauf     | Seite live, axe ohne Befund, AGB verlinkt                              |
+| **E7.2 Abrechnung (Testmodus)**  | Tabellen, Checkout, Webhooks, Kundenportal, Plätze aus dem Abo, Status `TRIAL`/`ACTIVE`/`SUSPENDED`, Prüfprotokoll                     | Stripe-Konto für SBS Deutschland (du, mit Identitätsprüfung), Testschlüssel | Strecke im Testmodus: kaufen, Plätze ändern, kündigen, Zahlungsausfall |
+| **E7.3 Testphase-Ende**          | Hinweise 7 und 1 Tag vor Ende im Hub und per E-Mail (Scaleway), Übergang ohne Datenverlust                                             | Freigabe der Mailtexte                                                      | Ablauf in der Strecke mit verschobener Uhr                             |
+| **E7.4 Rechnungen**              | Rechnungsdaten, USt-IdNr.-Prüfung (VIES), Reverse Charge, ZUGFeRD zu jeder Rechnung                                                    | Pflicht ab 1.1.2028                                                         | Rechnung validiert gegen EN 16931                                      |
+| **E7.5 Unternehmen**             | Angebot und Kauf auf Rechnung (Zahlungsziel 30 Tage, Bestellnummer), Jahresvertrag, Mengenpreis                                        | –                                                                           | Testkauf auf Rechnung im Testmodus                                     |
+| **Live-Schaltung**               | Live-Schlüssel, erster echter Kauf (deine eigene Organisation, danach erstattet)                                                       | **dein Okay**, Schlüssel durch dich                                         | Zahlung, Rechnung, Plätze und Protokoll stimmen                        |
+| **E7.6 Plus für Privatpersonen** | Wenn jeder verfügbare Pfad mindestens 8 Module hat: Plus, Berechtigungsvertrag in den Apps, Widerruf, Kündigungsbutton, Stripe Tax/OSS | Freigabe Preise und Texte                                                   | Kauf, Widerruf und Kündigung ohne Anmeldung in der Strecke             |
+
+## 9. Risiken
+
+- **Zu früh, zu teuer:** Der Katalog ist klein. Der Gegenpol ist der Preis
+  unter dem Markt und die kostenlose Nutzung für Privatpersonen.
+- **E-Rechnung:** Pflicht ab 1.1.2028 (Umsatz 2026 unter 800.000 €); ZUGFeRD
+  muss bis dahin stehen.
+- **Zahlungsausfall:** Mahnlauf von Stripe (Smart Retries). Danach `SUSPENDED`,
+  nie Löschen.
+- **Abhängigkeit von Stripe:** Die Stripe-IDs liegen bei uns, Rechnungen
+  werden archiviert. Ein Wechsel bleibt möglich.
