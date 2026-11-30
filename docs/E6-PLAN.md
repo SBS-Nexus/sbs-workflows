@@ -24,7 +24,7 @@ Betriebs.
 | **E6.2 Status und Überwachung** | `/status` und `/api/status` im Hub: Hub-Datenbank, Konto (API und Anmelde-App), drei Apps (Bereitschaft mit Datenbank), mit Antwortzeit, 30 s zwischengespeichert. `/api/ready` auch in SQLPfad. Externe Überwachung fragt `/api/status` ab. | Für die externe Überwachung ein Konto bei einem Dienst (Vorschlag: Better Stack oder UptimeRobot, kostenlose Stufe, Benachrichtigung per E-Mail) | Statusseite live; Ausfall einer App erscheint dort binnen 30 s; externer Alarm getestet |
 | **E6.3 Fehlerberichte**         | Fehlererfassung für Hub und Apps mit EU-Datenhaltung (Vorschlag: Sentry, Region EU), personenbezogene Daten entfernt (kein Name, keine Adresse, keine Antworten).                                                                            | Konto beim Dienst und Auftragsverarbeitungsvertrag                                                                                               | Ein absichtlicher Testfehler erscheint mit Benachrichtigung                             |
 | **E6.4 Sicherungen**            | Ab Railway Pro: täglich, wöchentlich und monatlich für `konto-db`, `lernpfade-db` und die drei App-Datenbanken; Wiederherstellung auf eine Kopie geprobt und dokumentiert.                                                                   | Wechsel auf Pro (geplant 17.12.2026)                                                                                                             | Probe-Wiederherstellung mit Zählung vorher und nachher                                  |
-| **E6.5 Aufbewahrung im Ernst**  | Die Trockenläufe seit 18.11. auswerten; bei stimmigen Läufen `RETENTION_MODE=execute`.                                                                                                                                                       | **Freigabe**, weil danach Daten endgültig gelöscht werden                                                                                        | Erster Ernstlauf mit Protokoll; Zahlen wie im Trockenlauf                               |
+| **E6.5 Aufbewahrung im Ernst**  | Die Trockenläufe seit 18.11. auswerten; bei stimmigen Läufen `RETENTION_MODE=execute`.                                                                                                                                                       | Sicherungen aus E6.4 und **Freigabe**, weil danach Daten endgültig gelöscht werden                                                               | Erster Ernstlauf mit Protokoll; Zahlen wie im Trockenlauf                               |
 
 ## 3. Was die Datenschutzerklärung abbilden muss (E6.1)
 
@@ -106,6 +106,45 @@ Getroffen nach dem Maßstab „Board eines Enterprise-SaaS“:
      personenbezogene Daten.
 
 ## 6. Stand
+
+**30.11.2026, E6.5 ausgewertet (Trockenläufe AIPfad):**
+
+| Lauf (UTC)      | Modus   | Status  | Frist    | Grenze     | Kandidaten | Gelöscht | Dauer |
+| --------------- | ------- | ------- | -------- | ---------- | ---------- | -------- | ----- |
+| 18.11. von Hand | dry-run | success | 365 Tage | 18.11.2025 | 0          | 0        | –     |
+| 24.11. 03:00    | dry-run | success | 365 Tage | 24.11.2025 | 0          | 0        | 77 ms |
+| 25.11. 03:02    | dry-run | success | 365 Tage | 25.11.2025 | 0          | 0        | 86 ms |
+| 26.11. 03:03    | dry-run | success | 365 Tage | 26.11.2025 | 0          | 0        | 77 ms |
+| 27.11. 03:01    | dry-run | success | 365 Tage | 27.11.2025 | 0          | 0        | 9 ms  |
+| 28.11. 03:02    | dry-run | success | 365 Tage | 28.11.2025 | 0          | 0        | 16 ms |
+| 29.11. 03:03    | dry-run | success | 365 Tage | 29.11.2025 | 0          | 0        | 18 ms |
+| 30.11. 03:04    | dry-run | success | 365 Tage | 30.11.2025 | 0          | 0        | 16 ms |
+
+- **Quelle:** Ausgabe des Cron-Dienstes `aipfad-retention` (Bericht als
+  JSON). Die Läufe vom 19. bis 23.11. sind nicht mehr belegbar, weil Railway
+  Protokolle im Hobby-Tarif nur 7 Tage aufbewahrt. Ab Pro sind es 30 Tage.
+- **Stimmig:**
+  - Jeder Lauf kam einmal täglich zwischen 03:00 und 03:05 UTC, endete mit
+    `success` und meldete keine Regelfehler.
+  - Die Grenze liegt genau 365 Tage vor dem Lauf.
+  - `ATTEMPT_RETENTION_DAYS` ist nicht gesetzt, also gilt die Voreinstellung 365.
+- **Warum 0 richtig ist:** Die Datenbank von AIPfad entstand am 18.11.2026.
+  Vor dem 18.11.2027 kann kein Versuch älter als 365 Tage sein. 0 ist also
+  das einzig richtige Ergebnis, nicht nur ein plausibles.
+- **Folge:** Ein Ernstlauf würde heute und bis November 2027 nichts löschen.
+  Es gibt keinen Zeitdruck, und das Risiko liegt allein in einer
+  Fehlkonfiguration, etwa einer versehentlich kurzen Frist.
+- **Entscheidung** (Board-Maßstab, wie `aipfad/docs/DEPLOYMENT.md`
+  Schritt 2 verlangt): `RETENTION_MODE` bleibt `dry-run`, bis die
+  Sicherungen laufen und eine Probe-Wiederherstellung bestanden ist (E6.4,
+  ab 17.12.2026). Danach wird mit ausdrücklicher Freigabe auf `execute`
+  umgestellt. Tor: Der erste Ernstlauf meldet `success` und 0 gelöscht, wie
+  der Trockenlauf.
+- **Vorschlag für später:** eine Sicherheitsbremse im Lauf. Würde ein
+  Ernstlauf mehr als einen festen Anteil der Zeilen löschen, bricht er ab und
+  meldet `failed`, bis die Menge ausdrücklich bestätigt ist. Das schützt vor
+  einer falsch gesetzten Frist. Gebaut wird sie zusammen mit E07, das die
+  Auditzeilen als zweite Regel anmeldet.
 
 **30.11.2026, E6.3 live** (#118, Hub und alle drei Apps auf `4b41f60`):
 
