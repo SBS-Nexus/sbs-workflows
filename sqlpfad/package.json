@@ -45,8 +45,8 @@
     "@codemirror/state": "6.7.1",
     "@codemirror/view": "6.43.7",
     "@lezer/highlight": "1.2.3",
-    "@prisma/adapter-pg": "^7.9.1",
-    "@prisma/client": "7.9.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "jose": "6.2.16",
     "mssql": "^12.7.0",
     "next": "16.4.6",
@@ -55,7 +55,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "0.0.1",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
@@ -73,15 +73,16 @@
     "eslint-plugin-jsx-a11y": "6.10.2",
     "globals": "17.8.0",
     "prettier": "3.9.6",
-    "prisma": "7.9.1",
+    "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.65.0",
+    "typescript-eslint": "8.73.0",
     "vite-tsconfig-paths": "6.1.1",
-    "vitest": "4.1.10"
+    "vitest": "4.1.12"
   },
   "overrides": {
-    "oauth4webapi": "3.8.8"
+    "oauth4webapi": "3.8.8",
+    "effect": "3.22.4"
   }
 }
