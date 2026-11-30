@@ -1,8 +1,21 @@
-# E7 · Kaufen und abrechnen – Plan (Vorschlag)
+# E7 · Kaufen und abrechnen – Plan
 
 Stand 30.11.2026. Gehört zu `docs/PRODUKT-ROADMAP.md`, Abschnitt E7.
-**Vorschlag zur Entscheidung.** Preise, Anbieter und Reihenfolge entscheidest
-du (Abschnitt 8). Konten und Kosten entstehen erst nach deinem Okay.
+
+**Entschieden am 30.11.2026 (E7.0):**
+
+1. **Zuerst Firmen:** Team-Abo für Unternehmen. Lernen bleibt für
+   Privatpersonen kostenlos, bis jeder verfügbare Pfad mindestens 8 Module
+   hat; dann folgt „Plus“ (E7.6).
+2. **Team:** 12 € je Lernende und Monat bei Jahreszahlung, 15 € monatlich,
+   netto. Admins und Lehrkräfte sind frei.
+3. **Zahlungsanbieter Stripe.** SBS Deutschland ist Verkäufer und stellt
+   die Rechnungen.
+4. **E-Rechnung:** Der Umsatz 2026 lag unter 800.000 €. Pflicht ist sie
+   damit ab 1.1.2028. ZUGFeRD kommt trotzdem in E7.4.
+
+Konten und Kosten entstehen erst nach deinem Okay; Geheimnisse trägst du
+selbst ein.
 
 ## 1. Ausgangslage (geprüft am 30.11.2026)
 
@@ -106,8 +119,8 @@ Lehrkräfte sind frei, wie heute.
     XRechnung oder ZUGFeRD; ein einfaches PDF reicht dann nicht mehr. Stripe
     liefert nur PDF. Darum erzeugen wir zu jeder Rechnung zusätzlich
     ZUGFeRD (E7.4) oder lassen sie im Buchhaltungsprogramm entstehen.
-    **Frage an dich:** Lag SBS Deutschland 2026 über 800.000 € Umsatz? Dann
-    ist E-Rechnung Pflicht ab 1.1.2027.
+    SBS Deutschland lag 2026 unter 800.000 € Umsatz; Pflicht ist sie also ab
+    1.1.2028.
   - **Datenschutz:** Stripe als Empfänger in den Datenschutzhinweisen nennen.
     Stripe ist für die Zahlungsabwicklung teils selbst verantwortlich.
   - **Prüfung durch Rechtsberatung** vor dem ersten echten Verkauf
