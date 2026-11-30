@@ -107,6 +107,40 @@ Getroffen nach dem Maßstab „Board eines Enterprise-SaaS“:
 
 ## 6. Stand
 
+**30.11.2026, E6.3 live** (#118, Hub und alle drei Apps auf `4b41f60`):
+
+- **Sentry-Organisation `lernpfade`:**
+  - Datenregion EU (Frankfurt), kostenlose Stufe.
+  - DPA 5.1.0 am 30.11.2026 angenommen.
+  - Sentry nutzt die Daten nicht zur eigenen Produktverbesserung.
+- **Organisationseinstellungen:**
+  - IP-Adressen werden nicht gespeichert.
+  - Server-Bereinigung und Standardbereinigung sind für alle Projekte
+    Pflicht.
+  - „Enhanced Privacy“ ist an.
+  - Geteilte Vorfälle und Beitrittsanfragen sind aus.
+- **Projekte:**
+  - `lernpfade`, `pythonpfad`, `sqlpfad` und `aipfad`, je mit
+    `SENTRY_DSN` beim gleichnamigen Railway-Dienst.
+  - Benachrichtigung per E-Mail bei neuen, wiederkehrenden und
+    eskalierenden Vorfällen mit hoher Priorität.
+- **Tor erfüllt:**
+  - Je Dienst ein absichtlicher Browserfehler über die echte Seite
+    („E6.3 Testfehler …“).
+  - Alle vier kamen als Vorfall mit Priorität „high“ an, und jede
+    Benachrichtigung hat ausgelöst.
+  - Danach wurden die Vorfälle als erledigt geschlossen.
+- **Inhalt des gespeicherten Berichts:**
+  - Fehler, Stapel, Tags `quelle`, `art` und `route`, Version
+    `4b41f609f679`, Umgebung.
+  - Keine Person, keine E-Mail-Adresse, keine IP-Adresse.
+  - Das von Sentry abgeleitete Land („US“) ist der Standort des Railway-Servers,
+    der weitergibt, nicht der der Person.
+- **Nicht abschaltbar:** „JavaScript Source Fetching“. Es bleibt ohne
+  Wirkung, weil die Stapel nur Pfade ohne Adresse enthalten.
+- **Empfehlung an dich:** zweiter Faktor für das Sentry-Konto. Danach kann
+  ihn die Organisation für alle Mitglieder verlangen.
+
 **26.11.2026, E6.3 gebaut** (Zweig `claude/e6-3-fehlerberichte-20261126`):
 
 - **Kern und Kopien:** Kern, Serveranschluss (`onRequestError`), Route
