@@ -48,7 +48,7 @@ export default async function TeamSeite({
   if (!person.zweiFaktoren) {
     return (
       <Rahmen titel="Team" rolle={ROLLEN_NAME[k.rolle]} zurueck={zurueck}>
-        <ZweiterFaktorHinweis einrichten={zweiterFaktorAdresse(konto)} erneutAnmelden={anmeldeAdresse(hier, true)} />
+        <ZweiterFaktorHinweis einrichten={zweiterFaktorAdresse(konto, person.email)} erneutAnmelden={anmeldeAdresse(hier, true)} />
       </Rahmen>
     );
   }

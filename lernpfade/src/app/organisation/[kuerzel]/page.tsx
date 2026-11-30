@@ -67,7 +67,7 @@ export default async function OrganisationSeite({
   if (leitung && !person.zweiFaktoren) {
     return (
       <Rahmen titel={k.name} rolle={ROLLEN_NAME[k.rolle]}>
-        <ZweiterFaktorHinweis einrichten={zweiterFaktorAdresse(konto)} erneutAnmelden={anmeldeAdresse(hier, true)} />
+        <ZweiterFaktorHinweis einrichten={zweiterFaktorAdresse(konto, person.email)} erneutAnmelden={anmeldeAdresse(hier, true)} />
         <section className="los-section" aria-labelledby="org-austreten">
           <h2 id="org-austreten">Mitgliedschaft</h2>
           <VerlassenKnopf kuerzel={k.kuerzel} name={k.name} />
@@ -190,7 +190,13 @@ export default async function OrganisationSeite({
               ))}
             </ul>
           ) : null}
-          {domains.length < DOMAINS_MAX ? <DomainHinzufuegenFormular kuerzel={k.kuerzel} /> : null}
+          {domains.length < DOMAINS_MAX ? (
+            // Neu aufbauen, sobald sich die Liste ändert: Sonst stünde nach dem Bestätigen noch „Domain hinzugefügt …“ da.
+            <DomainHinzufuegenFormular
+              key={domains.map((d) => `${d.id}:${d.bestaetigtAm ? 1 : 0}:${d.beitrittAn ? 1 : 0}`).join(',')}
+              kuerzel={k.kuerzel}
+            />
+          ) : null}
         </section>
       ) : null}
 

@@ -37,7 +37,13 @@ export function anmeldeAdresse(ziel: string, frisch = false): string {
   return `/auth/anmelden?ziel=${encodeURIComponent(ziel)}${frisch ? '&bestaetigen=1' : ''}`;
 }
 
-/** Einrichtung des zweiten Faktors in der Anmelde-App des Kontos. */
-export function zweiterFaktorAdresse(konto: HubKonto): string {
-  return `${konto.aussteller.replace(/\/$/, '')}/ui/v2/login/mfa/set`;
+/**
+ * Einrichtung des zweiten Faktors in der Anmelde-App des Kontos. Ohne
+ * `loginName` weiß die Anmelde-App nicht, für welches Konto, und zeigt „Wir
+ * wissen noch nicht, wer du bist“ (Rundgang 30.11.2026). Die Adresse geht
+ * nur an die eigene Anmelde-App, die sie selbst so in ihren Adressen führt.
+ */
+export function zweiterFaktorAdresse(konto: HubKonto, email?: string | null): string {
+  const basis = `${konto.aussteller.replace(/\/$/, '')}/ui/v2/login/mfa/set`;
+  return email ? `${basis}?loginName=${encodeURIComponent(email)}` : basis;
 }
