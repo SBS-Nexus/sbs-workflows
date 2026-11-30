@@ -25,7 +25,9 @@ export type Recht =
   /** E5.2: Teams anlegen, archivieren, Mitglieder zuordnen. */
   | 'teams.verwalten'
   /** E5.4: Domains bestätigen und den Beitritt per Domain steuern. */
-  | 'domains.verwalten';
+  | 'domains.verwalten'
+  /** E7.2: Abo abschließen und verwalten. */
+  | 'abrechnung.verwalten';
 
 const RECHTE: Readonly<Record<Rolle, readonly Recht[]>> = {
   ADMIN: [
@@ -37,6 +39,7 @@ const RECHTE: Readonly<Record<Rolle, readonly Recht[]>> = {
     'protokoll.lesen',
     'teams.verwalten',
     'domains.verwalten',
+    'abrechnung.verwalten',
   ],
   TEACHER: ['mitglieder.sehen', 'einladen.lernende', 'teams.verwalten'],
   LEARNER: [],

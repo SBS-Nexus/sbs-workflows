@@ -58,6 +58,9 @@ model Organization {
   auditEntries AuditEntry[]
   teams        Team[]
   domains      OrganizationDomain[]
+  /// E7.2: Kunde bei Stripe; Rechnungsdaten liegen dort, nicht hier.
+  stripeCustomerId String?              @unique
+  subscription     BillingSubscription?
 
   @@map("organizations")
 }
@@ -228,5 +231,39 @@ model OrganizationDomain {
   @@unique([organizationId, domain])
   @@index([domain])
   @@map("organization_domains")
+}
+
+/// E7.2: Abo einer Organisation bei Stripe (eines je Organisation). Gespiegelt
+/// aus den Webhooks; maßgeblich bleibt Stripe. Plätze = Menge des Abos.
+model BillingSubscription {
+  id                   String    @id @default(cuid())
+  organizationId       String    @unique
+  stripeSubscriptionId String    @unique
+  /// Stripe-Status: active, trialing, past_due, canceled, unpaid, incomplete …
+  status               String
+  /// `month` oder `year`.
+  interval             String
+  quantity             Int
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  /// Im Testmodus angelegt (Schlüssel `sk_test_…`).
+  testMode             Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("billing_subscriptions")
+}
+
+/// E7.2: Verarbeitete Stripe-Ereignisse. Stripe stellt mindestens einmal zu;
+/// diese Tabelle macht jede Verarbeitung genau einmal wirksam.
+model StripeEvent {
+  id          String    @id
+  type        String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+
+  @@map("stripe_events")
 }
 

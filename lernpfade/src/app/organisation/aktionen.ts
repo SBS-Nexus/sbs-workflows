@@ -32,6 +32,9 @@ import {
 import { anmeldeAdresse, orgZugang } from '@/server/organisation/zugang';
 import { EINLOESUNG_TEXT } from '@/domain/organisation/regeln';
 import { DOMAIN_BEITRITT_TEXT } from '@/domain/organisation/domain';
+import { oeffnePortal, starteBestellung } from '@/server/abrechnung/abos';
+import { abrechnungFuer, abrechnungKonfigAus } from '@/server/abrechnung/konfig';
+import { stripeDienst } from '@/server/abrechnung/stripe-dienst';
 
 /**
  * Server-Aktionen der Organisationen (E5.1). Jede Aktion prüft selbst:
@@ -341,5 +344,54 @@ export async function treteUeberDomainBeiAktion(domainId: string, _vorher: Antwo
     };
   }
   redirect(`/organisation/${ergebnis.kuerzel}`);
+}
+
+/* E7.2 — Abo */
+
+const NICHT_FREIGESCHALTET = 'Die Online-Bestellung ist für diese Organisation noch nicht freigeschaltet.';
+
+export async function bestelleAboAktion(kuerzel: string, _vorher: Antwort, daten: FormData): Promise<Antwort> {
+  let ziel: string;
+  try {
+    const { db, person, k, konto } = await mitKontext(kuerzel);
+    const konfig = abrechnungKonfigAus(process.env);
+    if (!konfig || !abrechnungFuer(konfig, k.kuerzel)) return { meldung: NICHT_FREIGESCHALTET };
+    const hier = `${konto.basis}/organisation/${k.kuerzel}`;
+    const ergebnis = await starteBestellung(
+      db,
+      k,
+      person,
+      {
+        zahlweise: daten.get('zahlweise'),
+        plaetze: daten.get('plaetze'),
+        firma: daten.get('firma'),
+        ustId: daten.get('ustId') ?? undefined,
+        alsUnternehmen: daten.get('alsUnternehmen'),
+      },
+      stripeDienst(konfig),
+      { erfolg: `${hier}?abo=danke#org-abo`, abbruch: `${hier}?abo=abgebrochen#org-abo` },
+      konfig.steuersatzId,
+    );
+    if (!ergebnis.ok) return { meldung: ergebnis.meldung };
+    ziel = ergebnis.adresse;
+  } catch (fehler) {
+    return alsAntwort(fehler);
+  }
+  redirect(ziel);
+}
+
+export async function oeffnePortalAktion(kuerzel: string, _vorher: Antwort): Promise<Antwort> {
+  let ziel: string;
+  try {
+    const { db, person, k, konto } = await mitKontext(kuerzel);
+    const konfig = abrechnungKonfigAus(process.env);
+    if (!konfig || !abrechnungFuer(konfig, k.kuerzel)) return { meldung: NICHT_FREIGESCHALTET };
+    const ergebnis = await oeffnePortal(db, k, person, stripeDienst(konfig), `${konto.basis}/organisation/${k.kuerzel}#org-abo`);
+    if (!ergebnis.ok) return { meldung: ergebnis.meldung };
+    ziel = ergebnis.adresse;
+  } catch (fehler) {
+    return alsAntwort(fehler);
+  }
+  redirect(ziel);
 }
 

@@ -25,6 +25,8 @@ import {
   pruefeDomainAktion,
   schalteDomainBeitrittAktion,
   treteUeberDomainBeiAktion,
+  bestelleAboAktion,
+  oeffnePortalAktion,
   type Antwort,
 } from '@/app/organisation/aktionen';
 import { Button } from '@/components/ui/primitives';
@@ -681,6 +683,140 @@ export function DomainBeitretenKnopf({ domain, organisation }: { domain: string;
     <form action={aktion} className="org-inline">
       <Button type="submit" disabled={laeuft}>
         {laeuft ? 'Wird beigetreten …' : `${organisation} beitreten`}
+      </Button>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}
+
+/* E7.2 — Abo */
+
+export function AboBestellenFormular({
+  kuerzel,
+  minPlaetze,
+  maxPlaetze,
+  preise,
+  testmodus,
+  agbAdresse,
+}: {
+  kuerzel: string;
+  minPlaetze: number;
+  maxPlaetze: number;
+  preise: { jaehrlich: string; monatlich: string };
+  testmodus: boolean;
+  agbAdresse: string | null;
+}): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(bestelleAboAktion.bind(null, kuerzel), LEER);
+  const id = useId();
+  // Gesteuerte Felder: Nach einer Rückfrage (etwa zur USt-IdNr.) bleibt die Eingabe stehen.
+  const [zahlweise, setZahlweise] = useState<'jaehrlich' | 'monatlich'>('jaehrlich');
+  const [plaetze, setPlaetze] = useState(String(minPlaetze));
+  const [firma, setFirma] = useState('');
+  const [ustId, setUstId] = useState('');
+  const [alsUnternehmen, setAlsUnternehmen] = useState(false);
+  return (
+    <form action={aktion} className="vocab-form org-form">
+      <fieldset className="org-zahlweise">
+        <legend>Zahlweise</legend>
+        <label>
+          <input
+            type="radio"
+            name="zahlweise"
+            value="jaehrlich"
+            checked={zahlweise === 'jaehrlich'}
+            onChange={() => setZahlweise('jaehrlich')}
+          />{' '}
+          Jährlich – {preise.jaehrlich} je Lernende und Monat
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="zahlweise"
+            value="monatlich"
+            checked={zahlweise === 'monatlich'}
+            onChange={() => setZahlweise('monatlich')}
+          />{' '}
+          Monatlich – {preise.monatlich} je Lernende und Monat
+        </label>
+      </fieldset>
+      <div className="org-felder">
+        <div className="vocab-field">
+          <label htmlFor={`${id}-plaetze`}>Plätze für Lernende</label>
+          <input
+            id={`${id}-plaetze`}
+            name="plaetze"
+            type="number"
+            inputMode="numeric"
+            min={minPlaetze}
+            max={maxPlaetze}
+            value={plaetze}
+            onChange={(e) => setPlaetze(e.target.value)}
+            required
+          />
+        </div>
+        <div className="vocab-field">
+          <label htmlFor={`${id}-firma`}>Unternehmen (für die Rechnung)</label>
+          <input
+            id={`${id}-firma`}
+            name="firma"
+            autoComplete="organization"
+            required
+            minLength={2}
+            maxLength={120}
+            value={firma}
+            onChange={(e) => setFirma(e.target.value)}
+          />
+        </div>
+        <div className="vocab-field">
+          <label htmlFor={`${id}-ust`}>USt-IdNr. (optional)</label>
+          <input
+            id={`${id}-ust`}
+            name="ustId"
+            placeholder="DE123456789"
+            autoCapitalize="characters"
+            maxLength={20}
+            value={ustId}
+            onChange={(e) => setUstId(e.target.value)}
+          />
+        </div>
+      </div>
+      <label className="org-bestaetigung">
+        <input
+          type="checkbox"
+          name="alsUnternehmen"
+          required
+          checked={alsUnternehmen}
+          onChange={(e) => setAlsUnternehmen(e.target.checked)}
+        />{' '}
+        Wir bestellen als Unternehmen oder Organisation, nicht als Verbraucher.
+        {testmodus ? ' (Testmodus: Es fließt kein Geld.)' : ''}
+      </label>
+      {agbAdresse ? (
+        <p className="org-gedaempft">
+          Es gelten unsere{' '}
+          <a href={agbAdresse} target="_blank" rel="noopener">
+            AGB für Unternehmen
+          </a>
+          .
+        </p>
+      ) : null}
+      <Button type="submit" disabled={laeuft}>
+        {laeuft ? 'Wird vorbereitet …' : 'Weiter zur Zahlung'}
+      </Button>
+      <p className="org-gedaempft">
+        Preise netto zuzüglich 19 % Umsatzsteuer. Bezahlt wird sicher bei Stripe per Karte oder SEPA-Lastschrift.
+      </p>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}
+
+export function AboVerwaltenKnopf({ kuerzel }: { kuerzel: string }): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(oeffnePortalAktion.bind(null, kuerzel), LEER);
+  return (
+    <form action={aktion} className="org-inline">
+      <Button type="submit" variant="secondary" disabled={laeuft}>
+        {laeuft ? 'Wird geöffnet …' : 'Abo verwalten'}
       </Button>
       <Rueckmeldung antwort={antwort} />
     </form>

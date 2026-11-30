@@ -15,6 +15,14 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 const DNS_PORT = 3299;
 /** DNS-Attrappe; die Strecke trägt dort TXT-Werte ein (e2e-konto/hub-domain.spec.ts). */
 const DNS_ATTRAPPE = `http://127.0.0.1:${DNS_PORT}`;
+const STRIPE_PORT = 3297;
+/** E7.2: Stripe-Attrappe mit Testkasse und Testportal (e2e-konto/hub-abo.spec.ts). */
+const STRIPE_ATTRAPPE = `http://127.0.0.1:${STRIPE_PORT}`;
+/** Testwerte ohne Bedeutung, nur für Hub und Attrappe in dieser Strecke. */
+const STRIPE_TEST = {
+  STRIPE_SECRET_KEY: 'sk_test_e2e_ohne_bedeutung',
+  STRIPE_WEBHOOK_SECRET: 'whsec_e2e_ohne_bedeutung',
+};
 
 export default defineConfig({
   testDir: './e2e-konto',
@@ -46,6 +54,20 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
+      // E7.2: Stripe-Attrappe; schickt dem Hub signierte Webhooks.
+      command: `node e2e-konto/stripe-attrappe.mjs`,
+      env: {
+        STRIPE_ATTRAPPE_PORT: String(STRIPE_PORT),
+        STRIPE_WEBHOOK_SECRET: STRIPE_TEST.STRIPE_WEBHOOK_SECRET,
+        HUB_WEBHOOK_URL: `${BASE_URL}/api/abrechnung/stripe`,
+      },
+      url: `${STRIPE_ATTRAPPE}/bereit`,
+      reuseExistingServer: false,
+      timeout: 20_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+    {
       command: `npm run start -- --port ${PORT}`,
       // E5.1: Die Datenbank des Hubs heißt in der CI HUB_DATABASE_URL, weil
       // DATABASE_URL dort AIPfad gehört. Ohne sie sind Organisationen aus.
@@ -53,6 +75,10 @@ export default defineConfig({
         ...(process.env as Record<string, string>),
         DATABASE_URL: process.env.HUB_DATABASE_URL ?? '',
         DOMAIN_DOH_URL: `${DNS_ATTRAPPE}/dns-query`,
+        // E7.2: Abrechnung im Testmodus gegen die Attrappe, für alle Organisationen der Strecke.
+        ...STRIPE_TEST,
+        STRIPE_API_BASIS: STRIPE_ATTRAPPE,
+        ABRECHNUNG_TEST_ORGS: '*',
       },
       url: BASE_URL,
       reuseExistingServer: false,
