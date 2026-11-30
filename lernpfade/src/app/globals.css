@@ -1755,3 +1755,109 @@ a {
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }
+
+/* E7.1 – Preise */
+.preis-plaene {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  max-width: 1100px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preis-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1.4rem 1.3rem;
+  border: 1px solid var(--los-line-paper);
+  background: var(--los-surface);
+}
+
+.preis-plan-hervor {
+  border: 2px solid var(--los-ink);
+  box-shadow: 0 0 0 4px var(--los-lime);
+}
+
+.preis-plan h3 {
+  margin: 0;
+  font-family: var(--los-serif);
+  font-size: 1.45rem;
+}
+
+.preis-fuer,
+.preis-zusatz {
+  margin: 0;
+  color: var(--los-text-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.preis-betrag {
+  margin: 0.2rem 0 0;
+  color: var(--los-text);
+}
+
+.preis-betrag strong {
+  font-family: var(--los-serif);
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.preis-liste {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 0.45rem;
+  margin: 0.4rem 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.preis-liste li {
+  position: relative;
+  padding-left: 1.4rem;
+  line-height: 1.45;
+}
+
+.preis-liste li::before {
+  position: absolute;
+  left: 0;
+  content: '✓';
+  color: var(--los-moss);
+  font-weight: 800;
+}
+
+.preis-plan .los-button,
+.preis-plan a[class*='button'] {
+  align-self: flex-start;
+}
+
+.preis-bildung {
+  margin-top: 1.2rem;
+}
+
+.preis-fragen {
+  display: grid;
+  gap: 0;
+  max-width: 860px;
+  margin: 1rem 0 0;
+  border-top: 1px solid var(--los-line-paper);
+}
+
+.preis-fragen > div {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--los-line-paper);
+}
+
+.preis-fragen dt {
+  font-weight: 760;
+}
+
+.preis-fragen dd {
+  margin: 0.35rem 0 0;
+  color: var(--los-text-muted);
+  line-height: 1.6;
+}
