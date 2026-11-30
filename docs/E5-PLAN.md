@@ -377,3 +377,9 @@ Team sowie E5.4 bis E5.6.
 - **Später:** die Domain regelmäßig neu prüfen und den Beitritt aussetzen,
   wenn der Eintrag verschwindet. Ein Standardteam für Beitritte per Domain
   kommt, wenn Kunden es brauchen.
+
+**30.11.2026, E5.4 live:** #121 gemergt als `b1574dc`, Hub ausgerollt,
+Migration `domains` angewandt. In der CI lief die Strecke gegen echten
+ZITADEL mit 12 statt 10 Tests: Domain bestätigen, beitreten, Protokoll,
+entfernen, und ohne bestätigte Adresse kein Beitritt. Offen sind der
+Rundgang mit einer echten Firmendomain sowie E5.5 und E5.6.
