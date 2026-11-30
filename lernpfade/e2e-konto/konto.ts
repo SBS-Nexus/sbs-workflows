@@ -2,7 +2,7 @@ import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Hilfen für die Strecke gegen den Test-ZITADEL. Werte kommen aus
@@ -28,16 +28,40 @@ export function testkonten(): { bestaetigt: Testkonto; unbestaetigt: Testkonto }
   return JSON.parse(readFileSync(path.join(ordner(), 'testkonten.json'), 'utf8'));
 }
 
+/**
+ * Füllt ein Feld der Anmelde-App aus, sobald React es übernommen hat.
+ *
+ * Die Anmelde-App ist eine Next-Anwendung. Bis React die vom Server gelieferte
+ * Seite übernommen hat, steht das Formular schon da, nimmt Eingaben aber
+ * nicht in seinen Zustand auf: Der Knopf bleibt gesperrt, und ein Klick
+ * wartet bis zum Testende. Darum wird erst auf das sichere Zeichen gewartet,
+ * dass React das Element kennt (die Eigenschaft `__reactProps$…`, die React
+ * an jedes von ihm verwaltete Element hängt), und dann ausgefüllt. Das ist
+ * Abwarten eines Zustands, keine Wiederholung.
+ */
+export async function fuelleAus(feld: Locator, wert: string): Promise<void> {
+  await expect
+    .poll(() => feld.evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps$'))), {
+      message: 'React hat das Feld der Anmelde-App übernommen',
+    })
+    .toBe(true);
+  await feld.fill(wert);
+}
+
 /** Füllt Adresse und Passwort auf den Seiten der Anmelde-App aus. */
 export async function anmeldenBeimKonto(page: Page, konto: Testkonto): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`^${ANMELDUNG}/loginname`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Willkommen zurück');
-  await page.getByLabel('E-Mail-Adresse').fill(konto.email);
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  await fuelleAus(page.getByLabel('E-Mail-Adresse'), konto.email);
+  const weiter = page.getByRole('button', { name: 'Weiter' });
+  await expect(weiter).toBeEnabled();
+  await weiter.click();
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dein Passwort');
-  await page.getByLabel('Passwort', { exact: true }).fill(konto.passwort);
-  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await fuelleAus(page.getByLabel('Passwort', { exact: true }), konto.passwort);
+  const anmelden = page.getByRole('button', { name: 'Anmelden' });
+  await expect(anmelden).toBeEnabled();
+  await anmelden.click();
 }
 
 function b64url(daten: string | Buffer): string {
