@@ -169,11 +169,11 @@ Lehrkräfte sind frei, wie heute.
 
 | Etappe                           | Inhalt                                                                                                                                 | Braucht                                                                     | Tor                                                                    |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **E7.0 Entscheidungen**          | Preise, Anbieter, Reihenfolge, Frage E-Rechnung                                                                                        | **dich**                                                                    | Abschnitt 4 und 5 bestätigt oder geändert                              |
+| **E7.0 Entscheidungen**          | Preise, Anbieter, Reihenfolge, Frage E-Rechnung                                                                                        | erledigt am 30.11.2026                                                      | Entscheidungen oben im Plan                                            |
 | **E7.1 Preisseite und Recht**    | `/preise` im Hub (Team, Unternehmen, Bildung, kostenlos), AGB für Unternehmer, Datenschutz um Stripe ergänzt                           | Freigabe der Texte; Prüfung durch Rechtsberatung vor dem ersten Verkauf     | Seite live, axe ohne Befund, AGB verlinkt                              |
 | **E7.2 Abrechnung (Testmodus)**  | Tabellen, Checkout, Webhooks, Kundenportal, Plätze aus dem Abo, Status `TRIAL`/`ACTIVE`/`SUSPENDED`, Prüfprotokoll                     | Stripe-Konto für SBS Deutschland (du, mit Identitätsprüfung), Testschlüssel | Strecke im Testmodus: kaufen, Plätze ändern, kündigen, Zahlungsausfall |
 | **E7.3 Testphase-Ende**          | Hinweise 7 und 1 Tag vor Ende im Hub und per E-Mail (Scaleway), Übergang ohne Datenverlust                                             | Freigabe der Mailtexte                                                      | Ablauf in der Strecke mit verschobener Uhr                             |
-| **E7.4 Rechnungen**              | Rechnungsdaten, USt-IdNr.-Prüfung (VIES), Reverse Charge, ZUGFeRD zu jeder Rechnung                                                    | Antwort zur 800.000-€-Frage                                                 | Rechnung validiert gegen EN 16931                                      |
+| **E7.4 Rechnungen**              | Rechnungsdaten, USt-IdNr.-Prüfung (VIES), Reverse Charge, ZUGFeRD zu jeder Rechnung                                                    | Pflicht ab 1.1.2028                                                         | Rechnung validiert gegen EN 16931                                      |
 | **E7.5 Unternehmen**             | Angebot und Kauf auf Rechnung (Zahlungsziel 30 Tage, Bestellnummer), Jahresvertrag, Mengenpreis                                        | –                                                                           | Testkauf auf Rechnung im Testmodus                                     |
 | **Live-Schaltung**               | Live-Schlüssel, erster echter Kauf (deine eigene Organisation, danach erstattet)                                                       | **dein Okay**, Schlüssel durch dich                                         | Zahlung, Rechnung, Plätze und Protokoll stimmen                        |
 | **E7.6 Plus für Privatpersonen** | Wenn jeder verfügbare Pfad mindestens 8 Module hat: Plus, Berechtigungsvertrag in den Apps, Widerruf, Kündigungsbutton, Stripe Tax/OSS | Freigabe Preise und Texte                                                   | Kauf, Widerruf und Kündigung ohne Anmeldung in der Strecke             |
@@ -182,7 +182,8 @@ Lehrkräfte sind frei, wie heute.
 
 - **Zu früh, zu teuer:** Der Katalog ist klein. Der Gegenpol ist der Preis
   unter dem Markt und die kostenlose Nutzung für Privatpersonen.
-- **E-Rechnung:** Lag der Umsatz über 800.000 €, drängt das zum 1.1.2027.
+- **E-Rechnung:** Pflicht ab 1.1.2028 (Umsatz 2026 unter 800.000 €); ZUGFeRD
+  muss bis dahin stehen.
 - **Zahlungsausfall:** Mahnlauf von Stripe (Smart Retries). Danach `SUSPENDED`,
   nie Löschen.
 - **Abhängigkeit von Stripe:** Die Stripe-IDs liegen bei uns, Rechnungen
