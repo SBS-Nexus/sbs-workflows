@@ -163,7 +163,8 @@ Plan und Etappen: `docs/E5-PLAN.md` (seit 25.11.2026).
 
 Plan und Etappen: `docs/E6-PLAN.md` (seit 26.11.2026). Live seit
 26.11.2026: Rechtsseiten (E6.1), Statusseite und externer Alarm über Better
-Stack (E6.2).
+Stack (E6.2). Seit 30.11.2026 außerdem Fehlerberichte an Sentry in der EU,
+ohne Personendaten (E6.3).
 
 ### E7 · Kaufen und abrechnen
 
