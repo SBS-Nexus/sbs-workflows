@@ -85,7 +85,8 @@ Lehrkräfte sind frei, wie heute.
 - Abo-Verwaltung (Billing): 0,7 % des Umsatzes.
 - Keine Grundgebühr.
 - Stripe Tax (+0,5 %) erst mit „Plus“ (OSS).
-- Bei 50 Lernenden à 144 € im Jahr bleiben Gebühren von etwa 1–2 %.
+- Beispiel: 50 Lernende à 144 € sind 7.200 € im Jahr. Die Gebühren liegen
+  dann bei etwa 0,7 % (SEPA) bis 2,2 % (Karte).
 
 ## 6. Recht und Steuern
 
@@ -118,8 +119,10 @@ Lehrkräfte sind frei, wie heute.
     muss die Person ausdrücklich zustimmen, dass die Leistung vor Ablauf der
     Widerrufsfrist beginnt (§ 356 Abs. 5 BGB).
   - **Kündigungsbutton** (§ 312k BGB): ständig erreichbar und ohne Anmeldung
-    nutzbar. So hat der BGH im November 2026 Login-Zwang bei Kündigungen
-    verworfen. Dazu eine eigene Bestätigungsseite ohne Halteangebote.
+    nutzbar. Nach Berichten über aktuelle BGH-Rechtsprechung (2026) darf die
+    Kündigung nicht hinter einer Anmeldung liegen; das prüft die
+    Rechtsberatung vor der Umsetzung. Dazu eine eigene Bestätigungsseite
+    ohne Halteangebote.
   - OSS-Umsatzsteuer für Privatkunden in anderen EU-Ländern über Stripe Tax;
     die Meldung macht die Steuerberatung.
 
