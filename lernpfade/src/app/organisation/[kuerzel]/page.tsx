@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
+  AboBestellenFormular,
+  AboVerwaltenKnopf,
   DnsEintrag,
   DomainBeitrittSchalter,
   DomainEntfernenKnopf,
@@ -22,6 +24,9 @@ import { eigeneTeams, teamsVon } from '@/server/organisation/teams';
 import { eigeneLernplaene } from '@/server/organisation/lernplan';
 import { domainsVon } from '@/server/organisation/domains';
 import { DOMAINS_MAX } from '@/domain/organisation/domain';
+import { aboUebersicht } from '@/server/abrechnung/abos';
+import { abrechnungFuer, abrechnungKonfigAus } from '@/server/abrechnung/konfig';
+import { euro, TEAM } from '@/domain/preise/preise';
 import { EigenerLernplan } from '@/components/organisation/eigener-lernplan';
 import { normalizeSourceBaseUrl } from '@/domain/review/fetch-source';
 import { REVIEW_SOURCE_APP_URLS } from '@/lib/catalog';
@@ -41,10 +46,13 @@ const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeSt
 
 export default async function OrganisationSeite({
   params,
+  searchParams,
 }: {
   params: Promise<{ kuerzel: string }>;
+  searchParams: Promise<{ abo?: string | string[] }>;
 }): Promise<React.ReactElement> {
   const { kuerzel } = await params;
+  const { abo: aboHinweis } = await searchParams;
   const zugang = await orgZugang();
   if (!zugang) notFound();
   const { db, konto, person } = zugang;
@@ -110,11 +118,14 @@ export default async function OrganisationSeite({
     );
   }
 
-  const [u, eintraege, teams, domains] = await Promise.all([
+  const abrechnung = abrechnungKonfigAus(process.env);
+  const mitAbo = darf(k.rolle, 'abrechnung.verwalten') && abrechnungFuer(abrechnung, k.kuerzel);
+  const [u, eintraege, teams, domains, abo] = await Promise.all([
     uebersicht(db, k, person),
     darf(k.rolle, 'protokoll.lesen') ? protokoll(db, k, person) : Promise.resolve(null),
     teamsVon(db, k, person),
     darf(k.rolle, 'domains.verwalten') ? domainsVon(db, k, person) : Promise.resolve(null),
+    mitAbo ? aboUebersicht(db, k, person) : Promise.resolve(null),
   ]);
   const offeneTeams = teams.filter((t) => !t.archiviert).map((t) => ({ id: t.id, name: t.name }));
   const verwaltet = darf(k.rolle, 'mitglieder.verwalten');
@@ -135,6 +146,66 @@ export default async function OrganisationSeite({
             : 'Alle Plätze sind belegt. Weitere Lernende können erst beitreten, wenn ein Platz frei wird.'}
         </p>
       </section>
+
+      {mitAbo ? (
+        <section className="los-section" aria-labelledby="org-abo">
+          <h2 id="org-abo">Abo</h2>
+          {abrechnung?.testmodus ? (
+            <p className="org-testmodus">Testmodus: Bestellungen laufen gegen die Testumgebung von Stripe, es fließt kein Geld.</p>
+          ) : null}
+          {aboHinweis === 'danke' ? (
+            <p className="org-erfolg" role="status">
+              Danke! Sobald die Zahlung bestätigt ist, steht euer Abo hier – meist nach wenigen Sekunden.
+            </p>
+          ) : aboHinweis === 'abgebrochen' ? (
+            <p className="org-gedaempft" role="status">
+              Die Bestellung wurde abgebrochen. Es wurde nichts berechnet.
+            </p>
+          ) : null}
+          {abo ? (
+            <>
+              <ul className="org-tabelle" aria-label="Abo">
+                <li>
+                  <span>
+                    <strong>Team</strong> · {abo.zahlweise}
+                  </span>
+                  <span className={`org-gedaempft${abo.status === 'past_due' ? ' org-warnung' : ''}`}>{abo.statusText}</span>
+                </li>
+                <li>
+                  <span>Plätze für Lernende</span>
+                  <span className="org-gedaempft">{abo.plaetze}</span>
+                </li>
+                {abo.laufzeitEnde ? (
+                  <li>
+                    <span>{abo.kuendigungZumEnde ? 'Endet am' : 'Verlängert sich am'}</span>
+                    <span className="org-gedaempft">{datum.format(abo.laufzeitEnde)}</span>
+                  </li>
+                ) : null}
+              </ul>
+              <p className="org-text">
+                Zahlart, Rechnungen, Plätze und Kündigung verwaltet ihr bei Stripe. Änderungen erscheinen hier und im
+                Prüfprotokoll.
+              </p>
+              <AboVerwaltenKnopf kuerzel={k.kuerzel} />
+            </>
+          ) : (
+            <>
+              <p className="org-text">
+                Mit dem Team-Abo ladet ihr so viele Lernende ein, wie ihr Plätze bucht. Admins und Lehrkräfte sind frei.
+                Preise und Fragen stehen auf der <a href="/preise">Preisseite</a>.
+              </p>
+              <AboBestellenFormular
+                kuerzel={k.kuerzel}
+                minPlaetze={Math.max(TEAM.minLernende, u.plaetze.belegt)}
+                maxPlaetze={TEAM.maxLernende}
+                preise={{ jaehrlich: euro(TEAM.jaehrlichJeMonatCent), monatlich: euro(TEAM.monatlichCent) }}
+                testmodus={abrechnung?.testmodus ?? false}
+                agbAdresse={abrechnung?.agbAdresse ?? null}
+              />
+            </>
+          )}
+        </section>
+      ) : null}
 
       <section className="los-section" aria-labelledby="org-einladen">
         <h2 id="org-einladen">Einladen</h2>

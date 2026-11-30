@@ -1861,3 +1861,44 @@ a {
   color: var(--los-text-muted);
   line-height: 1.6;
 }
+
+/* E7.2 – Abo */
+.org-testmodus {
+  max-width: 68ch;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #b26b00;
+  background: #fff6e5;
+  color: #5c3a00;
+  font-size: 0.92rem;
+}
+
+.org-zahlweise {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.org-zahlweise legend {
+  margin-bottom: 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 760;
+}
+
+.org-zahlweise label,
+.org-bestaetigung {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  line-height: 1.45;
+}
+
+.org-bestaetigung {
+  margin: 1rem 0;
+}
+
+.org-warnung {
+  color: #8a2a00;
+  font-weight: 700;
+}

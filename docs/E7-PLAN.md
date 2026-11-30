@@ -206,3 +206,49 @@ Lehrkräfte sind frei, wie heute.
   Er geht zur Prüfung an die Rechtsberatung; die offenen Punkte stehen am
   Ende.
 - **Offen:** Freigabe der Preisseite; Stripe-Konto für E7.2.
+
+**30.11.2026, E7.2 gebaut** (Zweig `claude/e7-2-stripe-20261130`):
+
+- **Datenbank:** `billing_subscriptions` (ein Abo je Organisation) und
+  `stripe_events` (jedes Ereignis genau einmal), dazu `stripeCustomerId` an
+  der Organisation. Migration `20261201090000_abrechnung`.
+- **Bestellung im Bereich „Abo“** der Organisation, nur für Admins mit
+  zweitem Faktor (neues Recht `abrechnung.verwalten`):
+  - Zahlweise, Plätze (3 bis 49, nie weniger als belegt), Firma,
+    USt-IdNr. (optional) und die Bestätigung „als Unternehmen“.
+  - Danach geht es weiter zu Stripe Checkout; das Kundenportal deckt Zahlart,
+    Rechnungen, Plätze und Kündigung ab.
+- **Webhook `/api/abrechnung/stripe`:** Signatur geprüft und genau einmal
+  wirksam.
+  - Status: `active`, `trialing` und `past_due` ergeben ACTIVE; beendet ergibt
+    SUSPENDED (nur lesen, nichts gelöscht).
+  - Die Plätze folgen der Menge im Abo.
+  - Jede Änderung steht im Prüfprotokoll, eingetragen von „Abrechnung“.
+- **Schutz vor Fehlbetrieb:**
+  - Ohne Schlüssel ist die Abrechnung aus, und die Preisseite verweist
+    weiter auf die E-Mail.
+  - Mit Testschlüsseln sehen nur Organisationen aus `ABRECHNUNG_TEST_ORGS`
+    den Bereich.
+  - Mit Live-Schlüsseln gibt es keine Bestellung ohne `ABRECHNUNG_AGB_URL`.
+- **Tests:**
+  - Regeln und Konfiguration als Unit-Tests; 6 Integrationstests gegen
+    Postgres (darunter SEPA: erst „wird abgeschlossen“, dann aktiv).
+  - Browserstrecke `e2e-konto/hub-abo.spec.ts` gegen echten ZITADEL und eine
+    Stripe-Attrappe mit Testkasse und Testportal: abbrechen, bezahlen,
+    Plätze ändern, Zahlung scheitert und wird nachgeholt, kündigen.
+- **Offen bis zum Testkauf bei Stripe:**
+  - Stripe-Konto (du).
+  - Im Testmodus einrichten:
+    - Produkt „Lernpfade Team“ mit den Preisen `lernpfade_team_jaehrlich`
+      (144 € je Platz und Jahr) und `lernpfade_team_monatlich` (15 € je
+      Platz und Monat);
+    - Steuersatz 19 % (`STRIPE_STEUERSATZ_DE`);
+    - Kundenportal (Menge ändern, Kündigung zum Laufzeitende);
+    - Karte und SEPA;
+    - Webhook auf `https://www.lernpfade.net/api/abrechnung/stripe`.
+  - `STRIPE_SECRET_KEY` und `STRIPE_WEBHOOK_SECRET` trägst du selbst bei
+    Railway ein; `ABRECHNUNG_TEST_ORGS=sbs-deutschland`.
+- **Vor dem Live-Betrieb:**
+  - Stripe in der Datenschutzerklärung (mit Freigabe).
+  - Geprüfte AGB.
+  - E7.4 Rechnungen.
