@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { anmeldenBeimKonto } from './konto';
+import { anmeldenBeimKonto, fuelleAus } from './konto';
 
 /**
  * E5.1: Testkonto mit Authenticator-App (konto/pruefung/testkonten.mjs). Nur
@@ -80,6 +80,8 @@ export async function anmeldenMitZweitemFaktor(page: Page, konto: KontoMitZweite
     await page.getByRole('button', { name: /Authenticator-App/ }).click();
     await expect(titel).toHaveText('Code eingeben');
   }
-  await page.getByLabel('Code', { exact: true }).fill(await frischerCode(page, konto.totpGeheimnis));
-  await page.getByRole('button', { name: 'Bestätigen' }).click();
+  await fuelleAus(page.getByLabel('Code', { exact: true }), await frischerCode(page, konto.totpGeheimnis));
+  const bestaetigen = page.getByRole('button', { name: 'Bestätigen' });
+  await expect(bestaetigen).toBeEnabled();
+  await bestaetigen.click();
 }
