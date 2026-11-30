@@ -23,7 +23,9 @@ export type Recht =
   | 'einladen.leitung'
   | 'protokoll.lesen'
   /** E5.2: Teams anlegen, archivieren, Mitglieder zuordnen. */
-  | 'teams.verwalten';
+  | 'teams.verwalten'
+  /** E5.4: Domains bestätigen und den Beitritt per Domain steuern. */
+  | 'domains.verwalten';
 
 const RECHTE: Readonly<Record<Rolle, readonly Recht[]>> = {
   ADMIN: [
@@ -34,6 +36,7 @@ const RECHTE: Readonly<Record<Rolle, readonly Recht[]>> = {
     'einladen.leitung',
     'protokoll.lesen',
     'teams.verwalten',
+    'domains.verwalten',
   ],
   TEACHER: ['mitglieder.sehen', 'einladen.lernende', 'teams.verwalten'],
   LEARNER: [],

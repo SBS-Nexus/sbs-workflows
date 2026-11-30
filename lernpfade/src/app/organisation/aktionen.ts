@@ -22,8 +22,16 @@ import {
   setzeFreigabe,
 } from '@/server/organisation/teams';
 import { entferneEintrag, fuegeEintragHinzu, legePlanAn, loeschePlan, verschiebeEintrag } from '@/server/organisation/lernplan';
+import {
+  entferneDomain,
+  fuegeDomainHinzu,
+  pruefeDomainEintrag,
+  schalteDomainBeitritt,
+  treteUeberDomainBei,
+} from '@/server/organisation/domains';
 import { anmeldeAdresse, orgZugang } from '@/server/organisation/zugang';
 import { EINLOESUNG_TEXT } from '@/domain/organisation/regeln';
+import { DOMAIN_BEITRITT_TEXT } from '@/domain/organisation/domain';
 
 /**
  * Server-Aktionen der Organisationen (E5.1). Jede Aktion prüft selbst:
@@ -271,5 +279,67 @@ export async function loeschePlanAktion(kuerzel: string, _vorher: Antwort, daten
   return planAktion(kuerzel, 'Lernplan gelöscht.', ({ db, k, person }) =>
     loeschePlan(db, k, person, String(daten.get('plan') ?? '')),
   );
+}
+
+/* E5.4 — Beitritt per Domain */
+
+export async function fuegeDomainHinzuAktion(kuerzel: string, _vorher: Antwort, daten: FormData): Promise<Antwort> {
+  try {
+    const { db, person, k } = await mitKontext(kuerzel);
+    const ergebnis = await fuegeDomainHinzu(db, k, person, daten.get('domain'));
+    if (!ergebnis.ok) return { meldung: ergebnis.meldung };
+    refresh();
+    return { erfolg: 'Domain hinzugefügt. Lege jetzt den TXT-Eintrag an und prüfe ihn dann hier.' };
+  } catch (fehler) {
+    return alsAntwort(fehler);
+  }
+}
+
+export async function pruefeDomainAktion(kuerzel: string, _vorher: Antwort, daten: FormData): Promise<Antwort> {
+  try {
+    const { db, person, k } = await mitKontext(kuerzel);
+    const ergebnis = await pruefeDomainEintrag(db, k, person, String(daten.get('domain') ?? ''));
+    refresh();
+    if (!ergebnis.ok) return { meldung: ergebnis.meldung };
+    return {
+      erfolg: `${ergebnis.domain} ist bestätigt. Personen mit einer bestätigten Adresse dieser Domain können jetzt beitreten.`,
+    };
+  } catch (fehler) {
+    return alsAntwort(fehler);
+  }
+}
+
+export async function schalteDomainBeitrittAktion(kuerzel: string, _vorher: Antwort, daten: FormData): Promise<Antwort> {
+  try {
+    const { db, person, k } = await mitKontext(kuerzel);
+    const an = daten.get('an') === '1';
+    await schalteDomainBeitritt(db, k, person, String(daten.get('domain') ?? ''), an);
+    refresh();
+    return { erfolg: an ? 'Beitritt eingeschaltet.' : 'Beitritt ausgeschaltet.' };
+  } catch (fehler) {
+    return alsAntwort(fehler);
+  }
+}
+
+export async function entferneDomainAktion(kuerzel: string, _vorher: Antwort, daten: FormData): Promise<Antwort> {
+  try {
+    const { db, person, k } = await mitKontext(kuerzel);
+    await entferneDomain(db, k, person, String(daten.get('domain') ?? ''));
+    refresh();
+    return { erfolg: 'Domain entfernt.' };
+  } catch (fehler) {
+    return alsAntwort(fehler);
+  }
+}
+
+export async function treteUeberDomainBeiAktion(domainId: string, _vorher: Antwort): Promise<Antwort> {
+  const { db, person } = await angemeldet('/organisation');
+  const ergebnis = await treteUeberDomainBei(db, person, domainId);
+  if (!ergebnis.ok) {
+    return {
+      meldung: ergebnis.grund === 'ungueltig' ? 'Dieses Angebot gibt es nicht mehr.' : DOMAIN_BEITRITT_TEXT[ergebnis.grund],
+    };
+  }
+  redirect(`/organisation/${ergebnis.kuerzel}`);
 }
 

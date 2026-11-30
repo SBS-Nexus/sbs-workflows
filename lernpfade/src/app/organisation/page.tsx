@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
 import { OrbitMark } from '@/components/learning-os/orbit';
-import { AnlegenFormular } from '@/components/organisation/formulare';
+import { AnlegenFormular, DomainBeitretenKnopf } from '@/components/organisation/formulare';
 import { AnmeldenHinweis, ZweiterFaktorHinweis } from '@/components/organisation/hinweise';
 import { ROLLEN_NAME, TESTPHASE_PLAETZE } from '@/domain/organisation/regeln';
 import { aktualisiereAnzeigename, organisationenVon } from '@/server/organisation/dienst';
+import { domainAngebote } from '@/server/organisation/domains';
 import { anmeldeAdresse, orgZugang, zweiterFaktorAdresse } from '@/server/organisation/zugang';
 
 /**
@@ -25,7 +26,9 @@ export default async function OrganisationenSeite(): Promise<React.ReactElement>
   if (!zugang) notFound();
   const { db, konto, person } = zugang;
   if (person) await aktualisiereAnzeigename(db, person);
-  const eigene = person ? await organisationenVon(db, person.sub) : [];
+  const [eigene, angebote] = person
+    ? await Promise.all([organisationenVon(db, person.sub), domainAngebote(db, person)])
+    : [[], []];
 
   return (
     <>
@@ -74,10 +77,34 @@ export default async function OrganisationenSeite(): Promise<React.ReactElement>
           </section>
         ) : (
           <>
+            {angebote.length > 0 ? (
+              <section className="los-section" aria-labelledby="org-firma">
+                <h2 id="org-firma">Organisation deiner Firma</h2>
+                <ul className="org-tabelle" aria-label="Organisationen deiner Firma">
+                  {angebote.map((a) => (
+                    <li key={a.domainId}>
+                      <span>
+                        <strong>{a.organisation}</strong> nimmt Personen mit einer Adresse @{a.domain} auf.
+                      </span>
+                      {!person.emailBestaetigt ? (
+                        <span className="org-gedaempft">
+                          Bestätige zuerst deine E-Mail-Adresse in deinem Lernpfade-Konto, dann kannst du beitreten.
+                        </span>
+                      ) : a.freiePlaetze > 0 ? (
+                        <DomainBeitretenKnopf domain={a.domainId} organisation={a.organisation} />
+                      ) : (
+                        <span className="org-gedaempft">Gerade sind alle Plätze belegt.</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
             <section className="los-section" aria-labelledby="org-eigene">
               <h2 id="org-eigene">Deine Organisationen</h2>
               {eigene.length === 0 ? (
-                <p className="org-leer">Du bist noch in keiner Organisation. Mit einem Einladungslink trittst du bei.</p>
+                <p className="org-leer">Du bist noch in keiner Organisation. Mit einem Einladungslink oder über die Domain deiner Firma trittst du bei.</p>
               ) : (
                 <ul className="org-liste">
                   {eigene.map((o) => (

@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
+  DnsEintrag,
+  DomainBeitrittSchalter,
+  DomainEntfernenKnopf,
+  DomainHinzufuegenFormular,
   EinladenFormular,
   FreigabeSchalter,
   MitgliedVerwalten,
@@ -16,6 +20,8 @@ import { brauchtZweitenFaktor, darf, darfEinladenAls, ROLLEN, ROLLEN_NAME } from
 import { aktualisiereAnzeigename, kontext, protokoll, uebersicht, type OrgKontext } from '@/server/organisation/dienst';
 import { eigeneTeams, teamsVon } from '@/server/organisation/teams';
 import { eigeneLernplaene } from '@/server/organisation/lernplan';
+import { domainsVon } from '@/server/organisation/domains';
+import { DOMAINS_MAX } from '@/domain/organisation/domain';
 import { EigenerLernplan } from '@/components/organisation/eigener-lernplan';
 import { normalizeSourceBaseUrl } from '@/domain/review/fetch-source';
 import { REVIEW_SOURCE_APP_URLS } from '@/lib/catalog';
@@ -104,10 +110,11 @@ export default async function OrganisationSeite({
     );
   }
 
-  const [u, eintraege, teams] = await Promise.all([
+  const [u, eintraege, teams, domains] = await Promise.all([
     uebersicht(db, k, person),
     darf(k.rolle, 'protokoll.lesen') ? protokoll(db, k, person) : Promise.resolve(null),
     teamsVon(db, k, person),
+    darf(k.rolle, 'domains.verwalten') ? domainsVon(db, k, person) : Promise.resolve(null),
   ]);
   const offeneTeams = teams.filter((t) => !t.archiviert).map((t) => ({ id: t.id, name: t.name }));
   const verwaltet = darf(k.rolle, 'mitglieder.verwalten');
@@ -151,6 +158,41 @@ export default async function OrganisationSeite({
           </>
         ) : null}
       </section>
+
+      {domains ? (
+        <section className="los-section" aria-labelledby="org-domains">
+          <h2 id="org-domains">Beitritt per Domain</h2>
+          <p className="org-text">
+            Bestätigt ihr die Domain eurer Firma, treten Personen mit einer bestätigten Adresse dieser Domain selbst bei:
+            als Lernende und nur, solange Plätze frei sind. Subdomains zählen nicht mit. Bestätigt wird über einen
+            TXT-Eintrag im DNS, so wie bei Microsoft 365 oder Google Workspace.
+          </p>
+          {domains.length > 0 ? (
+            <ul className="org-tabelle" aria-label="Domains">
+              {domains.map((d) => (
+                <li key={d.id}>
+                  <span>
+                    <strong>{d.domain}</strong>
+                  </span>
+                  <span className="org-gedaempft">
+                    {d.bestaetigtAm
+                      ? `bestätigt am ${datum.format(d.bestaetigtAm)} · Beitritt ${d.beitrittAn ? 'an' : 'aus'}`
+                      : 'wartet auf den DNS-Eintrag'}
+                  </span>
+                  {d.bestaetigtAm ? (
+                    <DomainBeitrittSchalter kuerzel={k.kuerzel} domain={d.id} name={d.domain} an={d.beitrittAn} />
+                  ) : null}
+                  <DomainEntfernenKnopf kuerzel={k.kuerzel} domain={d.id} name={d.domain} />
+                  {d.bestaetigtAm ? null : (
+                    <DnsEintrag kuerzel={k.kuerzel} domain={{ id: d.id, name: d.domain }} name={d.txtName} wert={d.txtWert} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {domains.length < DOMAINS_MAX ? <DomainHinzufuegenFormular kuerzel={k.kuerzel} /> : null}
+        </section>
+      ) : null}
 
       <section className="los-section" aria-labelledby="org-teams">
         <h2 id="org-teams">Teams</h2>

@@ -1736,3 +1736,22 @@ a {
 .recht-fuss a {
   color: var(--los-text);
 }
+
+/* E5.4 – Beitritt per Domain: Anleitung für den TXT-Eintrag unter der Domain */
+.org-dns {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 0.7rem;
+  padding: 0.9rem 0 0.2rem;
+}
+
+.org-dns .org-text {
+  margin: 0;
+}
+
+.org-dns code {
+  padding: 0.05rem 0.3rem;
+  background: var(--los-surface);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}

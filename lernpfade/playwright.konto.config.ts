@@ -12,6 +12,9 @@ process.loadEnvFile(path.join(kontoDir, 'hub.env'));
 
 const PORT = 3210;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
+const DNS_PORT = 3299;
+/** DNS-Attrappe; die Strecke trägt dort TXT-Werte ein (e2e-konto/hub-domain.spec.ts). */
+const DNS_ATTRAPPE = `http://127.0.0.1:${DNS_PORT}`;
 
 export default defineConfig({
   testDir: './e2e-konto',
@@ -31,15 +34,31 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: `npm run start -- --port ${PORT}`,
-    // E5.1: Die Datenbank des Hubs heißt in der CI HUB_DATABASE_URL, weil
-    // DATABASE_URL dort AIPfad gehört. Ohne sie sind Organisationen aus.
-    env: { ...(process.env as Record<string, string>), DATABASE_URL: process.env.HUB_DATABASE_URL ?? '' },
-    url: BASE_URL,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  },
+  webServer: [
+    {
+      // E5.4: DNS-Attrappe für den Beitritt per Domain (DNS-over-HTTPS).
+      command: `node e2e-konto/dns-attrappe.mjs`,
+      env: { DNS_ATTRAPPE_PORT: String(DNS_PORT) },
+      url: `${DNS_ATTRAPPE}/bereit`,
+      reuseExistingServer: false,
+      timeout: 20_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+    {
+      command: `npm run start -- --port ${PORT}`,
+      // E5.1: Die Datenbank des Hubs heißt in der CI HUB_DATABASE_URL, weil
+      // DATABASE_URL dort AIPfad gehört. Ohne sie sind Organisationen aus.
+      env: {
+        ...(process.env as Record<string, string>),
+        DATABASE_URL: process.env.HUB_DATABASE_URL ?? '',
+        DOMAIN_DOH_URL: `${DNS_ATTRAPPE}/dns-query`,
+      },
+      url: BASE_URL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  ],
 });
