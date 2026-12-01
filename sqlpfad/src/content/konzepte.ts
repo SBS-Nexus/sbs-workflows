@@ -289,4 +289,40 @@ export const KONZEPTE: readonly Konzept[] = [
       'in einen Typ mit Nachkommastellen um, damit richtig gerechnet wird.',
     schwierigkeit: 4,
   },
+
+  // ---------------------------------------------------------------------
+  // Modul 6 – Unterabfragen und CTEs
+  // ---------------------------------------------------------------------
+  {
+    slug: 'not-in-und-null',
+    titel: 'NOT IN und NULL',
+    beschreibung:
+      'NOT IN mit einer Unterabfrage findet, was fehlt – liefert aber gar nichts, sobald die ' +
+      'Liste ein NULL enthält. Abhilfe: IS NOT NULL in der Unterabfrage oder NOT EXISTS.',
+    schwierigkeit: 5,
+  },
+  {
+    slug: 'exists',
+    titel: 'EXISTS',
+    beschreibung:
+      'EXISTS prüft je Zeile, ob eine verknüpfte Unterabfrage mindestens eine Zeile liefert. ' +
+      'NOT EXISTS ist die NULL-sichere Form von „gibt es nicht“.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'cte',
+    titel: 'Zwischenergebnisse mit WITH',
+    beschreibung:
+      'Eine CTE gibt einem Zwischenergebnis einen Namen, unter dem die folgende Abfrage es wie ' +
+      'eine Tabelle verwendet. Jede Spalte braucht einen Namen; gespeichert wird nichts.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'mengenoperationen',
+    titel: 'Ergebnisse kombinieren',
+    beschreibung:
+      'UNION, UNION ALL, EXCEPT und INTERSECT stellen Zeilen zweier Abfragen untereinander oder ' +
+      'vergleichen sie. Beide Teile brauchen gleich viele Spalten; UNION entfernt Doppelungen.',
+    schwierigkeit: 3,
+  },
 ] as const;

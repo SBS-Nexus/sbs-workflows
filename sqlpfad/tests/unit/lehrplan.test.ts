@@ -176,6 +176,13 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
     'coalesce',
     'isnull',
     'cast',
+    // Unterabfragen, CTEs und Mengenoperationen (Modul 6)
+    'exists',
+    'with',
+    'union',
+    'all',
+    'except',
+    'intersect',
   ]);
 
   /**
@@ -184,8 +191,9 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
    * `CREATE TABLE Termine (…)` erfindet die Tabelle und ihre Spalten in
    * demselben Satz, in dem sie zum ersten Mal vorkommen – sie können also gar
    * kein Tippfehler gegen den Übungsdatensatz sein. Dasselbe gilt für Aliase
-   * nach AS, für selbst vergebene Namen nach CONSTRAINT und für die Spalte
-   * nach ALTER TABLE … ADD.
+   * nach AS, für selbst vergebene Namen nach CONSTRAINT, für die Spalte
+   * nach ALTER TABLE … ADD und für die Namen benannter Zwischenergebnisse in
+   * WITH name AS (…).
    *
    * Was die Anweisung *referenziert*, bleibt geprüft: Ein Tippfehler in
    * `REFERENCES Auftraege(AuftragId)` fällt weiterhin auf.
@@ -198,6 +206,14 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
       if (davor === 'as' || davor === 'table' || davor === 'constraint' || davor === 'add') {
         namen.add(wort);
       }
+    }
+
+    // Benannte Zwischenergebnisse: WITH name AS ( … ), weitere name AS ( … ).
+    for (const treffer of ohneLiterale.matchAll(
+      /(?:\bwith|,)\s*([a-zäöüß_][a-zäöüß0-9_]*)\s+as\s*\(/g,
+    )) {
+      const name = treffer[1];
+      if (name) namen.add(name);
     }
 
     // Die Spaltenliste einer CREATE TABLE: der erste Bezeichner jedes Teils,
