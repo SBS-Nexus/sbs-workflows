@@ -11,6 +11,12 @@ import type { Modul } from '../typen';
  * Bewusst gesetzt: Bei ROW_NUMBER steht in jeder Musterlösung eine eindeutige
  * Sortierung. Ohne sie ist die Nummerierung bei Gleichstand zufällig, und
  * eine richtige Lösung bekäme je nach Lauf eine andere Bewertung.
+ *
+ * ROW_NUMBER, RANK und DENSE_RANK liefern in SQL Server bigint, und der
+ * Treiber gibt bigint als Text weiter, damit keine Stellen verloren gehen.
+ * Die erwarteten Ränge stehen deshalb als Text da – die Abfrage der Lernenden
+ * läuft über denselben Treiber und liefert dieselbe Form. COUNT liefert int
+ * und bleibt eine Zahl.
  */
 export const MODUL_7: Modul = {
   slug: 'modul-auswertungen-mit-fenstern',
@@ -72,10 +78,10 @@ filtern will, rechnet ihn in einer CTE aus und filtert danach.
           erwartetesErgebnis: {
             spalten: ['Name', 'Rang'],
             zeilen: [
-              ['Paul Denk', 1],
-              ['Katrin Storz', 2],
-              ['Miriam Hoff', 2],
-              ['Tobias Renner', 4],
+              ['Paul Denk', '1'],
+              ['Katrin Storz', '2'],
+              ['Miriam Hoff', '2'],
+              ['Tobias Renner', '4'],
             ],
           },
           vergleich: { reihenfolgeZaehlt: false },
@@ -129,18 +135,18 @@ filtern will, rechnet ihn in einer CTE aus und filtert danach.
           erwartetesErgebnis: {
             spalten: ['Nr', 'Bezeichnung'],
             zeilen: [
-              [1, 'Treppenhauslicht auf Bewegungsmelder'],
-              [2, 'Rohrbruch im Keller'],
-              [3, 'Jahreswartung Heizungsanlage'],
-              [4, 'Steckdosen im Wohnzimmer erneuern'],
-              [5, 'Notbeleuchtung nachrüsten'],
-              [6, 'Sicherungskasten prüfen'],
-              [7, 'Tropfenden Wasserhahn abdichten'],
-              [8, 'Beleuchtung Verkaufsraum erweitern'],
-              [9, 'Neues Waschbecken einbauen'],
-              [10, 'Thermostate tauschen'],
-              [11, 'Heizung macht Geräusche'],
-              [12, 'Angebot für Elektroprüfung'],
+              ['1', 'Treppenhauslicht auf Bewegungsmelder'],
+              ['2', 'Rohrbruch im Keller'],
+              ['3', 'Jahreswartung Heizungsanlage'],
+              ['4', 'Steckdosen im Wohnzimmer erneuern'],
+              ['5', 'Notbeleuchtung nachrüsten'],
+              ['6', 'Sicherungskasten prüfen'],
+              ['7', 'Tropfenden Wasserhahn abdichten'],
+              ['8', 'Beleuchtung Verkaufsraum erweitern'],
+              ['9', 'Neues Waschbecken einbauen'],
+              ['10', 'Thermostate tauschen'],
+              ['11', 'Heizung macht Geräusche'],
+              ['12', 'Angebot für Elektroprüfung'],
             ],
           },
           vergleich: { reihenfolgeZaehlt: false, spaltennamenZaehlen: true },
@@ -482,12 +488,12 @@ berechnet ist.
           erwartetesErgebnis: {
             spalten: ['AuftragId', 'Bezeichnung', 'Nr'],
             zeilen: [
-              [1, 'Arbeitszeit', 1],
-              [1, 'Steckdose Unterputz', 2],
-              [1, 'Kleinmaterial', 3],
-              [2, 'Arbeitszeit', 1],
-              [2, 'Dichtungssatz', 2],
-              [2, 'Anfahrt', 3],
+              [1, 'Arbeitszeit', '1'],
+              [1, 'Steckdose Unterputz', '2'],
+              [1, 'Kleinmaterial', '3'],
+              [2, 'Arbeitszeit', '1'],
+              [2, 'Dichtungssatz', '2'],
+              [2, 'Anfahrt', '3'],
             ],
           },
           vergleich: { reihenfolgeZaehlt: false },
