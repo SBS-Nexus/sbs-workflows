@@ -392,4 +392,38 @@ export const concepts: ConceptDraft[] = [
     difficulty: 4,
     prerequisiteSlugs: ['parameter-rueckgabe', 'listen-veraendern'],
   },
+
+  // --- Stufe 7: Fehler finden und behandeln -----------------------------------
+  {
+    slug: 'traceback-lesen',
+    name: 'Tracebacks lesen',
+    description:
+      'Ein Traceback wird von unten nach oben gelesen: Die letzte Zeile nennt Fehlertyp und Beschreibung, die unterste File-Zeile den Ort des Abbruchs, die Zeilen darüber den Weg dorthin.',
+    difficulty: 3,
+    prerequisiteSlugs: ['fehlermeldung', 'funktion-definieren'],
+  },
+  {
+    slug: 'systematisch-debuggen',
+    name: 'Systematisch Fehler suchen',
+    description:
+      'Fehler ohne Meldung werden eingegrenzt, indem Soll und Ist an einer kleinen Eingabe verglichen und Zwischenstände mit beschrifteten Kontrollausgaben sichtbar gemacht werden. Eine Vermutung, eine Änderung, ein Test.',
+    difficulty: 4,
+    prerequisiteSlugs: ['traceback-lesen', 'code-tracing'],
+  },
+  {
+    slug: 'ausnahmen-behandeln',
+    name: 'Ausnahmen abfangen',
+    description:
+      'try und except fangen einen erwartbaren Fehler wie ValueError ab, sodass das Programm weiterläuft; else läuft nur bei Erfolg. Ein except ohne Fehlertyp versteckt auch Programmierfehler.',
+    difficulty: 4,
+    prerequisiteSlugs: ['traceback-lesen', 'typumwandlung'],
+  },
+  {
+    slug: 'eigene-pruefungen',
+    name: 'Eigene Prüfungen mit raise und assert',
+    description:
+      'raise ValueError("…") weist ungültige Eingaben mit verständlicher Meldung zurück. assert prüft beim Entwickeln, ob eigene Funktionen das Erwartete liefern – auch an den Grenzfällen.',
+    difficulty: 4,
+    prerequisiteSlugs: ['ausnahmen-behandeln', 'parameter-rueckgabe'],
+  },
 ];

@@ -137,4 +137,25 @@ export const reviewSets: ReviewSetDraft[] = [
       'e5-items-vorhersage',
     ],
   },
+  {
+    slug: 'wiederholung-fehler',
+    title: 'Wiederholung: Fehler finden und behandeln',
+    description:
+      'Tracebacks lesen, stille Fehler eingrenzen, Ausnahmen abfangen und eigene Prüfungen – gemischt mit einer Aufgabe zu Funktionen. Am Ende dieser Runde steht der Einstieg in Python.',
+    unlockAfterDays: 3,
+    requiredLessonSlugs: [
+      'fehlermeldungen-lesen',
+      'systematisch-suchen',
+      'ausnahmen-abfangen',
+      'eigene-pruefungen',
+    ],
+    exerciseSlugs: [
+      'e7-fehlertypen',
+      'e7-kontrollausgabe-vorhersage',
+      'e7-try-vorhersage',
+      'e7-raise-vorhersage',
+      'e7-except-zu-breit',
+      'e6-return-vorhersage',
+    ],
+  },
 ];
