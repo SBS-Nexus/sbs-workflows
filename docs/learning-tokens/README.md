@@ -49,7 +49,7 @@ Werten fest.
 - Signalfarben `--los-lime`, `--los-mint` – nur auf Tinte, nie als Fläche
   unter Fließtext.
 - Dachleiste `--lp-platform-*`.
-- Modul- und Bereichsfarben `--los-modul-0 … -3`, `--los-projekt`,
+- Modul- und Bereichsfarben `--los-modul-0 … -7`, `--los-projekt`,
   `--los-wiederholen`, je mit `-weich`, `-dunkel` und `-dunkel-weich`
   (Tabelle und Regeln: `docs/LEARNING-DESIGN-SYSTEM.md`, Ebene B).
 - Schriftstapel `--los-sans`, `--los-mono` (IBM Plex) und `--los-serif`

@@ -125,7 +125,18 @@ describe('Modulfarben: gemeinsame Palette der Fachanwendungen', () => {
    * Vorher trug SQLPfad im dunklen Schema die Werte von PythonPfad, im hellen
    * aber eigene: Modul 2 war hell blau und dunkel petrol.
    */
-  const ROLLEN = ['modul-0', 'modul-1', 'modul-2', 'modul-3', 'projekt', 'wiederholen'] as const;
+  const ROLLEN = [
+    'modul-0',
+    'modul-1',
+    'modul-2',
+    'modul-3',
+    'modul-4',
+    'modul-5',
+    'modul-6',
+    'modul-7',
+    'projekt',
+    'wiederholen',
+  ] as const;
 
   const DUNKEL_AB = GLOBALS.indexOf(":root[data-theme='dark']");
   const roh = (name: string, ab = 0): string => {
@@ -177,9 +188,20 @@ describe('Modulfarben: gemeinsame Palette der Fachanwendungen', () => {
     }
   });
 
-  it('staffelt die vier Modulfarben auch in der Helligkeit', () => {
+  it('staffelt die acht Modulfarben auch in der Helligkeit', () => {
     // Für Farbsehschwäche: keine zwei Module mit fast gleicher Helligkeit.
-    const werte = (['modul-0', 'modul-1', 'modul-2', 'modul-3'] as const)
+    const werte = (
+      [
+        'modul-0',
+        'modul-1',
+        'modul-2',
+        'modul-3',
+        'modul-4',
+        'modul-5',
+        'modul-6',
+        'modul-7',
+      ] as const
+    )
       .map((name) => kontrastverhaeltnis(hell(name), '#ffffff'))
       .sort((a, b) => a - b);
     for (let i = 1; i < werte.length; i += 1) {
