@@ -81,7 +81,7 @@ describe('Modul „RAG – Wissen mit Quellen nutzen“', () => {
   it('ist veröffentlicht und folgt unmittelbar auf die Embeddings-Stufe', () => {
     expect(modul?.status).toBe('PUBLISHED');
     expect(modul?.prerequisiteModuleSlugs).toEqual(['embeddings-semantische-suche']);
-    expect(parsedCourse.modules.slice(6, 8).map((m) => m.slug)).toEqual([
+    expect(parsedCourse.modules.slice(7, 9).map((m) => m.slug)).toEqual([
       'embeddings-semantische-suche',
       'rag-wissen-mit-quellen',
     ]);
