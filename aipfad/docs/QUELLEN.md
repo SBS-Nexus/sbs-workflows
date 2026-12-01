@@ -71,3 +71,20 @@ Die Duplikatschlüssel-Prüfung ist eine bewusst strengere didaktische
 Anwendungsregel als das Standardverhalten von JavaScript JSON.parse
 (letzter Objektwert gewinnt). Sie behauptet nicht, dass jeder JSON-Parser
 oder API-Anbieter doppelte Schlüssel zwingend ablehnen muss.
+
+## LP-12 – KI verantwortungsvoll einsetzen
+
+Erste Governance-Inhalte. Einstufung `EVOLVING`: Bei jeder Änderung der
+KI-Verordnung, spätestens zum Prüftermin, gegen die Primärquellen prüfen.
+Informations- und Lerninhalt, keine individuelle Rechtsberatung.
+
+| Quelle                                                                                                                                   | Verwendet für                                                                                                                                                                                                         | Abgerufen  | Nächste Prüfung |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------- |
+| [Verordnung (EU) 2024/1689 (KI-Verordnung), EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/oj/deu)                                 | Art. 3 Nr. 3, 4, 56 (Anbieter, Betreiber, KI-Kompetenz), Art. 5 Abs. 1 Buchst. f (Emotionserkennung am Arbeitsplatz), Art. 26 (Betreiber von Hochrisiko-Systemen), Art. 50 Abs. 4 (Deepfakes), Anhang III Nr. 4 und 5 | 02.12.2026 | 02.06.2027      |
+| [Verordnung (EU) 2026/1744 (Digital-Omnibus zur KI), EUR-Lex](https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:32026R1744) | Neufassung von Art. 4 („ergreifen Maßnahmen … zu fördern“, kein bestimmtes Niveau), Erwägungsgrund 8, Art. 113 Abs. 3 (Hochrisiko nach Anhang III ab 02.12.2027), Inkrafttreten 27.07.2026                            | 02.12.2026 | 02.06.2027      |
+| [Verordnung (EU) 2016/679 (DSGVO), EUR-Lex](https://eur-lex.europa.eu/eli/reg/2016/679/oj/deu)                                           | Art. 4 Nr. 1 (personenbezogene Daten), Art. 9 (besondere Kategorien), Erwägungsgrund 26 (pseudonymisierte Daten bleiben personenbezogen), Art. 28 (Auftragsverarbeitung)                                              | 02.12.2026 | 02.12.2027      |
+
+Prüfpunkte beim nächsten Termin: Leitlinien und Praxisbeispiele der
+Kommission zu Art. 4 (Art. 4 Abs. 2 n. F.), Empfehlungen des KI-Gremiums
+(Art. 4 Abs. 3 n. F.), weitere Änderungen an Art. 5, Art. 50 und den
+Fristen in Art. 113.

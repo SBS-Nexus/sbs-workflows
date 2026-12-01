@@ -71,8 +71,11 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 4. **Stufen 3, 6–9** — die Infrastruktur (Content-Modell, Mastery,
    Übungstypen) trägt das bereits vollständig, es fehlt nur der Inhalt.
 5. **AI-Sicherheit als eigene Stufe**, sobald Agents/MCP existieren.
-6. **Governance/EU-AI-Act**, mit dediziertem Primärquellen-Rechercheschritt
-   zum jeweiligen Umsetzungszeitpunkt.
+6. ~~**Governance/EU-AI-Act**~~ **Grundlagen erledigt in LP-12** („KI
+   verantwortungsvoll einsetzen“, Primärquellen geprüft am 02.12.2026).
+   Offen bleibt eine Vertiefung für Rollen mit Hochrisiko-Einsätzen
+   (Personal, Kredit, Bildung), sobald die Pflichten ab 02.12.2027 näher
+   rücken.
 7. **Organisationen/Kohorten**, wenn ein Unternehmenseinsatz ansteht.
 
 ## Stand der Umsetzung: Ausbaustufe 2 (Git & GitHub)
@@ -208,3 +211,30 @@ Die erklärenden Beispieltexte sind bewusst öffentlich, nicht geheim.
 
 Die vollständige Stufe 8 mit echten Provider-APIs bleibt bis nach den
 offenen HTTP-/AI-API-Grundlagen außerhalb des Scopes.
+
+## LP-12 – KI verantwortungsvoll einsetzen
+
+**Stand:** umgesetzt, Status `PUBLISHED`. Ein Modul mit vier Lektionen und
+zwölf bewertbaren Aufgaben, eingeschoben **direkt hinter das Prompting**
+(Position 5). Es kommt ohne Programmierkenntnisse aus und ist der
+AI-Schritt von Weg B („Fachbereich & Team“) auf der Lernpfade-Startseite.
+Gespeicherte Lernpfade sind Momentaufnahmen und bleiben unverändert; neue
+Lernpfade enthalten das Modul an dieser Stelle.
+
+1. **Was in den Prompt darf**: personenbezogene und besonders schutzwürdige
+   Daten, Zugangsdaten, Geschäftsgeheimnisse, Pseudonymisierung ist keine
+   Anonymisierung, nur freigegebene Werkzeuge.
+2. **Ergebnisse prüfen und verantworten**: Prüfaufwand nach Folgen, Zahlen,
+   Fristen und Zitate an der Quelle prüfen, Verantwortung bleibt beim
+   Menschen.
+3. **Die KI-Verordnung im Überblick**: Anbieter und Betreiber, verbotene
+   Praktiken (Emotionserkennung am Arbeitsplatz), Hochrisiko-Bereiche
+   (Anhang III, Pflichten ab 02.12.2027), Offenlegung von Deepfakes
+   (Art. 50 Abs. 4).
+4. **KI-Kompetenz im Unternehmen**: Art. 4 in der Fassung der Verordnung
+   (EU) 2026/1744, wirksame Maßnahmen statt Rundmail.
+
+Neue Konzepte: `vertrauliche-eingaben`, `menschliche-verantwortung`,
+`ki-verordnung-risikostufen`, `ki-kompetenz`. Quellen und Prüftermine:
+`docs/QUELLEN.md` (LP-12). Kein Lab: Die Inhalte sind Entscheidungen im
+Arbeitsalltag, keine Technik zum Ausprobieren.
