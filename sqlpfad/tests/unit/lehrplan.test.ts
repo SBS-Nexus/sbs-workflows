@@ -183,6 +183,14 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
     'all',
     'except',
     'intersect',
+    // Fensterfunktionen (Modul 7)
+    'over',
+    'partition',
+    'row_number',
+    'rank',
+    'dense_rank',
+    'lag',
+    'lead',
   ]);
 
   /**
