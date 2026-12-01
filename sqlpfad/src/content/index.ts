@@ -5,6 +5,7 @@ import { MODUL_3 } from './module/modul-3-verbinden';
 import { MODUL_4 } from './module/modul-4-aendern';
 import { MODUL_5 } from './module/modul-5-ausdruecke';
 import { MODUL_6 } from './module/modul-6-unterabfragen';
+import { MODUL_7 } from './module/modul-7-fenster';
 import { HANDWERK } from './uebungsdaten/handwerk';
 import type { Lehrplan } from './typen';
 import type { UebungsDatensatz } from '@/domain/sql/schema';
@@ -16,7 +17,7 @@ import type { UebungsDatensatz } from '@/domain/sql/schema';
  * Startseite und für den Inhaltsvalidator. Ein zweiter Ort mit derselben
  * Aufzählung wäre der Anfang zweier Wahrheiten.
  *
- * **Stand:** Sechs Module stehen; der Ausbau auf acht folgt docs/INHALTE-PLAN.md. Der Validator zählt trotzdem nicht, wie
+ * **Stand:** Sieben Module stehen; der Ausbau auf acht folgt docs/INHALTE-PLAN.md. Der Validator zählt trotzdem nicht, wie
  * viele Module es geben *soll* – er prüft, was da ist. Eine Prüfung auf „15
  * Lektionen" hätte beim schrittweisen Schreiben nur rot geleuchtet und wäre
  * bei jeder späteren Erweiterung wieder im Weg.
@@ -24,7 +25,7 @@ import type { UebungsDatensatz } from '@/domain/sql/schema';
 export const LEHRPLAN: Lehrplan = {
   version: '0.1.0',
   konzepte: KONZEPTE,
-  module: [MODUL_1, MODUL_2, MODUL_3, MODUL_4, MODUL_5, MODUL_6],
+  module: [MODUL_1, MODUL_2, MODUL_3, MODUL_4, MODUL_5, MODUL_6, MODUL_7],
   projekte: [
     {
       slug: 'projekt-kundenliste',

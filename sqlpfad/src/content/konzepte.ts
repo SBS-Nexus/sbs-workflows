@@ -325,4 +325,40 @@ export const KONZEPTE: readonly Konzept[] = [
       'vergleichen sie. Beide Teile brauchen gleich viele Spalten; UNION entfernt Doppelungen.',
     schwierigkeit: 3,
   },
+
+  // ---------------------------------------------------------------------
+  // Modul 7 – Auswertungen mit Fenstern
+  // ---------------------------------------------------------------------
+  {
+    slug: 'fensterfunktion',
+    titel: 'Fensterfunktionen und Rangfolgen',
+    beschreibung:
+      'Eine Funktion mit OVER (…) rechnet über mehrere Zeilen und behält jede Zeile. ROW_NUMBER ' +
+      'zählt durch, RANK und DENSE_RANK vergeben bei Gleichstand denselben Rang.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'laufende-summe',
+    titel: 'Laufende Summen und Anteile',
+    beschreibung:
+      'SUM(…) OVER (ORDER BY …) summiert bis zur eigenen Zeile, SUM(…) OVER () schreibt die ' +
+      'Gesamtsumme in jede Zeile – Grundlage für Anteile in einer einzigen Abfrage.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'partition-by',
+    titel: 'Je Gruppe mit PARTITION BY',
+    beschreibung:
+      'PARTITION BY teilt ein Fenster in Gruppen, ohne Zeilen zusammenzufassen. Mit einer ' +
+      'Rangfunktion und einer CTE entsteht daraus der Spitzenwert je Gruppe.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'lag-lead',
+    titel: 'Vorige und nächste Zeile',
+    beschreibung:
+      'LAG und LEAD holen einen Wert aus der vorigen oder nächsten Zeile des Fensters. Am Rand ' +
+      'steht NULL; mit PARTITION BY bleibt der Blick in der eigenen Gruppe.',
+    schwierigkeit: 4,
+  },
 ] as const;
