@@ -38,13 +38,15 @@ test('Impressum nennt Anbieter, Vertretung, Register, USt-IdNr. und Verantwortli
 test('Datenschutzhinweise beschreiben die echten Verarbeitungen', async ({ page }) => {
   await page.goto('/datenschutz');
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { level: 2 })).toHaveCount(12);
-  for (const angabe of ['Railway', 'Scaleway', 'STRATO', 'Sentry', 'Ihr Browser stellt keine Verbindung zu Sentry her', 'Keine KI-Dienste Dritter', 'aipfad_session', 'lernpfade-vokabeln', 'poststelle@lfdi.bwl.de', 'Ein Datenschutzbeauftragter ist derzeit nicht bestellt']) {
+  await expect(main.getByRole('heading', { level: 2 })).toHaveCount(13);
+  for (const angabe of ['Railway', 'Scaleway', 'STRATO', 'Sentry', 'Ihr Browser stellt keine Verbindung zu Sentry her', 'Keine KI-Dienste Dritter', 'aipfad_session', 'lernpfade-vokabeln', 'poststelle@lfdi.bwl.de', 'Ein Datenschutzbeauftragter ist derzeit nicht bestellt', 'Stripe Payments Europe', 'Werbung verschicken wir darüber nicht', '§ 147 AO']) {
     await expect(main).toContainText(angabe);
   }
   // Das Inhaltsverzeichnis springt zu den Abschnitten.
   await page.getByRole('navigation', { name: 'Inhalt' }).getByRole('link', { name: 'Organisationen, Teams und Lernpläne' }).click();
   await expect(page).toHaveURL(/#organisationen$/);
+  await page.getByRole('navigation', { name: 'Inhalt' }).getByRole('link', { name: 'Bestellung und Abrechnung' }).click();
+  await expect(page).toHaveURL(/#abrechnung$/);
   await expectNoSeriousA11yViolations(page, 'Datenschutz');
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await horizontalOverflow(page)).toBe(0);
