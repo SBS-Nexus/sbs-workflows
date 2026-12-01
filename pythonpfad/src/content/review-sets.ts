@@ -74,4 +74,25 @@ export const reviewSets: ReviewSetDraft[] = [
       'e1-zahlen-division',
     ],
   },
+  {
+    slug: 'wiederholung-listen-und-tupel',
+    title: 'Wiederholung: Listen und Tupel',
+    description:
+      'Index, Ausschnitt, Verändern, Auswerten und Entpacken in gemischter Reihenfolge – dazu eine Schleife aus Modul 3, weil Listen und Schleifen fast immer gemeinsam auftreten.',
+    unlockAfterDays: 3,
+    requiredLessonSlugs: [
+      'index-und-ausschnitt',
+      'listen-veraendern',
+      'listen-auswerten',
+      'tupel-und-entpacken',
+    ],
+    exerciseSlugs: [
+      'e4-index-vorhersage',
+      'e4-sort-sorted',
+      'e4-auswerten-vorhersage',
+      'e4-tupel-vorhersage',
+      'e4-index-fehler',
+      'e3-for-vorhersage',
+    ],
+  },
 ];

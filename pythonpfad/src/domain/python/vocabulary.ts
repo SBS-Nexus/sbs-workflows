@@ -5,7 +5,7 @@
  * enthalten ist alles, was im Kurs nicht vorkommt: Wer beim Tippen von `f`
  * eine Liste mit `filter`, `frozenset`, `format` und `float` bekommt, lernt
  * daraus nichts, sondern wird abgelenkt. Angeboten wird deshalb nur, was in
- * den vier Modulen tatsächlich gebraucht wird.
+ * den Modulen des Kurses tatsächlich gebraucht wird.
  *
  * Jeder Eintrag erklärt auf Deutsch, was der Baustein tut – in der Sprache
  * der Lektionen und ohne Fachbegriffe, die dort noch nicht eingeführt sind.
@@ -283,6 +283,57 @@ export const PYTHON_VOCABULARY: readonly VocabularyEntry[] = [
     description: 'Ersetzt jedes Vorkommen eines Textstücks durch ein anderes.',
     example: 'text.replace("alt", "neu")',
     introducedIn: 1,
+  },
+  // --- Modul 4: Listen und Tupel --------------------------------------------
+  {
+    name: 'insert',
+    kind: 'method',
+    description: 'Fügt einen Eintrag an einer bestimmten Stelle in eine Liste ein.',
+    example: 'namen.insert(0, "Ada")',
+    introducedIn: 4,
+  },
+  {
+    name: 'remove',
+    kind: 'method',
+    description: 'Entfernt den ersten Eintrag mit genau diesem Wert aus einer Liste.',
+    example: 'namen.remove("Ada")',
+    introducedIn: 4,
+  },
+  {
+    name: 'pop',
+    kind: 'method',
+    description:
+      'Nimmt einen Eintrag aus der Liste heraus und gibt ihn zurück; ohne Angabe den letzten.',
+    example: 'letzter = zahlen.pop()',
+    introducedIn: 4,
+  },
+  {
+    name: 'sort',
+    kind: 'method',
+    description: 'Sortiert die Liste selbst und gibt dafür None zurück.',
+    example: 'zahlen.sort()',
+    introducedIn: 4,
+  },
+  {
+    name: 'count',
+    kind: 'method',
+    description: 'Zählt, wie oft ein Wert in einer Liste vorkommt.',
+    example: 'noten.count(2)',
+    introducedIn: 4,
+  },
+  {
+    name: 'index',
+    kind: 'method',
+    description: 'Nennt die Position, an der ein Wert zum ersten Mal vorkommt.',
+    example: 'tage.index("Mi")',
+    introducedIn: 4,
+  },
+  {
+    name: 'enumerate',
+    kind: 'function',
+    description: 'Liefert beim Durchlaufen zu jedem Eintrag seine laufende Nummer mit.',
+    example: 'for nummer, name in enumerate(namen, start=1):',
+    introducedIn: 4,
   },
 ];
 

@@ -15,6 +15,7 @@ import { modulDigitaleGrundlagen } from './modules/00-digitale-grundlagen';
 import { modulErsteSchritte } from './modules/01-erste-schritte';
 import { modulEntscheidungen } from './modules/02-entscheidungen';
 import { modulSchleifen } from './modules/03-schleifen';
+import { modulListenUndTupel } from './modules/04-listen-und-tupel';
 import { projects } from './projects';
 import { reviewSets } from './review-sets';
 import { placementQuestions } from './placement';
@@ -35,9 +36,15 @@ export const rawCourse = {
   slug: 'python-grundlagen',
   title: 'Python von Grund auf',
   description:
-    'Der Kernpfad von den ersten Begriffen bis zu Schleifen: verstehen, selbst schreiben, anwenden. Jede Lektion endet mit einer Aufgabe, die du ohne Vorlage löst.',
+    'Der Kernpfad von den ersten Begriffen über Schleifen bis zu Listen und Tupeln: verstehen, selbst schreiben, anwenden. Jede Lektion endet mit einer Aufgabe, die du ohne Vorlage löst.',
   version: '1.0.0',
-  modules: [modulDigitaleGrundlagen, modulErsteSchritte, modulEntscheidungen, modulSchleifen],
+  modules: [
+    modulDigitaleGrundlagen,
+    modulErsteSchritte,
+    modulEntscheidungen,
+    modulSchleifen,
+    modulListenUndTupel,
+  ],
 };
 
 /**
