@@ -1902,3 +1902,35 @@ a {
   color: #8a2a00;
   font-weight: 700;
 }
+
+/* E7.3 — Hinweis zur Testphase */
+.org-lage {
+  max-width: 68ch;
+  margin: 0 0 1.5rem;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid #b26b00;
+  border-radius: 6px;
+  background: #fff6e5;
+  color: #4a3000;
+}
+
+.org-lage p {
+  margin: 0.35rem 0 0;
+}
+
+.org-lage .org-lage-titel {
+  margin: 0;
+  font-weight: 800;
+}
+
+.org-lage a {
+  color: inherit;
+  font-weight: 700;
+}
+
+.org-lage-beendet {
+  border-left-color: #8a2a00;
+  background: #fdeee8;
+  color: #4d1a06;
+}
+

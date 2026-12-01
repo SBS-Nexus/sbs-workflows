@@ -8,7 +8,7 @@ import {
   type OrgStatus,
 } from '../../domain/abrechnung/regeln.ts';
 import type { Person } from '../../domain/organisation/regeln.ts';
-import { protokolliere, sperre, verlange, type Db, type Ergebnis, type OrgKontext } from '../organisation/dienst.ts';
+import { ABRECHNUNG, protokolliere, sperre, verlange, type Db, type Ergebnis, type OrgKontext } from '../organisation/dienst.ts';
 import { EreignisUngueltig, type AboStand, type Zahlungsdienst } from './zahlungsdienst.ts';
 
 /**
@@ -18,7 +18,6 @@ import { EreignisUngueltig, type AboStand, type Zahlungsdienst } from './zahlung
  */
 
 /** Handelnde Instanz für Einträge, die aus Webhooks entstehen. */
-const ABRECHNUNG: Person = { sub: 'abrechnung', name: 'Abrechnung', email: null, emailBestaetigt: false, zweiFaktoren: false };
 
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' });
 

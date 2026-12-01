@@ -10,6 +10,7 @@ import {
   type DomainBeitrittsUrteil,
 } from '../../domain/organisation/domain.ts';
 import { platzstand, ROLLEN_NAME, type Person } from '../../domain/organisation/regeln.ts';
+import { istGesperrt, SPERR_TEXT } from '../../domain/abrechnung/testphase.ts';
 import { ANBIETER } from '../../lib/rechtliches.ts';
 import {
   OrganisationsFehler,
@@ -82,7 +83,7 @@ export async function fuegeDomainHinzu(
   eingabe: unknown,
 ): Promise<Ergebnis<{ id: string }>> {
   verlange(k, person, 'domains.verwalten');
-  if (k.gesperrt) return { ok: false, meldung: 'Diese Organisation ist gesperrt und nimmt niemanden auf.' };
+  if (k.gesperrt) return { ok: false, meldung: SPERR_TEXT[k.sperrgrund ?? 'testphase'] };
   const geprueft = pruefeDomain(eingabe);
   if (!geprueft.ok) return { ok: false, meldung: geprueft.grund };
   const anzahl = await db.organizationDomain.count({ where: { organizationId: k.organisationId } });
@@ -221,7 +222,7 @@ export type DomainAngebot = {
  * könnte. Auch bei unbestätigter Adresse, damit die Seite sagen kann, was
  * fehlt; beitreten kann sie erst mit bestätigter Adresse.
  */
-export async function domainAngebote(db: Db, person: Person): Promise<DomainAngebot[]> {
+export async function domainAngebote(db: Db, person: Person, jetzt = new Date()): Promise<DomainAngebot[]> {
   const domain = domainAusAdresse(person.email);
   if (!domain) return [];
   const treffer = await db.organizationDomain.findMany({
@@ -229,7 +230,11 @@ export async function domainAngebote(db: Db, person: Person): Promise<DomainAnge
       domain,
       verifiedAt: { not: null },
       joinEnabled: true,
-      organization: { status: { not: 'SUSPENDED' }, memberships: { none: { sub: person.sub } } },
+      organization: {
+        // E7.3: weder gesperrt noch mit abgelaufener Testphase.
+        NOT: [{ status: 'SUSPENDED' }, { status: 'TRIAL', trialEndsAt: { lte: jetzt } }],
+        memberships: { none: { sub: person.sub } },
+      },
     },
     select: { id: true, domain: true, organization: { select: { id: true, name: true, seats: true } } },
   });
@@ -249,7 +254,12 @@ export async function domainAngebote(db: Db, person: Person): Promise<DomainAnge
 export type DomainBeitritt = { ok: true; kuerzel: string } | { ok: false; grund: 'ungueltig' | Exclude<DomainBeitrittsUrteil, { ok: true }>['grund'] };
 
 /** Beitritt über die Domain, mit Sperre auf der Organisation wie beim Einlösen einer Einladung. */
-export async function treteUeberDomainBei(db: Db, person: Person, domainId: string): Promise<DomainBeitritt> {
+export async function treteUeberDomainBei(
+  db: Db,
+  person: Person,
+  domainId: string,
+  jetzt = new Date(),
+): Promise<DomainBeitritt> {
   if (!domainId || domainId.length > 64) return { ok: false, grund: 'ungueltig' };
   return db.$transaction(async (tx) => {
     const vorab = await tx.organizationDomain.findUnique({ where: { id: domainId }, select: { organizationId: true } });
@@ -262,7 +272,7 @@ export async function treteUeberDomainBei(db: Db, person: Person, domainId: stri
         domain: true,
         verifiedAt: true,
         joinEnabled: true,
-        organization: { select: { id: true, slug: true, seats: true, status: true } },
+        organization: { select: { id: true, slug: true, seats: true, status: true, trialEndsAt: true } },
       },
     });
     if (!d) return { ok: false, grund: 'ungueltig' } as const;
@@ -277,7 +287,7 @@ export async function treteUeberDomainBei(db: Db, person: Person, domainId: stri
       {
         offen: d.verifiedAt !== null && d.joinEnabled,
         domain: d.domain,
-        organisationGesperrt: d.organization.status === 'SUSPENDED',
+        organisationGesperrt: istGesperrt(d.organization.status, d.organization.trialEndsAt, jetzt),
         schonMitglied: schonMitglied !== null,
         freiePlaetze: platzstand(belegt, d.organization.seats).frei,
       },
