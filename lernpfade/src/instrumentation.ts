@@ -1,5 +1,12 @@
 /**
  * Instrumentierung des Servers. E6.3: Serverfehler gehen an den
- * Fehlerbericht (docs/learning-fehlerbericht/).
+ * Fehlerbericht (docs/learning-fehlerbericht/). E7.3b: Beim Start beginnt
+ * der stündliche Blick auf die Testphasen (src/server/abrechnung/zeitplan.ts).
  */
 export { onRequestError } from '@/server/fehlerbericht/anfragefehler';
+
+export async function register(): Promise<void> {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  const { starteTestphaseLauf } = await import('@/server/abrechnung/zeitplan');
+  starteTestphaseLauf();
+}

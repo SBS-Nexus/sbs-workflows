@@ -210,6 +210,19 @@ export async function aktualisiereAnzeigename(db: Db, person: Person): Promise<v
     where: { sub: person.sub, NOT: { displayName: person.name } },
     data: { displayName: person.name },
   });
+  // E7.3b: Admins erreichen Vertragsmitteilungen unter ihrer aktuellen, bestätigten Adresse.
+  const adresse = adminAdresse(person);
+  if (adresse) {
+    await db.membership.updateMany({
+      where: { sub: person.sub, role: 'ADMIN', OR: [{ email: null }, { NOT: { email: adresse } }] },
+      data: { email: adresse },
+    });
+  }
+}
+
+/** Nur bestätigte Adressen werden für Mitteilungen gespeichert. */
+function adminAdresse(person: Person): string | null {
+  return person.emailBestaetigt && person.email ? person.email : null;
 }
 
 export type Ergebnis<T> = ({ ok: true } & T) | { ok: false; meldung: string };
@@ -245,7 +258,13 @@ export async function legeAn(
           },
         });
         await tx.membership.create({
-          data: { organizationId: org.id, sub: person.sub, displayName: person.name, role: 'ADMIN' },
+          data: {
+            organizationId: org.id,
+            sub: person.sub,
+            displayName: person.name,
+            role: 'ADMIN',
+            email: adminAdresse(person),
+          },
         });
         await protokolliere(tx, {
           organisationId: org.id,
@@ -480,7 +499,13 @@ export async function loeseEin(db: Db, person: Person, token: string, jetzt = ne
     if (!urteil.ok) return urteil;
 
     const neu = await tx.membership.create({
-      data: { organizationId: e.organization.id, sub: person.sub, displayName: person.name, role: e.role },
+      data: {
+        organizationId: e.organization.id,
+        sub: person.sub,
+        displayName: person.name,
+        role: e.role,
+        email: e.role === 'ADMIN' ? adminAdresse(person) : null,
+      },
     });
     // E5.2: direkt ins Team der Einladung, solange es offen ist und zur Organisation gehört.
     if (e.team && !e.team.archivedAt && e.team.organizationId === e.organization.id) {
@@ -527,7 +552,8 @@ export async function aendereRolle(
         return { ok: false, meldung: 'Alle Plätze für Lernende sind belegt.' } as const;
       }
     }
-    await tx.membership.update({ where: { id: m.id }, data: { role: neu } });
+    // Die Adresse gehört nur zur Admin-Rolle (Vertragsmitteilungen); ohne sie wird sie gelöscht.
+    await tx.membership.update({ where: { id: m.id }, data: { role: neu, ...(neu === 'ADMIN' ? {} : { email: null }) } });
     await protokolliere(tx, {
       organisationId: k.organisationId,
       person,
