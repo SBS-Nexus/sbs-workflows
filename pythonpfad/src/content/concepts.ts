@@ -324,4 +324,38 @@ export const concepts: ConceptDraft[] = [
     difficulty: 3,
     prerequisiteSlugs: ['listen-veraendern', 'zuweisung'],
   },
+
+  // --- Stufe 5: Wörterbücher und Mengen --------------------------------------
+  {
+    slug: 'woerterbuch',
+    name: 'Wörterbuch',
+    description:
+      'Ordnet Schlüsseln Werte zu, etwa Produktnamen ihren Preisen. Zugriff über den Schlüssel statt über eine Position; ein fehlender Schlüssel führt zu einem KeyError, get() liefert stattdessen einen Ersatzwert.',
+    difficulty: 3,
+    prerequisiteSlugs: ['listenindex', 'listen-veraendern'],
+  },
+  {
+    slug: 'woerterbuch-durchlaufen',
+    name: 'Wörterbücher durchlaufen und zählen',
+    description:
+      'items() liefert Paare aus Schlüssel und Wert, values() nur die Werte. Mit woerterbuch.get(schluessel, 0) + 1 entsteht beim Durchlaufen eine Strichliste.',
+    difficulty: 3,
+    prerequisiteSlugs: ['woerterbuch', 'akkumulator', 'tupel'],
+  },
+  {
+    slug: 'datensaetze',
+    name: 'Listen von Datensätzen',
+    description:
+      'Eine Liste von Wörterbüchern mit denselben Schlüsseln – wie eine Tabelle, in der jedes Wörterbuch eine Zeile ist. Filtern, Summieren und Gruppieren funktionieren mit einer Schleife über die Zeilen.',
+    difficulty: 4,
+    prerequisiteSlugs: ['woerterbuch-durchlaufen', 'listen-auswerten'],
+  },
+  {
+    slug: 'menge',
+    name: 'Menge',
+    description:
+      'Eine Sammlung ohne Doppelungen und ohne feste Reihenfolge. set() entfernt Doppelungen, &, | und - bilden Schnittmenge, Vereinigung und Differenz. Eine leere Menge entsteht nur mit set().',
+    difficulty: 3,
+    prerequisiteSlugs: ['listen-auswerten', 'sortieren'],
+  },
 ];
