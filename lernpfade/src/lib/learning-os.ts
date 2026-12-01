@@ -154,7 +154,7 @@ export const LEARNING_OS_ROUTES: readonly LearningOsRoute[] = [
       step(
         'ai',
         'AI',
-        'Prompting, die Grenzen von Sprachmodellen, Datenschutz und Governance. Seit dem 2. Februar 2025 verlangt die KI-Verordnung der EU (Art. 4), dass Unternehmen, die KI einsetzen, für ausreichende KI-Kompetenz ihrer Beschäftigten sorgen.',
+        'Prompting, die Grenzen von Sprachmodellen, Datenschutz und Governance. Seit dem 2. Februar 2025 verpflichtet die KI-Verordnung der EU Unternehmen, die KI einsetzen, die KI-Kompetenz ihrer Beschäftigten mit geeigneten Maßnahmen zu fördern (Art. 4).',
       ),
     ],
     companion: {
