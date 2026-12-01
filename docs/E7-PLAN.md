@@ -252,3 +252,49 @@ Lehrkräfte sind frei, wie heute.
   - Stripe in der Datenschutzerklärung (mit Freigabe).
   - Geprüfte AGB.
   - E7.4 Rechnungen.
+
+**01.12.2026, E7.3 gebaut** (Zweig `claude/e7-3-testphase-20261201`):
+
+- **Ende der Testphase:** neue Spalte `trialEndsAt`. Neue Organisationen
+  bekommen 30 Tage ab Anlage; laufende Testphasen werden in der Migration auf
+  „angelegt + 30 Tage“ gesetzt.
+- **Sperre ohne Hintergrundlauf:** Ab dem Ende gilt die Organisation sofort
+  als gesperrt. Das betrifft Einladungen, Einladungslinks und den Beitritt
+  per Domain. Beim ersten Aufruf danach wird `SUSPENDED` gesetzt und
+  `trial.ended` ins Prüfprotokoll geschrieben, genau einmal.
+  - Mitglieder lernen weiter; Teams, Lernpläne und das Protokoll bleiben.
+  - Bestellen bleibt möglich; mit dem Abo wird die Organisation wieder
+    `ACTIVE`.
+- **Hinweise auf der Seite der Organisation:** Sie erscheinen für alle, die
+  einladen dürfen.
+  - Während der Testphase das Enddatum.
+  - Ab 7 Tagen vorher ein deutlicher Kasten.
+  - Nach dem Ende, was weiter geht und was nicht.
+  - Statt des Einladeformulars steht dann eine Erklärung mit dem Weg zum Abo.
+- **Tests:**
+  - Regeln als Unit-Tests, auch für Kalendertage in Berlin über den
+    Zeitwechsel.
+  - 4 Integrationstests mit verschobener Uhr.
+  - Browserstrecke `e2e-konto/hub-testphase.spec.ts`, die das Ende in der
+    Datenbank verschiebt.
+- **Offen – E7.3b, E-Mail 7 Tage und 1 Tag vor dem Ende:** braucht die
+  Freigabe der Texte und einen täglichen Lauf. Entwurf:
+
+  > **Betreff:** Eure Testphase bei Lernpfade endet am {Datum}
+  >
+  > Hallo {Name},
+  >
+  > die kostenlose Testphase von „{Organisation}“ endet am {Datum}. Danach
+  > lernen alle weiter, und alle Daten bleiben erhalten. Neue Einladungen und
+  > Beitritte gibt es dann mit dem Team-Abo: 12 € je Lernende und Monat bei
+  > Jahreszahlung, 15 € bei monatlicher Zahlung, netto.
+  >
+  > Abo abschließen: {Link zur Organisation}
+  >
+  > Fragen? Antworte einfach auf diese E-Mail.
+  > Lernpfade · SBS Deutschland GmbH & Co. KG
+
+  Am Tag vor dem Ende dieselbe E-Mail mit dem Betreff „Eure Testphase bei
+  Lernpfade endet morgen“. Empfänger sind nur Admins; ein Abmeldelink ist
+  nicht nötig, weil es eine Vertragsmitteilung ist, keine Werbung.
+

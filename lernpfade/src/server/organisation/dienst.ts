@@ -20,6 +20,15 @@ import {
   type Recht,
   type Rolle,
 } from '../../domain/organisation/regeln.ts';
+import {
+  istGesperrt,
+  SPERR_TEXT,
+  testphaseAbgelaufen,
+  testphaseEnde,
+  vertragslage,
+  type Sperrgrund,
+  type Vertragslage,
+} from '../../domain/abrechnung/testphase.ts';
 
 /**
  * E5.1 — Organisationen der Plattform (docs/E5-PLAN.md).
@@ -50,7 +59,20 @@ export type OrgKontext = {
   kuerzel: string;
   rolle: Rolle;
   gesperrt: boolean;
+  /** Warum die Organisation niemanden aufnimmt; null, solange sie es tut. */
+  sperrgrund: Sperrgrund | null;
 };
+
+/** Systemkonto für Einträge, die nicht eine Person auslöst (Abrechnung, Testphase). */
+export const ABRECHNUNG: Person = {
+  sub: 'abrechnung',
+  name: 'Abrechnung',
+  email: null,
+  emailBestaetigt: false,
+  zweiFaktoren: false,
+};
+
+const langesDatum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' });
 
 export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
@@ -103,19 +125,71 @@ export function verlange(kontext: OrgKontext, person: Person, recht: Recht): voi
   }
 }
 
-export async function kontext(db: Db, sub: string, kuerzel: string): Promise<OrgKontext | null> {
+export async function kontext(db: Db, sub: string, kuerzel: string, jetzt = new Date()): Promise<OrgKontext | null> {
   const mitglied = await db.membership.findFirst({
     where: { sub, organization: { slug: kuerzel } },
-    select: { role: true, organization: { select: { id: true, name: true, slug: true, status: true } } },
+    select: {
+      role: true,
+      organization: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          status: true,
+          trialEndsAt: true,
+          subscription: { select: { id: true } },
+        },
+      },
+    },
   });
   if (!mitglied) return null;
+  const org = mitglied.organization;
+  // E7.3: Die Sperre gilt exakt ab dem Ende; vermerkt wird sie beim ersten Aufruf danach.
+  if (testphaseAbgelaufen(org.status, org.trialEndsAt, jetzt)) await beendeTestphase(db, org.id, jetzt);
+  const gesperrt = istGesperrt(org.status, org.trialEndsAt, jetzt);
   return {
-    organisationId: mitglied.organization.id,
-    name: mitglied.organization.name,
-    kuerzel: mitglied.organization.slug,
+    organisationId: org.id,
+    name: org.name,
+    kuerzel: org.slug,
     rolle: mitglied.role,
-    gesperrt: mitglied.organization.status === 'SUSPENDED',
+    gesperrt,
+    sperrgrund: gesperrt ? (org.subscription ? 'abo' : 'testphase') : null,
   };
+}
+
+/**
+ * Vermerkt das Ende der Testphase genau einmal: Status SUSPENDED und ein
+ * Eintrag im Prüfprotokoll. Mitglieder, Teams, Lernpläne und Protokoll
+ * bleiben unverändert.
+ */
+export async function beendeTestphase(db: Db, organisationId: string, jetzt = new Date()): Promise<boolean> {
+  return db.$transaction(async (tx) => {
+    await sperre(tx, organisationId);
+    const org = await tx.organization.findUniqueOrThrow({
+      where: { id: organisationId },
+      select: { status: true, trialEndsAt: true },
+    });
+    if (!testphaseAbgelaufen(org.status, org.trialEndsAt, jetzt)) return false;
+    await tx.organization.update({ where: { id: organisationId }, data: { status: 'SUSPENDED' } });
+    await protokolliere(tx, {
+      organisationId,
+      person: ABRECHNUNG,
+      aktion: 'trial.ended',
+      zielTyp: 'organization',
+      zielId: organisationId,
+      satz: `Die Testphase ist am ${langesDatum.format(org.trialEndsAt ?? jetzt)} beendet. Mitglieder lernen weiter; neue Einladungen und Beitritte gibt es mit einem Abo.`,
+    });
+    return true;
+  });
+}
+
+/** Testphase, Abo oder beendet – für Hinweise auf der Seite der Organisation. */
+export async function lageDerOrganisation(db: Db, k: OrgKontext, jetzt = new Date()): Promise<Vertragslage> {
+  const org = await db.organization.findUniqueOrThrow({
+    where: { id: k.organisationId },
+    select: { status: true, trialEndsAt: true, subscription: { select: { id: true } } },
+  });
+  return vertragslage({ status: org.status, testphaseEndetAm: org.trialEndsAt, hatteAbo: org.subscription !== null }, jetzt);
 }
 
 export async function organisationenVon(
@@ -144,7 +218,12 @@ export type Ergebnis<T> = ({ ok: true } & T) | { ok: false; meldung: string };
  * Organisation selbst anlegen (Testphase, Entscheidung 3 in docs/E5-PLAN.md).
  * Wer anlegt, wird Admin und braucht deshalb den zweiten Faktor.
  */
-export async function legeAn(db: Db, person: Person, eingabe: unknown): Promise<Ergebnis<{ kuerzel: string }>> {
+export async function legeAn(
+  db: Db,
+  person: Person,
+  eingabe: unknown,
+  jetzt = new Date(),
+): Promise<Ergebnis<{ kuerzel: string }>> {
   if (!person.zweiFaktoren) {
     throw new OrganisationsFehler('zweiter-faktor', 'Für Verwaltungsrechte ist ein zweiter Faktor Pflicht.');
   }
@@ -157,7 +236,13 @@ export async function legeAn(db: Db, person: Person, eingabe: unknown): Promise<
     try {
       await db.$transaction(async (tx) => {
         const org = await tx.organization.create({
-          data: { slug: kuerzel, name: geprueft.name, seats: TESTPHASE_PLAETZE, createdBySub: person.sub },
+          data: {
+            slug: kuerzel,
+            name: geprueft.name,
+            seats: TESTPHASE_PLAETZE,
+            createdBySub: person.sub,
+            trialEndsAt: testphaseEnde(jetzt),
+          },
         });
         await tx.membership.create({
           data: { organizationId: org.id, sub: person.sub, displayName: person.name, role: 'ADMIN' },
@@ -256,7 +341,7 @@ export async function ladeEin(
   if (!darfEinladenAls(k.rolle, rolle)) {
     throw new OrganisationsFehler('verboten', 'Mit dieser Rolle darfst du nicht einladen.');
   }
-  if (k.gesperrt) return { ok: false, meldung: 'Diese Organisation ist gesperrt und lädt niemanden ein.' };
+  if (k.gesperrt) return { ok: false, meldung: SPERR_TEXT[k.sperrgrund ?? 'testphase'] };
 
   const email = typeof eingabe.email === 'string' ? eingabe.email.trim().toLowerCase() : '';
   if (email && !ADRESSE.test(email)) return { ok: false, meldung: 'Diese E-Mail-Adresse sieht nicht vollständig aus.' };
@@ -366,7 +451,7 @@ export async function loeseEin(db: Db, person: Person, token: string, jetzt = ne
         maxUses: true,
         expiresAt: true,
         revokedAt: true,
-        organization: { select: { id: true, slug: true, name: true, seats: true, status: true } },
+        organization: { select: { id: true, slug: true, name: true, seats: true, status: true, trialEndsAt: true } },
         team: { select: { id: true, organizationId: true, archivedAt: true } },
       },
     });
@@ -385,7 +470,7 @@ export async function loeseEin(db: Db, person: Person, token: string, jetzt = ne
         nutzungen: e.uses,
         gueltigBis: e.expiresAt,
         widerrufen: e.revokedAt !== null,
-        organisationGesperrt: e.organization.status === 'SUSPENDED',
+        organisationGesperrt: istGesperrt(e.organization.status, e.organization.trialEndsAt, jetzt),
         schonMitglied: schonMitglied !== null,
         plaetze: platzstand(belegt, e.organization.seats),
       },

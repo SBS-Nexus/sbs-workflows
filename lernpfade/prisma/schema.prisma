@@ -49,6 +49,9 @@ model Organization {
   /// Plätze für Lernende. Admins und Lehrkräfte belegen keinen Platz.
   seats        Int       @default(10)
   status       OrgStatus @default(TRIAL)
+  /// E7.3: Ende der Testphase (30 Tage ab Anlage). Danach nimmt die Organisation
+  /// niemanden mehr auf, bis ein Abo besteht; gelöscht wird nichts.
+  trialEndsAt  DateTime?
   createdBySub String
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

@@ -19,7 +19,15 @@ import { AnmeldenHinweis, ZweiterFaktorHinweis } from '@/components/organisation
 import { Rahmen } from '@/components/organisation/rahmen';
 import { ProgressBar } from '@/components/ui/primitives';
 import { brauchtZweitenFaktor, darf, darfEinladenAls, ROLLEN, ROLLEN_NAME } from '@/domain/organisation/regeln';
-import { aktualisiereAnzeigename, kontext, protokoll, uebersicht, type OrgKontext } from '@/server/organisation/dienst';
+import {
+  aktualisiereAnzeigename,
+  kontext,
+  lageDerOrganisation,
+  protokoll,
+  uebersicht,
+  type OrgKontext,
+} from '@/server/organisation/dienst';
+import { restTageText, SPERR_TEXT, type Vertragslage } from '@/domain/abrechnung/testphase';
 import { eigeneTeams, teamsVon } from '@/server/organisation/teams';
 import { eigeneLernplaene } from '@/server/organisation/lernplan';
 import { domainsVon } from '@/server/organisation/domains';
@@ -42,6 +50,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Organisation' };
 
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'Europe/Berlin' });
+const langesDatum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' });
 const zeitpunkt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' });
 
 export default async function OrganisationSeite({
@@ -120,19 +129,24 @@ export default async function OrganisationSeite({
 
   const abrechnung = abrechnungKonfigAus(process.env);
   const mitAbo = darf(k.rolle, 'abrechnung.verwalten') && abrechnungFuer(abrechnung, k.kuerzel);
-  const [u, eintraege, teams, domains, abo] = await Promise.all([
+  const [u, eintraege, teams, domains, abo, lage] = await Promise.all([
     uebersicht(db, k, person),
     darf(k.rolle, 'protokoll.lesen') ? protokoll(db, k, person) : Promise.resolve(null),
     teamsVon(db, k, person),
     darf(k.rolle, 'domains.verwalten') ? domainsVon(db, k, person) : Promise.resolve(null),
     mitAbo ? aboUebersicht(db, k, person) : Promise.resolve(null),
+    lageDerOrganisation(db, k),
   ]);
+  // Hinweise zur Testphase sehen, wer einlädt und verwaltet; Lernende betrifft das Ende nicht.
+  const siehtLage = darf(k.rolle, 'einladen.lernende');
+  const weiter = mitAbo ? { href: '#org-abo', text: 'Abo abschließen' } : { href: '/preise', text: 'Preise ansehen' };
   const offeneTeams = teams.filter((t) => !t.archiviert).map((t) => ({ id: t.id, name: t.name }));
   const verwaltet = darf(k.rolle, 'mitglieder.verwalten');
   const einladbar = ROLLEN.filter((r) => darfEinladenAls(k.rolle, r)).map((r) => ({ wert: r, name: ROLLEN_NAME[r] }));
 
   return (
     <Rahmen titel={k.name} rolle={ROLLEN_NAME[k.rolle]}>
+      {siehtLage ? <LageHinweis lage={lage} weiter={weiter} /> : null}
       <section className="los-section" aria-labelledby="org-plaetze">
         <h2 id="org-plaetze">Plätze</h2>
         <ProgressBar
@@ -145,6 +159,11 @@ export default async function OrganisationSeite({
             ? `${u.plaetze.frei} ${u.plaetze.frei === 1 ? 'Platz ist' : 'Plätze sind'} frei. Admins und Lehrkräfte belegen keinen Platz.`
             : 'Alle Plätze sind belegt. Weitere Lernende können erst beitreten, wenn ein Platz frei wird.'}
         </p>
+        {siehtLage && lage.art === 'testphase' && lage.endetAm && !lage.bald ? (
+          <p className="org-gedaempft">
+            Kostenlose Testphase bis {langesDatum.format(lage.endetAm)} (noch {lage.restTage} Tage).
+          </p>
+        ) : null}
       </section>
 
       {mitAbo ? (
@@ -209,7 +228,13 @@ export default async function OrganisationSeite({
 
       <section className="los-section" aria-labelledby="org-einladen">
         <h2 id="org-einladen">Einladen</h2>
-        <EinladenFormular kuerzel={k.kuerzel} rollen={einladbar} freiePlaetze={u.plaetze.frei} teams={offeneTeams} />
+        {k.gesperrt && einladbar.length > 0 ? (
+          <p className="org-text">
+            {SPERR_TEXT[k.sperrgrund ?? 'testphase']} <a href={weiter.href}>{weiter.text}</a>
+          </p>
+        ) : (
+          <EinladenFormular kuerzel={k.kuerzel} rollen={einladbar} freiePlaetze={u.plaetze.frei} teams={offeneTeams} />
+        )}
         {u.einladungen.length > 0 ? (
           <>
             <h3 className="org-unterkopf">Offene Einladungen</h3>
@@ -390,4 +415,49 @@ function EigeneTeams({
       )}
     </section>
   );
+}
+
+/**
+ * E7.3 — Hinweis zur Testphase. Ab sieben Tagen vor dem Ende deutlich, nach
+ * dem Ende mit dem, was weiter geht und was nicht. Ohne Wertung: Niemand hat
+ * etwas falsch gemacht, und nichts ist verloren.
+ */
+function LageHinweis({
+  lage,
+  weiter,
+}: {
+  lage: Vertragslage;
+  weiter: { href: string; text: string };
+}): React.ReactElement | null {
+  if (lage.art === 'testphase' && lage.bald && lage.endetAm && lage.restTage !== null) {
+    return (
+      <section className="org-lage" role="status" aria-label="Testphase">
+        <p className="org-lage-titel">Die Testphase endet {restTageText(lage.restTage)}.</p>
+        <p>
+          Am {langesDatum.format(lage.endetAm)} endet die kostenlose Testphase. Danach lernen alle weiter, und alle
+          Daten bleiben erhalten – neue Einladungen und Beitritte gibt es dann mit einem Abo.
+        </p>
+        <p>
+          <a href={weiter.href}>{weiter.text}</a>
+        </p>
+      </section>
+    );
+  }
+  if (lage.art === 'testphase-beendet' || lage.art === 'abo-beendet') {
+    const titel = lage.art === 'testphase-beendet' ? 'Die Testphase ist beendet.' : 'Das Abo ist beendet.';
+    const seit = lage.art === 'testphase-beendet' && lage.endeteAm ? `Seit dem ${langesDatum.format(lage.endeteAm)}` : 'Derzeit';
+    return (
+      <section className="org-lage org-lage-beendet" role="status" aria-label="Testphase">
+        <p className="org-lage-titel">{titel}</p>
+        <p>
+          {seit} nimmt eure Organisation niemanden mehr auf. Mitglieder lernen weiter; Teams, Lernpläne und das
+          Prüfprotokoll bleiben erhalten. Mit einem Abo geht es sofort weiter.
+        </p>
+        <p>
+          <a href={weiter.href}>{weiter.text}</a>
+        </p>
+      </section>
+    );
+  }
+  return null;
 }

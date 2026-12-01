@@ -68,7 +68,8 @@ const FRAGEN: ReadonlyArray<{ frage: string; antwort: React.ReactNode }> = [
     antwort: (
       <>
         Legt eure Organisation an und ladet bis zu {TESTPHASE_PLAETZE} Lernende ein, {TESTPHASE_TAGE} Tage lang und ohne
-        Zahlungsdaten. Danach bleibt alles erhalten; für das Abo meldet ihr euch bei uns.
+        Zahlungsdaten. Danach lernen alle weiter, und alle Daten bleiben erhalten; neue Einladungen und Beitritte
+        gibt es mit einem Abo – dafür meldet ihr euch bei uns.
       </>
     ),
   },
