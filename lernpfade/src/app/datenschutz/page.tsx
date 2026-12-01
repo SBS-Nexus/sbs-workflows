@@ -16,6 +16,7 @@ const INHALT = [
   { id: 'lernen', titel: 'Lernen in PythonPfad, SQLPfad und AIPfad' },
   { id: 'plattform', titel: 'Lernpfade-Plattform' },
   { id: 'organisationen', titel: 'Organisationen, Teams und Lernpläne' },
+  { id: 'abrechnung', titel: 'Bestellung und Abrechnung' },
   { id: 'speicher', titel: 'Cookies und Speicher im Browser' },
   { id: 'empfaenger', titel: 'Empfänger und Auftragsverarbeiter' },
   { id: 'rechte', titel: 'Ihre Rechte' },
@@ -168,7 +169,8 @@ export default function DatenschutzSeite(): React.ReactElement {
 
       <h2 id="organisationen">7. Organisationen, Teams und Lernpläne</h2>
       <p>
-        Für Organisationen speichern wir den Namen der Organisation, Mitgliedschaften (Kontokennung, Anzeigename, Rolle),
+        Für Organisationen speichern wir den Namen der Organisation, Mitgliedschaften (Kontokennung, Anzeigename, Rolle,
+        bei Admins zusätzlich die bestätigte E-Mail-Adresse),
         Teamzugehörigkeiten, Ihre Einwilligung zur namentlichen Anzeige mit Zeitpunkt, Einladungen (nur als Prüfwert des
         Einladungslinks und gegebenenfalls die eingeladene E-Mail-Adresse), Lernpläne sowie ein Prüfprotokoll der
         Verwaltung (wer wann was angelegt oder geändert hat).
@@ -187,8 +189,39 @@ export default function DatenschutzSeite(): React.ReactElement {
         Mitgliedschaft und Teamzugehörigkeit enden, wenn Sie austreten oder entfernt werden; mit der Organisation werden
         alle zugehörigen Daten gelöscht, nie aber Ihr Lernstand in den Pfaden.
       </p>
+      <p>
+        Die E-Mail-Adresse von Admins nutzen wir ausschließlich für Mitteilungen zum Vertrag der Organisation, etwa die
+        Erinnerungen sieben Tage und einen Tag vor dem Ende der kostenlosen Testphase; Werbung verschicken wir darüber
+        nicht. Wir übernehmen die Adresse aus dem Lernpfade-Konto, sobald sie dort bestätigt ist, aktualisieren sie bei
+        jeder Anmeldung und löschen sie, sobald Sie nicht mehr Admin sind. Versendet werden die Mitteilungen über
+        Scaleway Transactional Email (siehe Abschnitt 4). Grundlage ist Art. 6 Abs. 1 Buchst. b DSGVO.
+      </p>
 
-      <h2 id="speicher">8. Cookies und Speicher im Browser</h2>
+      <h2 id="abrechnung">8. Bestellung und Abrechnung</h2>
+      <p>
+        Bestellt eine Organisation das Team-Abo, verarbeiten wir für Vertrag und Rechnungen den Firmennamen, die
+        Rechnungsadresse, die Umsatzsteuer-Identifikationsnummer (falls angegeben), die E-Mail-Adresse der bestellenden
+        Person, Zahlweise, Zahl der Plätze, Laufzeit und Zahlungsstatus. Jede Änderung am Abo steht im Prüfprotokoll der
+        Organisation.
+      </p>
+      <p>
+        Die Zahlung wickelt Stripe Payments Europe, Limited, 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, Irland
+        („Stripe“) ab. Karten- und Kontodaten geben Sie direkt bei Stripe ein; wir erhalten sie nicht, sondern nur eine
+        Kundennummer, den Zahlungsstatus und die Angaben zum Abo. Zahlart, Rechnungen und Kündigung verwalten Admins im
+        Kundenportal von Stripe. Stripe verarbeitet die Daten als unser Auftragsverarbeiter und, soweit gesetzliche
+        Pflichten wie Betrugs- und Geldwäscheprävention betroffen sind, als eigener Verantwortlicher. Stripe kann Daten
+        in die USA übermitteln und stützt sich dabei auf das EU-U.S. Data Privacy Framework und Standardvertragsklauseln.
+        Die Datenschutzhinweise von Stripe stehen unter{' '}
+        <a href="https://stripe.com/de/privacy">stripe.com/de/privacy</a>.
+      </p>
+      <p>
+        Grundlage ist Art. 6 Abs. 1 Buchst. b DSGVO (Vertrag) und für die Aufbewahrung von Rechnungen und Buchungsbelegen
+        Art. 6 Abs. 1 Buchst. c DSGVO in Verbindung mit den handels- und steuerrechtlichen Aufbewahrungspflichten (§ 257
+        HGB, § 147 AO). Diese Unterlagen bewahren wir so lange auf, wie es diese Vorschriften verlangen, derzeit bis zu
+        zehn Jahre; alle übrigen Angaben zum Abo löschen wir mit der Organisation.
+      </p>
+
+      <h2 id="speicher">9. Cookies und Speicher im Browser</h2>
       <p>
         Wir setzen nur Cookies und Speicher, die für die von Ihnen gewünschten Funktionen unbedingt erforderlich sind (§
         25 Abs. 2 Nr. 2 TDDDG). Eine Einwilligung ist dafür nicht nötig; Analyse- oder Werbecookies gibt es nicht.
@@ -237,10 +270,17 @@ export default function DatenschutzSeite(): React.ReactElement {
         </table>
       </div>
 
-      <h2 id="empfaenger">9. Empfänger und Auftragsverarbeiter</h2>
+      <h2 id="empfaenger">10. Empfänger und Auftragsverarbeiter</h2>
       <ul>
         <li>Railway Corporation, USA: Hosting aller Anwendungen und Datenbanken (siehe Abschnitt 3).</li>
-        <li>Scaleway SAS, Frankreich: Versand der E-Mails des Lernpfade-Kontos.</li>
+        <li>
+          Scaleway SAS, Frankreich: Versand der E-Mails des Lernpfade-Kontos und der Mitteilungen an Admins von
+          Organisationen.
+        </li>
+        <li>
+          Stripe Payments Europe, Limited, Irland: Zahlung und Verwaltung des Team-Abos für Organisationen (siehe Abschnitt
+          8).
+        </li>
         <li>STRATO GmbH, Deutschland: Domains, DNS und Weiterleitungen.</li>
         <li>
           Functional Software, Inc. (Sentry), USA, Speicherung in der EU: bereinigte Fehlerberichte der Anwendungen (siehe
@@ -255,7 +295,7 @@ export default function DatenschutzSeite(): React.ReactElement {
         Garantien für Übermittlungen in Drittländer erhalten Sie über den Datenschutzkontakt in Abschnitt 1.
       </p>
 
-      <h2 id="rechte">10. Ihre Rechte</h2>
+      <h2 id="rechte">11. Ihre Rechte</h2>
       <p>Sie haben unter den jeweiligen gesetzlichen Voraussetzungen folgende Rechte:</p>
       <ul>
         <li>Auskunft und eine Kopie Ihrer Daten (Art. 15 DSGVO),</li>
@@ -277,7 +317,7 @@ export default function DatenschutzSeite(): React.ReactElement {
         verlängern, worüber wir Sie im ersten Monat informieren. Die Bearbeitung ist grundsätzlich unentgeltlich.
       </p>
 
-      <h2 id="beschwerde">11. Beschwerde bei einer Aufsichtsbehörde</h2>
+      <h2 id="beschwerde">12. Beschwerde bei einer Aufsichtsbehörde</h2>
       <p>
         Sie können sich nach Art. 77 DSGVO bei einer Datenschutzaufsichtsbehörde beschweren, insbesondere am Ort Ihres
         gewöhnlichen Aufenthalts, Ihres Arbeitsplatzes oder des vermuteten Verstoßes. Für uns zuständig ist:
@@ -296,7 +336,7 @@ export default function DatenschutzSeite(): React.ReactElement {
         Website: <a href={AUFSICHT.website}>{AUFSICHT.website}</a>
       </address>
 
-      <h2 id="entscheidungen">12. Automatisierte Entscheidungen und Änderungen</h2>
+      <h2 id="entscheidungen">13. Automatisierte Entscheidungen und Änderungen</h2>
       <p>
         Lernpfade trifft keine ausschließlich automatisierten Entscheidungen, die Ihnen gegenüber rechtliche Wirkung
         entfalten oder Sie in ähnlicher Weise erheblich beeinträchtigen. Wiederholungstermine und Lernhinweise sind
