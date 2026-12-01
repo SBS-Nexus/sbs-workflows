@@ -191,6 +191,10 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
     'dense_rank',
     'lag',
     'lead',
+    // Datenmodell und Leistung (Modul 8)
+    'default',
+    'index',
+    'view',
   ]);
 
   /**
@@ -200,8 +204,8 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
    * demselben Satz, in dem sie zum ersten Mal vorkommen – sie können also gar
    * kein Tippfehler gegen den Übungsdatensatz sein. Dasselbe gilt für Aliase
    * nach AS, für selbst vergebene Namen nach CONSTRAINT, für die Spalte
-   * nach ALTER TABLE … ADD und für die Namen benannter Zwischenergebnisse in
-   * WITH name AS (…).
+   * nach ALTER TABLE … ADD, für neue Indizes und Sichten und für die Namen
+   * benannter Zwischenergebnisse in WITH name AS (…).
    *
    * Was die Anweisung *referenziert*, bleibt geprüft: Ein Tippfehler in
    * `REFERENCES Auftraege(AuftragId)` fällt weiterhin auf.
@@ -211,7 +215,14 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
 
     for (const [index, wort] of woerter.entries()) {
       const davor = woerter[index - 1];
-      if (davor === 'as' || davor === 'table' || davor === 'constraint' || davor === 'add') {
+      if (
+        davor === 'as' ||
+        davor === 'table' ||
+        davor === 'constraint' ||
+        davor === 'add' ||
+        davor === 'index' ||
+        davor === 'view'
+      ) {
         namen.add(wort);
       }
     }

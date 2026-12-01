@@ -361,4 +361,40 @@ export const KONZEPTE: readonly Konzept[] = [
       'steht NULL; mit PARTITION BY bleibt der Blick in der eigenen Gruppe.',
     schwierigkeit: 4,
   },
+
+  // ---------------------------------------------------------------------
+  // Modul 8 – Datenmodell und Leistung
+  // ---------------------------------------------------------------------
+  {
+    slug: 'normalisierung',
+    titel: 'Jede Angabe genau einmal',
+    beschreibung:
+      'Mehrfach gespeicherte Angaben führen zu Widersprüchen. Eigene Tabellen mit ' +
+      'Fremdschlüsseln halten jede Angabe an einer Stelle; die bequeme Liste entsteht per JOIN.',
+    schwierigkeit: 3,
+  },
+  {
+    slug: 'unique-und-default',
+    titel: 'UNIQUE und DEFAULT',
+    beschreibung:
+      'UNIQUE verhindert Doppelungen in einer Spalte (in SQL Server mit genau einem NULL), ' +
+      'DEFAULT setzt einen Vorgabewert – auch für vorhandene Zeilen einer neuen NOT-NULL-Spalte.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'index',
+    titel: 'Indizes',
+    beschreibung:
+      'Ein Index ist ein sortiertes Verzeichnis, mit dem SQL Server gezielt springt (Seek) statt ' +
+      'alles zu lesen (Scan). Er beschleunigt Suchen, kostet beim Schreiben und ändert nie das Ergebnis.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'sicht',
+    titel: 'Sichten',
+    beschreibung:
+      'CREATE VIEW speichert eine Abfrage unter einem Namen. Gelesen wird sie wie eine Tabelle, ' +
+      'ist immer aktuell und speichert selbst keine Daten.',
+    schwierigkeit: 3,
+  },
 ] as const;
