@@ -245,4 +245,48 @@ export const KONZEPTE: readonly Konzept[] = [
       'durchsetzt – zuverlässiger als jede Anwendung davor.',
     schwierigkeit: 4,
   },
+
+  // ---------------------------------------------------------------------
+  // Modul 5 – Ausdrücke und Funktionen
+  // ---------------------------------------------------------------------
+  {
+    slug: 'case-ausdruck',
+    titel: 'Fallunterscheidung mit CASE',
+    beschreibung:
+      'CASE WHEN … THEN … ELSE … END entscheidet je Zeile und liefert eine berechnete Spalte. ' +
+      'Der erste passende Zweig gewinnt; ohne ELSE bleibt der Rest NULL.',
+    schwierigkeit: 3,
+  },
+  {
+    slug: 'textfunktionen',
+    titel: 'Textfunktionen',
+    beschreibung:
+      'LEFT, UPPER, LEN und TRIM bereiten Text in der Abfrage auf. Beim Zusammensetzen mit + ' +
+      'macht ein NULL das ganze Ergebnis NULL, CONCAT behandelt es wie leeren Text.',
+    schwierigkeit: 2,
+  },
+  {
+    slug: 'datumsfunktionen',
+    titel: 'Mit Datum rechnen',
+    beschreibung:
+      'DATEDIFF zählt Grenzen zwischen zwei Daten, DATEADD verschiebt ein Datum, YEAR und MONTH ' +
+      'holen Teile heraus. Bei DATEDIFF entscheidet die Reihenfolge über das Vorzeichen.',
+    schwierigkeit: 3,
+  },
+  {
+    slug: 'null-ersetzen',
+    titel: 'Fehlende Werte ersetzen',
+    beschreibung:
+      'COALESCE liefert den ersten Wert, der nicht NULL ist – für eine lesbare Anzeige oder ' +
+      'eine 0 statt einer leeren Summe. Die Daten selbst bleiben unverändert.',
+    schwierigkeit: 3,
+  },
+  {
+    slug: 'typumwandlung-sql',
+    titel: 'Datentypen umwandeln',
+    beschreibung:
+      'Die Division zweier ganzer Zahlen schneidet den Rest ab, auch AVG über int. CAST wandelt ' +
+      'in einen Typ mit Nachkommastellen um, damit richtig gerechnet wird.',
+    schwierigkeit: 4,
+  },
 ] as const;

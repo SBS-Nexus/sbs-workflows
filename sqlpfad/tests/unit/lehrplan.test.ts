@@ -155,6 +155,27 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
     'time',
     'datetime',
     'datetime2',
+    // Ausdrücke und Funktionen (Modul 5)
+    'case',
+    'when',
+    'then',
+    'else',
+    'end',
+    'upper',
+    'lower',
+    'len',
+    'trim',
+    'ltrim',
+    'rtrim',
+    'concat',
+    'datediff',
+    'dateadd',
+    'day',
+    'month',
+    'year',
+    'coalesce',
+    'isnull',
+    'cast',
   ]);
 
   /**
@@ -223,7 +244,8 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
   );
 
   it.each(mitSql)('%s', (_ort, loesung) => {
-    const ohneLiterale = entferneKommentareUndLiterale(loesung);
+    // N'…' ist ein Unicode-Textliteral; das N gehört zum Literal und ist kein Name.
+    const ohneLiterale = entferneKommentareUndLiterale(loesung.replace(/\bN'/g, "'"));
     const woerter = (ohneLiterale.match(/[A-Za-zÄÖÜäöüß_][A-Za-zÄÖÜäöüß0-9_]*/g) ?? []).map(
       (wort) => wort.toLowerCase(),
     );
