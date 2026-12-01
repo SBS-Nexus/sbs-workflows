@@ -358,4 +358,38 @@ export const concepts: ConceptDraft[] = [
     difficulty: 3,
     prerequisiteSlugs: ['listen-auswerten', 'sortieren'],
   },
+
+  // --- Stufe 6: Funktionen ----------------------------------------------------
+  {
+    slug: 'funktion-definieren',
+    name: 'Funktion definieren und aufrufen',
+    description:
+      'def gibt einem Ablauf einen Namen. Die Definition allein führt nichts aus; erst der Aufruf mit Name und Klammern lässt den Rumpf laufen. Definiert wird vor dem ersten Aufruf.',
+    difficulty: 3,
+    prerequisiteSlugs: ['for-schleife'],
+  },
+  {
+    slug: 'parameter-rueckgabe',
+    name: 'Parameter und Rückgabewert',
+    description:
+      'Parameter nehmen beim Aufruf Werte entgegen, return gibt ein Ergebnis zurück und beendet die Funktion. print() zeigt nur an; eine Funktion ohne return liefert None.',
+    difficulty: 3,
+    prerequisiteSlugs: ['funktion-definieren'],
+  },
+  {
+    slug: 'standardwerte',
+    name: 'Standardwerte und benannte Argumente',
+    description:
+      'Ein Parameter mit Standardwert darf beim Aufruf fehlen. Beim Namen übergebene Argumente landen unabhängig von der Reihenfolge im richtigen Parameter. Parameter mit Standardwert stehen hinter denen ohne.',
+    difficulty: 3,
+    prerequisiteSlugs: ['parameter-rueckgabe'],
+  },
+  {
+    slug: 'gueltigkeitsbereich',
+    name: 'Gültigkeitsbereich',
+    description:
+      'Variablen aus dem Rumpf gelten nur während des Aufrufs. Hinein geht es über Parameter, heraus über return. Eine übergebene Liste ist dieselbe Liste – Änderungen daran wirken auch außerhalb.',
+    difficulty: 4,
+    prerequisiteSlugs: ['parameter-rueckgabe', 'listen-veraendern'],
+  },
 ];

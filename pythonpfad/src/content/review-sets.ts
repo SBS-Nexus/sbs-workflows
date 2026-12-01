@@ -116,4 +116,25 @@ export const reviewSets: ReviewSetDraft[] = [
       'e4-auswerten-vorhersage',
     ],
   },
+  {
+    slug: 'wiederholung-funktionen',
+    title: 'Wiederholung: Funktionen',
+    description:
+      'Aufruf, Rückgabe, Standardwerte und Gültigkeitsbereich gemischt mit einer Zählaufgabe aus Modul 5. Wer hier print() und return sicher trennt, hat den wichtigsten Schritt geschafft.',
+    unlockAfterDays: 3,
+    requiredLessonSlugs: [
+      'funktionen-definieren',
+      'parameter-und-rueckgabe',
+      'standardwerte',
+      'gueltigkeitsbereich',
+    ],
+    exerciseSlugs: [
+      'e6-aufruf-vorhersage',
+      'e6-return-vorhersage',
+      'e6-standard-vorhersage',
+      'e6-lokal-vorhersage',
+      'e6-print-statt-return',
+      'e5-items-vorhersage',
+    ],
+  },
 ];
