@@ -54,3 +54,11 @@ Datenstrukturen, Funktionen, Fehlersuche):
 - **01.12.2026:** Python Modul 4 „Listen und Tupel“ gebaut (4 Lektionen, 19
   Aufgaben, 5 neue Konzepte, eine Wiederholungsrunde, Vokabular für den
   Editor).
+- **01.12.2026:** Python Modul 5 „Wörterbücher und Mengen“ gebaut (4 Lektionen,
+  18 Aufgaben, 4 neue Konzepte, eine Wiederholungsrunde, Vokabular für den
+  Editor).
+- **01.12.2026:** Python Modul 6 „Funktionen“ gebaut (4 Lektionen, 19 Aufgaben,
+  4 neue Konzepte, eine Wiederholungsrunde).
+- **01.12.2026:** Python Modul 7 „Fehler finden und behandeln“ gebaut (4 Lektionen,
+  19 Aufgaben, 4 neue Konzepte, eine Wiederholungsrunde, Vokabular für try,
+  except, raise, assert). Damit hat PythonPfad acht Module.
