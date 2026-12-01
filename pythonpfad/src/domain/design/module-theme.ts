@@ -13,7 +13,8 @@
  * Zuordnung.
  *
  * Seit Roadmap E3 sind es gedeckte Töne aus der Farbwelt des Learning OS –
- * Pflaume, Petrol, Ocker, Taubenblau, dazu Beere für Projekte und Moos fürs
+ * Pflaume, Petrol, Ocker, Taubenblau, Ziegel, Tanne, Indigo und Schiefer für
+ * die acht Module, dazu Beere für Projekte und Moos fürs
  * Wiederholen – und in allen Fachanwendungen dieselben: Modul 1 hat in
  * PythonPfad und SQLPfad dieselbe Farbe. Vorher standen hier Violett, Orange
  * und Magenta in voller Sättigung; zusammen auf einer Seite wirkte das wie ein
@@ -64,6 +65,30 @@ const THEMES: readonly ModuleTheme[] = [
     soft: 'var(--color-modul-3-soft)',
     label: 'Taubenblau',
     heroAccent: '#34568a',
+  },
+  {
+    color: 'var(--color-modul-4)',
+    soft: 'var(--color-modul-4-soft)',
+    label: 'Ziegel',
+    heroAccent: '#7f3224',
+  },
+  {
+    color: 'var(--color-modul-5)',
+    soft: 'var(--color-modul-5-soft)',
+    label: 'Tanne',
+    heroAccent: '#225029',
+  },
+  {
+    color: 'var(--color-modul-6)',
+    soft: 'var(--color-modul-6-soft)',
+    label: 'Indigo',
+    heroAccent: '#383b7d',
+  },
+  {
+    color: 'var(--color-modul-7)',
+    soft: 'var(--color-modul-7-soft)',
+    label: 'Schiefer',
+    heroAccent: '#2c4149',
   },
 ];
 

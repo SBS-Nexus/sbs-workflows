@@ -110,6 +110,10 @@
   --color-modul-1: var(--los-modul-1);
   --color-modul-2: var(--los-modul-2);
   --color-modul-3: var(--los-modul-3);
+  --color-modul-4: var(--los-modul-4);
+  --color-modul-5: var(--los-modul-5);
+  --color-modul-6: var(--los-modul-6);
+  --color-modul-7: var(--los-modul-7);
   --color-projekt: var(--los-projekt);
   --color-wiederholen: var(--los-wiederholen);
 
@@ -117,6 +121,10 @@
   --color-modul-1-soft: var(--los-modul-1-weich);
   --color-modul-2-soft: var(--los-modul-2-weich);
   --color-modul-3-soft: var(--los-modul-3-weich);
+  --color-modul-4-soft: var(--los-modul-4-weich);
+  --color-modul-5-soft: var(--los-modul-5-weich);
+  --color-modul-6-soft: var(--los-modul-6-weich);
+  --color-modul-7-soft: var(--los-modul-7-weich);
   --color-projekt-soft: var(--los-projekt-weich);
   --color-wiederholen-soft: var(--los-wiederholen-weich);
 
@@ -229,12 +237,20 @@
   --color-modul-1: var(--los-modul-1-dunkel);
   --color-modul-2: var(--los-modul-2-dunkel);
   --color-modul-3: var(--los-modul-3-dunkel);
+  --color-modul-4: var(--los-modul-4-dunkel);
+  --color-modul-5: var(--los-modul-5-dunkel);
+  --color-modul-6: var(--los-modul-6-dunkel);
+  --color-modul-7: var(--los-modul-7-dunkel);
   --color-projekt: var(--los-projekt-dunkel);
   --color-wiederholen: var(--los-wiederholen-dunkel);
   --color-modul-0-soft: var(--los-modul-0-dunkel-weich);
   --color-modul-1-soft: var(--los-modul-1-dunkel-weich);
   --color-modul-2-soft: var(--los-modul-2-dunkel-weich);
   --color-modul-3-soft: var(--los-modul-3-dunkel-weich);
+  --color-modul-4-soft: var(--los-modul-4-dunkel-weich);
+  --color-modul-5-soft: var(--los-modul-5-dunkel-weich);
+  --color-modul-6-soft: var(--los-modul-6-dunkel-weich);
+  --color-modul-7-soft: var(--los-modul-7-dunkel-weich);
   --color-projekt-soft: var(--los-projekt-dunkel-weich);
   --color-wiederholen-soft: var(--los-wiederholen-dunkel-weich);
   color-scheme: dark;
@@ -267,12 +283,20 @@
     --color-modul-1: var(--los-modul-1-dunkel);
     --color-modul-2: var(--los-modul-2-dunkel);
     --color-modul-3: var(--los-modul-3-dunkel);
+    --color-modul-4: var(--los-modul-4-dunkel);
+    --color-modul-5: var(--los-modul-5-dunkel);
+    --color-modul-6: var(--los-modul-6-dunkel);
+    --color-modul-7: var(--los-modul-7-dunkel);
     --color-projekt: var(--los-projekt-dunkel);
     --color-wiederholen: var(--los-wiederholen-dunkel);
     --color-modul-0-soft: var(--los-modul-0-dunkel-weich);
     --color-modul-1-soft: var(--los-modul-1-dunkel-weich);
     --color-modul-2-soft: var(--los-modul-2-dunkel-weich);
     --color-modul-3-soft: var(--los-modul-3-dunkel-weich);
+    --color-modul-4-soft: var(--los-modul-4-dunkel-weich);
+    --color-modul-5-soft: var(--los-modul-5-dunkel-weich);
+    --color-modul-6-soft: var(--los-modul-6-dunkel-weich);
+    --color-modul-7-soft: var(--los-modul-7-dunkel-weich);
     --color-projekt-soft: var(--los-projekt-dunkel-weich);
     --color-wiederholen-soft: var(--los-wiederholen-dunkel-weich);
     color-scheme: dark;
