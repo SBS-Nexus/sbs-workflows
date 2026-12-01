@@ -298,3 +298,32 @@ Lehrkräfte sind frei, wie heute.
   Lernpfade endet morgen“. Empfänger sind nur Admins; ein Abmeldelink ist
   nicht nötig, weil es eine Vertragsmitteilung ist, keine Werbung.
 
+**02.12.2026, E7.3b gebaut** (Zweig `claude/e7-3b-erinnerungen-20261202`, Mailtext am
+02.12.2026 freigegeben):
+
+- **Versand:** über die HTTPS-Schnittstelle von Scaleway TEM, weil Railway
+  Hobby SMTP sperrt.
+  - Der Schlüssel kommt als Railway-Verweis auf konto-mail
+    (`${{konto-mail.SCW_SECRET_KEY}}`; Richtlinie: nur Mails senden, nur
+    Projekt lernpfade).
+  - Absender ist `info@lernpfade.net`, Antworten gehen an
+    `info@sbsdeutschland.com`.
+- **Empfänger:** nur Admins, unter ihrer bestätigten Adresse.
+  - Die Adresse steht seit E7.3b an der Mitgliedschaft: beim Anlegen
+    gespeichert, bei jedem Besuch aktualisiert.
+  - Beim Wechsel weg von der Admin-Rolle wird sie gelöscht.
+- **Lauf:** stündlich im laufenden Hub (`src/server/abrechnung/zeitplan.ts`).
+  - Ein Zeitplan bei GitHub liefe nur auf dem Hauptzweig, ein eigener
+    Railway-Dienst kostete extra.
+  - Der Lauf vermerkt abgelaufene Testphasen auch ohne Seitenaufruf.
+  - Die 7-Tage-Mail geht zwischen 7 und 2 Tagen vorher, die letzte ab dem
+    Vortag. Ausgefallene Läufe werden nachgeholt, nie geht eine doppelt.
+  - `trial_reminders` beansprucht jede Mail vor dem Versand, eindeutig je
+    Organisation und Art. Scheitert der Versand an alle Admins, wird der
+    Anspruch zurückgegeben.
+  - Ins Prüfprotokoll kommt nur, was verschickt wurde, ohne Adressen.
+- **Tests:** Regeln, Versand mit nachgebauter Schnittstelle und 4
+  Integrationstests mit verschobener Uhr.
+- **Nachtrag Datenschutzerklärung:** Sie sollte erwähnen, dass Admin-Adressen
+  für Vertragsmitteilungen gespeichert werden. Das braucht deine Freigabe.
+

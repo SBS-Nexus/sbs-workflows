@@ -56,11 +56,12 @@ model Organization {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  memberships  Membership[]
-  invitations  Invitation[]
-  auditEntries AuditEntry[]
-  teams        Team[]
-  domains      OrganizationDomain[]
+  memberships      Membership[]
+  invitations      Invitation[]
+  auditEntries     AuditEntry[]
+  teams            Team[]
+  domains          OrganizationDomain[]
+  trialReminders   TrialReminder[]
   /// E7.2: Kunde bei Stripe; Rechnungsdaten liegen dort, nicht hier.
   stripeCustomerId String?              @unique
   subscription     BillingSubscription?
@@ -77,6 +78,9 @@ model Membership {
   displayName    String
   role           OrgRole  @default(LEARNER)
   joinedAt       DateTime @default(now())
+  /// E7.3b: bestätigte Adresse, nur bei Admins – für Vertragsmitteilungen wie das
+  /// Ende der Testphase. Wird beim Rollenwechsel weg von Admin geleert.
+  email          String?
 
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   teams        TeamMembership[]
@@ -270,3 +274,18 @@ model StripeEvent {
   @@map("stripe_events")
 }
 
+/// E7.3b: Welche Erinnerung an das Ende der Testphase schon verschickt ist.
+/// Eindeutig je Organisation und Art – so geht keine doppelt hinaus, auch
+/// wenn zwei Läufe gleichzeitig arbeiten.
+model TrialReminder {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// '7' (sieben Tage vorher) oder '1' (am Vortag)
+  kind           String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, kind])
+  @@map("trial_reminders")
+}
