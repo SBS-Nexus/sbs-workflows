@@ -282,4 +282,46 @@ export const concepts: ConceptDraft[] = [
     difficulty: 4,
     prerequisiteSlugs: ['while-schleife'],
   },
+
+  // --- Stufe 4: Listen und Tupel ---------------------------------------------
+  {
+    slug: 'listenindex',
+    name: 'Index und Ausschnitt',
+    description:
+      'Der Zugriff auf ein Element über seine Position, beginnend bei 0. Negative Indizes zählen vom Ende, ein Ausschnitt wie liste[1:3] liefert eine neue Liste ohne das Element an der Endposition.',
+    difficulty: 2,
+    prerequisiteSlugs: ['liste'],
+  },
+  {
+    slug: 'listen-veraendern',
+    name: 'Listen verändern',
+    description:
+      'append(), insert(), remove() und pop() verändern eine Liste selbst. Sie geben dafür nichts Brauchbares zurück – mit Ausnahme von pop(), das das entfernte Element liefert.',
+    difficulty: 2,
+    prerequisiteSlugs: ['listenindex'],
+  },
+  {
+    slug: 'sortieren',
+    name: 'Sortieren',
+    description:
+      'liste.sort() sortiert die Liste selbst und gibt None zurück. sorted(liste) lässt das Original unverändert und liefert eine neue, sortierte Liste. reverse=True kehrt die Reihenfolge um.',
+    difficulty: 3,
+    prerequisiteSlugs: ['listen-veraendern'],
+  },
+  {
+    slug: 'listen-auswerten',
+    name: 'Listen auswerten',
+    description:
+      'in, count(), index(), min(), max() und sum() beantworten die häufigsten Fragen an eine Liste ohne eigene Schleife. enumerate() liefert beim Durchlaufen zu jedem Element seine Position.',
+    difficulty: 3,
+    prerequisiteSlugs: ['listenindex', 'akkumulator'],
+  },
+  {
+    slug: 'tupel',
+    name: 'Tupel und Entpacken',
+    description:
+      'Ein Tupel bündelt eine feste Anzahl zusammengehöriger Werte und lässt sich nach dem Anlegen nicht verändern. Beim Entpacken verteilt a, b = tupel die Teile auf mehrere Variablen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['listen-veraendern', 'zuweisung'],
+  },
 ];
