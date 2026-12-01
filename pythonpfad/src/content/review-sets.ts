@@ -95,4 +95,25 @@ export const reviewSets: ReviewSetDraft[] = [
       'e3-for-vorhersage',
     ],
   },
+  {
+    slug: 'wiederholung-woerterbuecher-und-mengen',
+    title: 'Wiederholung: Wörterbücher und Mengen',
+    description:
+      'Schlüssel und Werte, Zählen, Datensätze und Mengen gemischt mit Listen aus Modul 4 – damit die Wahl zwischen Liste, Wörterbuch und Menge zur Gewohnheit wird.',
+    unlockAfterDays: 3,
+    requiredLessonSlugs: [
+      'schluessel-und-werte',
+      'woerterbuch-durchlaufen',
+      'listen-von-datensaetzen',
+      'mengen',
+    ],
+    exerciseSlugs: [
+      'e5-dict-vorhersage',
+      'e5-items-vorhersage',
+      'e5-datensatz-vorhersage',
+      'e5-menge-vorhersage',
+      'e5-dict-get',
+      'e4-auswerten-vorhersage',
+    ],
+  },
 ];

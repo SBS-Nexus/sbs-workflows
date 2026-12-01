@@ -335,6 +335,43 @@ export const PYTHON_VOCABULARY: readonly VocabularyEntry[] = [
     example: 'for nummer, name in enumerate(namen, start=1):',
     introducedIn: 4,
   },
+  // --- Modul 5: Wörterbücher und Mengen -------------------------------------
+  {
+    name: 'get',
+    kind: 'method',
+    description:
+      'Liefert den Wert zu einem Schlüssel oder einen Ersatzwert, wenn es den Schlüssel nicht gibt.',
+    example: 'preise.get("Tee", 0)',
+    introducedIn: 5,
+  },
+  {
+    name: 'items',
+    kind: 'method',
+    description: 'Liefert alle Einträge eines Wörterbuchs als Paare aus Schlüssel und Wert.',
+    example: 'for name, preis in preise.items():',
+    introducedIn: 5,
+  },
+  {
+    name: 'values',
+    kind: 'method',
+    description: 'Liefert nur die Werte eines Wörterbuchs, etwa zum Aufsummieren.',
+    example: 'sum(stunden.values())',
+    introducedIn: 5,
+  },
+  {
+    name: 'set',
+    kind: 'function',
+    description: 'Legt eine Menge an; aus einer Liste entfernt es dabei alle Doppelungen.',
+    example: 'eindeutig = set(namen)',
+    introducedIn: 5,
+  },
+  {
+    name: 'add',
+    kind: 'method',
+    description: 'Nimmt einen Wert in eine Menge auf, sofern er noch nicht enthalten ist.',
+    example: 'orte.add("Ulm")',
+    introducedIn: 5,
+  },
 ];
 
 /** Deutsche Bezeichnung der Art, für die Anzeige neben dem Vorschlag. */
