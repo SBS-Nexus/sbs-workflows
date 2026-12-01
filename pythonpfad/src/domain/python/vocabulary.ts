@@ -372,6 +372,45 @@ export const PYTHON_VOCABULARY: readonly VocabularyEntry[] = [
     example: 'orte.add("Ulm")',
     introducedIn: 5,
   },
+  // --- Modul 7: Fehler finden und behandeln ---------------------------------
+  {
+    name: 'try',
+    kind: 'keyword',
+    description: 'Leitet einen Versuch ein, dessen Fehler mit except abgefangen werden kann.',
+    example: 'try:',
+    introducedIn: 7,
+  },
+  {
+    name: 'except',
+    kind: 'keyword',
+    description:
+      'Fängt einen bestimmten Fehler aus dem try-Block ab, damit das Programm weiterläuft.',
+    example: 'except ValueError:',
+    introducedIn: 7,
+  },
+  {
+    name: 'raise',
+    kind: 'keyword',
+    description:
+      'Löst bewusst einen Fehler mit eigener Meldung aus, etwa bei einer ungültigen Eingabe.',
+    example: 'raise ValueError("menge muss größer als 0 sein")',
+    introducedIn: 7,
+  },
+  {
+    name: 'assert',
+    kind: 'keyword',
+    description:
+      'Prüft eine Erwartung und bricht mit einem AssertionError ab, wenn sie nicht stimmt.',
+    example: 'assert rabatt(100, 20) == 80',
+    introducedIn: 7,
+  },
+  {
+    name: 'ValueError',
+    kind: 'constant',
+    description: 'Der Fehlertyp für einen Wert, der zwar den richtigen Typ hat, aber nicht passt.',
+    example: 'except ValueError:',
+    introducedIn: 7,
+  },
 ];
 
 /** Deutsche Bezeichnung der Art, für die Anzeige neben dem Vorschlag. */
