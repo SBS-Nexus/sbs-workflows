@@ -4,7 +4,7 @@ Stand 01.12.2026. Ziel: Jeder Pfad trägt einen vollständigen Einstieg mit
 mindestens acht Modulen. Das ist zugleich die Schwelle, ab der „Plus“ für
 Privatpersonen kommen darf (`docs/E7-PLAN.md`, E7.6).
 
-## 1. Ausgangslage
+## 1. Ausgangslage (vor dem Ausbau)
 
 | Pfad   | Module heute                                                                        | Fehlt bis 8 |
 | ------ | ----------------------------------------------------------------------------------- | ----------- |
@@ -62,3 +62,14 @@ Datenstrukturen, Funktionen, Fehlersuche):
 - **01.12.2026:** Python Modul 7 „Fehler finden und behandeln“ gebaut (4 Lektionen,
   19 Aufgaben, 4 neue Konzepte, eine Wiederholungsrunde, Vokabular für try,
   except, raise, assert). Damit hat PythonPfad acht Module.
+- **01.12.2026:** SQL Module 5 bis 8 gebaut: Ausdrücke und Funktionen (19
+  Aufgaben), Unterabfragen und CTEs (18), Auswertungen mit Fenstern (17),
+  Datenmodell und Leistung (17); zusammen 17 neue Konzepte. Erwartete
+  Ergebnisse vorab mit SQLite gegengerechnet, in der CI auf SQL Server
+  bestätigt. Dabei aufgefallen: ROW_NUMBER und RANK liefern bigint, das der
+  Treiber als Text weitergibt – die erwarteten Ränge stehen deshalb als Text da.
+- **01.12.2026:** Die gemeinsame Modulpalette hat acht statt vier Farben
+  (Ziegel, Tanne, Indigo, Schiefer; #136), damit kein Modul die Farbe eines
+  anderen wiederholt.
+- **Ergebnis:** PythonPfad und SQLPfad haben je acht Module, AIPfad neun. Die
+  Schwelle aus `docs/E7-PLAN.md` für „Plus“ (E7.6) ist damit erreicht.
