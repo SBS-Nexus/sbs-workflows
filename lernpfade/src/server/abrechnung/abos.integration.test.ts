@@ -4,7 +4,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/prisma/client.ts';
 import type { Person } from '../../domain/organisation/regeln.ts';
 import { kontext, ladeEin, legeAn, loeseEin, OrganisationsFehler, type OrgKontext } from '../organisation/dienst.ts';
-import { aboUebersicht, oeffnePortal, starteBestellung, verarbeiteEreignis } from './abos.ts';
+import { aboUebersicht, oeffnePortal, starteBestellung, verarbeiteEreignis, type Steuerumgebung } from './abos.ts';
+import type { UstPruefErgebnis } from './vies.ts';
 import { EreignisUngueltig, type AboStand, type Ereignis, type Zahlungsdienst } from './zahlungsdienst.ts';
 
 /** E7.2 gegen echtes Postgres, mit nachgebautem Zahlungsdienst. */
@@ -37,7 +38,7 @@ function attrappe() {
     testmodus: true,
     preisId: async (s) => (s.startsWith('lernpfade_team_') ? `price_${s}` : null),
     kunde: async (d) => {
-      aufrufe.push(`kunde:${d.firma}:${d.ustId ?? '-'}`);
+      aufrufe.push(`kunde:${d.rechnung.firma}:${d.rechnung.land}:${d.rechnung.ustId ?? '-'}:${d.rechnung.steuerfall}`);
       return d.kundeId ?? `cus_${++kunden}`;
     },
     checkout: async (d) => {
@@ -61,7 +62,29 @@ function attrappe() {
 }
 
 const ADRESSEN = { erfolg: 'https://hub.example/ok', abbruch: 'https://hub.example/ab' };
-const BESTELLUNG = { zahlweise: 'jaehrlich', plaetze: '5', firma: 'Muster GmbH', ustId: 'DE123456789', alsUnternehmen: 'on' };
+const BESTELLUNG = {
+  zahlweise: 'jaehrlich',
+  plaetze: '5',
+  firma: 'Muster GmbH',
+  strasse: 'Hauptstraße 1',
+  plz: '69469',
+  ort: 'Weinheim',
+  land: 'DE',
+  ustId: 'DE123456789',
+  alsUnternehmen: 'on',
+};
+const IN_AT = { ...BESTELLUNG, firma: 'Beispiel GmbH', strasse: 'Ring 5', plz: '1010', ort: 'Wien', land: 'AT', ustId: 'ATU12345678' };
+
+/** VIES-Attrappe: liefert das vorgegebene Ergebnis und merkt sich die Anfragen. */
+function steuer(ergebnis: UstPruefErgebnis = { status: 'gueltig', kennung: 'WAPI1' }, steuersatzId: string | null = 'txr_19') {
+  const geprueft: string[] = [];
+  const umgebung: Steuerumgebung = {
+    steuersatzId,
+    ustPruefung: { pruefe: async (ustId) => (geprueft.push(ustId), ergebnis) },
+  };
+  return { umgebung, geprueft };
+}
+const STEUER = steuer().umgebung;
 
 async function aktionen(k: OrgKontext): Promise<string[]> {
   const e = await db.auditEntry.findMany({ where: { organizationId: k.organisationId }, orderBy: { createdAt: 'asc' } });
@@ -77,16 +100,69 @@ after(async () => db.$disconnect());
 test('Bestellung: geprüft, Kunde angelegt, Checkout mit Preis, Plätzen und Steuersatz', async () => {
   const k = await organisation();
   const { dienst, aufrufe } = attrappe();
-  const r = await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, 'txr_19');
+  const r = await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, STEUER);
   assert.deepEqual(r, { ok: true, adresse: 'https://kasse.example/cus_1' });
-  assert.deepEqual(aufrufe, ['kunde:Muster GmbH:DE123456789', 'checkout:price_lernpfade_team_jaehrlich:5:txr_19']);
+  assert.deepEqual(aufrufe, ['kunde:Muster GmbH:DE:DE123456789:inland', 'checkout:price_lernpfade_team_jaehrlich:5:txr_19']);
   const org = await db.organization.findUniqueOrThrow({ where: { id: k.organisationId } });
   assert.equal(org.stripeCustomerId, 'cus_1');
   assert.equal(org.status, 'TRIAL', 'erst der Webhook ändert den Status');
   assert.deepEqual(await aktionen(k), ['organization.created', 'billing.checkout_started']);
 
-  const falsch = await starteBestellung(db, k, ADA, { ...BESTELLUNG, alsUnternehmen: undefined }, dienst, ADRESSEN, null);
+  const falsch = await starteBestellung(db, k, ADA, { ...BESTELLUNG, alsUnternehmen: undefined }, dienst, ADRESSEN, STEUER);
   assert.equal(falsch.ok, false);
+});
+
+test('E7.4a: EU-Firma mit gültiger USt-IdNr. – VIES-Nachweis, Protokoll, Checkout ohne Steuersatz', async () => {
+  const k = await organisation();
+  const { dienst, aufrufe } = attrappe();
+  const { umgebung, geprueft } = steuer({ status: 'gueltig', kennung: 'WAPIAAAAZ1' });
+  const r = await starteBestellung(db, k, ADA, IN_AT, dienst, ADRESSEN, umgebung);
+  assert.equal(r.ok, true);
+  assert.deepEqual(geprueft, ['ATU12345678']);
+  assert.deepEqual(aufrufe, ['kunde:Beispiel GmbH:AT:ATU12345678:reverse_charge', 'checkout:price_lernpfade_team_jaehrlich:5:-']);
+  const nachweis = await db.vatCheck.findMany({ where: { organizationId: k.organisationId } });
+  assert.equal(nachweis.length, 1);
+  assert.equal(nachweis[0]?.vatId, 'ATU12345678');
+  assert.equal(nachweis[0]?.valid, true);
+  assert.equal(nachweis[0]?.requestIdentifier, 'WAPIAAAAZ1');
+  const saetze = (await db.auditEntry.findMany({ where: { organizationId: k.organisationId }, orderBy: { createdAt: 'asc' } })).map((e) => e.summary);
+  assert.ok(saetze.includes('Die USt-IdNr. ATU12345678 ist laut VIES gültig (Abfrage WAPIAAAAZ1).'), saetze.join(' | '));
+  assert.ok(saetze.some((s) => s.includes('ohne Umsatzsteuer (Reverse Charge)')));
+  assert.deepEqual(await aktionen(k), ['organization.created', 'billing.vat_checked', 'billing.checkout_started']);
+});
+
+test('E7.4a: ungültig laut VIES oder VIES nicht erreichbar – keine Kasse, kein Kunde', async () => {
+  const k = await organisation();
+  const { dienst, aufrufe } = attrappe();
+  const ungueltig = await starteBestellung(db, k, ADA, IN_AT, dienst, ADRESSEN, steuer({ status: 'ungueltig' }).umgebung);
+  assert.deepEqual(ungueltig, {
+    ok: false,
+    meldung: 'Die USt-IdNr. ATU12345678 ist laut VIES nicht gültig. Bitte prüft die Nummer; ohne gültige Nummer können wir nicht ohne Umsatzsteuer abrechnen.',
+  });
+  const weg = await starteBestellung(db, k, ADA, IN_AT, dienst, ADRESSEN, steuer({ status: 'nicht_erreichbar' }).umgebung);
+  assert.equal(weg.ok, false);
+  assert.match((weg as { meldung: string }).meldung, /VIES\) ist gerade nicht erreichbar/);
+  assert.deepEqual(aufrufe, [], 'Stripe bleibt unberührt');
+  const nachweis = await db.vatCheck.findMany({ where: { organizationId: k.organisationId } });
+  assert.deepEqual(nachweis.map((n) => n.valid), [false], 'nur die beantwortete Prüfung steht im Nachweis');
+  assert.deepEqual(await aktionen(k), ['organization.created', 'billing.vat_checked']);
+});
+
+test('E7.4a: Deutschland ohne Steuersatz bestellt nicht; Inland fragt VIES nicht', async () => {
+  const k = await organisation();
+  const { dienst, aufrufe } = attrappe();
+  const ohne = await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, steuer(undefined, null).umgebung);
+  assert.deepEqual(ohne, { ok: false, meldung: 'Die Umsatzsteuer ist beim Zahlungsanbieter noch nicht eingerichtet. Bitte meldet euch bei uns.' });
+  assert.deepEqual(aufrufe, []);
+  const { umgebung, geprueft } = steuer();
+  assert.equal((await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, umgebung)).ok, true);
+  assert.deepEqual(geprueft, []);
+});
+
+test('E7.4a: Nachweise bleiben – eine Organisation mit Prüfung lässt sich nicht löschen', async () => {
+  const k = await organisation();
+  await starteBestellung(db, k, ADA, IN_AT, attrappe().dienst, ADRESSEN, STEUER);
+  await assert.rejects(db.organization.delete({ where: { id: k.organisationId } }));
 });
 
 test('Nur Admins mit zweitem Faktor bestellen und öffnen das Portal', async () => {
@@ -96,7 +172,7 @@ test('Nur Admins mit zweitem Faktor bestellen und öffnen das Portal', async () 
   const e = await ladeEin(db, k, ADA, { rolle: 'TEACHER' });
   await loeseEin(db, lehrkraft, (e as { token: string }).token);
   const kL = (await kontext(db, lehrkraft.sub, k.kuerzel))!;
-  await assert.rejects(starteBestellung(db, kL, lehrkraft, BESTELLUNG, dienst, ADRESSEN, null), (f: unknown) => (f as OrganisationsFehler).code === 'verboten');
+  await assert.rejects(starteBestellung(db, kL, lehrkraft, BESTELLUNG, dienst, ADRESSEN, STEUER), (f: unknown) => (f as OrganisationsFehler).code === 'verboten');
   await assert.rejects(aboUebersicht(db, k, { ...ADA, zweiFaktoren: false }), (f: unknown) => (f as OrganisationsFehler).code === 'zweiter-faktor');
   assert.deepEqual(await oeffnePortal(db, k, ADA, dienst, 'https://hub.example'), {
     ok: false,
@@ -107,7 +183,7 @@ test('Nur Admins mit zweitem Faktor bestellen und öffnen das Portal', async () 
 test('Webhooks: Abo aktiv, Plätze folgen der Menge, Kündigung, Ende – genau einmal und im Protokoll', async () => {
   const k = await organisation();
   const { dienst, abos, ereignis } = attrappe();
-  await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, null);
+  await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, STEUER);
   const ende = new Date('2027-12-01T00:00:00Z');
   abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'active', intervall: 'year', plaetze: 5, laufzeitEnde: ende, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true });
 
@@ -153,7 +229,7 @@ test('Webhooks: Abo aktiv, Plätze folgen der Menge, Kündigung, Ende – genau 
 test('SEPA: erst „wird abgeschlossen“, dann aktiv – Plätze und Protokoll erst mit der Zahlung', async () => {
   const k = await organisation();
   const { dienst, abos, ereignis } = attrappe();
-  await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, null);
+  await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, STEUER);
   abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'incomplete', intervall: 'month', plaetze: 6, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true });
   await ereignis('evt_1', 'customer.subscription.created', { id: 'sub_1' });
   let org = await db.organization.findUniqueOrThrow({ where: { id: k.organisationId } });
@@ -189,12 +265,12 @@ test('Webhooks: ungültige Signatur 400, unbekannter Typ ignoriert, fremdes Abo 
 test('Bestellung bei laufendem Abo abgewiesen; Portal danach erreichbar; Zahlung fehlgeschlagen im Protokoll', async () => {
   const k = await organisation();
   const { dienst, abos, ereignis } = attrappe();
-  await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, null);
+  await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, STEUER);
   abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'past_due', intervall: 'month', plaetze: 5, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true });
   await ereignis('evt_1', 'customer.subscription.created', { id: 'sub_1' });
   await ereignis('evt_2', 'invoice.payment_failed', { id: 'in_1', customer: 'cus_1' });
   assert.equal((await db.organization.findUniqueOrThrow({ where: { id: k.organisationId } })).status, 'ACTIVE', 'in der Mahnfrist aktiv');
-  const zweite = await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, null);
+  const zweite = await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, STEUER);
   assert.equal(zweite.ok, false);
   assert.match((zweite as { meldung: string }).meldung, /schon ein Abo/);
   assert.deepEqual(await oeffnePortal(db, k, ADA, dienst, 'https://hub.example'), { ok: true, adresse: 'https://portal.example/cus_1' });

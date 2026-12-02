@@ -3,6 +3,7 @@
  * (`abos.ts`) kennt nur diese Schnittstelle; `stripe-dienst.ts` setzt sie mit
  * Stripe um. So laufen Tests und Strecke ohne echtes Stripe.
  */
+import type { Rechnungsdaten } from '../../domain/abrechnung/steuer.ts';
 
 /** Stand eines Abos beim Anbieter, auf das reduziert, was die Plattform braucht. */
 export type AboStand = {
@@ -45,15 +46,21 @@ export interface Zahlungsdienst {
   readonly testmodus: boolean;
   /** Preis-ID zu einem Preisschlüssel (lookup_key), `null`, wenn es ihn nicht gibt. */
   preisId(schluessel: string): Promise<string | null>;
-  /** Legt den Kunden an oder aktualisiert ihn; liefert die Kunden-ID. */
+  /**
+   * Legt den Kunden an oder aktualisiert ihn, mit Anschrift, USt-IdNr. und
+   * Steuerfall (E7.4a); liefert die Kunden-ID. Bei Reverse Charge trägt jede
+   * Rechnung den Hinweis dazu.
+   */
   kunde(daten: {
     kundeId: string | null;
-    firma: string;
+    rechnung: Rechnungsdaten;
     email: string | null;
-    ustId: string | null;
     organisationId: string;
   }): Promise<string>;
-  /** Startet den Checkout und liefert die Adresse dorthin. */
+  /**
+   * Startet den Checkout und liefert die Adresse dorthin. `steuersatzId`
+   * (19 %) nur bei Kunden in Deutschland, bei Reverse Charge `null`.
+   */
   checkout(daten: {
     kundeId: string;
     preisId: string;

@@ -65,6 +65,7 @@ model Organization {
   /// E7.2: Kunde bei Stripe; Rechnungsdaten liegen dort, nicht hier.
   stripeCustomerId String?              @unique
   subscription     BillingSubscription?
+  vatChecks        VatCheck[]
 
   @@map("organizations")
 }
@@ -293,4 +294,24 @@ model TrialReminder {
 
   @@unique([organizationId, kind])
   @@map("trial_reminders")
+}
+
+/// E7.4a: Prüfung einer USt-IdNr. über VIES vor einer Bestellung ohne
+/// Umsatzsteuer (Reverse Charge). Nachweis für die Rechnung, aufbewahrt wie
+/// Rechnungen (zehn Jahre). Darum lässt sich eine Organisation mit Prüfungen
+/// nicht löschen (Restrict); gelöscht wird ohnehin keine.
+model VatCheck {
+  id                String   @id @default(cuid())
+  organizationId    String
+  /// Mit Vorsatz, etwa `ATU12345678`; Griechenland `EL…`.
+  vatId             String
+  valid             Boolean
+  /// Abfragekennung von VIES; fehlt, wenn VIES keine vergibt.
+  requestIdentifier String?
+  checkedAt         DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, checkedAt])
+  @@map("vat_checks")
 }

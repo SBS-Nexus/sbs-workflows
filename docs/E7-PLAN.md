@@ -251,7 +251,7 @@ Lehrkräfte sind frei, wie heute.
 - **Vor dem Live-Betrieb:**
   - Stripe in der Datenschutzerklärung (mit Freigabe).
   - Geprüfte AGB.
-  - E7.4 Rechnungen.
+  - E7.4 Rechnungen (E7.4a gebaut, Abschnitt 11).
 
 **01.12.2026, E7.3 gebaut** (Zweig `claude/e7-3-testphase-20261201`):
 
@@ -327,3 +327,72 @@ Lehrkräfte sind frei, wie heute.
 - **Nachtrag Datenschutzerklärung:** Sie sollte erwähnen, dass Admin-Adressen
   für Vertragsmitteilungen gespeichert werden. Das braucht deine Freigabe.
 
+
+## 11. E7.4 Rechnungen (Plan und E7.4a, 02.12.2026)
+
+E7.4 hat zwei Teile. Der erste muss vor dem ersten Verkauf an eine Firma
+außerhalb Deutschlands stehen, der zweite erst zum 1.1.2028.
+
+**E7.4a Rechnungsdaten und Umsatzsteuer, gebaut** (Zweig
+`claude/e7-4-rechnungen-20261202`):
+
+- **Formular:** Zur Firma kommen Straße, Postleitzahl, Ort und Land (die
+  27 EU-Länder, Deutschland zuerst). Die USt-IdNr. ist in Deutschland
+  freiwillig, sonst Pflicht. Geprüft werden Format und Ländervorsatz
+  (Griechenland `EL`) je Land (`src/domain/abrechnung/steuer.ts`).
+- **Steuerfall:**
+  - Sitz in Deutschland: 19 % über `STRIPE_STEUERSATZ_DE`. Ohne Steuersatz
+    bestellt niemand, live gibt es dann keinen Abo-Bereich.
+  - Sitz in einem anderen EU-Land: Abfrage bei VIES, der Schnittstelle der
+    EU-Kommission (`src/server/abrechnung/vies.ts`), mit unserer USt-IdNr.
+    als anfragender Stelle. Nur bei gültiger Nummer geht es weiter, ohne
+    Umsatzsteuer (Reverse Charge): Der Kunde ist bei Stripe als `reverse`
+    vermerkt, der Checkout hat keinen Steuersatz, und jede Rechnung trägt
+    in der Fußzeile den Hinweis „Steuerschuldnerschaft des
+    Leistungsempfängers“ auf Deutsch und Englisch (§ 14a Abs. 1 UStG).
+  - Sitz außerhalb der EU: online noch nicht, die Seite nennt die
+    E-Mail-Adresse. Das klären wir vor dem ersten solchen Verkauf.
+  - Ist VIES nicht erreichbar, bestellt niemand ohne Prüfung. Die Seite
+    bittet, es in ein paar Minuten noch einmal zu versuchen.
+- **Nachweis:** Jede beantwortete Abfrage steht in `vat_checks` (Nummer,
+  Ergebnis, Abfragekennung von VIES, Zeit) und im Prüfprotokoll. Eine
+  Organisation mit Nachweisen lässt sich nicht löschen (aufbewahrt wie
+  Rechnungen, zehn Jahre).
+- **Stripe:** Die Anschrift kommt aus unserem Formular. Der Checkout
+  überschreibt sie nicht mehr; vorher konnte er ein anderes Land setzen als
+  das, nach dem die Steuer berechnet war. Am Kunden steht genau die
+  angegebene USt-IdNr.; eine alte fällt weg.
+- **Tests:** Regeln je Land, VIES-Antworten (Form am 02.12.2026 am
+  Testdienst der EU geprüft), 4 neue Integrationstests. Die Strecke
+  `hub-abo` bestellt erst mit Sitz in Österreich (falsches Format, laut
+  VIES ungültig, gültig mit Reverse Charge in der Testkasse) und kauft dann
+  mit Sitz in Deutschland mit Steuersatz. Dafür gibt es eine VIES-Attrappe
+  (`e2e-konto/vies-attrappe.mjs`).
+
+**Vor dem ersten echten Verkauf, für dich im Stripe-Dashboard:**
+
+- Unsere USt-IdNr. `DE345927327` als Steuer-ID des Kontos hinterlegen und auf
+  Rechnungen zeigen. Sie gehört auf jede Rechnung (§ 14 Abs. 4 UStG), bei
+  Reverse Charge zusammen mit der des Kunden.
+- Im Kundenportal Änderungen an Rechnungsanschrift und Steuer-ID
+  abschalten. Sonst ändert ein Kunde dort sein Land, und der Steuerfall
+  bleibt der alte. Änderungen laufen dann über uns.
+- Die Datenschutzhinweise sollten die VIES-Abfrage nennen (Empfänger:
+  EU-Kommission und die Steuerverwaltung des Landes). Den Text lege ich dir
+  zur Freigabe vor, bevor jemand außerhalb Deutschlands bestellt.
+
+**E7.4b E-Rechnung, offen bis zur Entscheidung:** Pflicht ab 1.1.2028
+(Abschnitt 6). Drei Wege:
+
+1. **Selbst erzeugen:** ZUGFeRD (PDF/A-3 mit eingebettetem XML nach EN 16931)
+   aus jeder Stripe-Rechnung. Dann ist unser Dokument die Rechnung, nicht
+   mehr das PDF von Stripe; zwei Rechnungen für eine Leistung darf es nicht
+   geben. Aufwendig, aber ohne neue Kosten.
+2. **Buchhaltungsprogramm:** Es übernimmt die Stripe-Rechnungen und stellt
+   die E-Rechnung aus. Das braucht ein Konto (Kosten) und deine
+   Entscheidung, am besten mit der Steuerberatung.
+3. **Stripe selbst:** Vor dem Bau prüfen, ob Stripe inzwischen ZUGFeRD oder
+   XRechnung ausgibt.
+
+Empfehlung: Weg 3 zuerst prüfen, sonst Weg 2, wenn die Steuerberatung schon
+ein Programm nutzt, sonst Weg 1. Zeit ist bis Herbst 2027.

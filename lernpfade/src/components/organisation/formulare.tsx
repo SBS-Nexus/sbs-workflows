@@ -30,6 +30,7 @@ import {
   type Antwort,
 } from '@/app/organisation/aktionen';
 import { Button } from '@/components/ui/primitives';
+import { EU_LAENDER, LAENDER_AUSWAHL, istEuLand } from '@/domain/abrechnung/steuer';
 
 /**
  * Formulare der Organisationen (E5.1). Jede Aktion meldet Erfolg höflich
@@ -767,8 +768,15 @@ export function AboBestellenFormular({
   const [zahlweise, setZahlweise] = useState<'jaehrlich' | 'monatlich'>('jaehrlich');
   const [plaetze, setPlaetze] = useState(String(minPlaetze));
   const [firma, setFirma] = useState('');
+  const [strasse, setStrasse] = useState('');
+  const [plz, setPlz] = useState('');
+  const [ort, setOrt] = useState('');
+  const [land, setLand] = useState('DE');
   const [ustId, setUstId] = useState('');
   const [alsUnternehmen, setAlsUnternehmen] = useState(false);
+  // E7.4a: In Deutschland ist die USt-IdNr. freiwillig, in anderen EU-Ländern Pflicht (Reverse Charge).
+  const inland = land === 'DE';
+  const vorsatz = istEuLand(land) ? EU_LAENDER[land].vorsatz : 'DE';
   return (
     <form action={aktion} className="vocab-form org-form">
       <fieldset className="org-zahlweise">
@@ -823,16 +831,71 @@ export function AboBestellenFormular({
           />
         </div>
         <div className="vocab-field">
-          <label htmlFor={`${id}-ust`}>USt-IdNr. (optional)</label>
+          <label htmlFor={`${id}-strasse`}>Straße und Hausnummer</label>
+          <input
+            id={`${id}-strasse`}
+            name="strasse"
+            autoComplete="address-line1"
+            required
+            minLength={3}
+            maxLength={120}
+            value={strasse}
+            onChange={(e) => setStrasse(e.target.value)}
+          />
+        </div>
+        <div className="vocab-field">
+          <label htmlFor={`${id}-plz`}>Postleitzahl</label>
+          <input
+            id={`${id}-plz`}
+            name="plz"
+            autoComplete="postal-code"
+            required
+            maxLength={10}
+            value={plz}
+            onChange={(e) => setPlz(e.target.value)}
+          />
+        </div>
+        <div className="vocab-field">
+          <label htmlFor={`${id}-ort`}>Ort</label>
+          <input
+            id={`${id}-ort`}
+            name="ort"
+            autoComplete="address-level2"
+            required
+            minLength={2}
+            maxLength={80}
+            value={ort}
+            onChange={(e) => setOrt(e.target.value)}
+          />
+        </div>
+        <div className="vocab-field">
+          <label htmlFor={`${id}-land`}>Land</label>
+          <select id={`${id}-land`} name="land" autoComplete="country" value={land} onChange={(e) => setLand(e.target.value)}>
+            {LAENDER_AUSWAHL.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="vocab-field">
+          <label htmlFor={`${id}-ust`}>{inland ? 'USt-IdNr. (freiwillig)' : 'USt-IdNr.'}</label>
           <input
             id={`${id}-ust`}
             name="ustId"
-            placeholder="DE123456789"
+            placeholder={`${vorsatz}…`}
             autoCapitalize="characters"
             maxLength={20}
+            required={!inland}
+            aria-describedby={`${id}-ust-hinweis`}
             value={ustId}
             onChange={(e) => setUstId(e.target.value)}
           />
+          <p id={`${id}-ust-hinweis`} className="org-gedaempft">
+            {inland
+              ? 'Mit Sitz in Deutschland berechnen wir 19 % Umsatzsteuer.'
+              : 'Wir prüfen die Nummer bei der EU (VIES). Ist sie gültig, geht die Rechnung ohne Umsatzsteuer (Reverse Charge).'}
+          </p>
         </div>
       </div>
       <label className="org-bestaetigung">
@@ -859,7 +922,8 @@ export function AboBestellenFormular({
         {laeuft ? 'Wird vorbereitet …' : 'Weiter zur Zahlung'}
       </Button>
       <p className="org-gedaempft">
-        Preise netto zuzüglich 19 % Umsatzsteuer. Bezahlt wird sicher bei Stripe per Karte oder SEPA-Lastschrift.
+        Preise netto: mit Sitz in Deutschland zuzüglich 19 % Umsatzsteuer, für Unternehmen in anderen EU-Ländern mit gültiger
+        USt-IdNr. ohne Umsatzsteuer (Reverse Charge). Bezahlt wird sicher bei Stripe per Karte oder SEPA-Lastschrift.
       </p>
       <Rueckmeldung antwort={antwort} />
     </form>

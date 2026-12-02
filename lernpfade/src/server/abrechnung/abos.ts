@@ -5,10 +5,12 @@ import {
   pruefeBestellung,
   ZAHLWEISE_NAME,
   zahlweiseAusIntervall,
+  type BestellEingabe,
   type OrgStatus,
 } from '../../domain/abrechnung/regeln.ts';
 import type { Person } from '../../domain/organisation/regeln.ts';
 import { ABRECHNUNG, protokolliere, sperre, verlange, type Db, type Ergebnis, type OrgKontext } from '../organisation/dienst.ts';
+import type { UstPruefung } from './vies.ts';
 import { EreignisUngueltig, type AboStand, type Zahlungsdienst } from './zahlungsdienst.ts';
 
 /**
@@ -51,14 +53,21 @@ const LAUFEND = new Set(['active', 'trialing', 'past_due', 'incomplete']);
 /** Abos, für die bezahlt wird oder die Testphase läuft; `incomplete` (etwa SEPA in Prüfung) zählt noch nicht. */
 const BEZAHLT = new Set(['active', 'trialing', 'past_due']);
 
+/** Was die Bestellung für die Umsatzsteuer braucht (E7.4a). */
+export type Steuerumgebung = {
+  /** Steuersatz 19 % bei Stripe (`STRIPE_STEUERSATZ_DE`); Pflicht für Kunden in Deutschland. */
+  steuersatzId: string | null;
+  ustPruefung: UstPruefung;
+};
+
 export async function starteBestellung(
   db: Db,
   k: OrgKontext,
   person: Person,
-  eingabe: { zahlweise: unknown; plaetze: unknown; firma: unknown; ustId?: unknown; alsUnternehmen: unknown },
+  eingabe: BestellEingabe,
   dienst: Zahlungsdienst,
   adressen: { erfolg: string; abbruch: string },
-  steuersatzId: string | null,
+  steuer: Steuerumgebung,
 ): Promise<Ergebnis<{ adresse: string }>> {
   verlange(k, person, 'abrechnung.verwalten');
   const [org, belegt, abo] = await Promise.all([
@@ -71,16 +80,52 @@ export async function starteBestellung(
   }
   const geprueft = pruefeBestellung(eingabe, belegt);
   if (!geprueft.ok) return { ok: false, meldung: geprueft.grund };
-  const { zahlweise, plaetze, firma, ustId } = geprueft.bestellung;
+  const { zahlweise, plaetze, rechnung } = geprueft.bestellung;
+  const inland = rechnung.steuerfall === 'inland';
+  // Ohne Steuersatz ginge eine Rechnung ohne Umsatzsteuer an eine deutsche Firma.
+  if (inland && !steuer.steuersatzId) {
+    return { ok: false, meldung: 'Die Umsatzsteuer ist beim Zahlungsanbieter noch nicht eingerichtet. Bitte meldet euch bei uns.' };
+  }
 
   const preisId = await dienst.preisId(PREIS_SCHLUESSEL[zahlweise]);
   if (!preisId) return { ok: false, meldung: 'Die Preise sind beim Zahlungsanbieter noch nicht eingerichtet. Bitte meldet euch bei uns.' };
 
+  if (rechnung.steuerfall === 'reverse_charge' && rechnung.ustId) {
+    const ustId = rechnung.ustId;
+    const pruefung = await steuer.ustPruefung.pruefe(ustId);
+    if (pruefung.status === 'nicht_erreichbar') {
+      return {
+        ok: false,
+        meldung:
+          'Die Prüfung der USt-IdNr. bei der EU (VIES) ist gerade nicht erreichbar. Bitte versucht es in ein paar Minuten noch einmal.',
+      };
+    }
+    const gueltig = pruefung.status === 'gueltig';
+    const kennung = gueltig ? pruefung.kennung : null;
+    // Nachweis für die Rechnung ohne Umsatzsteuer, auch wenn die Nummer nicht gilt.
+    await db.vatCheck.create({ data: { organizationId: k.organisationId, vatId: ustId, valid: gueltig, requestIdentifier: kennung } });
+    await protokolliere(db, {
+      organisationId: k.organisationId,
+      person,
+      aktion: 'billing.vat_checked',
+      zielTyp: 'organization',
+      zielId: k.organisationId,
+      satz: gueltig
+        ? `Die USt-IdNr. ${ustId} ist laut VIES gültig${kennung ? ` (Abfrage ${kennung})` : ''}.`
+        : `Die USt-IdNr. ${ustId} ist laut VIES nicht gültig.`,
+    });
+    if (!gueltig) {
+      return {
+        ok: false,
+        meldung: `Die USt-IdNr. ${ustId} ist laut VIES nicht gültig. Bitte prüft die Nummer; ohne gültige Nummer können wir nicht ohne Umsatzsteuer abrechnen.`,
+      };
+    }
+  }
+
   const kundeId = await dienst.kunde({
     kundeId: org.stripeCustomerId,
-    firma,
+    rechnung,
     email: person.email,
-    ustId,
     organisationId: k.organisationId,
   });
   if (kundeId !== org.stripeCustomerId) {
@@ -91,7 +136,7 @@ export async function starteBestellung(
     preisId,
     plaetze,
     organisationId: k.organisationId,
-    steuersatzId,
+    steuersatzId: inland ? steuer.steuersatzId : null,
     erfolg: adressen.erfolg,
     abbruch: adressen.abbruch,
   });
@@ -101,7 +146,9 @@ export async function starteBestellung(
     aktion: 'billing.checkout_started',
     zielTyp: 'organization',
     zielId: k.organisationId,
-    satz: `${person.name} hat die Bestellung des Team-Abos begonnen (${plaetze} Plätze, ${ZAHLWEISE_NAME[zahlweise]}).`,
+    satz: `${person.name} hat die Bestellung des Team-Abos begonnen (${plaetze} Plätze, ${ZAHLWEISE_NAME[zahlweise]}, ${
+      inland ? 'mit 19 % Umsatzsteuer' : 'ohne Umsatzsteuer (Reverse Charge)'
+    }).`,
   });
   return { ok: true, adresse };
 }

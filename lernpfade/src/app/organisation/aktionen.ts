@@ -37,6 +37,8 @@ import { DOMAIN_BEITRITT_TEXT } from '@/domain/organisation/domain';
 import { oeffnePortal, starteBestellung } from '@/server/abrechnung/abos';
 import { abrechnungFuer, abrechnungKonfigAus } from '@/server/abrechnung/konfig';
 import { stripeDienst } from '@/server/abrechnung/stripe-dienst';
+import { viesPruefung } from '@/server/abrechnung/vies';
+import { ANBIETER } from '@/lib/rechtliches';
 
 /**
  * Server-Aktionen der Organisationen (E5.1). Jede Aktion prüft selbst:
@@ -377,12 +379,19 @@ export async function bestelleAboAktion(kuerzel: string, _vorher: Antwort, daten
         zahlweise: daten.get('zahlweise'),
         plaetze: daten.get('plaetze'),
         firma: daten.get('firma'),
+        strasse: daten.get('strasse'),
+        plz: daten.get('plz'),
+        ort: daten.get('ort'),
+        land: daten.get('land'),
         ustId: daten.get('ustId') ?? undefined,
         alsUnternehmen: daten.get('alsUnternehmen'),
       },
       stripeDienst(konfig),
       { erfolg: `${hier}?abo=danke#org-abo`, abbruch: `${hier}?abo=abgebrochen#org-abo` },
-      konfig.steuersatzId,
+      {
+        steuersatzId: konfig.steuersatzId,
+        ustPruefung: viesPruefung({ anfragendeUstId: ANBIETER.ustId, basis: konfig.viesBasis }),
+      },
     );
     if (!ergebnis.ok) return { meldung: ergebnis.meldung };
     ziel = ergebnis.adresse;

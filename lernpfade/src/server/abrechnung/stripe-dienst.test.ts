@@ -51,7 +51,16 @@ test('Konfiguration: ohne Schlüssel aus, Testmodus nur für freigeschaltete Org
   assert.equal(liveOhneAgb?.testmodus, false);
   assert.equal(liveOhneAgb?.steuersatzId, 'txr_1');
   assert.equal(abrechnungFuer(liveOhneAgb, 'kunde-gmbh'), false, 'live nur mit AGB');
-  const live = abrechnungKonfigAus({ STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_WEBHOOK_SECRET: GEHEIM, ABRECHNUNG_AGB_URL: 'https://www.lernpfade.net/agb' });
+  const liveOhneSteuer = abrechnungKonfigAus({ STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_WEBHOOK_SECRET: GEHEIM, ABRECHNUNG_AGB_URL: 'https://www.lernpfade.net/agb' });
+  assert.equal(abrechnungFuer(liveOhneSteuer, 'kunde-gmbh'), false, 'live nur mit Steuersatz (E7.4a)');
+  const live = abrechnungKonfigAus({
+    STRIPE_SECRET_KEY: 'sk_live_x',
+    STRIPE_WEBHOOK_SECRET: GEHEIM,
+    ABRECHNUNG_AGB_URL: 'https://www.lernpfade.net/agb',
+    STRIPE_STEUERSATZ_DE: 'txr_1',
+    VIES_API_BASIS: 'http://127.0.0.1:3296',
+  });
   assert.equal(abrechnungFuer(live, 'kunde-gmbh'), true);
+  assert.equal(live?.viesBasis, 'http://127.0.0.1:3296');
   assert.equal(abrechnungFuer(null, 'kunde-gmbh'), false);
 });
