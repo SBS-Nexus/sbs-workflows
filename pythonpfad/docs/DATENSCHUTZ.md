@@ -171,6 +171,12 @@ erfährt, wer die Anwendung nutzt.
 
 ## Nachtrag: Sichtbarkeit in Kohorten
 
+> **Stillgelegt seit E5.6 (02.12.2026).** Organisationen und Kohorten gibt es
+> nur noch auf der Lernplattform; dort gelten dieselben Stufen (Summen erst ab
+> drei Personen, namentlich nur mit Einwilligung). In PythonPfad werden keine
+> Kohortendaten mehr erhoben. Die Tabellen waren bei der Zählung leer. Der
+> folgende Abschnitt beschreibt den früheren Stand.
+
 Mit dem Organisationsbereich kommt eine Frage hinzu, die es vorher nicht gab:
 Wer darf den Lernstand einer Person sehen?
 

@@ -155,9 +155,9 @@ Werte in `.env.example`).
   - Abmelden über `end_session`, dazu die Rückkanal-Abmeldung.
 - Mit Schalter `an` leiten `/anmelden` und `/registrieren` weiter. Die eigenen
   Formulare nehmen auch bei direktem Aufruf nichts mehr an.
-- Einladungen: `/einladung` und `/organisation` stehen in den geschützten
-  Pfaden des Proxys. Wer eingeladen ist, kommt nach Anmeldung oder
-  Registrierung beim Konto auf die Einladung zurück.
+- Organisationen (seit E5.6): `/einladung` und `/organisation` leiten im
+  Proxy zum Hub weiter, nur bei GET und HEAD und nur mit konfigurierter
+  Hub-Adresse. Seiten und Server Actions des früheren Bereichs sind entfernt.
 
 ## 3. Bewusste Grenzen dieser Version
 
@@ -233,6 +233,10 @@ Nachstellung und die vermutete Auswirkung.
 
 ## Nachtrag: Organisationen, Einladungen und Betrieb
 
+> **Organisationen und Einladungen stillgelegt seit E5.6 (02.12.2026):** Sie
+> liegen auf der Lernplattform. Die Abschnitte dazu beschreiben den früheren
+> Stand; „Zwischenspeicher im Browser“ und „Protokolle“ gelten weiter.
+
 ### Einladungen
 
 - Token aus 32 zufälligen Bytes, in der Datenbank ausschließlich als
@@ -265,7 +269,7 @@ anderen Person setzen.
 ### Zwischenspeicher im Browser
 
 Der Service Worker legt keine einzige HTML-Seite des angemeldeten Bereichs ab.
-Diese Seiten enthalten Lernstand, Namen und Kohortenzugehörigkeit; im
+Diese Seiten enthalten Lernstand und Namen; im
 Browser-Cache blieben sie auch nach dem Abmelden und auf geteilten Geräten
 liegen. Ebenfalls nicht zwischengespeichert wird alles außer GET.
 

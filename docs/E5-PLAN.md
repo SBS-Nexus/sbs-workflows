@@ -219,9 +219,9 @@ Bauen und testen geht ohne sie; in CI und lokal läuft Postgres im Container.
   Teams.
 - **Eine Datenbank mehr:** Sicherungen erst mit Railway Pro (ab 17.12.2026,
   E6). Bis dahin bleibt die Organisation in der Testphase.
-- **Doppelte Organisationsbereiche:** Bis E5.6 gibt es die
-  PythonPfad-Organisationen weiter. Neue Firmen landen nur noch auf der
-  Plattform.
+- **Doppelte Organisationsbereiche:** Bis E5.6 gab es die
+  PythonPfad-Organisationen weiter. Seit E5.6 (02.12.2026) gibt es sie nur
+  noch auf der Plattform.
 
 ## 11. Stand
 
@@ -445,6 +445,36 @@ nach dem vorigen ausgerollt:
   wie AIPfad eine Lektion abschließt, prüft AIPfad selbst). Danach zeigen
   Lehrkraft und „Dein Lernplan“ „erreicht · N von N“. Der Fortschritt wird
   danach wieder herausgenommen.
+
+**02.12.2026, E5.6 gebaut** (Zweig `claude/e5-6-aufraeumen-20261202`):
+
+- **Zählung vorher** (live, nur lesend, über einen kurzlebigen Dienst im
+  privaten Netz, danach gelöscht):
+
+  | App        | Konten | Organisationen | Mitgliedschaften | Kohorten | Kohortenmitglieder | Einladungen | Protokoll |
+  | ---------- | -----: | -------------: | ---------------: | -------: | -----------------: | ----------: | --------: |
+  | PythonPfad |      2 |              0 |                0 |        0 |                  0 |           0 |         0 |
+  | SQLPfad    |      1 |              0 |                0 |        0 |                  0 |           0 |         0 |
+
+  Es gibt keine echten Organisationen, also nichts zu übernehmen.
+- **PythonPfad:** Der Bereich ist entfernt, nicht nur abgeschaltet. Das
+  betrifft Seiten, Server Actions, Dienst, Berechtigungen, den Abschnitt
+  „Kohorten und Sichtbarkeit“ im Profil, den Menüeintrag, den Sucheintrag,
+  den Schalter `FEATURE_ORGANISATIONEN` und die Tests dazu. Grund: Hinter
+  einem Schalter blieben die Server Actions eigene, aufrufbare
+  Einstiegspunkte.
+  - `/organisation` und `/einladung/…` leiten im Proxy vorübergehend (307)
+    zu `/organisation` im Hub weiter, nur bei GET und HEAD und nur mit
+    `NEXT_PUBLIC_LEARNING_HUB_URL`. 307 statt 308, damit sich eine falsche
+    Adresse korrigieren lässt.
+  - Team- und Fortschrittsquelle bleiben unverändert.
+- **SQLPfad:** Hier gab es nur die Tabellen, keinen Code. Nichts
+  abzuschalten.
+- **Tabellen bleiben** in beiden Apps (`organizations`, `memberships`,
+  `cohorts`, `cohort_memberships`, `invitations`, `audit_entries`), im Schema
+  als stillgelegt vermerkt. Abbau nur mit Freigabe, in einer eigenen
+  Migration.
+- **Zählung nachher:** nach dem Ausrollen, mit demselben Weg.
 
 ## 12. E5.7 Modulziele im Lernplan (Plan, 02.12.2026)
 
