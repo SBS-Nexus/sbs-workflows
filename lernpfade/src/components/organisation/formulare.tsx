@@ -458,7 +458,18 @@ export function EintragFormular({
   const module = kataloge[pfad];
   const mitModul = modul !== '';
   return (
-    <form action={aktion} className="vocab-form org-form">
+    <form
+      action={aktion}
+      className="vocab-form org-form"
+      // Nach jeder Aktion setzt React das Formular im Browser zurück; Pfad und
+      // Modul springen dort auf die erste Auswahl. Der Zustand muss mit, sonst
+      // passen Pfad und Modulliste nicht mehr zusammen (Rundgang 02.12.2026).
+      onReset={() => {
+        setPfad('python');
+        setModul('');
+        setAlle(false);
+      }}
+    >
       <input type="hidden" name="plan" value={plan} />
       <div className="vocab-form-inline org-felder">
         <div className="vocab-field">

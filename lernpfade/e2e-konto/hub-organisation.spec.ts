@@ -160,6 +160,12 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
   await lernplan.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
   await expect(eintraege).toContainText('2. AIPfad');
   await expect(eintraege).toContainText('Modul „KI verantwortungsvoll einsetzen“');
+  // Danach stehen Pfad, Modulliste und Lektionszahl wieder zusammen am Anfang
+  // (Rundgang 02.12.2026: Pfad sprang zurück, die Modulliste blieb bei AIPfad).
+  await expect(lernplan.getByLabel('Pfad', { exact: true })).toHaveValue('python');
+  await expect(modulFeld).toHaveValue('');
+  await expect(modulFeld.locator('option', { hasText: 'KI verantwortungsvoll einsetzen' })).toHaveCount(0);
+  await expect(lernplan.getByLabel('Ziel: abgeschlossene Lektionen')).toBeEnabled();
   // Stand je Modul: Ada hat im Modul noch nichts abgeschlossen.
   await expect(lernplan.getByRole('list', { name: 'Namentlich: AIPfad' }).nth(1)).toContainText(/Ada Testkonto: offen · 0 von \d+/);
 
