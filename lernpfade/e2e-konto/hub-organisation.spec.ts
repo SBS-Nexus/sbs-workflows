@@ -161,8 +161,12 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
   await adminSeite.getByRole('list', { name: 'Teams' }).getByRole('link', { name: 'Vertrieb' }).click();
   await lernplan.getByLabel('Pfad', { exact: true }).selectOption('ai');
   const modulFeld = lernplan.getByLabel('Modul (optional)');
-  const modulWert = await modulFeld.locator('option', { hasText: 'KI verantwortungsvoll einsetzen' }).getAttribute('value');
+  const modulOption = modulFeld.locator('option', { hasText: 'KI verantwortungsvoll einsetzen' });
+  const modulWert = await modulOption.getAttribute('value');
   expect(modulWert).toBeTruthy();
+  // Lektionen im Modul laut Katalog der App, etwa „… (4 Lektionen)“.
+  const modulLektionen = Number((await modulOption.textContent())?.match(/\((\d+) Lektion/)?.[1]);
+  expect(modulLektionen).toBeGreaterThan(0);
   await modulFeld.selectOption(modulWert!);
   await expect(lernplan.getByLabel('Ziel: abgeschlossene Lektionen')).toBeDisabled();
   await lernplan.getByLabel('Fällig bis (optional)').fill(faellig);
@@ -190,11 +194,12 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
   expect(await modulAbschliessen(lernend.email, modulWert!)).toBeGreaterThan(0);
   try {
     await lernSeite.reload();
-    await expect(modulEintrag).toContainText(/\b(\d+) von \1\b/);
-    await expect(modulEintrag).toContainText('erreicht');
+    // Fälligkeit und Stand stehen in getrennten Elementen; im Text hängen sie
+    // aneinander („01.01.20274 von 4“), darum mit fester Zahl statt Muster.
+    await expect(modulEintrag).toContainText(`${modulLektionen} von ${modulLektionen} · erreicht`);
     await adminSeite.reload();
     await expect(lernplan.getByRole('list', { name: 'Namentlich: AIPfad' }).nth(1)).toContainText(
-      /Ada Testkonto: erreicht · (\d+) von \1\b/,
+      `Ada Testkonto: erreicht · ${modulLektionen} von ${modulLektionen}`,
     );
   } finally {
     await modulZuruecksetzen(lernend.email, modulWert!);
