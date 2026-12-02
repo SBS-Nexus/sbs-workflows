@@ -133,6 +133,14 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
   const eintraege = lernplan.getByRole('list', { name: 'Einträge des Lernplans' });
   await expect(eintraege).toContainText('1. AIPfad');
   await expect(eintraege).toContainText('1 Lektion');
+  // Neu geladen passt das HTML zu React: kein Formular in einem Absatz
+  // (Rundgang 02.12.2026: React-Fehler #418 auf jeder Teamseite mit Lernplan).
+  const seitenFehler: string[] = [];
+  adminSeite.on('pageerror', (fehler) => seitenFehler.push(fehler.message));
+  await adminSeite.reload();
+  await expect(eintraege).toContainText('1. AIPfad');
+  await adminSeite.waitForLoadState('networkidle');
+  expect(seitenFehler.filter((m) => /#418|hydrat/i.test(m))).toEqual([]);
   // AIPfad kennt die Person, sie hat noch keine Lektion abgeschlossen: offen.
   await expect(lernplan.getByRole('list', { name: 'Namentlich: AIPfad' })).toContainText('Ada Testkonto: offen');
 

@@ -163,9 +163,11 @@ export function LernplanTeam({
         </ol>
       )}
       {!archiviert ? <EintragFormular kuerzel={kuerzel} plan={plan.id} kataloge={kataloge} /> : null}
-      <p className="org-aktionen">
+      {/* Kein <p>: Der Knopf ist ein <form>, und der Browser schließt einen Absatz
+          vor einem Formular. Dann passt das HTML nicht mehr zu React (Fehler #418). */}
+      <div className="org-aktionen">
         <PlanLoeschenKnopf kuerzel={kuerzel} plan={plan.id} name={plan.name} />
-      </p>
+      </div>
     </>
   );
 }
