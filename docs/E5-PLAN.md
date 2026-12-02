@@ -476,6 +476,32 @@ nach dem vorigen ausgerollt:
   Migration.
 - **Zählung nachher:** nach dem Ausrollen, mit demselben Weg.
 
+**02.12.2026, E5.6 live:** #154 gemergt als `256fb07`, nur PythonPfad
+ausgerollt.
+
+- **Live geprüft:**
+  - `/organisation`, `/organisation/…` und `/einladung/…` antworten mit 307
+    zum Hub.
+  - `/organisationen` antwortet mit 404, `/api/ready` mit 200.
+- **Zählung nachher:** unverändert. PythonPfad hat 2 Konten, SQLPfad 1, in
+  beiden 0 Organisationen, Mitgliedschaften, Kohorten, Einladungen und
+  Protokolleinträge. Gelöscht wurde nichts.
+- **Gefunden beim Prüfen, älter als E5.6:** `NEXT_PUBLIC_LEARNING_HUB_URL`
+  stand in allen drei Apps noch auf der Railway-Adresse
+  `lernpfade-hub-staging.up.railway.app`, ein Rest aus dem Umzug.
+  - Die Dachleiste der Apps und die neue Weiterleitung führten dorthin.
+  - Eine Anmeldung dort begann auf der Railway-Adresse und kehrte nach
+    `www.lernpfade.net` zurück, wo das Zustandscookie fehlte.
+  - Behoben ohne Codeänderung: Die Variable ist in AIPfad, PythonPfad und
+    SQLPfad auf `https://www.lernpfade.net` gesetzt. Die drei Apps wurden auf
+    ihrem jeweiligen Stand neu gebaut, weil `NEXT_PUBLIC_*` beim Bauen
+    feststeht.
+  - Offen, klein: Der Hub antwortet weiter auch unter der Railway-Adresse.
+    Eine Weiterleitung auf `www` dort würde alte Links mitnehmen.
+- **E5 offen:** Rundgang mit einer zweiten Person der Firmendomain, E5.5
+  Firmen-SSO beim ersten Kunden, der es braucht. Der Abbau der stillgelegten
+  Tabellen in PythonPfad und SQLPfad geschieht nur mit Freigabe.
+
 ## 12. E5.7 Modulziele im Lernplan (Plan, 02.12.2026)
 
 **Warum:** Ein Lernplan-Eintrag gibt heute einen Pfad und eine Zahl von
