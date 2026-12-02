@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { modulAbschliessen, modulZuruecksetzen } from './aipfad-daten';
 import { anmeldenBeimKonto, testkonten } from './konto';
 import { anmeldenMitZweitemFaktor, kontoMitZweitemFaktor } from './zweiter-faktor';
 
@@ -182,6 +183,22 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
   await expect(modulEintrag).toContainText('Modul „KI verantwortungsvoll einsetzen“');
   await expect(modulEintrag).toContainText(/0 von \d+/);
   await expect(modulEintrag).toContainText('offen');
+
+  // Ada schließt das Modul in AIPfad ab (Testdaten, siehe aipfad-daten.ts):
+  // „erreicht“ unter „Dein Lernplan“ und bei der Lehrkraft. Danach wieder
+  // heraus, damit keine andere Strecke den Fortschritt sieht.
+  expect(await modulAbschliessen(lernend.email, modulWert!)).toBeGreaterThan(0);
+  try {
+    await lernSeite.reload();
+    await expect(modulEintrag).toContainText(/\b(\d+) von \1\b/);
+    await expect(modulEintrag).toContainText('erreicht');
+    await adminSeite.reload();
+    await expect(lernplan.getByRole('list', { name: 'Namentlich: AIPfad' }).nth(1)).toContainText(
+      /Ada Testkonto: erreicht · (\d+) von \1\b/,
+    );
+  } finally {
+    await modulZuruecksetzen(lernend.email, modulWert!);
+  }
 
   await adminSeite.goto(orgAdresse);
   await expect(adminSeite.getByRole('region', { name: 'Prüfprotokoll' })).toContainText(
