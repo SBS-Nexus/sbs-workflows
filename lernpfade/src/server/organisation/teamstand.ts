@@ -1,7 +1,7 @@
 import type { Person } from '../../domain/organisation/regeln.ts';
 import {
   pruefeTeamQuelle,
-  TEAM_SOURCE_SCHEMA_VERSION,
+  TEAM_ANFRAGE_VERSION,
   TEAM_SOURCES,
   type TeamQuelle,
   type TeamSourceName,
@@ -47,7 +47,7 @@ export async function frageTeamQuelleAb(
     const antwort = await fetchImpl(new URL(TEAM_SOURCE_PATH, basis).toString(), {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ schemaVersion: TEAM_SOURCE_SCHEMA_VERSION, mitglieder }),
+      body: JSON.stringify({ schemaVersion: TEAM_ANFRAGE_VERSION, mitglieder }),
       cache: 'no-store',
       redirect: 'error',
       signal: controller.signal,

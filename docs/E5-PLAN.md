@@ -177,6 +177,7 @@ Anmeldung. Jede Organisation hat immer mindestens einen Admin.
 | **E5.4 Beitritt per Domain** | Domain per DNS-TXT bestätigen; Beitritt nur mit bestätigter Adresse dieser Domain; Plätze gelten                                                                                                             | Strecke mit Testdomain; ohne bestätigte Adresse kein Beitritt                                                      |
 | **E5.5 Firmen-SSO**          | Beim ersten Kunden, der es braucht: ZITADEL-Organisation mit seinem OIDC/SAML-Anbieter, Domain-Erkennung, Zuordnung zur Plattform-Organisation                                                               | Anmeldung über einen Test-Anbieter                                                                                 |
 | **E5.6 Aufräumen**           | Organisationsbereich in PythonPfad/SQLPfad abschalten; vorhandene Organisationen übernehmen, falls es echte gibt                                                                                             | Zählung vor und nach; nichts ohne Freigabe löschen                                                                 |
+| **E5.7 Modulziele**          | Lernplan-Eintrag mit Modul statt Lektionszahl (z. B. AIPfad „KI verantwortungsvoll einsetzen“ bis 31.01.); Fortschritts- und Team-Quelle liefern Stand je Modul (Vertrag v2)                                 | Strecke: Modulziel anlegen, Person schließt das Modul ab, Status „erreicht“; ohne Einwilligung nur Summen ab 3       |
 
 ## 9. Entscheidungen
 
@@ -397,3 +398,46 @@ Rundgang mit einer echten Firmendomain sowie E5.5 und E5.6.
   - Nach dem Bestätigen stand noch „Domain hinzugefügt …“ da; das Formular
     baut sich bei jeder Änderung der Liste neu auf.
 - Offen: Beitritt einer zweiten Person mit `@sbsdeutschland.de`.
+
+## 12. E5.7 Modulziele im Lernplan (Plan, 02.12.2026)
+
+**Warum:** Ein Lernplan-Eintrag gibt heute einen Pfad und eine Zahl von
+Lektionen vor. Für Unternehmen zählt oft ein bestimmtes Thema: „Alle im
+Vertrieb schließen bis 31. Januar das AIPfad-Modul ‚KI verantwortungsvoll
+einsetzen‘ ab“ – als nachvollziehbare Maßnahme zur KI-Kompetenz nach Art. 4
+KI-Verordnung. Seit AIPfad den Pfad nach Lernziel zuschneidet, sagt eine
+Lektionszahl im AIPfad zudem je Person etwas anderes.
+
+**Vertrag v2 (Fortschritts- und Team-Quelle):**
+
+- Fortschrittsquelle: zusätzlich `modules: [{ slug, completed, total }]` in
+  Kursreihenfolge (höchstens 50, Kennung `^[a-z0-9][a-z0-9-]{0,63}$`). Bewusst
+  ohne Titel: Die Quelle bleibt bei Zahlen und Kennungen; Titel kommen nur aus
+  dem Katalog der Team-Quelle bzw. stehen im Lernplan.
+- Team-Quelle: `katalog: [{ slug, titel, lektionen }]`, je benannter Person
+  `module: [{ slug, completed }]`, in den Summen (ab drei Personen)
+  `module: [{ slug, abgeschlossen }]`. Einzelwerte weiter nur mit
+  Einwilligung.
+- Übergang in drei Schritten, jeder erst nach dem Ausrollen des vorigen:
+  (A) der Hub nimmt v1 und v2 an, erwartet von den Apps aber weiter v1;
+  (B) die Apps liefern v2, der Hub erwartet v2 (Drift-Check);
+  (C) Modulziele im Hub, die Team-Anfrage geht in v2.
+  Grund: Der Hub liest die Fortschrittsquelle im Browser, und die Route nimmt
+  keinen Parameter an – er kann keine Version wählen. Eine App beantwortet
+  eine Team-Anfrage in deren Version.
+
+**Hub:**
+
+- `learning_plan_items.module_slug` (optional). Mit Modul ist das Ziel „alle
+  Lektionen des Moduls“; eine Lektionszahl entfällt.
+- Formular: nach dem Pfad optional ein Modul aus dem Katalog der Team-Quelle
+  (ohne erreichbare Quelle nur Lektionszahl).
+- Status je Person aus `module`, Teamdurchschnitt aus den Summen,
+  „Dein Lernplan“ aus der eigenen Fortschrittsquelle. Prüfprotokoll nennt
+  das Modul.
+
+**Datenschutz:** keine neuen Datenarten; Modulstand ist eine feinere
+Aufteilung des bereits geteilten Lektionsstands und folgt denselben Regeln.
+
+**Etappen:** (A) Hub nimmt v1 und v2 an; (B) Vertrag v2 in den drei Apps;
+(C) Modulziele im Hub (Migration, Formular, Status, Strecke).
