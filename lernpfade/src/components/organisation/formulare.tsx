@@ -27,6 +27,8 @@ import {
   treteUeberDomainBeiAktion,
   bestelleAboAktion,
   oeffnePortalAktion,
+  fordereAngebotAnAktion,
+  zieheAnfrageZurueckAktion,
   type Antwort,
 } from '@/app/organisation/aktionen';
 import { Button } from '@/components/ui/primitives';
@@ -747,6 +749,111 @@ export function DomainBeitretenKnopf({ domain, organisation }: { domain: string;
 
 /* E7.2 — Abo */
 
+/**
+ * Nach jeder Aktion setzt React das Formular im Browser zurück: Auswahlfelder
+ * springen auf den ersten Eintrag, Häkchen verschwinden, der Zustand bleibt
+ * aber stehen. Bei den Bestellformularen soll nach einer Rückfrage alles
+ * stehen bleiben (Erfolg führt ohnehin auf eine andere Seite oder Ansicht).
+ */
+const eingabeBehalten = (e: React.FormEvent<HTMLFormElement>): void => e.preventDefault();
+
+/** Rechnungsdaten für Team-Abo und Angebot, als gesteuerte Felder. */
+function RechnungsFelder({ id }: { id: string }): React.ReactElement {
+  const [firma, setFirma] = useState('');
+  const [strasse, setStrasse] = useState('');
+  const [plz, setPlz] = useState('');
+  const [ort, setOrt] = useState('');
+  const [land, setLand] = useState('DE');
+  const [ustId, setUstId] = useState('');
+  // E7.4a: In Deutschland ist die USt-IdNr. freiwillig, in anderen EU-Ländern Pflicht (Reverse Charge).
+  const inland = land === 'DE';
+  const vorsatz = istEuLand(land) ? EU_LAENDER[land].vorsatz : 'DE';
+  return (
+    <>
+      <div className="vocab-field">
+        <label htmlFor={`${id}-firma`}>Unternehmen (für die Rechnung)</label>
+        <input
+          id={`${id}-firma`}
+          name="firma"
+          autoComplete="organization"
+          required
+          minLength={2}
+          maxLength={120}
+          value={firma}
+          onChange={(e) => setFirma(e.target.value)}
+        />
+      </div>
+      <div className="vocab-field">
+        <label htmlFor={`${id}-strasse`}>Straße und Hausnummer</label>
+        <input
+          id={`${id}-strasse`}
+          name="strasse"
+          autoComplete="address-line1"
+          required
+          minLength={3}
+          maxLength={120}
+          value={strasse}
+          onChange={(e) => setStrasse(e.target.value)}
+        />
+      </div>
+      <div className="vocab-field">
+        <label htmlFor={`${id}-plz`}>Postleitzahl</label>
+        <input
+          id={`${id}-plz`}
+          name="plz"
+          autoComplete="postal-code"
+          required
+          maxLength={10}
+          value={plz}
+          onChange={(e) => setPlz(e.target.value)}
+        />
+      </div>
+      <div className="vocab-field">
+        <label htmlFor={`${id}-ort`}>Ort</label>
+        <input
+          id={`${id}-ort`}
+          name="ort"
+          autoComplete="address-level2"
+          required
+          minLength={2}
+          maxLength={80}
+          value={ort}
+          onChange={(e) => setOrt(e.target.value)}
+        />
+      </div>
+      <div className="vocab-field">
+        <label htmlFor={`${id}-land`}>Land</label>
+        <select id={`${id}-land`} name="land" autoComplete="country" value={land} onChange={(e) => setLand(e.target.value)}>
+          {LAENDER_AUSWAHL.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="vocab-field">
+        <label htmlFor={`${id}-ust`}>{inland ? 'USt-IdNr. (freiwillig)' : 'USt-IdNr.'}</label>
+        <input
+          id={`${id}-ust`}
+          name="ustId"
+          placeholder={`${vorsatz}…`}
+          autoCapitalize="characters"
+          maxLength={20}
+          required={!inland}
+          aria-describedby={`${id}-ust-hinweis`}
+          value={ustId}
+          onChange={(e) => setUstId(e.target.value)}
+        />
+        <p id={`${id}-ust-hinweis`} className="org-gedaempft">
+          {inland
+            ? 'Mit Sitz in Deutschland berechnen wir 19 % Umsatzsteuer.'
+            : 'Wir prüfen die Nummer bei der EU (VIES). Ist sie gültig, geht die Rechnung ohne Umsatzsteuer (Reverse Charge).'}
+        </p>
+      </div>
+    </>
+  );
+}
+
 export function AboBestellenFormular({
   kuerzel,
   minPlaetze,
@@ -764,21 +871,11 @@ export function AboBestellenFormular({
 }): React.ReactElement {
   const [antwort, aktion, laeuft] = useActionState(bestelleAboAktion.bind(null, kuerzel), LEER);
   const id = useId();
-  // Gesteuerte Felder: Nach einer Rückfrage (etwa zur USt-IdNr.) bleibt die Eingabe stehen.
   const [zahlweise, setZahlweise] = useState<'jaehrlich' | 'monatlich'>('jaehrlich');
   const [plaetze, setPlaetze] = useState(String(minPlaetze));
-  const [firma, setFirma] = useState('');
-  const [strasse, setStrasse] = useState('');
-  const [plz, setPlz] = useState('');
-  const [ort, setOrt] = useState('');
-  const [land, setLand] = useState('DE');
-  const [ustId, setUstId] = useState('');
   const [alsUnternehmen, setAlsUnternehmen] = useState(false);
-  // E7.4a: In Deutschland ist die USt-IdNr. freiwillig, in anderen EU-Ländern Pflicht (Reverse Charge).
-  const inland = land === 'DE';
-  const vorsatz = istEuLand(land) ? EU_LAENDER[land].vorsatz : 'DE';
   return (
-    <form action={aktion} className="vocab-form org-form">
+    <form action={aktion} onReset={eingabeBehalten} className="vocab-form org-form" aria-label="Team-Abo bestellen">
       <fieldset className="org-zahlweise">
         <legend>Zahlweise</legend>
         <label>
@@ -817,86 +914,7 @@ export function AboBestellenFormular({
             required
           />
         </div>
-        <div className="vocab-field">
-          <label htmlFor={`${id}-firma`}>Unternehmen (für die Rechnung)</label>
-          <input
-            id={`${id}-firma`}
-            name="firma"
-            autoComplete="organization"
-            required
-            minLength={2}
-            maxLength={120}
-            value={firma}
-            onChange={(e) => setFirma(e.target.value)}
-          />
-        </div>
-        <div className="vocab-field">
-          <label htmlFor={`${id}-strasse`}>Straße und Hausnummer</label>
-          <input
-            id={`${id}-strasse`}
-            name="strasse"
-            autoComplete="address-line1"
-            required
-            minLength={3}
-            maxLength={120}
-            value={strasse}
-            onChange={(e) => setStrasse(e.target.value)}
-          />
-        </div>
-        <div className="vocab-field">
-          <label htmlFor={`${id}-plz`}>Postleitzahl</label>
-          <input
-            id={`${id}-plz`}
-            name="plz"
-            autoComplete="postal-code"
-            required
-            maxLength={10}
-            value={plz}
-            onChange={(e) => setPlz(e.target.value)}
-          />
-        </div>
-        <div className="vocab-field">
-          <label htmlFor={`${id}-ort`}>Ort</label>
-          <input
-            id={`${id}-ort`}
-            name="ort"
-            autoComplete="address-level2"
-            required
-            minLength={2}
-            maxLength={80}
-            value={ort}
-            onChange={(e) => setOrt(e.target.value)}
-          />
-        </div>
-        <div className="vocab-field">
-          <label htmlFor={`${id}-land`}>Land</label>
-          <select id={`${id}-land`} name="land" autoComplete="country" value={land} onChange={(e) => setLand(e.target.value)}>
-            {LAENDER_AUSWAHL.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="vocab-field">
-          <label htmlFor={`${id}-ust`}>{inland ? 'USt-IdNr. (freiwillig)' : 'USt-IdNr.'}</label>
-          <input
-            id={`${id}-ust`}
-            name="ustId"
-            placeholder={`${vorsatz}…`}
-            autoCapitalize="characters"
-            maxLength={20}
-            required={!inland}
-            aria-describedby={`${id}-ust-hinweis`}
-            value={ustId}
-            onChange={(e) => setUstId(e.target.value)}
-          />
-          <p id={`${id}-ust-hinweis`} className="org-gedaempft">
-            {inland
-              ? 'Mit Sitz in Deutschland berechnen wir 19 % Umsatzsteuer.'
-              : 'Wir prüfen die Nummer bei der EU (VIES). Ist sie gültig, geht die Rechnung ohne Umsatzsteuer (Reverse Charge).'}
-          </p>
-        </div>
+        <RechnungsFelder id={id} />
       </div>
       <label className="org-bestaetigung">
         <input
@@ -942,3 +960,113 @@ export function AboVerwaltenKnopf({ kuerzel }: { kuerzel: string }): React.React
   );
 }
 
+/* E7.5a — Angebot für Unternehmen */
+
+export function AngebotAnfordernFormular({
+  kuerzel,
+  minPlaetze,
+  maxPlaetze,
+  abPreis,
+  testmodus,
+  agbAdresse,
+}: {
+  kuerzel: string;
+  minPlaetze: number;
+  maxPlaetze: number;
+  abPreis: string;
+  testmodus: boolean;
+  agbAdresse: string | null;
+}): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(fordereAngebotAnAktion.bind(null, kuerzel), LEER);
+  const id = useId();
+  const [plaetze, setPlaetze] = useState(String(minPlaetze));
+  const [bestellnummer, setBestellnummer] = useState('');
+  const [nachricht, setNachricht] = useState('');
+  const [alsUnternehmen, setAlsUnternehmen] = useState(false);
+  return (
+    <form action={aktion} onReset={eingabeBehalten} className="vocab-form org-form" aria-label="Angebot anfordern">
+      <div className="org-felder">
+        <div className="vocab-field">
+          <label htmlFor={`${id}-plaetze`}>Plätze für Lernende</label>
+          <input
+            id={`${id}-plaetze`}
+            name="plaetze"
+            type="number"
+            inputMode="numeric"
+            min={minPlaetze}
+            max={maxPlaetze}
+            value={plaetze}
+            onChange={(e) => setPlaetze(e.target.value)}
+            required
+          />
+        </div>
+        <RechnungsFelder id={id} />
+        <div className="vocab-field">
+          <label htmlFor={`${id}-bestellnummer`}>Bestellnummer (freiwillig)</label>
+          <input
+            id={`${id}-bestellnummer`}
+            name="bestellnummer"
+            maxLength={40}
+            aria-describedby={`${id}-bestellnummer-hinweis`}
+            value={bestellnummer}
+            onChange={(e) => setBestellnummer(e.target.value)}
+          />
+          <p id={`${id}-bestellnummer-hinweis`} className="org-gedaempft">
+            Steht auf jeder Rechnung, wenn euer Einkauf sie braucht.
+          </p>
+        </div>
+      </div>
+      <div className="vocab-field">
+        <label htmlFor={`${id}-nachricht`}>Nachricht (freiwillig)</label>
+        <textarea
+          id={`${id}-nachricht`}
+          name="nachricht"
+          rows={3}
+          maxLength={1000}
+          value={nachricht}
+          onChange={(e) => setNachricht(e.target.value)}
+        />
+      </div>
+      <label className="org-bestaetigung">
+        <input
+          type="checkbox"
+          name="alsUnternehmen"
+          required
+          checked={alsUnternehmen}
+          onChange={(e) => setAlsUnternehmen(e.target.checked)}
+        />{' '}
+        Wir fragen als Unternehmen oder Organisation an, nicht als Verbraucher.
+        {testmodus ? ' (Testmodus: Es fließt kein Geld.)' : ''}
+      </label>
+      {agbAdresse ? (
+        <p className="org-gedaempft">
+          Für das Angebot gelten unsere{' '}
+          <a href={agbAdresse} target="_blank" rel="noopener">
+            AGB für Unternehmen
+          </a>
+          .
+        </p>
+      ) : null}
+      <Button type="submit" disabled={laeuft}>
+        {laeuft ? 'Wird gesendet …' : 'Angebot anfordern'}
+      </Button>
+      <p className="org-gedaempft">
+        Jahresvertrag ab {abPreis} je Lernende und Monat (netto), Zahlung per Rechnung mit 30 Tagen Zahlungsziel. Die Anfrage
+        ist unverbindlich: Das Angebot kommt per E-Mail, ein Vertrag entsteht erst, wenn ihr es annehmt.
+      </p>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}
+
+export function AnfrageZurueckziehenKnopf({ kuerzel }: { kuerzel: string }): React.ReactElement {
+  const [antwort, aktion, laeuft] = useActionState(zieheAnfrageZurueckAktion.bind(null, kuerzel), LEER);
+  return (
+    <form action={aktion} className="org-inline">
+      <Button type="submit" variant="secondary" size="sm" disabled={laeuft}>
+        {laeuft ? 'Wird zurückgezogen …' : 'Anfrage zurückziehen'}
+      </Button>
+      <Rueckmeldung antwort={antwort} />
+    </form>
+  );
+}

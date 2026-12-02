@@ -19,6 +19,8 @@ export type AboStand = {
   /** Aus den Metadaten des Abos, beim Checkout gesetzt. */
   organisationId: string | null;
   testmodus: boolean;
+  /** E7.5a: Stripe `collection_method` – `charge_automatically` oder `send_invoice` (Kauf auf Rechnung). */
+  einzug: 'charge_automatically' | 'send_invoice';
 };
 
 /** Ein geprüftes Ereignis des Anbieters (Webhook). */
@@ -56,6 +58,11 @@ export interface Zahlungsdienst {
     rechnung: Rechnungsdaten;
     email: string | null;
     organisationId: string;
+    /**
+     * E7.5a: Bestellnummer auf allen Rechnungen dieses Kunden. `null` entfernt
+     * sie, ohne Angabe bleibt sie, wie sie ist.
+     */
+    bestellnummer?: string | null;
   }): Promise<string>;
   /**
    * Startet den Checkout und liefert die Adresse dorthin. `steuersatzId`

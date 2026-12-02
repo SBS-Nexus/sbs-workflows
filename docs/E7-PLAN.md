@@ -333,8 +333,8 @@ Lehrkräfte sind frei, wie heute.
 E7.4 hat zwei Teile. Der erste muss vor dem ersten Verkauf an eine Firma
 außerhalb Deutschlands stehen, der zweite erst zum 1.1.2028.
 
-**E7.4a Rechnungsdaten und Umsatzsteuer, gebaut** (Zweig
-`claude/e7-4-rechnungen-20261202`):
+**E7.4a Rechnungsdaten und Umsatzsteuer, live seit 02.12.2026** (#158,
+Migration `ust_pruefung` angewandt):
 
 - **Formular:** Zur Firma kommen Straße, Postleitzahl, Ort und Land (die
   27 EU-Länder, Deutschland zuerst). Die USt-IdNr. ist in Deutschland
@@ -396,3 +396,93 @@ außerhalb Deutschlands stehen, der zweite erst zum 1.1.2028.
 
 Empfehlung: Weg 3 zuerst prüfen, sonst Weg 2, wenn die Steuerberatung schon
 ein Programm nutzt, sonst Weg 1. Zeit ist bis Herbst 2027.
+
+## 12. E7.5a Angebot für Unternehmen (03.12.2026)
+
+**Gebaut** (Zweig `claude/e7-5-angebot-20261202`). Ab 50 Lernenden gibt es
+kein Abo zum Selbstbuchen, sondern ein Angebot: Jahresvertrag, Preis je
+Platz ab 9 € netto im Monat, Kauf auf Rechnung mit 30 Tagen Zahlungsziel,
+auf Wunsch mit Bestellnummer.
+
+**Ablauf:**
+
+1. **Anfrage im Hub:** Im Bereich „Abo“ steht unter dem Team-Abo
+   „Ab 50 Lernenden: Angebot für Unternehmen anfordern“. Mit mehr als 49
+   Lernenden steht nur noch das Angebot, aufgeklappt.
+   - Abgefragt werden Plätze (50 bis 10.000, nicht weniger als heute
+     Lernende), Rechnungsdaten wie beim Team-Abo, Bestellnummer und
+     Nachricht (beide freiwillig).
+   - Die USt-IdNr. wird wie in E7.4a geprüft, außerhalb Deutschlands bei
+     VIES.
+   - Der Hub legt den Kunden bei Stripe an: Anschrift, Steuerfall,
+     Reverse-Charge-Hinweis und die Bestellnummer als Feld auf jeder
+     Rechnung.
+   - Die Anfrage steht in `offer_requests` und im Prüfprotokoll. Je
+     Organisation ist höchstens eine offen; zurückziehen geht jederzeit.
+   - Eine Mail geht an `info@sbsdeutschland.com`, mit allen Angaben und der
+     Antwortadresse der anfragenden Person. Scheitert der Versand, steht die
+     Anfrage trotzdem; im Log steht `angebotsanfrage_mail_fehlgeschlagen`.
+2. **Angebot bei Stripe:** SBS Deutschland erstellt es im Dashboard und
+   schickt das PDF (die Schritte stehen unten). Sagt der Kunde zu, wird das
+   Angebot im Dashboard als angenommen markiert.
+3. **Abo per Webhook:** Stripe legt das Abo an. Der Hub erkennt die
+   Organisation am Kunden, Metadaten braucht es nicht.
+   - Plätze und Status `ACTIVE` folgen wie beim Team-Abo.
+   - Die Anfrage gilt als angenommen.
+   - Im Bereich „Abo“ steht „Unternehmen · jährlich“ mit „Zahlung per
+     Rechnung, 30 Tage Zahlungsziel“.
+   - Ist eine Rechnung überfällig (`invoice.overdue`), steht das im
+     Prüfprotokoll. Die Organisation bleibt nutzbar; gesperrt wird erst,
+     wenn Stripe das Abo beendet.
+
+**Für SBS Deutschland, je Anfrage im Stripe-Dashboard:**
+
+1. Den Kunden suchen (Name der Firma aus der Mail). Anschrift, USt-IdNr.
+   und Bestellnummer stehen schon dort.
+2. **Angebote → Angebot erstellen** für diesen Kunden:
+   - Produkt „Lernpfade für Unternehmen“ mit einem Preis je Platz und Jahr
+     (mindestens 108 € netto, also 9 € im Monat), Menge = Plätze.
+   - Bei Kunden mit Sitz in Deutschland den Steuersatz 19 % wählen, bei
+     Reverse Charge keinen.
+   - Zahlung: **Rechnung senden**, Zahlungsziel 30 Tage.
+   - Laufzeit ein Jahr, Verlängerung wie im Vertrag.
+3. Das Angebot abschließen und als PDF an die Antwortadresse aus der Mail
+   schicken.
+4. Sagt der Kunde zu (per Mail oder mit unterschriebenem PDF), das Angebot
+   als angenommen markieren. Stripe legt dann das Abo an und schickt die
+   erste Rechnung.
+5. Das Abo steht nach wenigen Sekunden im Hub. Kommt es nicht, im Dashboard
+   unter **Entwickler → Webhooks** nach fehlgeschlagenen Zustellungen
+   sehen.
+6. Zieht der Kunde die Anfrage im Hub zurück, kommt eine Mail; ein
+   offenes Angebot dann im Dashboard stornieren.
+
+**Einmalig, vor dem ersten Angebot (für dich):**
+
+- Im Webhook-Ziel des Hubs zusätzlich das Ereignis `invoice.overdue`
+  abonnieren.
+- Unter **Abrechnung → Automatisierungen** die Meldung „Rechnung
+  überfällig“ einschalten, etwa 1 Tag nach Fälligkeit. Mahnungen per Mail
+  schickt Stripe dann selbst.
+- Festlegen, was nach einer langen Überfälligkeit geschieht: Abo
+  beenden (dann sperrt der Hub die Organisation) oder offen lassen. Mein
+  Vorschlag: nach 30 Tagen beenden, vorher zwei Mahnungen.
+
+**Bewusst nicht in E7.5a:**
+
+- Staffelpreise werden nicht festgelegt. Den Preis legt SBS Deutschland je
+  Angebot fest, mindestens 9 €.
+- Das Angebot entsteht nicht im Hub, sondern bei Stripe. Bei wenigen
+  Angeboten im Jahr lohnt sich eigener Code dafür nicht.
+- Kein Wechsel vom Team-Abo zum Angebot im Hub. Das geht per Mail; SBS
+  Deutschland passt das Abo bei Stripe an.
+
+**Tests:**
+
+- Regeln der Anfrage (Grenzen, Bereinigung, Mailzeilen).
+- 5 Integrationstests: Anfrage mit Mail und Antwortadresse, zweite
+  Anfrage, Zurückziehen, VIES und Rechte, Mailfehler ohne Daten im Log,
+  Abo per Rechnung mit überfälliger Rechnung, höchstens eine offene
+  Anfrage in der Datenbank.
+- Die Strecke `hub-abo` hat einen zweiten Test. Die Stripe-Attrappe hat
+  dafür die Seite `/angebote`, die die Arbeit im Dashboard nachspielt.

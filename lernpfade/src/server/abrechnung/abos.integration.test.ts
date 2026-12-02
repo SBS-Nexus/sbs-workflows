@@ -185,7 +185,7 @@ test('Webhooks: Abo aktiv, Plätze folgen der Menge, Kündigung, Ende – genau 
   const { dienst, abos, ereignis } = attrappe();
   await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, STEUER);
   const ende = new Date('2027-12-01T00:00:00Z');
-  abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'active', intervall: 'year', plaetze: 5, laufzeitEnde: ende, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true });
+  abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'active', intervall: 'year', plaetze: 5, laufzeitEnde: ende, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true, einzug: 'charge_automatically' });
 
   assert.deepEqual(await ereignis('evt_1', 'checkout.session.completed', { subscription: 'sub_1', customer: 'cus_1' }), { status: 200, ergebnis: 'verarbeitet' });
   assert.deepEqual(await ereignis('evt_1', 'checkout.session.completed', { subscription: 'sub_1', customer: 'cus_1' }), { status: 200, ergebnis: 'doppelt' });
@@ -193,7 +193,7 @@ test('Webhooks: Abo aktiv, Plätze folgen der Menge, Kündigung, Ende – genau 
   assert.equal(org.status, 'ACTIVE');
   assert.equal(org.seats, 5);
   const u = await aboUebersicht(db, k, ADA);
-  assert.deepEqual(u, { status: 'active', statusText: 'aktiv', zahlweise: 'jährlich', plaetze: 5, laufzeitEnde: ende, kuendigungZumEnde: false, testmodus: true });
+  assert.deepEqual(u, { plan: 'Team', status: 'active', statusText: 'aktiv', zahlweise: 'jährlich', perRechnung: false, plaetze: 5, laufzeitEnde: ende, kuendigungZumEnde: false, testmodus: true });
 
   // Plätze im Portal erhöht.
   abos.set('sub_1', { ...abos.get('sub_1')!, plaetze: 8 });
@@ -230,7 +230,7 @@ test('SEPA: erst „wird abgeschlossen“, dann aktiv – Plätze und Protokoll 
   const k = await organisation();
   const { dienst, abos, ereignis } = attrappe();
   await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, STEUER);
-  abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'incomplete', intervall: 'month', plaetze: 6, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true });
+  abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'incomplete', intervall: 'month', plaetze: 6, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true, einzug: 'charge_automatically' });
   await ereignis('evt_1', 'customer.subscription.created', { id: 'sub_1' });
   let org = await db.organization.findUniqueOrThrow({ where: { id: k.organisationId } });
   assert.equal(org.status, 'TRIAL', 'unbezahlt bleibt die Testphase');
@@ -251,13 +251,13 @@ test('Webhooks: ungültige Signatur 400, unbekannter Typ ignoriert, fremdes Abo 
   assert.deepEqual(await verarbeiteEreignis(db, dienst, '{}', 'falsch'), { status: 400, ergebnis: 'ungueltig' });
   assert.deepEqual(await ereignis('evt_x', 'customer.created', { id: 'cus_9' }), { status: 200, ergebnis: 'ignoriert' });
 
-  abos.set('sub_fremd', { id: 'sub_fremd', kundeId: 'cus_fremd', status: 'active', intervall: 'month', plaetze: 3, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: null, testmodus: true });
+  abos.set('sub_fremd', { id: 'sub_fremd', kundeId: 'cus_fremd', status: 'active', intervall: 'month', plaetze: 3, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: null, testmodus: true, einzug: 'charge_automatically' });
   assert.equal((await ereignis('evt_f', 'customer.subscription.created', { id: 'sub_fremd' })).status, 200);
   assert.equal(await db.billingSubscription.count(), 0);
 
   // Abo beim Anbieter noch nicht lesbar: 500, Ereignis bleibt offen; beim zweiten Versuch klappt es.
   assert.deepEqual(await ereignis('evt_spaet', 'customer.subscription.created', { id: 'sub_spaet' }), { status: 500, ergebnis: 'fehler' });
-  abos.set('sub_spaet', { id: 'sub_spaet', kundeId: 'cus_1', status: 'active', intervall: 'month', plaetze: 4, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true });
+  abos.set('sub_spaet', { id: 'sub_spaet', kundeId: 'cus_1', status: 'active', intervall: 'month', plaetze: 4, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true, einzug: 'charge_automatically' });
   assert.deepEqual(await ereignis('evt_spaet', 'customer.subscription.created', { id: 'sub_spaet' }), { status: 200, ergebnis: 'verarbeitet' });
   assert.equal((await db.organization.findUniqueOrThrow({ where: { id: k.organisationId } })).seats, 4);
 });
@@ -266,7 +266,7 @@ test('Bestellung bei laufendem Abo abgewiesen; Portal danach erreichbar; Zahlung
   const k = await organisation();
   const { dienst, abos, ereignis } = attrappe();
   await starteBestellung(db, k, ADA, BESTELLUNG, dienst, ADRESSEN, STEUER);
-  abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'past_due', intervall: 'month', plaetze: 5, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true });
+  abos.set('sub_1', { id: 'sub_1', kundeId: 'cus_1', status: 'past_due', intervall: 'month', plaetze: 5, laufzeitEnde: null, kuendigungZumEnde: false, organisationId: k.organisationId, testmodus: true, einzug: 'charge_automatically' });
   await ereignis('evt_1', 'customer.subscription.created', { id: 'sub_1' });
   await ereignis('evt_2', 'invoice.payment_failed', { id: 'in_1', customer: 'cus_1' });
   assert.equal((await db.organization.findUniqueOrThrow({ where: { id: k.organisationId } })).status, 'ACTIVE', 'in der Mahnfrist aktiv');

@@ -8,6 +8,12 @@
  * dem Hub signierte Webhooks, so wie Stripe es täte (Header
  * `Stripe-Signature: t=…,v1=HMAC-SHA256`). Lauscht nur auf 127.0.0.1.
  * Alle Schlüssel hier sind Testwerte ohne Bedeutung.
+ *
+ * E7.5a: Das Angebot für Unternehmen erstellt SBS Deutschland im Dashboard.
+ * Die Seite `/angebote` spielt diese Arbeit nach: Sie zeigt die Kunden mit
+ * Bestellnummer und legt auf Knopfdruck das Abo per Rechnung an (ohne
+ * Metadaten, wie aus einem Angebot); später lässt sich die Rechnung
+ * überfällig melden.
  */
 import { createHmac, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -22,6 +28,8 @@ const PREISE = {
   lernpfade_team_jaehrlich: { id: 'price_team_jaehrlich', interval: 'year' },
   lernpfade_team_monatlich: { id: 'price_team_monatlich', interval: 'month' },
 };
+/** E7.5a: Preis aus dem Angebot (im Dashboard angelegt, ohne Lookup-Key). */
+const ANGEBOTSPREIS = { id: 'price_unternehmen_angebot', interval: 'year' };
 const kunden = new Map();
 const sitzungen = new Map();
 const abos = new Map();
@@ -36,6 +44,11 @@ function kundeAktualisieren(k, f) {
   if (f['address[city]'] !== undefined) k.ort = f['address[city]'];
   if (f.tax_exempt !== undefined) k.steuerbefreit = f.tax_exempt;
   if (f['invoice_settings[footer]'] !== undefined) k.fusszeile = f['invoice_settings[footer]'];
+  // E7.5a: Bestellnummer als Feld auf jeder Rechnung; leerer Wert entfernt sie.
+  if (f['invoice_settings[custom_fields]'] === '') k.bestellnummer = '';
+  if (f['invoice_settings[custom_fields][0][name]'] === 'Bestellnummer') {
+    k.bestellnummer = f['invoice_settings[custom_fields][0][value]'] ?? '';
+  }
 }
 
 /** Formular-Körper (a[b][0][c]=x) in ein flaches Wörterbuch. */
@@ -61,12 +74,13 @@ function json(antwort, status, wert) {
 }
 
 function aboObjekt(abo) {
-  const preis = Object.values(PREISE).find((p) => p.id === abo.preis);
+  const preis = [...Object.values(PREISE), ANGEBOTSPREIS].find((p) => p.id === abo.preis);
   return {
     id: abo.id,
     object: 'subscription',
     customer: abo.kunde,
     status: abo.status,
+    collection_method: abo.einzug ?? 'charge_automatically',
     cancel_at_period_end: abo.kuendigen,
     livemode: false,
     metadata: abo.metadata,
@@ -136,7 +150,7 @@ createServer(async (anfrage, antwort) => {
     if (methode === 'POST' && pfad === '/v1/customers') {
       const f = felder(await koerper(anfrage));
       const id = kennung('cus');
-      const k = { id, name: '', land: '', ort: '', steuerbefreit: 'none', fusszeile: '', steuer: [] };
+      const k = { id, name: '', land: '', ort: '', steuerbefreit: 'none', fusszeile: '', bestellnummer: '', steuer: [] };
       kundeAktualisieren(k, f);
       kunden.set(id, k);
       return json(antwort, 200, { id, object: 'customer', name: k.name });
@@ -222,6 +236,7 @@ createServer(async (anfrage, antwort) => {
         kuendigen: false,
         ende: Math.floor(Date.now() / 1000) + tage * 86400,
         metadata: { organisationId: s.organisationId },
+        einzug: 'charge_automatically',
       };
       abos.set(abo.id, abo);
       await sendeEreignis('checkout.session.completed', {
@@ -272,6 +287,46 @@ createServer(async (anfrage, antwort) => {
         await sendeEreignis('customer.subscription.updated', aboObjekt(abo));
       }
       antwort.writeHead(303, { location: url.searchParams.get('zurueck') ?? '/' });
+      return antwort.end();
+    }
+
+    // --- E7.5a: Angebote, wie SBS Deutschland sie im Dashboard bearbeitet ---
+    if (methode === 'GET' && pfad === '/angebote') {
+      const zeilen = [...kunden.values()]
+        .map(
+          (k) =>
+            `<li>${html(k.name)} · Bestellnummer: ${html(k.bestellnummer || '–')}` +
+            `<form method="post" action="/angebote/${k.id}/annehmen"><label>Plätze <input name="plaetze" type="number" value="60"></label> <button type="submit">Angebot angenommen: ${html(k.name)}</button></form>` +
+            `<form method="post" action="/angebote/${k.id}/ueberfaellig"><button type="submit">Rechnung überfällig: ${html(k.name)}</button></form></li>`,
+        )
+        .join('');
+      antwort.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return antwort.end(seite('Angebote', `<ul>${zeilen}</ul>`));
+    }
+    treffer = /^\/angebote\/([^/]+)\/(annehmen|ueberfaellig)$/.exec(pfad);
+    if (methode === 'POST' && treffer && kunden.has(treffer[1])) {
+      const k = kunden.get(treffer[1]);
+      if (treffer[2] === 'annehmen') {
+        const f = felder(await koerper(anfrage));
+        const abo = {
+          id: kennung('sub'),
+          kunde: k.id,
+          preis: ANGEBOTSPREIS.id,
+          menge: Number(f.plaetze),
+          status: 'active',
+          kuendigen: false,
+          ende: Math.floor(Date.now() / 1000) + 365 * 86400,
+          metadata: {},
+          einzug: 'send_invoice',
+        };
+        abos.set(abo.id, abo);
+        // Bei Rechnungskauf ist das Abo sofort aktiv; die erste Rechnung ist offen, nicht bezahlt.
+        await sendeEreignis('customer.subscription.created', aboObjekt(abo));
+      } else {
+        const abo = [...abos.values()].find((a) => a.kunde === k.id);
+        if (abo) await sendeEreignis('invoice.overdue', rechnung(abo));
+      }
+      antwort.writeHead(303, { location: '/angebote' });
       return antwort.end();
     }
 

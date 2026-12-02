@@ -66,6 +66,7 @@ model Organization {
   stripeCustomerId String?              @unique
   subscription     BillingSubscription?
   vatChecks        VatCheck[]
+  offerRequests    OfferRequest[]
 
   @@map("organizations")
 }
@@ -261,6 +262,9 @@ model BillingSubscription {
   cancelAtPeriodEnd    Boolean   @default(false)
   /// Im Testmodus angelegt (Schlüssel `sk_test_…`).
   testMode             Boolean   @default(false)
+  /// E7.5a: `charge_automatically` (Karte, Lastschrift) oder `send_invoice`
+  /// (Kauf auf Rechnung, Angebot für Unternehmen).
+  collectionMethod     String    @default("charge_automatically")
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -314,4 +318,27 @@ model VatCheck {
 
   @@index([organizationId, checkedAt])
   @@map("vat_checks")
+}
+
+/// E7.5a: Angebotsanfrage für Unternehmen (ab 50 Lernende). Höchstens eine
+/// offene je Organisation (Teilindex in der Migration). Sie gilt als
+/// angenommen, sobald ein Abo läuft; zurückziehen kann sie ein Admin.
+/// Rechnungsdaten liegen beim Kunden in Stripe, nicht hier.
+model OfferRequest {
+  id              String    @id @default(cuid())
+  organizationId  String
+  seats           Int
+  poNumber        String?
+  message         String?
+  /// `open`, `accepted` oder `withdrawn`
+  status          String    @default("open")
+  requestedBySub  String
+  requestedByName String
+  createdAt       DateTime  @default(now())
+  closedAt        DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("offer_requests")
 }

@@ -38,6 +38,8 @@ import { oeffnePortal, starteBestellung } from '@/server/abrechnung/abos';
 import { abrechnungFuer, abrechnungKonfigAus } from '@/server/abrechnung/konfig';
 import { stripeDienst } from '@/server/abrechnung/stripe-dienst';
 import { viesPruefung } from '@/server/abrechnung/vies';
+import { fordereAngebotAn, zieheAnfrageZurueck } from '@/server/abrechnung/angebote';
+import { scalewayVersand, versandKonfigAus } from '@/server/mail/versand';
 import { ANBIETER } from '@/lib/rechtliches';
 
 /**
@@ -416,3 +418,54 @@ export async function oeffnePortalAktion(kuerzel: string, _vorher: Antwort): Pro
   redirect(ziel);
 }
 
+/* E7.5a — Angebot für Unternehmen */
+
+function mailVersand() {
+  const konfig = versandKonfigAus(process.env);
+  return konfig ? scalewayVersand(konfig) : null;
+}
+
+export async function fordereAngebotAnAktion(kuerzel: string, _vorher: Antwort, daten: FormData): Promise<Antwort> {
+  try {
+    const { db, person, k, konto } = await mitKontext(kuerzel);
+    const konfig = abrechnungKonfigAus(process.env);
+    if (!konfig || !abrechnungFuer(konfig, k.kuerzel)) return { meldung: NICHT_FREIGESCHALTET };
+    const ergebnis = await fordereAngebotAn(
+      db,
+      k,
+      person,
+      {
+        plaetze: daten.get('plaetze'),
+        firma: daten.get('firma'),
+        strasse: daten.get('strasse'),
+        plz: daten.get('plz'),
+        ort: daten.get('ort'),
+        land: daten.get('land'),
+        ustId: daten.get('ustId') ?? undefined,
+        bestellnummer: daten.get('bestellnummer') ?? undefined,
+        nachricht: daten.get('nachricht') ?? undefined,
+        alsUnternehmen: daten.get('alsUnternehmen'),
+      },
+      stripeDienst(konfig),
+      viesPruefung({ anfragendeUstId: ANBIETER.ustId, basis: konfig.viesBasis }),
+      { mail: mailVersand(), adresse: `${konto.basis}/organisation/${k.kuerzel}` },
+    );
+    if (!ergebnis.ok) return { meldung: ergebnis.meldung };
+  } catch (fehler) {
+    return alsAntwort(fehler);
+  }
+  refresh();
+  return { erfolg: 'Danke! Eure Anfrage ist bei uns. Das Angebot kommt per E-Mail, in der Regel innerhalb von zwei Werktagen.' };
+}
+
+export async function zieheAnfrageZurueckAktion(kuerzel: string, _vorher: Antwort): Promise<Antwort> {
+  try {
+    const { db, person, k } = await mitKontext(kuerzel);
+    const ergebnis = await zieheAnfrageZurueck(db, k, person, mailVersand());
+    if (!ergebnis.ok) return { meldung: ergebnis.meldung };
+  } catch (fehler) {
+    return alsAntwort(fehler);
+  }
+  refresh();
+  return { erfolg: 'Die Anfrage ist zurückgezogen.' };
+}
