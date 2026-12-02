@@ -79,6 +79,8 @@ export default defineConfig({
         ...STRIPE_TEST,
         STRIPE_API_BASIS: STRIPE_ATTRAPPE,
         ABRECHNUNG_TEST_ORGS: '*',
+        // Alte Adresse für die Weiterleitung zur Hub-Adresse (e2e-konto/hub-adresse.spec.ts).
+        HUB_ALTE_HOSTS: 'alt.lernpfade.test',
       },
       url: BASE_URL,
       reuseExistingServer: false,
