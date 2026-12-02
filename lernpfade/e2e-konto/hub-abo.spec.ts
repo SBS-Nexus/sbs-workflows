@@ -88,6 +88,10 @@ test('Team-Abo bestellen, abbrechen, bezahlen, Plätze ändern, kündigen', asyn
   await abo.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
   await expect(abo.getByRole('alert')).toContainText('Die USt-IdNr. passt nicht zu Österreich');
   await expect(seite).toHaveURL(orgAdresse);
+  // Nach der Rückfrage bleibt alles stehen: Land, Bestätigung und die übrigen Angaben.
+  await expect(bestellung.getByLabel('Land', { exact: true })).toHaveValue('AT');
+  await expect(bestellung.getByLabel(/Wir bestellen als Unternehmen/)).toBeChecked();
+  await expect(bestellung.getByLabel('Ort', { exact: true })).toHaveValue('Wien');
   await bestellung.getByLabel(/^USt-IdNr\./).fill('ATU99999999');
   await abo.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
   await expect(abo.getByRole('alert')).toContainText('Die USt-IdNr. ATU99999999 ist laut VIES nicht gültig.');
@@ -188,7 +192,7 @@ test('Angebot für Unternehmen anfordern, zurückziehen, annehmen lassen, Rechnu
     await rechnungsangaben(angebot, { firma, strasse: 'Allee 1', plz: '10115', ort: 'Berlin', land: 'DE', ustId: '' });
     await angebot.getByLabel('Bestellnummer (freiwillig)').fill('PO-E2E-17');
     await angebot.getByLabel('Nachricht (freiwillig)').fill('Start im Januar');
-    await angebot.getByLabel(/Wir fragen als Unternehmen an/).check();
+    await angebot.getByLabel(/Wir fragen als Unternehmen oder Organisation an/).check();
     await angebot.getByRole('button', { name: 'Angebot anfordern' }).click();
     await expect(abo.getByRole('status')).toContainText(/Angebot angefragt: 60 Plätze, am \d{1,2}\. \S+ \d{4} von .+ \(Bestellnummer PO-E2E-17\)/);
     await expect(abo.getByRole('form', { name: 'Team-Abo bestellen' })).toHaveCount(0);

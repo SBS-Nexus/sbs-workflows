@@ -63,20 +63,13 @@ export async function fordereAngebotAn(
   const steuerOk = await pruefeUmsatzsteuer(db, k, person, anfrage.rechnung, ustPruefung);
   if (!steuerOk.ok) return steuerOk;
 
-  const kundeId = await dienst.kunde({
-    kundeId: org.stripeCustomerId,
-    rechnung: anfrage.rechnung,
-    email: person.email,
-    organisationId: k.organisationId,
-    bestellnummer: anfrage.bestellnummer,
-  });
-
+  // Erst den Platz der offenen Anfrage belegen, dann den Kunden bei Stripe ändern:
+  // Fragen zwei Admins zugleich an, scheitert die zweite am Teilindex, bevor
+  // sie Anschrift, Steuerfall oder Bestellnummer bei Stripe überschreibt.
+  let anfrageId: string;
   try {
-    await db.$transaction(async (tx) => {
-      if (kundeId !== org.stripeCustomerId) {
-        await tx.organization.update({ where: { id: k.organisationId }, data: { stripeCustomerId: kundeId } });
-      }
-      await tx.offerRequest.create({
+    anfrageId = (
+      await db.offerRequest.create({
         data: {
           organizationId: k.organisationId,
           seats: anfrage.plaetze,
@@ -85,25 +78,46 @@ export async function fordereAngebotAn(
           requestedBySub: person.sub,
           requestedByName: person.name,
         },
-      });
-      await protokolliere(tx, {
-        organisationId: k.organisationId,
-        person,
-        aktion: 'billing.offer_requested',
-        zielTyp: 'organization',
-        zielId: k.organisationId,
-        satz: `${person.name} hat ein Angebot für ${anfrage.plaetze} Plätze angefragt${
-          anfrage.bestellnummer ? ` (Bestellnummer ${anfrage.bestellnummer})` : ''
-        }.`,
-      });
-    });
+        select: { id: true },
+      })
+    ).id;
   } catch (fehler) {
-    // Zwei Anfragen zugleich: Der Teilindex lässt nur eine offene zu.
     if ((fehler as { code?: string }).code === 'P2002') {
       return { ok: false, meldung: 'Eure Anfrage liegt uns schon vor.' };
     }
     throw fehler;
   }
+
+  let kundeId: string;
+  try {
+    kundeId = await dienst.kunde({
+      kundeId: org.stripeCustomerId,
+      rechnung: anfrage.rechnung,
+      email: person.email,
+      organisationId: k.organisationId,
+      bestellnummer: anfrage.bestellnummer,
+    });
+  } catch (fehler) {
+    // Stripe nicht erreichbar: Die Anfrage gilt als nicht gestellt.
+    await db.offerRequest.delete({ where: { id: anfrageId } });
+    throw fehler;
+  }
+
+  await db.$transaction(async (tx) => {
+    if (kundeId !== org.stripeCustomerId) {
+      await tx.organization.update({ where: { id: k.organisationId }, data: { stripeCustomerId: kundeId } });
+    }
+    await protokolliere(tx, {
+      organisationId: k.organisationId,
+      person,
+      aktion: 'billing.offer_requested',
+      zielTyp: 'organization',
+      zielId: k.organisationId,
+      satz: `${person.name} hat ein Angebot für ${anfrage.plaetze} Plätze angefragt${
+        anfrage.bestellnummer ? ` (Bestellnummer ${anfrage.bestellnummer})` : ''
+      }.`,
+    });
+  });
 
   const { betreff, zeilen } = anfrageZeilen({
     organisation: k.name,

@@ -750,9 +750,14 @@ export function DomainBeitretenKnopf({ domain, organisation }: { domain: string;
 /* E7.2 — Abo */
 
 /**
- * Rechnungsdaten für Team-Abo und Angebot. Gesteuerte Felder: Nach einer
- * Rückfrage (etwa zur USt-IdNr.) bleibt die Eingabe stehen.
+ * Nach jeder Aktion setzt React das Formular im Browser zurück: Auswahlfelder
+ * springen auf den ersten Eintrag, Häkchen verschwinden, der Zustand bleibt
+ * aber stehen. Bei den Bestellformularen soll nach einer Rückfrage alles
+ * stehen bleiben (Erfolg führt ohnehin auf eine andere Seite oder Ansicht).
  */
+const eingabeBehalten = (e: React.FormEvent<HTMLFormElement>): void => e.preventDefault();
+
+/** Rechnungsdaten für Team-Abo und Angebot, als gesteuerte Felder. */
 function RechnungsFelder({ id }: { id: string }): React.ReactElement {
   const [firma, setFirma] = useState('');
   const [strasse, setStrasse] = useState('');
@@ -866,12 +871,11 @@ export function AboBestellenFormular({
 }): React.ReactElement {
   const [antwort, aktion, laeuft] = useActionState(bestelleAboAktion.bind(null, kuerzel), LEER);
   const id = useId();
-  // Gesteuerte Felder: Nach einer Rückfrage (etwa zur USt-IdNr.) bleibt die Eingabe stehen.
   const [zahlweise, setZahlweise] = useState<'jaehrlich' | 'monatlich'>('jaehrlich');
   const [plaetze, setPlaetze] = useState(String(minPlaetze));
   const [alsUnternehmen, setAlsUnternehmen] = useState(false);
   return (
-    <form action={aktion} className="vocab-form org-form" aria-label="Team-Abo bestellen">
+    <form action={aktion} onReset={eingabeBehalten} className="vocab-form org-form" aria-label="Team-Abo bestellen">
       <fieldset className="org-zahlweise">
         <legend>Zahlweise</legend>
         <label>
@@ -980,7 +984,7 @@ export function AngebotAnfordernFormular({
   const [nachricht, setNachricht] = useState('');
   const [alsUnternehmen, setAlsUnternehmen] = useState(false);
   return (
-    <form action={aktion} className="vocab-form org-form" aria-label="Angebot anfordern">
+    <form action={aktion} onReset={eingabeBehalten} className="vocab-form org-form" aria-label="Angebot anfordern">
       <div className="org-felder">
         <div className="vocab-field">
           <label htmlFor={`${id}-plaetze`}>Plätze für Lernende</label>

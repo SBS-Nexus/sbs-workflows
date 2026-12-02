@@ -197,6 +197,33 @@ test('Angebot angenommen: Abo per Rechnung, Plätze, Anfrage erledigt, überfäl
   assert.equal(eintraege[4]?.summary, 'Eine Rechnung ist überfällig: Das Zahlungsziel ist überschritten.');
 });
 
+test('Zwei Anfragen zugleich: nur eine ändert den Kunden bei Stripe', async () => {
+  const k = await organisation();
+  await db.organization.update({ where: { id: k.organisationId }, data: { stripeCustomerId: 'cus_k' } });
+  const u = umgebung();
+  const ergebnisse = await Promise.all([
+    fordereAngebotAn(db, k, ADA, ANFRAGE, u.dienst, u.ust, { mail: u.mail, adresse: SEITE }),
+    fordereAngebotAn(db, k, ADA, { ...ANFRAGE, firma: 'Andere AG', bestellnummer: 'PO-99' }, u.dienst, u.ust, { mail: u.mail, adresse: SEITE }),
+  ]);
+  assert.deepEqual(ergebnisse.map((e) => e.ok).sort(), [false, true]);
+  assert.equal(u.kunden.length, 1, 'nur die gespeicherte Anfrage erreicht Stripe');
+  const offen = await db.offerRequest.findFirstOrThrow({ where: { organizationId: k.organisationId, status: 'open' } });
+  assert.equal(offen.poNumber, u.kunden[0]?.bestellnummer);
+  assert.equal(u.mails.length, 1);
+});
+
+test('Stripe nicht erreichbar: keine Anfrage, kein Protokoll, keine Mail', async () => {
+  const k = await organisation();
+  const u = umgebung();
+  u.dienst.kunde = async () => {
+    throw new Error('Stripe nicht erreichbar');
+  };
+  await assert.rejects(fordereAngebotAn(db, k, ADA, ANFRAGE, u.dienst, u.ust, { mail: u.mail, adresse: SEITE }), /nicht erreichbar/);
+  assert.equal(await db.offerRequest.count(), 0);
+  assert.deepEqual(await aktionen(k), ['organization.created']);
+  assert.deepEqual(u.mails, []);
+});
+
 test('Die Datenbank lässt nur eine offene Anfrage je Organisation zu', async () => {
   const k = await organisation();
   const zeile = { organizationId: k.organisationId, seats: 60, requestedBySub: ADA.sub, requestedByName: ADA.name };
