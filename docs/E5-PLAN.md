@@ -496,11 +496,42 @@ ausgerollt.
     SQLPfad auf `https://www.lernpfade.net` gesetzt. Die drei Apps wurden auf
     ihrem jeweiligen Stand neu gebaut, weil `NEXT_PUBLIC_*` beim Bauen
     feststeht.
-  - Offen, klein: Der Hub antwortet weiter auch unter der Railway-Adresse.
-    Eine Weiterleitung auf `www` dort würde alte Links mitnehmen.
+  - Der Hub antwortete weiter auch unter der Railway-Adresse. Erledigt am
+    selben Tag mit #156, siehe unten.
 - **E5 offen:** Rundgang mit einer zweiten Person der Firmendomain, E5.5
   Firmen-SSO beim ersten Kunden, der es braucht. Der Abbau der stillgelegten
   Tabellen in PythonPfad und SQLPfad geschieht nur mit Freigabe.
+
+**02.12.2026, eine Adresse für den Hub:** #156 gemergt als `b7a689f`, nur
+der Hub ausgerollt.
+
+- **Was es tut:** `lernpfade/src/proxy.ts` mit
+  `src/lib/kanonische-adresse.ts`. Anfragen an einen Host aus
+  `HUB_ALTE_HOSTS` leiten mit Pfad und Abfrage zu `HUB_URL` weiter.
+  - Nur GET und HEAD. Schreibende Anfragen laufen wie bisher, statt ihren
+    Inhalt zu verlieren.
+  - 307 statt 308, damit Browser sich eine falsche Adresse nicht dauerhaft
+    merken.
+  - Ohne `HUB_ALTE_HOSTS` reicht der Schritt alles unverändert durch: lokal,
+    in der CI und bei der Zustandsprüfung von Railway.
+- **Am Hub gesetzt:** `HUB_ALTE_HOSTS=lernpfade-hub-staging.up.railway.app`.
+- **Live geprüft:**
+  - Alte Adresse, `GET /organisation?x=1`: 307 zu
+    `https://www.lernpfade.net/organisation?x=1`.
+  - Alte Adresse, `HEAD /`: 307 zur Startseite auf `www`.
+  - Alte Adresse, `POST`: keine Weiterleitung.
+  - `www`: `/`, `/organisation` und `/fortschritt` antworten mit 200; die
+    Anmeldung startet wie bisher bei `konto.lernpfade.net`.
+- **Rücknahme:** `HUB_ALTE_HOSTS` am Hub löschen und neu starten, ohne
+  neu zu bauen.
+- **Gelernt in der CI:**
+  - Next.js kürzt ein Weiterleitungsziel auf derselben Origin wie die
+    Anfrage zum Pfad. Die Strecke `e2e-konto/hub-adresse.spec.ts` vergleicht
+    deshalb die aufgelöste Adresse.
+  - Playwright startet nach einem Fehlschlag einen neuen Worker. Das zuletzt
+    genutzte Fenster des zweiten Faktors liegt deshalb in einer Datei in
+    `KONTO_E2E_DIR`, nicht im Speicher. Sonst schickt die nächste Strecke
+    denselben Code, und ZITADEL lehnt ihn ab.
 
 ## 12. E5.7 Modulziele im Lernplan (Plan, 02.12.2026)
 
