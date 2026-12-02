@@ -19,10 +19,10 @@ export type TeamSourceName = (typeof TEAM_SOURCES)[number];
 export const TEAM_SOURCE_SCHEMA_VERSION = 2;
 /**
  * Version, in der der Hub anfragt. Eine App antwortet in der Version der
- * Anfrage; der Hub fragt erst in 2 an, wenn alle drei Apps 2 kennen (E5.7,
- * Schritt C).
+ * Anfrage; seit E5.7 Schritt C fragt der Hub in 2 an (Katalog und Stand je
+ * Modul für Modulziele).
  */
-export const TEAM_ANFRAGE_VERSION: 1 | 2 = 1;
+export const TEAM_ANFRAGE_VERSION: 1 | 2 = 2;
 const MODUL_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const SUMMEN_AB = 3;
 const MAX_ZAHL = 1_000_000;

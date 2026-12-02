@@ -22,6 +22,8 @@ import {
   setzeFreigabe,
 } from '@/server/organisation/teams';
 import { entferneEintrag, fuegeEintragHinzu, legePlanAn, loeschePlan, verschiebeEintrag } from '@/server/organisation/lernplan';
+import { ladeModulKatalog } from '@/server/organisation/teamstand-zugang';
+import { PFADE, type Pfad } from '@/domain/lernplan/regeln';
 import {
   entferneDomain,
   fuegeDomainHinzu,
@@ -256,14 +258,24 @@ export async function legePlanAnAktion(kuerzel: string, _vorher: Antwort, daten:
 }
 
 export async function fuegeEintragHinzuAktion(kuerzel: string, _vorher: Antwort, daten: FormData): Promise<Antwort> {
-  return planAktion(kuerzel, 'Eintrag hinzugefügt.', ({ db, k, person }) =>
-    fuegeEintragHinzu(db, k, person, String(daten.get('plan') ?? ''), {
-      pfad: daten.get('pfad'),
-      ziel: daten.get('ziel'),
-      alle: daten.get('alle'),
-      faellig: daten.get('faellig'),
-    }),
-  );
+  const pfad = daten.get('pfad');
+  const modul = daten.get('modul');
+  return planAktion(kuerzel, 'Eintrag hinzugefügt.', async ({ db, k, person }) => {
+    // E5.7: Ein Modulziel wird gegen den Katalog des Pfads geprüft; ohne Modul kein Abruf.
+    const katalog =
+      typeof modul === 'string' && modul.trim() !== '' && PFADE.some((p) => p === pfad)
+        ? await ladeModulKatalog(pfad as Pfad)
+        : null;
+    return fuegeEintragHinzu(
+      db,
+      k,
+      person,
+      String(daten.get('plan') ?? ''),
+      { pfad, ziel: daten.get('ziel'), alle: daten.get('alle'), faellig: daten.get('faellig'), modul },
+      new Date(),
+      katalog,
+    );
+  });
 }
 
 export async function entferneEintragAktion(kuerzel: string, _vorher: Antwort, daten: FormData): Promise<Antwort> {

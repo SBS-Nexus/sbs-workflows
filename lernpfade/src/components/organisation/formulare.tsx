@@ -438,20 +438,60 @@ export function PlanAnlegenFormular({ kuerzel, team }: { kuerzel: string; team: 
   );
 }
 
-export function EintragFormular({ kuerzel, plan }: { kuerzel: string; plan: string }): React.ReactElement {
+/** E5.7: Module je Pfad aus der Team-Quelle; `null`, wenn der Pfad gerade nicht antwortet. */
+export type ModulKataloge = Readonly<Record<'python' | 'sql' | 'ai', ReadonlyArray<{ slug: string; titel: string; lektionen: number }> | null>>;
+
+export function EintragFormular({
+  kuerzel,
+  plan,
+  kataloge,
+}: {
+  kuerzel: string;
+  plan: string;
+  kataloge: ModulKataloge;
+}): React.ReactElement {
   const [antwort, aktion, laeuft] = useActionState(fuegeEintragHinzuAktion.bind(null, kuerzel), LEER);
   const [alle, setAlle] = useState(false);
+  const [pfad, setPfad] = useState<'python' | 'sql' | 'ai'>('python');
+  const [modul, setModul] = useState('');
   const id = useId();
+  const module = kataloge[pfad];
+  const mitModul = modul !== '';
   return (
     <form action={aktion} className="vocab-form org-form">
       <input type="hidden" name="plan" value={plan} />
       <div className="vocab-form-inline org-felder">
         <div className="vocab-field">
           <label htmlFor={`${id}-pfad`}>Pfad</label>
-          <select id={`${id}-pfad`} name="pfad" defaultValue="python">
+          <select
+            id={`${id}-pfad`}
+            name="pfad"
+            value={pfad}
+            onChange={(e) => {
+              setPfad(e.currentTarget.value as 'python' | 'sql' | 'ai');
+              setModul('');
+            }}
+          >
             <option value="python">PythonPfad</option>
             <option value="sql">SQLPfad</option>
             <option value="ai">AIPfad</option>
+          </select>
+        </div>
+        <div className="vocab-field">
+          <label htmlFor={`${id}-modul`}>Modul (optional)</label>
+          <select
+            id={`${id}-modul`}
+            name="modul"
+            value={modul}
+            onChange={(e) => setModul(e.currentTarget.value)}
+            disabled={!module || module.length === 0}
+          >
+            <option value="">{module ? 'Ganzer Pfad' : 'Module gerade nicht abrufbar'}</option>
+            {(module ?? []).map((m) => (
+              <option key={m.slug} value={m.slug}>
+                {m.titel} ({m.lektionen === 1 ? '1 Lektion' : `${m.lektionen} Lektionen`})
+              </option>
+            ))}
           </select>
         </div>
         <div className="vocab-field">
@@ -464,8 +504,8 @@ export function EintragFormular({ kuerzel, plan }: { kuerzel: string; plan: stri
             min={1}
             max={1000}
             defaultValue={5}
-            disabled={alle}
-            required={!alle}
+            disabled={alle || mitModul}
+            required={!alle && !mitModul}
           />
         </div>
         <div className="vocab-field">
@@ -473,10 +513,14 @@ export function EintragFormular({ kuerzel, plan }: { kuerzel: string; plan: stri
           <input id={`${id}-faellig`} name="faellig" type="date" />
         </div>
       </div>
-      <label className="org-check">
-        <input type="checkbox" name="alle" checked={alle} onChange={(e) => setAlle(e.currentTarget.checked)} /> Ziel: alle
-        Lektionen des Pfads
-      </label>
+      {mitModul ? (
+        <p className="org-gedaempft">Ziel: alle Lektionen des Moduls.</p>
+      ) : (
+        <label className="org-check">
+          <input type="checkbox" name="alle" checked={alle} onChange={(e) => setAlle(e.currentTarget.checked)} /> Ziel:
+          alle Lektionen des Pfads
+        </label>
+      )}
       <div>
         <Button type="submit" disabled={laeuft}>
           {laeuft ? 'Wird hinzugefügt …' : 'Eintrag hinzufügen'}

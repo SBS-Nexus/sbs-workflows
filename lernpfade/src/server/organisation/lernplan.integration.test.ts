@@ -148,3 +148,42 @@ test('Plan löschen löscht seine Einträge; die Datenbank weist unzulässige Pf
   assert.equal(await db.learningPlanItem.count(), 0);
   assert.equal(await planDesTeams(db, k, ADA, teamId), null);
 });
+
+test('E5.7: Modulziel – gegen den Katalog geprüft, Titel festgehalten, im Protokoll benannt', async () => {
+  const { k, teamId } = await aufbau();
+  await legePlanAn(db, k, ADA, teamId, 'KI-Kompetenz');
+  const planId = (await planDesTeams(db, k, ADA, teamId))!.id;
+  const katalog = [
+    { slug: 'ki-grundlagen', titel: 'KI-Grundlagen', lektionen: 5 },
+    { slug: 'ki-verantwortung', titel: 'KI verantwortungsvoll einsetzen', lektionen: 4 },
+  ];
+  const mitModul = (modul: string) => ({ pfad: 'ai', ziel: '7', alle: null, faellig: '2027-01-31', modul });
+
+  // Ohne Katalog (Pfad antwortet nicht) und mit fremder Kennung: abgelehnt, nichts gespeichert.
+  assert.equal((await fuegeEintragHinzu(db, k, ADA, planId, mitModul('ki-verantwortung'), JETZT, null)).ok, false);
+  assert.equal((await fuegeEintragHinzu(db, k, ADA, planId, mitModul('erfunden'), JETZT, katalog)).ok, false);
+  assert.deepEqual(await fuegeEintragHinzu(db, k, ADA, planId, mitModul('ki-verantwortung'), JETZT, katalog), { ok: true });
+
+  const plan = (await planDesTeams(db, k, ADA, teamId))!;
+  assert.deepEqual(
+    plan.eintraege.map((e) => [e.pfad, e.ziel, e.faellig, e.modul]),
+    [['ai', null, '2027-01-31', { slug: 'ki-verantwortung', titel: 'KI verantwortungsvoll einsetzen' }]],
+  );
+  assert.deepEqual(await eigeneLernplaene(db, k, ADA), []); // Ada ist nicht selbst im Team.
+
+  await entferneEintrag(db, k, ADA, plan.eintraege[0]!.id);
+  const saetze = (await protokoll(db, k, ADA)).map((e) => e.satz).join('\n');
+  assert.match(saetze, /AIPfad \(Modul „KI verantwortungsvoll einsetzen“, fällig 2027-01-31\) hinzugefügt/);
+  assert.match(saetze, /AIPfad \(Modul „KI verantwortungsvoll einsetzen“\) aus dem Lernplan „KI-Kompetenz“ entfernt/);
+});
+
+test('E5.7: Die Datenbank lässt Modul und Lektionszahl nicht zusammen zu', async () => {
+  const { k, teamId } = await aufbau();
+  await legePlanAn(db, k, ADA, teamId, 'Q1');
+  const planId = (await planDesTeams(db, k, ADA, teamId))!.id;
+  const basis = { planId, position: 0, path: 'ai' };
+  await assert.rejects(db.learningPlanItem.create({ data: { ...basis, targetLessons: 3, moduleSlug: 'ki', moduleTitle: 'KI' } }));
+  await assert.rejects(db.learningPlanItem.create({ data: { ...basis, moduleSlug: 'ki' } }));
+  await assert.rejects(db.learningPlanItem.create({ data: { ...basis, moduleSlug: 'Nicht Gültig', moduleTitle: 'X' } }));
+  await assert.doesNotReject(db.learningPlanItem.create({ data: { ...basis, moduleSlug: 'ki', moduleTitle: 'KI' } }));
+});

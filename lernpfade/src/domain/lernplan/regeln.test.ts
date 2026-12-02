@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { eintragsStatus, heuteTag, pruefeEintrag, zielText } from './regeln.ts';
+import { eintragsStatus, eintragsZielText, heuteTag, pruefeEintrag, standFuerEintrag, zielText } from './regeln.ts';
 
 const JETZT = new Date('2026-11-26T12:00:00Z');
 
 test('Eintrag: Pfad, Ziel oder „alle“, Fälligkeit als Tag', () => {
   assert.deepEqual(pruefeEintrag({ pfad: 'ai', ziel: '10', alle: null, faellig: '2027-01-15' }, JETZT), {
     ok: true,
-    eintrag: { pfad: 'ai', ziel: 10, faellig: '2027-01-15' },
+    eintrag: { pfad: 'ai', ziel: 10, faellig: '2027-01-15', modul: null },
   });
   assert.deepEqual(pruefeEintrag({ pfad: 'sql', ziel: '', alle: 'on', faellig: '' }, JETZT), {
     ok: true,
-    eintrag: { pfad: 'sql', ziel: null, faellig: null },
+    eintrag: { pfad: 'sql', ziel: null, faellig: null, modul: null },
   });
 });
 
@@ -52,4 +52,46 @@ test('Status: „alle Lektionen“ heißt alle des Pfads; ohne Fälligkeit nie �
   assert.equal(zielText(null), 'alle Lektionen');
   assert.equal(zielText(1), '1 Lektion');
   assert.equal(zielText(12), '12 Lektionen');
+});
+
+const KATALOG = [
+  { slug: 'ki-grundlagen', titel: 'KI-Grundlagen', lektionen: 5 },
+  { slug: 'ki-verantwortung', titel: 'KI verantwortungsvoll einsetzen', lektionen: 4 },
+];
+
+test('E5.7: Modulziel – Titel aus dem Katalog, Ziel sind alle Lektionen des Moduls', () => {
+  assert.deepEqual(
+    pruefeEintrag({ pfad: 'ai', ziel: '3', alle: null, faellig: '', modul: 'ki-verantwortung' }, JETZT, KATALOG),
+    {
+      ok: true,
+      eintrag: { pfad: 'ai', ziel: null, faellig: null, modul: { slug: 'ki-verantwortung', titel: 'KI verantwortungsvoll einsetzen' } },
+    },
+  );
+  // Leere Auswahl heißt: ganzer Pfad.
+  const ganz = pruefeEintrag({ pfad: 'ai', ziel: '3', alle: null, faellig: '', modul: '' }, JETZT, KATALOG);
+  assert.ok(ganz.ok && ganz.eintrag.modul === null && ganz.eintrag.ziel === 3);
+});
+
+test('E5.7: Modulziel ohne Katalog oder mit fremder Kennung wird abgelehnt', () => {
+  const ohne = pruefeEintrag({ pfad: 'ai', ziel: '', alle: null, faellig: '', modul: 'ki-verantwortung' }, JETZT, null);
+  assert.ok(!ohne.ok && /gerade nicht abrufbar/.test(ohne.grund));
+  const fremd = pruefeEintrag({ pfad: 'ai', ziel: '', alle: null, faellig: '', modul: 'erfunden' }, JETZT, KATALOG);
+  assert.ok(!fremd.ok && /nicht \(mehr\)/.test(fremd.grund));
+});
+
+test('E5.7: Ziel in Worten und Stand je Modul', () => {
+  assert.equal(eintragsZielText({ ziel: 10, modul: null }), '10 Lektionen');
+  assert.equal(eintragsZielText({ ziel: null, modul: { slug: 'x', titel: 'Prompts' } }), 'Modul „Prompts“');
+  const quelle = {
+    lektionen: { abgeschlossen: 6, gesamt: 20 },
+    module: [{ slug: 'ki-verantwortung', abgeschlossen: 4, gesamt: 4 }],
+  };
+  assert.deepEqual(standFuerEintrag({ modul: null }, quelle), { abgeschlossen: 6, gesamt: 20 });
+  const modul = { slug: 'ki-verantwortung', titel: 'KI verantwortungsvoll einsetzen' };
+  assert.deepEqual(standFuerEintrag({ modul }, quelle), { abgeschlossen: 4, gesamt: 4 });
+  assert.equal(eintragsStatus({ ziel: null, faellig: null }, standFuerEintrag({ modul }, quelle), '2026-12-02'), 'erreicht');
+  // Modul fehlt (oder die Quelle liefert keine Module): Stand unbekannt.
+  assert.equal(standFuerEintrag({ modul: { slug: 'weg', titel: 'Weg' } }, quelle), null);
+  assert.equal(standFuerEintrag({ modul }, { lektionen: { abgeschlossen: 1, gesamt: 2 } }), null);
+  assert.equal(standFuerEintrag({ modul }, null), null);
 });

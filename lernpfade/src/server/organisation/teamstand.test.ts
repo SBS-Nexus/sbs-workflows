@@ -41,7 +41,7 @@ test('POST mit Diensttoken und genau den Mitgliedern; gültige Antwort wird übe
   assert.equal(gesendet!.init.method, 'POST');
   assert.equal(gesendet!.init.redirect, 'error');
   assert.equal((gesendet!.init.headers as Record<string, string>).authorization, 'Bearer dienst-token');
-  assert.deepEqual(JSON.parse(String(gesendet!.init.body)), { schemaVersion: 1, mitglieder: MITGLIEDER });
+  assert.deepEqual(JSON.parse(String(gesendet!.init.body)), { schemaVersion: 2, mitglieder: MITGLIEDER });
 });
 
 test('Fehler der App, Vertragsbruch und Netzprobleme zeigen nichts an', async () => {

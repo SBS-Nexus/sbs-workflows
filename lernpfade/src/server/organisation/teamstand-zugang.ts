@@ -4,7 +4,8 @@ import type { Person } from '../../domain/organisation/regeln.ts';
 import { REVIEW_SOURCE_APP_URLS } from '../../lib/catalog.ts';
 import type { Db, OrgKontext } from './dienst.ts';
 import { dienstkontoEingerichtet, diensttoken } from './dienstkonto.ts';
-import { teamStand, type TeamStand } from './teamstand.ts';
+import { frageTeamQuelleAb, teamStand, type TeamStand } from './teamstand.ts';
+import type { KatalogModul, TeamSourceName } from '../../domain/team/contract.ts';
 
 /**
  * E5.2 — Teamstand mit den echten Abhängigkeiten: Adressen der Apps aus dem
@@ -25,4 +26,23 @@ export function ladeTeamStand(db: Db, k: OrgKontext, person: Person, teamId: str
     token: () => diensttoken(),
     fetchImpl: (adresse, init) => fetch(adresse, init),
   });
+}
+
+/**
+ * E5.7 — Module eines Pfads (Team-Quelle ohne Personen). Für die Prüfung
+ * eines Modulziels auf dem Server: Titel und Kennung kommen aus der App,
+ * nicht aus dem Formular. `null`, wenn der Pfad gerade nicht antwortet.
+ */
+export async function ladeModulKatalog(pfad: TeamSourceName): Promise<KatalogModul[] | null> {
+  if (!dienstkontoEingerichtet()) return null;
+  const token = await diensttoken().catch(() => null);
+  if (!token) return null;
+  const stand = await frageTeamQuelleAb(
+    pfad,
+    normalizeSourceBaseUrl(REVIEW_SOURCE_APP_URLS[pfad]),
+    token,
+    [],
+    (adresse, init) => fetch(adresse, init),
+  );
+  return stand.status === 'ok' ? (stand.quelle.katalog ?? null) : null;
 }

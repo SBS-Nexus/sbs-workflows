@@ -148,6 +148,32 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
     'hat dem Lernplan „Einstieg“ AIPfad (1 Lektion',
   );
 
+  // E5.7: Modulziel – ein Modul aus dem Katalog der Team-Quelle (AIPfad, Version 2).
+  await adminSeite.getByRole('list', { name: 'Teams' }).getByRole('link', { name: 'Vertrieb' }).click();
+  await lernplan.getByLabel('Pfad', { exact: true }).selectOption('ai');
+  const modulFeld = lernplan.getByLabel('Modul (optional)');
+  const modulWert = await modulFeld.locator('option', { hasText: 'KI verantwortungsvoll einsetzen' }).getAttribute('value');
+  expect(modulWert).toBeTruthy();
+  await modulFeld.selectOption(modulWert!);
+  await expect(lernplan.getByLabel('Ziel: abgeschlossene Lektionen')).toBeDisabled();
+  await lernplan.getByLabel('Fällig bis (optional)').fill(faellig);
+  await lernplan.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
+  await expect(eintraege).toContainText('2. AIPfad');
+  await expect(eintraege).toContainText('Modul „KI verantwortungsvoll einsetzen“');
+  // Stand je Modul: Ada hat im Modul noch nichts abgeschlossen.
+  await expect(lernplan.getByRole('list', { name: 'Namentlich: AIPfad' }).nth(1)).toContainText(/Ada Testkonto: offen · 0 von \d+/);
+
+  await lernSeite.goto(orgAdresse);
+  const modulEintrag = meinPlan.getByRole('list', { name: 'Lernplan Einstieg' }).getByRole('listitem').nth(1);
+  await expect(modulEintrag).toContainText('Modul „KI verantwortungsvoll einsetzen“');
+  await expect(modulEintrag).toContainText(/0 von \d+/);
+  await expect(modulEintrag).toContainText('offen');
+
+  await adminSeite.goto(orgAdresse);
+  await expect(adminSeite.getByRole('region', { name: 'Prüfprotokoll' })).toContainText(
+    'AIPfad (Modul „KI verantwortungsvoll einsetzen“',
+  );
+
   // Ohne zweiten Faktor: keine Verwaltung, sondern der Weg zur Einrichtung.
   await lernSeite.goto('/organisation');
   const einrichten = lernSeite.getByRole('link', { name: 'Zweiten Faktor einrichten' });

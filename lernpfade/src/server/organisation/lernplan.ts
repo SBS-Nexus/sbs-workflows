@@ -2,10 +2,11 @@ import type { Person } from '../../domain/organisation/regeln.ts';
 import { pruefeName } from '../../domain/organisation/regeln.ts';
 import {
   EINTRAEGE_MAX,
+  eintragsZielText,
   PFAD_NAME,
   pruefeEintrag,
-  zielText,
   type Eintrag,
+  type KatalogEintrag,
   type Pfad,
 } from '../../domain/lernplan/regeln.ts';
 import { OrganisationsFehler, protokolliere, verlange, type Db, type Ergebnis, type OrgKontext } from './dienst.ts';
@@ -26,7 +27,15 @@ function tagAus(datum: Date | null): string | null {
 function alsPlan(p: {
   id: string;
   name: string;
-  items: Array<{ id: string; position: number; path: string; targetLessons: number | null; dueDate: Date | null }>;
+  items: Array<{
+    id: string;
+    position: number;
+    path: string;
+    targetLessons: number | null;
+    dueDate: Date | null;
+    moduleSlug: string | null;
+    moduleTitle: string | null;
+  }>;
 }): Plan {
   return {
     id: p.id,
@@ -34,14 +43,23 @@ function alsPlan(p: {
     eintraege: p.items
       .slice()
       .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
-      .map((i) => ({ id: i.id, position: i.position, pfad: i.path as Pfad, ziel: i.targetLessons, faellig: tagAus(i.dueDate) })),
+      .map((i) => ({
+        id: i.id,
+        position: i.position,
+        pfad: i.path as Pfad,
+        ziel: i.targetLessons,
+        faellig: tagAus(i.dueDate),
+        modul: i.moduleSlug && i.moduleTitle ? { slug: i.moduleSlug, titel: i.moduleTitle } : null,
+      })),
   };
 }
 
 const PLAN_AUSWAHL = {
   id: true,
   name: true,
-  items: { select: { id: true, position: true, path: true, targetLessons: true, dueDate: true } },
+  items: {
+    select: { id: true, position: true, path: true, targetLessons: true, dueDate: true, moduleSlug: true, moduleTitle: true },
+  },
 } as const;
 
 async function teamDerOrganisation(db: Db, k: OrgKontext, teamId: string) {
@@ -102,17 +120,19 @@ export async function fuegeEintragHinzu(
   k: OrgKontext,
   person: Person,
   planId: string,
-  eingabe: { pfad: unknown; ziel: unknown; alle: unknown; faellig: unknown },
+  eingabe: { pfad: unknown; ziel: unknown; alle: unknown; faellig: unknown; modul?: unknown },
   jetzt = new Date(),
+  /** E5.7: Katalog des gewählten Pfads, nur nötig bei einem Modulziel. */
+  katalog: readonly KatalogEintrag[] | null = null,
 ): Promise<Ergebnis<object>> {
   verlange(k, person, 'teams.verwalten');
-  const geprueft = pruefeEintrag(eingabe, jetzt);
+  const geprueft = pruefeEintrag(eingabe, jetzt, katalog);
   if (!geprueft.ok) return { ok: false, meldung: geprueft.grund };
   const plan = await planDerOrganisation(db, k, planId);
   if (plan.items.length >= EINTRAEGE_MAX) {
     return { ok: false, meldung: `Ein Lernplan hat höchstens ${EINTRAEGE_MAX} Einträge.` };
   }
-  const { pfad, ziel, faellig } = geprueft.eintrag;
+  const { pfad, ziel, faellig, modul } = geprueft.eintrag;
   await db.learningPlanItem.create({
     data: {
       planId: plan.id,
@@ -120,6 +140,8 @@ export async function fuegeEintragHinzu(
       path: pfad,
       targetLessons: ziel,
       dueDate: faellig ? new Date(`${faellig}T00:00:00Z`) : null,
+      moduleSlug: modul?.slug ?? null,
+      moduleTitle: modul?.titel ?? null,
     },
   });
   await protokolliere(db, {
@@ -128,7 +150,7 @@ export async function fuegeEintragHinzu(
     aktion: 'plan.item-added',
     zielTyp: 'team',
     zielId: plan.team.id,
-    satz: `${person.name} hat dem Lernplan „${plan.name}“ ${PFAD_NAME[pfad]} (${zielText(ziel)}${faellig ? `, fällig ${faellig}` : ''}) hinzugefügt.`,
+    satz: `${person.name} hat dem Lernplan „${plan.name}“ ${PFAD_NAME[pfad]} (${eintragsZielText({ ziel, modul })}${faellig ? `, fällig ${faellig}` : ''}) hinzugefügt.`,
   });
   return { ok: true };
 }
@@ -137,7 +159,7 @@ export async function entferneEintrag(db: Db, k: OrgKontext, person: Person, ein
   verlange(k, person, 'teams.verwalten');
   const eintrag = await db.learningPlanItem.findFirst({
     where: { id: eintragId, plan: { team: { organizationId: k.organisationId } } },
-    select: { id: true, path: true, plan: { select: { name: true, team: { select: { id: true } } } } },
+    select: { id: true, path: true, moduleTitle: true, plan: { select: { name: true, team: { select: { id: true } } } } },
   });
   if (!eintrag) return { ok: false, meldung: 'Diesen Eintrag gibt es nicht (mehr).' };
   await db.learningPlanItem.delete({ where: { id: eintrag.id } });
@@ -147,7 +169,7 @@ export async function entferneEintrag(db: Db, k: OrgKontext, person: Person, ein
     aktion: 'plan.item-removed',
     zielTyp: 'team',
     zielId: eintrag.plan.team.id,
-    satz: `${person.name} hat ${PFAD_NAME[eintrag.path as Pfad]} aus dem Lernplan „${eintrag.plan.name}“ entfernt.`,
+    satz: `${person.name} hat ${PFAD_NAME[eintrag.path as Pfad]}${eintrag.moduleTitle ? ` (Modul „${eintrag.moduleTitle}“)` : ''} aus dem Lernplan „${eintrag.plan.name}“ entfernt.`,
   });
   return { ok: true };
 }
