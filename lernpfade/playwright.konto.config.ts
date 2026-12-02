@@ -22,7 +22,12 @@ const STRIPE_ATTRAPPE = `http://127.0.0.1:${STRIPE_PORT}`;
 const STRIPE_TEST = {
   STRIPE_SECRET_KEY: 'sk_test_e2e_ohne_bedeutung',
   STRIPE_WEBHOOK_SECRET: 'whsec_e2e_ohne_bedeutung',
+  // E7.4a: Ohne Steuersatz bestellt keine Firma in Deutschland; die Testkasse zeigt ihn an.
+  STRIPE_STEUERSATZ_DE: 'txr_e2e_19',
 };
+const VIES_PORT = 3296;
+/** E7.4a: VIES-Attrappe für die Prüfung der USt-IdNr. (e2e-konto/hub-abo.spec.ts). */
+const VIES_ATTRAPPE = `http://127.0.0.1:${VIES_PORT}`;
 
 export default defineConfig({
   testDir: './e2e-konto',
@@ -68,6 +73,16 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
+      // E7.4a: VIES-Attrappe mit festen Nummern (gültig, ungültig, nicht erreichbar).
+      command: `node e2e-konto/vies-attrappe.mjs`,
+      env: { VIES_ATTRAPPE_PORT: String(VIES_PORT) },
+      url: `${VIES_ATTRAPPE}/bereit`,
+      reuseExistingServer: false,
+      timeout: 20_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+    {
       command: `npm run start -- --port ${PORT}`,
       // E5.1: Die Datenbank des Hubs heißt in der CI HUB_DATABASE_URL, weil
       // DATABASE_URL dort AIPfad gehört. Ohne sie sind Organisationen aus.
@@ -78,6 +93,7 @@ export default defineConfig({
         // E7.2: Abrechnung im Testmodus gegen die Attrappe, für alle Organisationen der Strecke.
         ...STRIPE_TEST,
         STRIPE_API_BASIS: STRIPE_ATTRAPPE,
+        VIES_API_BASIS: VIES_ATTRAPPE,
         ABRECHNUNG_TEST_ORGS: '*',
         // Alte Adresse für die Weiterleitung zur Hub-Adresse (e2e-konto/hub-adresse.spec.ts).
         HUB_ALTE_HOSTS: 'alt.lernpfade.test',

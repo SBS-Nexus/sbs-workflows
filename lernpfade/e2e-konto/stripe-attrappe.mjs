@@ -26,6 +26,17 @@ const kunden = new Map();
 const sitzungen = new Map();
 const abos = new Map();
 const kennung = (vorsatz) => `${vorsatz}_${randomBytes(6).toString('hex')}`;
+const ersetzen = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const html = (wert) => String(wert ?? '').replace(/[&<>"']/g, (z) => ersetzen[z]);
+
+/** E7.4a: Rechnungsdaten am Kunden, wie der Hub sie setzt. */
+function kundeAktualisieren(k, f) {
+  if (f.name !== undefined) k.name = f.name;
+  if (f['address[country]'] !== undefined) k.land = f['address[country]'];
+  if (f['address[city]'] !== undefined) k.ort = f['address[city]'];
+  if (f.tax_exempt !== undefined) k.steuerbefreit = f.tax_exempt;
+  if (f['invoice_settings[footer]'] !== undefined) k.fusszeile = f['invoice_settings[footer]'];
+}
 
 /** Formular-Körper (a[b][0][c]=x) in ein flaches Wörterbuch. */
 function felder(text) {
@@ -91,6 +102,20 @@ async function sendeEreignis(typ, objekt) {
   if (antwort.status !== 200) throw new Error(`Hub nahm ${typ} nicht an (${antwort.status})`);
 }
 
+/** E7.4a: Was auf der Rechnung stünde – Empfänger, USt-IdNr., Steuer und Hinweis. */
+function rechnungsangaben(s) {
+  const k = kunden.get(s.kunde);
+  if (!k) return '';
+  const nummern = k.steuer.map((x) => x.value).join(', ') || 'keine';
+  const steuer = s.steuersatz
+    ? `Umsatzsteuer: ${html(s.steuersatz)}`
+    : k.steuerbefreit === 'reverse'
+      ? 'Ohne Umsatzsteuer (Reverse Charge)'
+      : 'Ohne Steuersatz';
+  const hinweis = k.fusszeile ? `<p>Hinweis auf der Rechnung: ${html(k.fusszeile)}</p>` : '';
+  return `<p>Rechnung an: ${html(k.name)}, ${html(k.ort)}, ${html(k.land)}</p><p>USt-IdNr.: ${html(nummern)}</p><p>${steuer}</p>${hinweis}`;
+}
+
 const seite = (titel, inhalt) =>
   `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${titel}</title></head><body><main><h1>${titel}</h1>${inhalt}</main></body></html>`;
 
@@ -111,15 +136,17 @@ createServer(async (anfrage, antwort) => {
     if (methode === 'POST' && pfad === '/v1/customers') {
       const f = felder(await koerper(anfrage));
       const id = kennung('cus');
-      kunden.set(id, { id, name: f.name, steuer: [] });
-      return json(antwort, 200, { id, object: 'customer', name: f.name });
+      const k = { id, name: '', land: '', ort: '', steuerbefreit: 'none', fusszeile: '', steuer: [] };
+      kundeAktualisieren(k, f);
+      kunden.set(id, k);
+      return json(antwort, 200, { id, object: 'customer', name: k.name });
     }
     let treffer = /^\/v1\/customers\/([^/]+)$/.exec(pfad);
     if (methode === 'POST' && treffer) {
       const f = felder(await koerper(anfrage));
       const k = kunden.get(treffer[1]);
       if (!k) return json(antwort, 404, { error: { type: 'invalid_request_error', message: 'No such customer' } });
-      k.name = f.name ?? k.name;
+      kundeAktualisieren(k, f);
       return json(antwort, 200, { id: k.id, object: 'customer', name: k.name });
     }
     treffer = /^\/v1\/customers\/([^/]+)\/tax_ids$/.exec(pfad);
@@ -134,6 +161,13 @@ createServer(async (anfrage, antwort) => {
       }
       return json(antwort, 200, { object: 'list', data: k.steuer, has_more: false, url: pfad });
     }
+    treffer = /^\/v1\/customers\/([^/]+)\/tax_ids\/([^/]+)$/.exec(pfad);
+    if (methode === 'DELETE' && treffer) {
+      const k = kunden.get(treffer[1]);
+      if (!k) return json(antwort, 404, { error: { type: 'invalid_request_error', message: 'No such customer' } });
+      k.steuer = k.steuer.filter((s) => s.id !== treffer[2]);
+      return json(antwort, 200, { id: treffer[2], object: 'tax_id', deleted: true });
+    }
     if (methode === 'POST' && pfad === '/v1/checkout/sessions') {
       const f = felder(await koerper(anfrage));
       const id = kennung('cs_test');
@@ -143,6 +177,7 @@ createServer(async (anfrage, antwort) => {
         preis: f['line_items[0][price]'],
         menge: Number(f['line_items[0][quantity]']),
         organisationId: f['subscription_data[metadata][organisationId]'],
+        steuersatz: f['subscription_data[default_tax_rates][0]'] ?? null,
         erfolg: f.success_url,
         abbruch: f.cancel_url,
       });
@@ -169,7 +204,7 @@ createServer(async (anfrage, antwort) => {
       return antwort.end(
         seite(
           'Testkasse',
-          `<p>${s.menge} Plätze</p><form method="post" action="/kasse/${s.id}/bezahlen"><button type="submit">Bezahlen</button></form><p><a href="${s.abbruch}">Abbrechen</a></p>`,
+          `<p>${s.menge} Plätze</p>${rechnungsangaben(s)}<form method="post" action="/kasse/${s.id}/bezahlen"><button type="submit">Bezahlen</button></form><p><a href="${html(s.abbruch)}">Abbrechen</a></p>`,
         ),
       );
     }

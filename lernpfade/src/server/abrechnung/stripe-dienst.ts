@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { REVERSE_CHARGE_HINWEIS } from '../../domain/abrechnung/steuer.ts';
 import { EreignisUngueltig, type AboStand, type Ereignis, type Zahlungsdienst } from './zahlungsdienst.ts';
 
 /**
@@ -43,16 +44,28 @@ export function stripeDienst(konfig: StripeKonfig): Zahlungsdienst {
       return preise.data[0]?.id ?? null;
     },
 
-    async kunde({ kundeId, firma, email, ustId, organisationId }) {
-      const gemeinsam = { name: firma, email: email ?? undefined, preferred_locales: ['de'], metadata: { organisationId } };
+    async kunde({ kundeId, rechnung, email, organisationId }) {
+      const reverse = rechnung.steuerfall === 'reverse_charge';
+      const gemeinsam = {
+        name: rechnung.firma,
+        email: email ?? undefined,
+        preferred_locales: ['de'],
+        metadata: { organisationId },
+        address: { line1: rechnung.strasse, postal_code: rechnung.plz, city: rechnung.ort, country: rechnung.land },
+        // Ohne Stripe Tax nur ein Merkmal am Kunden; die Steuer selbst entscheidet der Steuersatz im Checkout.
+        tax_exempt: reverse ? ('reverse' as const) : ('none' as const),
+      };
       const id = kundeId
-        ? (await stripe.customers.update(kundeId, gemeinsam)).id
-        : (await stripe.customers.create({ ...gemeinsam, address: { country: 'DE' } })).id;
-      if (ustId) {
-        const vorhanden = await stripe.customers.listTaxIds(id, { limit: 20 });
-        if (!vorhanden.data.some((t) => t.value === ustId)) {
-          await stripe.customers.createTaxId(id, { type: 'eu_vat', value: ustId });
-        }
+        ? (await stripe.customers.update(kundeId, { ...gemeinsam, invoice_settings: { footer: reverse ? REVERSE_CHARGE_HINWEIS : '' } }))
+            .id
+        : (await stripe.customers.create({ ...gemeinsam, ...(reverse ? { invoice_settings: { footer: REVERSE_CHARGE_HINWEIS } } : {}) })).id;
+      // Am Kunden steht genau die angegebene USt-IdNr.; eine alte (etwa nach einem Umzug) fällt weg.
+      const vorhanden = await stripe.customers.listTaxIds(id, { limit: 20 });
+      for (const alt of vorhanden.data) {
+        if (alt.value !== rechnung.ustId) await stripe.customers.deleteTaxId(id, alt.id);
+      }
+      if (rechnung.ustId && !vorhanden.data.some((t) => t.value === rechnung.ustId)) {
+        await stripe.customers.createTaxId(id, { type: 'eu_vat', value: rechnung.ustId });
       }
       return id;
     },
@@ -69,8 +82,10 @@ export function stripeDienst(konfig: StripeKonfig): Zahlungsdienst {
           ...(steuersatzId ? { default_tax_rates: [steuersatzId] } : {}),
         },
         // Zahlarten (Karte, SEPA-Lastschrift) stehen in den Dashboard-Einstellungen von Stripe.
-        billing_address_collection: 'required',
-        customer_update: { address: 'auto', name: 'auto' },
+        // Die Rechnungsanschrift kommt aus unserem Formular und bleibt (E7.4a): Der Checkout
+        // fragt nur nach, was die Zahlart braucht, und überschreibt den Kunden nicht. Sonst
+        // passten Steuerfall und Anschrift nicht mehr zusammen.
+        billing_address_collection: 'auto',
         locale: 'de',
         success_url: erfolg,
         cancel_url: abbruch,
