@@ -30,4 +30,7 @@ test('Anfrage an Scaleway: Schlüssel im Kopf, Antwortadresse, Ergebnis ohne Inh
   assert.equal(koerper.project_id, 'projekt-1');
   assert.deepEqual(koerper.additional_headers, [{ key: 'Reply-To', value: 'info@sbsdeutschland.com' }]);
   assert.equal(koerper.from.email, 'info@lernpfade.net');
+  // E7.5a: eigene Antwortadresse je Mail.
+  await v.senden({ ...mail, antwortAn: 'ada@firma.de' });
+  assert.deepEqual(JSON.parse(String(aufrufe[2]?.init.body)).additional_headers, [{ key: 'Reply-To', value: 'ada@firma.de' }]);
 });

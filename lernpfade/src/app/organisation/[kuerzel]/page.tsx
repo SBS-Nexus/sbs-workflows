@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import {
   AboBestellenFormular,
   AboVerwaltenKnopf,
+  AnfrageZurueckziehenKnopf,
+  AngebotAnfordernFormular,
   DnsEintrag,
   DomainBeitrittSchalter,
   DomainEntfernenKnopf,
@@ -33,8 +35,10 @@ import { eigeneLernplaene } from '@/server/organisation/lernplan';
 import { domainsVon } from '@/server/organisation/domains';
 import { DOMAINS_MAX } from '@/domain/organisation/domain';
 import { aboUebersicht } from '@/server/abrechnung/abos';
+import { offeneAnfrage } from '@/server/abrechnung/angebote';
+import { MAX_PLAETZE_ANGEBOT } from '@/domain/abrechnung/angebot';
 import { abrechnungFuer, abrechnungKonfigAus } from '@/server/abrechnung/konfig';
-import { euro, TEAM } from '@/domain/preise/preise';
+import { euro, TEAM, UNTERNEHMEN } from '@/domain/preise/preise';
 import { EigenerLernplan } from '@/components/organisation/eigener-lernplan';
 import { normalizeSourceBaseUrl } from '@/domain/review/fetch-source';
 import { REVIEW_SOURCE_APP_URLS } from '@/lib/catalog';
@@ -129,13 +133,14 @@ export default async function OrganisationSeite({
 
   const abrechnung = abrechnungKonfigAus(process.env);
   const mitAbo = darf(k.rolle, 'abrechnung.verwalten') && abrechnungFuer(abrechnung, k.kuerzel);
-  const [u, eintraege, teams, domains, abo, lage] = await Promise.all([
+  const [u, eintraege, teams, domains, abo, lage, anfrage] = await Promise.all([
     uebersicht(db, k, person),
     darf(k.rolle, 'protokoll.lesen') ? protokoll(db, k, person) : Promise.resolve(null),
     teamsVon(db, k, person),
     darf(k.rolle, 'domains.verwalten') ? domainsVon(db, k, person) : Promise.resolve(null),
     mitAbo ? aboUebersicht(db, k, person) : Promise.resolve(null),
     lageDerOrganisation(db, k),
+    mitAbo ? offeneAnfrage(db, k, person) : Promise.resolve(null),
   ]);
   // Hinweise zur Testphase sehen, wer einlädt und verwaltet; Lernende betrifft das Ende nicht.
   const siehtLage = darf(k.rolle, 'einladen.lernende');
@@ -186,7 +191,7 @@ export default async function OrganisationSeite({
               <ul className="org-tabelle" aria-label="Abo">
                 <li>
                   <span>
-                    <strong>Team</strong> · {abo.zahlweise}
+                    <strong>{abo.plan}</strong> · {abo.zahlweise}
                   </span>
                   <span className={`org-gedaempft${abo.status === 'past_due' ? ' org-warnung' : ''}`}>{abo.statusText}</span>
                 </li>
@@ -194,6 +199,12 @@ export default async function OrganisationSeite({
                   <span>Plätze für Lernende</span>
                   <span className="org-gedaempft">{abo.plaetze}</span>
                 </li>
+                {abo.perRechnung ? (
+                  <li>
+                    <span>Zahlung</span>
+                    <span className="org-gedaempft">per Rechnung, 30 Tage Zahlungsziel</span>
+                  </li>
+                ) : null}
                 {abo.laufzeitEnde ? (
                   <li>
                     <span>{abo.kuendigungZumEnde ? 'Endet am' : 'Verlängert sich am'}</span>
@@ -202,10 +213,21 @@ export default async function OrganisationSeite({
                 ) : null}
               </ul>
               <p className="org-text">
-                Zahlart, Rechnungen, Plätze und Kündigung verwaltet ihr bei Stripe. Änderungen erscheinen hier und im
-                Prüfprotokoll.
+                {abo.perRechnung
+                  ? 'Rechnungen und Zahlungsstand seht ihr bei Stripe. Mehr Plätze oder eine andere Laufzeit vereinbaren wir mit euch per E-Mail.'
+                  : 'Zahlart, Rechnungen, Plätze und Kündigung verwaltet ihr bei Stripe.'}{' '}
+                Änderungen erscheinen hier und im Prüfprotokoll.
               </p>
               <AboVerwaltenKnopf kuerzel={k.kuerzel} />
+            </>
+          ) : anfrage ? (
+            <>
+              <p className="org-text" role="status">
+                Angebot angefragt: {anfrage.plaetze} Plätze, am {langesDatum.format(anfrage.angefragtAm)} von {anfrage.von}
+                {anfrage.bestellnummer ? ` (Bestellnummer ${anfrage.bestellnummer})` : ''}. Das Angebot kommt per E-Mail.
+                Nehmt ihr es an, steht das Abo hier.
+              </p>
+              <AnfrageZurueckziehenKnopf kuerzel={k.kuerzel} />
             </>
           ) : (
             <>
@@ -213,14 +235,32 @@ export default async function OrganisationSeite({
                 Mit dem Team-Abo ladet ihr so viele Lernende ein, wie ihr Plätze bucht. Admins und Lehrkräfte sind frei.
                 Preise und Fragen stehen auf der <a href="/preise">Preisseite</a>.
               </p>
-              <AboBestellenFormular
-                kuerzel={k.kuerzel}
-                minPlaetze={Math.max(TEAM.minLernende, u.plaetze.belegt)}
-                maxPlaetze={TEAM.maxLernende}
-                preise={{ jaehrlich: euro(TEAM.jaehrlichJeMonatCent), monatlich: euro(TEAM.monatlichCent) }}
-                testmodus={abrechnung?.testmodus ?? false}
-                agbAdresse={abrechnung?.agbAdresse ?? null}
-              />
+              {/* E7.5a: Mit mehr als 49 Lernenden passt das Team-Abo nicht mehr; dann nur das Angebot. */}
+              {u.plaetze.belegt <= TEAM.maxLernende ? (
+                <AboBestellenFormular
+                  kuerzel={k.kuerzel}
+                  minPlaetze={Math.max(TEAM.minLernende, u.plaetze.belegt)}
+                  maxPlaetze={TEAM.maxLernende}
+                  preise={{ jaehrlich: euro(TEAM.jaehrlichJeMonatCent), monatlich: euro(TEAM.monatlichCent) }}
+                  testmodus={abrechnung?.testmodus ?? false}
+                  agbAdresse={abrechnung?.agbAdresse ?? null}
+                />
+              ) : null}
+              <details className="org-angebot" open={u.plaetze.belegt > TEAM.maxLernende}>
+                <summary>Ab {UNTERNEHMEN.abLernende} Lernenden: Angebot für Unternehmen anfordern</summary>
+                <p className="org-text">
+                  Jahresvertrag mit Mengenpreis, Kauf auf Rechnung und auf Wunsch eurer Bestellnummer. Wir schicken euch das
+                  Angebot per E-Mail.
+                </p>
+                <AngebotAnfordernFormular
+                  kuerzel={k.kuerzel}
+                  minPlaetze={Math.max(UNTERNEHMEN.abLernende, u.plaetze.belegt)}
+                  maxPlaetze={MAX_PLAETZE_ANGEBOT}
+                  abPreis={euro(UNTERNEHMEN.abJeMonatCent)}
+                  testmodus={abrechnung?.testmodus ?? false}
+                  agbAdresse={abrechnung?.agbAdresse ?? null}
+                />
+              </details>
             </>
           )}
         </section>

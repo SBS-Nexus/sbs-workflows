@@ -10,7 +10,15 @@
  */
 import { ANBIETER } from '../../lib/rechtliches.ts';
 
-export type Mail = { an: string; name?: string; betreff: string; text: string; html: string };
+export type Mail = {
+  an: string;
+  name?: string;
+  betreff: string;
+  text: string;
+  html: string;
+  /** E7.5a: Antwortadresse dieser Mail, sonst die aus der Konfiguration. */
+  antwortAn?: string;
+};
 export type VersandErgebnis = { ok: true } | { ok: false; status: number };
 
 export interface MailVersand {
@@ -56,7 +64,7 @@ export function scalewayVersand(konfig: VersandKonfig, abrufen: typeof fetch = f
             text: mail.text,
             html: mail.html,
             project_id: konfig.projekt,
-            additional_headers: [{ key: 'Reply-To', value: konfig.antwortAn }],
+            additional_headers: [{ key: 'Reply-To', value: mail.antwortAn ?? konfig.antwortAn }],
           }),
           signal: AbortSignal.timeout(10_000),
         },

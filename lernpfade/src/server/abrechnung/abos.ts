@@ -10,6 +10,7 @@ import {
 } from '../../domain/abrechnung/regeln.ts';
 import type { Person } from '../../domain/organisation/regeln.ts';
 import { ABRECHNUNG, protokolliere, sperre, verlange, type Db, type Ergebnis, type OrgKontext } from '../organisation/dienst.ts';
+import { pruefeUmsatzsteuer } from './steuerpruefung.ts';
 import type { UstPruefung } from './vies.ts';
 import { EreignisUngueltig, type AboStand, type Zahlungsdienst } from './zahlungsdienst.ts';
 
@@ -24,9 +25,13 @@ import { EreignisUngueltig, type AboStand, type Zahlungsdienst } from './zahlung
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' });
 
 export type AboUebersicht = {
+  /** E7.5a: `Unternehmen` bei Kauf auf Rechnung (Angebot), sonst `Team`. */
+  plan: 'Team' | 'Unternehmen';
   status: string;
   statusText: string;
   zahlweise: string;
+  /** E7.5a: bezahlt per Rechnung (Überweisung) statt per Karte oder Lastschrift. */
+  perRechnung: boolean;
   plaetze: number;
   laufzeitEnde: Date | null;
   kuendigungZumEnde: boolean;
@@ -38,10 +43,13 @@ export async function aboUebersicht(db: Db, k: OrgKontext, person: Person): Prom
   const abo = await db.billingSubscription.findUnique({ where: { organizationId: k.organisationId } });
   if (!abo) return null;
   const zahlweise = zahlweiseAusIntervall(abo.interval);
+  const perRechnung = abo.collectionMethod === 'send_invoice';
   return {
+    plan: perRechnung ? 'Unternehmen' : 'Team',
     status: abo.status,
     statusText: ABO_STATUS_TEXT[abo.status] ?? abo.status,
     zahlweise: zahlweise ? ZAHLWEISE_NAME[zahlweise] : abo.interval,
+    perRechnung,
     plaetze: abo.quantity,
     laufzeitEnde: abo.currentPeriodEnd,
     kuendigungZumEnde: abo.cancelAtPeriodEnd,
@@ -90,37 +98,8 @@ export async function starteBestellung(
   const preisId = await dienst.preisId(PREIS_SCHLUESSEL[zahlweise]);
   if (!preisId) return { ok: false, meldung: 'Die Preise sind beim Zahlungsanbieter noch nicht eingerichtet. Bitte meldet euch bei uns.' };
 
-  if (rechnung.steuerfall === 'reverse_charge' && rechnung.ustId) {
-    const ustId = rechnung.ustId;
-    const pruefung = await steuer.ustPruefung.pruefe(ustId);
-    if (pruefung.status === 'nicht_erreichbar') {
-      return {
-        ok: false,
-        meldung:
-          'Die Prüfung der USt-IdNr. bei der EU (VIES) ist gerade nicht erreichbar. Bitte versucht es in ein paar Minuten noch einmal.',
-      };
-    }
-    const gueltig = pruefung.status === 'gueltig';
-    const kennung = gueltig ? pruefung.kennung : null;
-    // Nachweis für die Rechnung ohne Umsatzsteuer, auch wenn die Nummer nicht gilt.
-    await db.vatCheck.create({ data: { organizationId: k.organisationId, vatId: ustId, valid: gueltig, requestIdentifier: kennung } });
-    await protokolliere(db, {
-      organisationId: k.organisationId,
-      person,
-      aktion: 'billing.vat_checked',
-      zielTyp: 'organization',
-      zielId: k.organisationId,
-      satz: gueltig
-        ? `Die USt-IdNr. ${ustId} ist laut VIES gültig${kennung ? ` (Abfrage ${kennung})` : ''}.`
-        : `Die USt-IdNr. ${ustId} ist laut VIES nicht gültig.`,
-    });
-    if (!gueltig) {
-      return {
-        ok: false,
-        meldung: `Die USt-IdNr. ${ustId} ist laut VIES nicht gültig. Bitte prüft die Nummer; ohne gültige Nummer können wir nicht ohne Umsatzsteuer abrechnen.`,
-      };
-    }
-  }
+  const steuerOk = await pruefeUmsatzsteuer(db, k, person, rechnung, steuer.ustPruefung);
+  if (!steuerOk.ok) return steuerOk;
 
   const kundeId = await dienst.kunde({
     kundeId: org.stripeCustomerId,
@@ -189,6 +168,7 @@ async function spiegeleAbo(db: Db, stand: AboStand): Promise<void> {
       currentPeriodEnd: stand.laufzeitEnde,
       cancelAtPeriodEnd: stand.kuendigungZumEnde,
       testMode: stand.testmodus,
+      collectionMethod: stand.einzug,
     };
     await tx.billingSubscription.upsert({
       where: { organizationId: org.id },
@@ -212,8 +192,22 @@ async function spiegeleAbo(db: Db, stand: AboStand): Promise<void> {
     const zahlweise = zahlweiseAusIntervall(daten.interval);
     const zw = zahlweise ? ZAHLWEISE_NAME[zahlweise] : daten.interval;
 
+    const perRechnung = stand.einzug === 'send_invoice';
     if (laufend && (!vorher || vorher.stripeSubscriptionId !== stand.id || !BEZAHLT.has(vorher.status))) {
-      await eintrag('billing.subscription_started', `Das Team-Abo ist aktiv: ${stand.plaetze} Plätze, ${zw}.`);
+      await eintrag(
+        'billing.subscription_started',
+        perRechnung
+          ? `Das Abo für Unternehmen ist aktiv: ${stand.plaetze} Plätze, ${zw}, Zahlung per Rechnung.`
+          : `Das Team-Abo ist aktiv: ${stand.plaetze} Plätze, ${zw}.`,
+      );
+      // E7.5a: Mit dem laufenden Abo ist eine offene Angebotsanfrage erledigt.
+      const geschlossen = await tx.offerRequest.updateMany({
+        where: { organizationId: org.id, status: 'open' },
+        data: { status: 'accepted', closedAt: new Date() },
+      });
+      if (geschlossen.count > 0 && perRechnung) {
+        await eintrag('billing.offer_accepted', 'Das Angebot ist angenommen.');
+      }
     } else if (vorher && laufend && vorher.quantity !== stand.plaetze) {
       await eintrag('billing.seats_changed', `Die Plätze wurden von ${vorher.quantity} auf ${stand.plaetze} geändert.`);
     }
@@ -276,7 +270,8 @@ export async function verarbeiteEreignis(
         if (o.id) await spiegeleAbo(db, await dienst.abo(o.id));
         break;
       case 'invoice.paid':
-      case 'invoice.payment_failed': {
+      case 'invoice.payment_failed':
+      case 'invoice.overdue': {
         const org = o.customer
           ? await db.organization.findUnique({ where: { stripeCustomerId: o.customer }, select: { id: true } })
           : null;
@@ -284,13 +279,20 @@ export async function verarbeiteEreignis(
           await protokolliere(db, {
             organisationId: org.id,
             person: ABRECHNUNG,
-            aktion: ereignis.typ === 'invoice.paid' ? 'billing.invoice_paid' : 'billing.payment_failed',
+            aktion:
+              ereignis.typ === 'invoice.paid'
+                ? 'billing.invoice_paid'
+                : ereignis.typ === 'invoice.overdue'
+                  ? 'billing.invoice_overdue'
+                  : 'billing.payment_failed',
             zielTyp: 'invoice',
             zielId: o.id ?? null,
             satz:
               ereignis.typ === 'invoice.paid'
                 ? 'Eine Rechnung wurde bezahlt.'
-                : 'Eine Zahlung ist fehlgeschlagen; der Zahlungsanbieter versucht es erneut.',
+                : ereignis.typ === 'invoice.overdue'
+                  ? 'Eine Rechnung ist überfällig: Das Zahlungsziel ist überschritten.'
+                  : 'Eine Zahlung ist fehlgeschlagen; der Zahlungsanbieter versucht es erneut.',
           });
         }
         break;

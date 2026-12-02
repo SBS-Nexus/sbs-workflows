@@ -44,8 +44,11 @@ export function stripeDienst(konfig: StripeKonfig): Zahlungsdienst {
       return preise.data[0]?.id ?? null;
     },
 
-    async kunde({ kundeId, rechnung, email, organisationId }) {
+    async kunde({ kundeId, rechnung, email, organisationId, bestellnummer }) {
       const reverse = rechnung.steuerfall === 'reverse_charge';
+      // E7.5a: Bestellnummer als eigenes Feld auf jeder Rechnung; leer entfernt sie.
+      const felder =
+        bestellnummer === undefined ? {} : { custom_fields: bestellnummer ? [{ name: 'Bestellnummer', value: bestellnummer }] : ('' as const) };
       const gemeinsam = {
         name: rechnung.firma,
         email: email ?? undefined,
@@ -56,9 +59,21 @@ export function stripeDienst(konfig: StripeKonfig): Zahlungsdienst {
         tax_exempt: reverse ? ('reverse' as const) : ('none' as const),
       };
       const id = kundeId
-        ? (await stripe.customers.update(kundeId, { ...gemeinsam, invoice_settings: { footer: reverse ? REVERSE_CHARGE_HINWEIS : '' } }))
-            .id
-        : (await stripe.customers.create({ ...gemeinsam, ...(reverse ? { invoice_settings: { footer: REVERSE_CHARGE_HINWEIS } } : {}) })).id;
+        ? (
+            await stripe.customers.update(kundeId, {
+              ...gemeinsam,
+              invoice_settings: { footer: reverse ? REVERSE_CHARGE_HINWEIS : '', ...felder },
+            })
+          ).id
+        : (
+            await stripe.customers.create({
+              ...gemeinsam,
+              invoice_settings: {
+                ...(reverse ? { footer: REVERSE_CHARGE_HINWEIS } : {}),
+                ...(bestellnummer ? { custom_fields: [{ name: 'Bestellnummer', value: bestellnummer }] } : {}),
+              },
+            })
+          ).id;
       // Am Kunden steht genau die angegebene USt-IdNr.; eine alte (etwa nach einem Umzug) fällt weg.
       const vorhanden = await stripe.customers.listTaxIds(id, { limit: 20 });
       for (const alt of vorhanden.data) {
@@ -112,6 +127,7 @@ export function stripeDienst(konfig: StripeKonfig): Zahlungsdienst {
         kuendigungZumEnde: abo.cancel_at_period_end,
         organisationId: abo.metadata?.organisationId ?? null,
         testmodus: !abo.livemode,
+        einzug: abo.collection_method === 'send_invoice' ? 'send_invoice' : 'charge_automatically',
       };
     },
 
