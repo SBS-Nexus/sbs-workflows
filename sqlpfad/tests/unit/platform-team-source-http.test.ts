@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PlatformProgressSource } from '@/server/platform/progress-source-http';
 import {
   buildTeamSource,
+  buildTeamSourceV1,
   handleTeamSourceRequest,
+  katalogAus,
+  pruefeKatalog,
   parseTeamAnfrage,
   tagAus,
   TEAM_SOURCE_SCHEMA_VERSION,
@@ -16,12 +19,13 @@ import {
  */
 
 const NOW = new Date('2026-11-26T12:00:00.000Z');
+const KATALOG = [{ slug: 'grundlagen', titel: 'Grundlagen', lektionen: 10 }];
 
 function stand(
   teil: { completed?: number; due?: number; aktiv?: boolean; zuletzt?: string | null } = {},
 ) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     source: 'ai',
     generatedAt: NOW.toISOString(),
     participation: { hasActivity: teil.aktiv ?? true },
@@ -32,6 +36,10 @@ function stand(
       lastActiveAt: teil.zuletzt === undefined ? '2026-11-25T08:00:00.000Z' : teil.zuletzt,
     },
     projects: { kind: 'unsupported' },
+    modules: [
+      { slug: 'grundlagen', completed: teil.completed ?? 2, total: 10 },
+      { slug: 'entwurf', completed: 0, total: 1 },
+    ],
   } as PlatformProgressSource;
 }
 
@@ -53,10 +61,14 @@ describe('Anfrage der Team-Quelle', () => {
       schemaVersion: 1,
       mitglieder: [],
     });
+    expect(parseTeamAnfrage({ schemaVersion: 2, mitglieder: [] })).toEqual({
+      schemaVersion: 2,
+      mitglieder: [],
+    });
   });
 
   it.each([
-    ['fremde Version', { schemaVersion: 2, mitglieder: [] }],
+    ['fremde Version', { schemaVersion: 3, mitglieder: [] }],
     ['zusätzliches Feld', { schemaVersion: 1, mitglieder: [], userId: 'x' }],
     [
       'Feld je Person zu viel',
@@ -89,7 +101,7 @@ describe('Anfrage der Team-Quelle', () => {
 
 describe('Datenschutz der Team-Quelle', () => {
   it('gibt unter drei bekannten Personen keine Summen heraus', () => {
-    const quelle = buildTeamSource(
+    const quelle = buildTeamSourceV1(
       'ai',
       anfrage([
         ['a', false],
@@ -106,7 +118,7 @@ describe('Datenschutz der Team-Quelle', () => {
   });
 
   it('summiert ab drei bekannten Personen, Einzelwerte nur für Benannte', () => {
-    const quelle = buildTeamSource(
+    const quelle = buildTeamSourceV1(
       'ai',
       anfrage([
         ['a', true],
@@ -152,6 +164,7 @@ describe('HTTP-Grenze der Team-Quelle', () => {
     source: 'ai',
     istDienst: async () => true,
     readTeam: async () => new Map([['a', stand()]]),
+    readKatalog: async () => KATALOG,
     now: () => NOW,
     ...teil,
   });
@@ -201,5 +214,108 @@ describe('HTTP-Grenze der Team-Quelle', () => {
     expect(fehler.status).toBe(500);
     expect(await fehler.text()).not.toContain('geheim');
     expect(onError).toHaveBeenCalledWith('platform_team_source_read_failed', expect.any(Error));
+  });
+});
+
+describe('Version 2: Katalog und Stand je Modul (E5.7)', () => {
+  it('Summen je Modul ab drei Personen, Einzelstand je Modul nur für Benannte, nur Module im Katalog', () => {
+    const quelle = buildTeamSource(
+      'ai',
+      anfrage([
+        ['a', true],
+        ['b', false],
+        ['c', false],
+      ]),
+      new Map([
+        ['a', stand({ completed: 4 })],
+        ['b', stand({ completed: 1 })],
+        ['c', stand({ completed: 3 })],
+      ]),
+      NOW,
+      KATALOG,
+    );
+    expect(quelle.schemaVersion).toBe(2);
+    expect(quelle.katalog).toEqual(KATALOG);
+    expect(quelle.summen?.module).toEqual([{ slug: 'grundlagen', abgeschlossen: 8 }]);
+    expect(quelle.benannt).toEqual([
+      expect.objectContaining({ sub: 'a', module: [{ slug: 'grundlagen', completed: 4 }] }),
+    ]);
+    // „entwurf“ steht nicht im Katalog und verlässt die App nicht.
+    expect(JSON.stringify(quelle)).not.toContain('entwurf');
+  });
+
+  it('unter drei Personen keine Summen, auch nicht je Modul', () => {
+    const quelle = buildTeamSource(
+      'ai',
+      anfrage([
+        ['a', false],
+        ['b', false],
+      ]),
+      new Map([
+        ['a', stand()],
+        ['b', stand()],
+      ]),
+      NOW,
+      KATALOG,
+    );
+    expect(quelle.summen).toBeNull();
+    expect(quelle.benannt).toEqual([]);
+  });
+
+  it('baut den Katalog aus Lektionen in Modulreihenfolge und prüft ihn', () => {
+    expect(
+      katalogAus([
+        { module: { slug: 'b', title: 'Zweites', order: 1 } },
+        { module: { slug: 'a', title: 'Erstes', order: 0 } },
+        { module: { slug: 'a', title: 'Erstes', order: 0 } },
+      ]),
+    ).toEqual([
+      { slug: 'a', titel: 'Erstes', lektionen: 2 },
+      { slug: 'b', titel: 'Zweites', lektionen: 1 },
+    ]);
+    expect(() => pruefeKatalog([{ slug: 'A B', titel: 'x', lektionen: 1 }])).toThrow();
+    expect(() => pruefeKatalog([{ slug: 'a', titel: ' ', lektionen: 1 }])).toThrow();
+    expect(() =>
+      pruefeKatalog([
+        { slug: 'a', titel: 'x', lektionen: 1 },
+        { slug: 'a', titel: 'y', lektionen: 1 },
+      ]),
+    ).toThrow();
+  });
+
+  it('beantwortet eine Anfrage in Version 1 wie bisher, ohne den Katalog zu lesen', async () => {
+    const readKatalog = vi.fn(async () => KATALOG);
+    const v1 = await handleTeamSourceRequest(
+      new Request('https://app.example/api/platform/team-source', {
+        method: 'POST',
+        body: JSON.stringify({ schemaVersion: 1, mitglieder: [{ sub: 'a', benannt: true }] }),
+      }),
+      {
+        source: 'ai',
+        istDienst: async () => true,
+        readTeam: async () => new Map([['a', stand()]]),
+        readKatalog,
+        now: () => NOW,
+      },
+    );
+    const text = await v1.text();
+    expect(JSON.parse(text).schemaVersion).toBe(1);
+    expect(text).not.toMatch(/katalog|module/);
+    expect(readKatalog).not.toHaveBeenCalled();
+
+    const v2 = await handleTeamSourceRequest(
+      new Request('https://app.example/api/platform/team-source', {
+        method: 'POST',
+        body: JSON.stringify({ schemaVersion: 2, mitglieder: [{ sub: 'a', benannt: true }] }),
+      }),
+      {
+        source: 'ai',
+        istDienst: async () => true,
+        readTeam: async () => new Map([['a', stand()]]),
+        readKatalog,
+        now: () => NOW,
+      },
+    );
+    expect(await v2.json()).toMatchObject({ schemaVersion: 2, katalog: KATALOG });
   });
 });

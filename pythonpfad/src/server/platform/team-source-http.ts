@@ -16,13 +16,22 @@
  * Nur POST mit dem Diensttoken der Plattform (`istPlattformDienst`); ein
  * Personentoken oder eine Sitzung öffnet nichts. Keine CORS-Freigabe: Der
  * Aufruf kommt nur vom Server der Plattform.
+ *
+ * Version 2 (E5.7, Modulziele im Lernplan): Die Antwort trägt zusätzlich den
+ * Katalog der Module (Kennung, Titel, Lektionen – öffentliche Kursdaten),
+ * in den Summen die abgeschlossenen Lektionen je Modul und je benannter
+ * Person den Stand je Modul. Eine Anfrage in Version 1 bekommt weiter genau
+ * die Antwort von Version 1; so kann die Plattform zuerst ausgerollt werden.
  */
 
 import type { PlatformProgressSource } from './progress-source-http';
 
 export type PlatformTeamSourceName = 'python' | 'sql' | 'ai';
 
-export const TEAM_SOURCE_SCHEMA_VERSION = 1;
+export const TEAM_SOURCE_SCHEMA_VERSION = 2;
+/** Versionen, in denen die Plattform anfragen darf. */
+const ANFRAGE_VERSIONEN = [1, 2] as const;
+type AnfrageVersion = (typeof ANFRAGE_VERSIONEN)[number];
 /** Höchstens so viele Personen je Anfrage. */
 export const TEAM_SOURCE_MAX_MITGLIEDER = 500;
 /** Summen erst ab so vielen Personen, die die App kennt. */
@@ -31,9 +40,12 @@ export const TEAM_SOURCE_SUMMEN_AB = 3;
 const MAX_KOERPER = 64 * 1024;
 
 export type TeamAnfrage = {
-  schemaVersion: typeof TEAM_SOURCE_SCHEMA_VERSION;
+  schemaVersion: AnfrageVersion;
   mitglieder: Array<{ sub: string; benannt: boolean }>;
 };
+
+/** Ein Modul des Kurses, wie die Plattform es zur Auswahl zeigt. */
+export type KatalogModul = { slug: string; titel: string; lektionen: number };
 
 export type TeamSummen = {
   /** Personen, die die App kennt (dort schon über das Konto angemeldet). */
@@ -52,14 +64,25 @@ export type TeamBenannt = {
   letzteAktivitaet: string | null;
 };
 
-export type PlatformTeamSource = {
-  schemaVersion: typeof TEAM_SOURCE_SCHEMA_VERSION;
+export type PlatformTeamSourceV1 = {
+  schemaVersion: 1;
   source: PlatformTeamSourceName;
   generatedAt: string;
   angefragt: number;
   bekannt: number;
   summen: TeamSummen | null;
   benannt: TeamBenannt[];
+};
+
+export type PlatformTeamSource = {
+  schemaVersion: typeof TEAM_SOURCE_SCHEMA_VERSION;
+  source: PlatformTeamSourceName;
+  generatedAt: string;
+  angefragt: number;
+  bekannt: number;
+  katalog: KatalogModul[];
+  summen: (TeamSummen & { module: Array<{ slug: string; abgeschlossen: number }> }) | null;
+  benannt: Array<TeamBenannt & { module: Array<{ slug: string; completed: number }> }>;
 };
 
 const SUB = /^[A-Za-z0-9_-]{1,200}$/;
@@ -69,7 +92,8 @@ export function parseTeamAnfrage(koerper: unknown): TeamAnfrage | null {
   if (typeof koerper !== 'object' || koerper === null || Array.isArray(koerper)) return null;
   const k = koerper as Record<string, unknown>;
   if (Object.keys(k).sort().join(',') !== 'mitglieder,schemaVersion') return null;
-  if (k.schemaVersion !== TEAM_SOURCE_SCHEMA_VERSION || !Array.isArray(k.mitglieder)) return null;
+  const version = ANFRAGE_VERSIONEN.find((v) => v === k.schemaVersion);
+  if (version === undefined || !Array.isArray(k.mitglieder)) return null;
   if (k.mitglieder.length > TEAM_SOURCE_MAX_MITGLIEDER) return null;
   const gesehen = new Set<string>();
   const mitglieder: TeamAnfrage['mitglieder'] = [];
@@ -83,7 +107,7 @@ export function parseTeamAnfrage(koerper: unknown): TeamAnfrage | null {
     gesehen.add(e.sub);
     mitglieder.push({ sub: e.sub, benannt: e.benannt });
   }
-  return { schemaVersion: TEAM_SOURCE_SCHEMA_VERSION, mitglieder };
+  return { schemaVersion: version, mitglieder };
 }
 
 const TAG = new Intl.DateTimeFormat('en-CA', {
@@ -100,16 +124,100 @@ export function tagAus(iso: string | null): string | null {
   return Number.isNaN(datum.getTime()) ? null : TAG.format(datum);
 }
 
+const MODUL_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
 /**
- * Rechnet aus den Ständen der bekannten Personen die Antwort. `staende`
- * enthält nur Personen, die die App kennt (über `sub`).
+ * Katalog aus den veröffentlichten Lektionen samt Modul: Module in ihrer
+ * Reihenfolge, je mit der Zahl veröffentlichter Lektionen. Dasselbe Prädikat
+ * wie der Stand je Modul in der Fortschrittsquelle.
+ */
+export function katalogAus(
+  lektionen: ReadonlyArray<{ module: { slug: string; title: string; order: number } }>,
+): KatalogModul[] {
+  const je = new Map<string, { titel: string; order: number; lektionen: number }>();
+  for (const { module: m } of lektionen) {
+    const e = je.get(m.slug) ?? { titel: m.title, order: m.order, lektionen: 0 };
+    e.lektionen += 1;
+    je.set(m.slug, e);
+  }
+  return [...je.entries()]
+    .sort((x, y) => x[1].order - y[1].order || x[0].localeCompare(y[0]))
+    .map(([slug, e]) => ({ slug, titel: e.titel, lektionen: e.lektionen }));
+}
+
+/** Katalog prüfen: eindeutige Kennungen, Titel ohne Steuerzeichen, höchstens 50 Module. */
+export function pruefeKatalog(katalog: readonly KatalogModul[]): KatalogModul[] {
+  if (katalog.length > 50) throw new Error('katalog too long');
+  const gesehen = new Set<string>();
+  return katalog.map((m) => {
+    if (!MODUL_SLUG.test(m.slug) || gesehen.has(m.slug)) throw new Error('katalog slug invalid');
+    gesehen.add(m.slug);
+    const titel = m.titel.trim();
+    // eslint-disable-next-line no-control-regex
+    if (titel.length < 1 || titel.length > 200 || /[\u0000-\u001f]/.test(titel)) {
+      throw new Error('katalog title invalid');
+    }
+    if (!Number.isSafeInteger(m.lektionen) || m.lektionen < 0) throw new Error('katalog count');
+    return { slug: m.slug, titel, lektionen: m.lektionen };
+  });
+}
+
+/**
+ * Antwort in Version 2: wie Version 1, dazu Katalog und Stand je Modul.
+ * Module außerhalb des Katalogs werden nicht weitergegeben.
  */
 export function buildTeamSource(
   source: PlatformTeamSourceName,
   anfrage: TeamAnfrage,
   staende: ReadonlyMap<string, PlatformProgressSource>,
   now: Date,
+  katalog: readonly KatalogModul[],
 ): PlatformTeamSource {
+  const v1 = buildTeamSourceV1(source, anfrage, staende, now);
+  const geprueft = pruefeKatalog(katalog);
+  const imKatalog = new Set(geprueft.map((m) => m.slug));
+  const modulAus = (s: PlatformProgressSource, slug: string): number =>
+    s.modules.find((m) => m.slug === slug)?.completed ?? 0;
+  const bekannt = anfrage.mitglieder.filter((m) => staende.has(m.sub));
+  const alle = bekannt.map((m) => staende.get(m.sub)!);
+  return {
+    schemaVersion: TEAM_SOURCE_SCHEMA_VERSION,
+    source: v1.source,
+    generatedAt: v1.generatedAt,
+    angefragt: v1.angefragt,
+    bekannt: v1.bekannt,
+    katalog: geprueft,
+    summen: v1.summen
+      ? {
+          ...v1.summen,
+          module: geprueft.map((m) => ({
+            slug: m.slug,
+            abgeschlossen: alle.reduce((summe, s) => summe + modulAus(s, m.slug), 0),
+          })),
+        }
+      : null,
+    benannt: v1.benannt.map((b) => {
+      const s = staende.get(b.sub)!;
+      return {
+        ...b,
+        module: s.modules
+          .filter((m) => imKatalog.has(m.slug))
+          .map((m) => ({ slug: m.slug, completed: m.completed })),
+      };
+    }),
+  };
+}
+
+/**
+ * Rechnet aus den Ständen der bekannten Personen die Antwort in Version 1.
+ * `staende` enthält nur Personen, die die App kennt (über `sub`).
+ */
+export function buildTeamSourceV1(
+  source: PlatformTeamSourceName,
+  anfrage: TeamAnfrage,
+  staende: ReadonlyMap<string, PlatformProgressSource>,
+  now: Date,
+): PlatformTeamSourceV1 {
   const bekannt = anfrage.mitglieder.filter((m) => staende.has(m.sub));
   const alle = bekannt.map((m) => staende.get(m.sub)!);
   const summen: TeamSummen | null =
@@ -125,7 +233,7 @@ export function buildTeamSource(
         }
       : null;
   return {
-    schemaVersion: TEAM_SOURCE_SCHEMA_VERSION,
+    schemaVersion: 1,
     source,
     generatedAt: now.toISOString(),
     angefragt: anfrage.mitglieder.length,
@@ -154,6 +262,8 @@ export type TeamSourceHandlerDeps = {
     subs: readonly string[],
     query: { now: Date },
   ) => Promise<Map<string, PlatformProgressSource>>;
+  /** Module des Kurses in Reihenfolge; nur für Anfragen in Version 2. */
+  readKatalog: () => Promise<KatalogModul[]>;
   now?: () => Date;
   onError?: (event: string, error: unknown) => void;
 };
@@ -200,7 +310,11 @@ export async function handleTeamSourceRequest(
       anfrage.mitglieder.map((m) => m.sub),
       { now },
     );
-    return json(200, buildTeamSource(deps.source, anfrage, staende, now));
+    if (anfrage.schemaVersion === 1) {
+      return json(200, buildTeamSourceV1(deps.source, anfrage, staende, now));
+    }
+    const katalog = await deps.readKatalog();
+    return json(200, buildTeamSource(deps.source, anfrage, staende, now, katalog));
   } catch (error) {
     deps.onError?.('platform_team_source_read_failed', error);
     return json(500, { error: 'unavailable' });

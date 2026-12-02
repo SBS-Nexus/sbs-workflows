@@ -20,12 +20,12 @@ export type ProgressSource = (typeof PROGRESS_SOURCES)[number];
 
 /**
  * Version, die die drei Apps liefern (scripts/check-platform-sources.mjs
- * vergleicht sie mit den Adaptern). E5.7 hebt sie in drei Schritten auf 2:
- * (A) der Hub nimmt 1 und 2 an, (B) die Apps liefern 2 und diese Zahl wird 2,
- * (C) Modulziele. Der Hub liest die Quelle im Browser und kann keine Version
- * wählen; deshalb muss er eine neue Version kennen, bevor eine App sie liefert.
+ * vergleicht sie mit den Adaptern). Seit E5.7 Schritt B ist es 2; der Hub
+ * nimmt weiter auch 1 an. Er liest die Quelle im Browser und kann keine
+ * Version wählen – eine künftige Version 3 muss er annehmen, bevor eine App
+ * sie liefert.
  */
-export const PROGRESS_SOURCE_SCHEMA_VERSION = 1;
+export const PROGRESS_SOURCE_SCHEMA_VERSION = 2;
 /** Versionen, die der Hub annimmt. */
 const ANGENOMMENE_VERSIONEN: readonly number[] = [1, 2];
 const MODUL_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;

@@ -20,13 +20,23 @@
  *  - Fehler verlassen den Server nur als fester Code, nie als Meldung.
  *
  * Datensparsamkeit: Die Antwort enthält nur aggregierte Zahlen, feste
- * Aufzählungswerte und einen Zeitstempel — keine Namen, keine Kennungen,
- * keine Titel, keine Inhalte, keine Rohwerte eines Kompetenzmodells.
+ * Aufzählungswerte und einen Zeitstempel — keine Namen, keine Kennungen von
+ * Personen, keine Titel, keine Inhalte, keine Rohwerte eines
+ * Kompetenzmodells. Seit Version 2 (E5.7) kommen die Kennungen der Module
+ * dazu, je mit abgeschlossenen und vorhandenen Lektionen: öffentliche
+ * Kursdaten, eine feinere Aufteilung des Lektionsstands.
  */
 
 export type PlatformProgressSourceName = 'python' | 'sql' | 'ai';
 
-export const PROGRESS_SOURCE_SCHEMA_VERSION = 1;
+export const PROGRESS_SOURCE_SCHEMA_VERSION = 2;
+
+/** Höchstens so viele Module je Antwort. */
+export const PROGRESS_SOURCE_MAX_MODULE = 50;
+const MODUL_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+/** Stand eines Moduls: abgeschlossene und vorhandene (veröffentlichte) Lektionen. */
+export type PlatformProgressModule = { slug: string; completed: number; total: number };
 
 /**
  * Was „bereit" bei Konzepten bedeutet — quellspezifisch, nicht vergleichbar:
@@ -60,6 +70,8 @@ export type PlatformProgressSource = {
   concepts: { observed: number; ready: number; criterion: ConceptCriterion };
   activity: { lastActiveAt: string | null };
   projects: PlatformProgressProjects;
+  /** In Kursreihenfolge. */
+  modules: PlatformProgressModule[];
 };
 
 /** Was der Leser einer App liefert — vor der Prüfung. */
@@ -72,6 +84,8 @@ export type PlatformProgressInput = {
   lastActiveAt: Date | null;
   /** `null`, wenn die App keine Projekte kennt. */
   projects: { done: number; total: number } | null;
+  /** Stand je Modul in Kursreihenfolge, siehe `modulStand()`. */
+  modules: PlatformProgressModule[];
 };
 
 export const CONCEPT_CRITERION_BY_SOURCE: Readonly<
@@ -146,6 +160,27 @@ export function buildPlatformProgressSource(
     projects = { kind, done, total: projectTotal };
   }
 
+  if (input.modules.length > PROGRESS_SOURCE_MAX_MODULE) {
+    throw new ProgressSourceIntegrityError('too many modules');
+  }
+  const gesehen = new Set<string>();
+  const modules = input.modules.map((m, i) => {
+    if (typeof m.slug !== 'string' || !MODUL_SLUG.test(m.slug)) {
+      throw new ProgressSourceIntegrityError(`modules[${i}].slug is invalid`);
+    }
+    if (gesehen.has(m.slug)) throw new ProgressSourceIntegrityError('duplicate module slug');
+    gesehen.add(m.slug);
+    const modulFertig = count(m.completed, `modules[${i}].completed`);
+    const modulGesamt = count(m.total, `modules[${i}].total`);
+    if (modulFertig > modulGesamt) {
+      throw new ProgressSourceIntegrityError(`modules[${i}].completed exceeds total`);
+    }
+    return { slug: m.slug, completed: modulFertig, total: modulGesamt };
+  });
+  if (modules.reduce((summe, m) => summe + m.completed, 0) > completed) {
+    throw new ProgressSourceIntegrityError('module completions exceed lessons.completed');
+  }
+
   const hasActivity =
     lastActiveAt !== null ||
     startedLessons > 0 ||
@@ -163,7 +198,33 @@ export function buildPlatformProgressSource(
     concepts: { observed, ready, criterion: CONCEPT_CRITERION_BY_SOURCE[source] },
     activity: { lastActiveAt },
     projects,
+    modules,
   };
+}
+
+/**
+ * Stand je Modul aus den veröffentlichten Lektionen (mit Modul und dessen
+ * Reihenfolge) und den abgeschlossenen Lektionen der Person. Module ohne
+ * veröffentlichte Lektion fehlen.
+ */
+export function modulStand(
+  lektionen: ReadonlyArray<{ id: string; module: { slug: string; order: number } }>,
+  abgeschlossen: ReadonlySet<string>,
+): PlatformProgressModule[] {
+  const je = new Map<string, { order: number; completed: number; total: number }>();
+  for (const lektion of lektionen) {
+    const eintrag = je.get(lektion.module.slug) ?? {
+      order: lektion.module.order,
+      completed: 0,
+      total: 0,
+    };
+    eintrag.total += 1;
+    if (abgeschlossen.has(lektion.id)) eintrag.completed += 1;
+    je.set(lektion.module.slug, eintrag);
+  }
+  return [...je.entries()]
+    .sort((a, b) => a[1].order - b[1].order || a[0].localeCompare(b[0]))
+    .map(([slug, e]) => ({ slug, completed: e.completed, total: e.total }));
 }
 
 /** Diese Route kennt keinen Abfrageparameter. Jeder — auch ein leerer — wird abgewiesen. */
