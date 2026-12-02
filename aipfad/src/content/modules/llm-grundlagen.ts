@@ -10,7 +10,9 @@ export const llmGrundlagenModule: ModuleDraft = {
   summary: 'Tokens, Embeddings, Aufmerksamkeit, Kontextfenster, Nachrichtenrollen, Halluzination.',
   rationale:
     'Das ist der eigentliche Kern von AIPfad: keine Blackbox mehr, sondern nachvollziehbare Mechanik. Jede spätere Lektion zu Prompting, RAG oder Agents baut auf diesem Wortschatz auf.',
-  prerequisiteModuleSlugs: ['technischer-arbeitsplatz'],
+  // Kein Begriff aus dem Terminal-Modul wird hier gebraucht; so können Pfade
+  // ohne Terminal und Git direkt von der Orientierung hierher führen.
+  prerequisiteModuleSlugs: ['orientierung'],
   status: 'PUBLISHED',
   lessons: [
     {

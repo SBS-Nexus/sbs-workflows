@@ -116,6 +116,33 @@ Bedarf daraus ableiten — gelesen wird die Punktzahl bisher nirgends. Eine fein
 Schritt (in [`LEHRPLAN.md`](LEHRPLAN.md), „Nächste sinnvolle
 Ausbauschritte" Nr. 1, vermerkt).
 
+## 4a. Lernziel bestimmt den Zuschnitt
+
+Das Ziel aus dem Onboarding (`learningGoal`) bestimmt, **welche Module** der
+geführte Pfad enthält (`src/domain/path/lernziel.ts`); die Einstufung
+bestimmt das nie. Innerhalb des Pfads wird keine Lektion übersprungen.
+
+| Ziel                                                    | Module im Pfad                                                                                                               |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Als Entwickler:in                                       | alle, in Kursreihenfolge                                                                                                     |
+| Product- oder Business-Rolle, Governance und Compliance | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen, Embeddings, RAG, Structured Outputs & Tool Calling |
+| Allgemeines Verständnis                                 | wie oben, ohne Structured Outputs & Tool Calling                                                                             |
+| Als Entscheider:in                                      | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen                                                     |
+
+Module außerhalb des Pfads stehen auf der Pfadseite unter „Weitere Module“
+und bleiben offen. `lernzielBefunde()` prüft in den Unit-Tests, dass jeder
+Pfad für sich trägt: Vorausgesetzte Module stehen weiter vorn im selben
+Pfad, und jedes vorausgesetzte Konzept führt eine frühere Lektion dieses
+Pfads ein. Dafür setzt `llm-grundlagen` seit 02.12.2026 nur noch die
+Orientierung voraus (kein Begriff aus dem Terminal-Modul wird dort
+gebraucht).
+
+Der nächste Schritt (`getNextStep`) liest das Ziel bei jedem Aufruf frisch.
+Ein Wechsel auf der Pfadseite gilt deshalb sofort; Fortschritt bleibt
+unberührt. `LearningPath.lessonSlugs` und die gespeicherte Begründung werden
+beim Wechsel mitgeführt, die Pfadseite bildet die Begründung aber stets neu
+aus Ziel und Einstufung.
+
 ## 5. Was bewusst nicht getan wird
 
 Keine Punktesammelmechanik, keine Verlustmechanik, keine Ranglisten, keine
