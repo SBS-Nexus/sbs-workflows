@@ -36,12 +36,6 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
     defaultValue: true,
   },
   {
-    key: 'ORGANISATIONEN',
-    description:
-      'Organisationen, Kohorten und Lehrkraftbereich. Ausschalten für Installationen, die ausschließlich Einzelkonten führen.',
-    defaultValue: true,
-  },
-  {
     key: 'EDITOR_VORSCHLAEGE',
     description: 'Vorschlagsliste mit deutschen Erklärungen im Code-Editor (Strg + Leertaste).',
     defaultValue: true,

@@ -243,12 +243,11 @@ Lebenszeichen wäre schlimmer als keines.
 
 ### Funktionsschalter
 
-Vier Bereiche lassen sich ohne neue Fassung abschalten:
+Drei Bereiche lassen sich ohne neue Fassung abschalten:
 
 ```bash
 FEATURE_AUSFUEHRUNGS_VISUALISIERER="false"   # Zeitleiste abschalten
 FEATURE_WISSENSLANDKARTE="false"             # Konzeptgraph und Prognose
-FEATURE_ORGANISATIONEN="false"               # nur Einzelkonten
 FEATURE_EDITOR_VORSCHLAEGE="false"           # Vorschlagsliste im Editor
 ```
 
@@ -257,8 +256,11 @@ Wirksam nach einem Neustart. Gelesen werden nur die ausdrücklichen Werte
 Verhalten. Ohne jede gesetzte Variable funktioniert die Anwendung vollständig.
 
 Abgeschaltete Bereiche werden nicht nur ausgeblendet: Die Wissenslandkarte wird
-gar nicht erst berechnet, und die Organisationsseiten antworten wie nicht
-vorhanden.
+gar nicht erst berechnet.
+
+Den früheren Schalter `FEATURE_ORGANISATIONEN` gibt es seit E5.6 nicht mehr;
+Organisationen liegen auf der Lernplattform. Eine noch gesetzte Variable wirkt
+nicht und kann entfernt werden.
 
 ### Protokolle einsammeln
 

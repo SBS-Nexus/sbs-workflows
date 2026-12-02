@@ -29,13 +29,7 @@ import {
 
 const LANGER_NAME = 'Maximiliane-Alexandra von Testhausen-Langenberg';
 const VERTRAG = ['Überblick', 'Lernen', 'Üben', 'Projekte', 'Wiederholen', 'Profil'];
-const MENUE = [
-  'Profil und Einstellungen',
-  'Code-Labor',
-  'Organisationen',
-  'Tastaturkürzel',
-  'Abmelden',
-];
+const MENUE = ['Profil und Einstellungen', 'Code-Labor', 'Tastaturkürzel', 'Abmelden'];
 const BREITEN = [375, 639, 640, 700, 900, 1279, 1280];
 const SHOTS = 'test-results/screenshots';
 

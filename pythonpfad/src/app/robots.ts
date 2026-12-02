@@ -41,8 +41,6 @@ export default function robots(): MetadataRoute.Robots {
           '/labor',
           '/onboarding',
           '/einstufung',
-          '/organisation',
-          '/einladung',
           '/admin',
           '/api/',
           '/offline',

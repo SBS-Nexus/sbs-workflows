@@ -67,14 +67,6 @@ const PFADE: Readonly<Record<string, ReactNode>> = {
       <path d="M7.4 14h9.2" />
     </>
   ),
-  organisation: (
-    <>
-      <path d="M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14" />
-      <path d="M14 10h4a2 2 0 0 1 2 2v8" />
-      <path d="M3 20h18" />
-      <path d="M7.5 8h3M7.5 12h3M7.5 16h3M17 14h.01M17 17h.01" />
-    </>
-  ),
 
   // --- Bedienung ----------------------------------------------------------
   suchen: (
