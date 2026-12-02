@@ -426,12 +426,18 @@ nach dem vorigen ausgerollt:
     `docs/learning-auth/`, die Quelle ändert sich mit.
 - **Live geprüft:** alle vier Dienste auf dem jeweiligen Stand, Migration im
   preDeploy angewandt, Seiten des Hubs 200.
-- **Offen:**
-  - Die Modulauswahl auf einer echten Teamseite. „SBS Deutschland“ hat noch
-    kein Team, und der Katalog wird erst auf der Teamseite abgerufen.
-  - Ein Rundgang mit einer Person, die das Modul abschließt, bis zum Status
-    „erreicht“. Die Regeln dafür sind in Einheiten getestet; die Strecke
-    prüft bisher nur „offen“.
+- **Rundgang live** mit dem Testteam „Prüfung Modulziele“ in „SBS
+  Deutschland“ (danach archiviert):
+  - Die Kataloge aller drei Apps kommen an: PythonPfad 8, SQLPfad 8 und
+    AIPfad 10 Module, je mit Lektionszahl.
+  - Das Modulziel „KI verantwortungsvoll einsetzen“ wurde gespeichert und
+    wieder entfernt; das Prüfprotokoll nennt beide Male das Modul.
+  - Gefunden: Nach dem Hinzufügen sprang der Pfad im Browser auf PythonPfad,
+    die Modulliste blieb bei AIPfad. Falsch speichern ließ sich nichts, der
+    Server prüft gegen den Katalog. Behoben in #150.
+- **Offen:** Ein Rundgang mit einer Person, die das Modul abschließt, bis zum
+  Status „erreicht“. Die Regeln dafür sind in Einheiten getestet; die Strecke
+  prüft bisher nur „offen“.
 
 ## 12. E5.7 Modulziele im Lernplan (Plan, 02.12.2026)
 
