@@ -410,8 +410,10 @@ Lektionszahl im AIPfad zudem je Person etwas anderes.
 
 **Vertrag v2 (Fortschritts- und Team-Quelle):**
 
-- Fortschrittsquelle: zusätzlich `modules: [{ slug, title, completed, total }]`
-  in Kursreihenfolge (höchstens 50, Kennung `^[a-z0-9-]{1,64}$`).
+- Fortschrittsquelle: zusätzlich `modules: [{ slug, completed, total }]` in
+  Kursreihenfolge (höchstens 50, Kennung `^[a-z0-9][a-z0-9-]{0,63}$`). Bewusst
+  ohne Titel: Die Quelle bleibt bei Zahlen und Kennungen; Titel kommen nur aus
+  dem Katalog der Team-Quelle bzw. stehen im Lernplan.
 - Team-Quelle: `katalog: [{ slug, titel, lektionen }]`, je benannter Person
   `module: [{ slug, completed }]`, in den Summen (ab drei Personen)
   `module: [{ slug, abgeschlossen }]`. Einzelwerte weiter nur mit
