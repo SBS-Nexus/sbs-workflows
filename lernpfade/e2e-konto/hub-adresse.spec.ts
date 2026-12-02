@@ -20,7 +20,11 @@ test('alte Adresse leitet mit Pfad und Abfrage weiter, sonst bleibt alles, wie e
     maxRedirects: 0,
   });
   expect(alt.status()).toBe(307);
-  expect(alt.headers()['location']).toBe(`${basis}/organisation?quelle=lesezeichen`);
+  // Next.js kürzt ein Ziel auf derselben Origin wie die Anfrage zum Pfad. In der
+  // Strecke ist HUB_URL der Testserver selbst; live unterscheiden sich alte und
+  // neue Adresse, dort bleibt das Ziel vollständig (Prüfung nach dem Ausrollen).
+  const ziel = new URL(alt.headers()['location'] ?? '', alt.url()).href;
+  expect(ziel).toBe(`${basis}/organisation?quelle=lesezeichen`);
 
   const eigene = await request.get('/fortschritt', { maxRedirects: 0 });
   expect(eigene.status()).toBe(200);

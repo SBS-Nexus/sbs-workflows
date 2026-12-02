@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { anmeldenBeimKonto, fuelleAus } from './konto';
@@ -57,17 +57,37 @@ export function totp(geheimnis: string, zeit = Date.now()): string {
  * Zuletzt genutztes 30-Sekunden-Fenster je Schlüssel. ZITADEL nimmt einen Code
  * nur einmal an (Schutz vor Wiederholung); eine zweite Anmeldung im selben
  * Fenster wartet deshalb wie eine echte Authenticator-App auf den nächsten Code.
+ *
+ * Gemerkt wird in einer Datei neben testkonten.json, nicht im Speicher:
+ * Playwright startet nach einem Fehlschlag einen neuen Worker, und mit ihm
+ * ginge das Wissen verloren. Die nächste Strecke schickte dann denselben Code
+ * ein zweites Mal (CI zu #156: hub-abo, dann Fehlschlag, dann hub-domain).
  */
-const zuletztGenutzt = new Map<string, number>();
+function fensterDatei(): string {
+  const dir = process.env.KONTO_E2E_DIR;
+  if (!dir) throw new Error('KONTO_E2E_DIR fehlt.');
+  return path.join(dir, 'totp-fenster.json');
+}
+
+function gemerkteFenster(): Record<string, number> {
+  try {
+    return JSON.parse(readFileSync(fensterDatei(), 'utf8')) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
 
 async function frischerCode(page: Page, geheimnis: string): Promise<string> {
   const fenster = Math.floor(Date.now() / 30_000);
-  const letztes = zuletztGenutzt.get(geheimnis);
+  const letztes = gemerkteFenster()[geheimnis];
   if (letztes !== undefined && fenster <= letztes) {
     await page.waitForTimeout((letztes + 1) * 30_000 - Date.now() + 500);
   }
   const jetzt = Date.now();
-  zuletztGenutzt.set(geheimnis, Math.floor(jetzt / 30_000));
+  writeFileSync(
+    fensterDatei(),
+    JSON.stringify({ ...gemerkteFenster(), [geheimnis]: Math.floor(jetzt / 30_000) }),
+  );
   return totp(geheimnis, jetzt);
 }
 
