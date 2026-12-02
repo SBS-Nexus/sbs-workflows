@@ -399,6 +399,46 @@ Rundgang mit einer echten Firmendomain sowie E5.5 und E5.6.
     baut sich bei jeder Änderung der Liste neu auf.
 - Offen: Beitritt einer zweiten Person mit `@sbsdeutschland.de`.
 
+**02.12.2026, E5.7 live** (Abschnitt 12), in drei Schritten, jeder erst
+nach dem vorigen ausgerollt:
+
+- **(A)** #146 als `09eac9a`: Der Hub nimmt Fortschritts- und Team-Antworten
+  in Version 1 und 2 an. Nur der Hub ausgerollt.
+- **(B)** #147 als `42a4546`: Die drei Apps liefern Version 2.
+  - Fortschritt: Stand je Modul, nur Kennung und Zahlen, ohne Titel.
+  - Team: auf eine Anfrage in Version 2 Katalog, Summen je Modul (ab drei
+    Personen) und Stand je Modul der Benannten; auf Version 1 genau die alte
+    Antwort.
+  - Alle vier Dienste ausgerollt: `/api/ready` 200, beide Quellen ohne
+    Token 401.
+- **(C)** #148 als `072e6d8`: Modulziele im Lernplan, Migration
+  `lernplan_module` angewandt, die Team-Anfrage geht in Version 2. Die
+  Strecke gegen echten ZITADEL legt das Modulziel „KI verantwortungsvoll
+  einsetzen“ an und sieht „offen · 0 von N“ bei der Lehrkraft, unter „Dein
+  Lernplan“ und im Prüfprotokoll.
+- **Gefunden und behoben:**
+  - Ein CHECK, dessen Ausdruck NULL ergibt, gilt in Postgres als erfüllt; die
+    Migration verlangt den Titel darum ausdrücklich mit `IS NOT NULL`.
+  - Die Apps lesen Lektionen gesamt und je Modul aus denselben zwei Abfragen.
+    Getrennte Zählungen konnten auseinanderlaufen, und der Hub hätte dann die
+    ganze Antwort verworfen.
+  - Der Anmeldetest der Apps prüfte noch Version 1. Er ist eine Kopie aus
+    `docs/learning-auth/`, die Quelle ändert sich mit.
+- **Live geprüft:** alle vier Dienste auf dem jeweiligen Stand, Migration im
+  preDeploy angewandt, Seiten des Hubs 200.
+- **Rundgang live** mit dem Testteam „Prüfung Modulziele“ in „SBS
+  Deutschland“ (danach archiviert):
+  - Die Kataloge aller drei Apps kommen an: PythonPfad 8, SQLPfad 8 und
+    AIPfad 10 Module, je mit Lektionszahl.
+  - Das Modulziel „KI verantwortungsvoll einsetzen“ wurde gespeichert und
+    wieder entfernt; das Prüfprotokoll nennt beide Male das Modul.
+  - Gefunden: Nach dem Hinzufügen sprang der Pfad im Browser auf PythonPfad,
+    die Modulliste blieb bei AIPfad. Falsch speichern ließ sich nichts, der
+    Server prüft gegen den Katalog. Behoben in #150.
+- **Offen:** Ein Rundgang mit einer Person, die das Modul abschließt, bis zum
+  Status „erreicht“. Die Regeln dafür sind in Einheiten getestet; die Strecke
+  prüft bisher nur „offen“.
+
 ## 12. E5.7 Modulziele im Lernplan (Plan, 02.12.2026)
 
 **Warum:** Ein Lernplan-Eintrag gibt heute einen Pfad und eine Zahl von
