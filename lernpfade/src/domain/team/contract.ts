@@ -13,10 +13,10 @@ export type TeamSourceName = (typeof TEAM_SOURCES)[number];
 
 /**
  * Neueste Version, die die drei Apps beantworten (scripts/check-platform-sources.mjs
- * vergleicht sie mit den Adaptern). Der Hub nimmt Antworten in 1 und 2 an;
- * E5.7 hebt diese Zahl auf 2, sobald die Apps 2 kennen.
+ * vergleicht sie mit den Adaptern). Seit E5.7 Schritt B ist es 2; der Hub
+ * nimmt Antworten in 1 und 2 an.
  */
-export const TEAM_SOURCE_SCHEMA_VERSION = 1;
+export const TEAM_SOURCE_SCHEMA_VERSION = 2;
 /**
  * Version, in der der Hub anfragt. Eine App antwortet in der Version der
  * Anfrage; der Hub fragt erst in 2 an, wenn alle drei Apps 2 kennen (E5.7,

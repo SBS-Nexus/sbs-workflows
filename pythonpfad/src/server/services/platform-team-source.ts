@@ -1,6 +1,8 @@
 import 'server-only';
 import { prisma } from '@/server/db/prisma';
 import type { PlatformProgressSource } from '@/server/platform/progress-source-http';
+import { katalogAus, type KatalogModul } from '@/server/platform/team-source-http';
+import { veroeffentlichteLektion } from '@/server/services/platform-progress-source';
 import { readPlatformProgressSource } from '@/server/services/platform-progress-source';
 
 /**
@@ -31,4 +33,13 @@ export async function readTeamStaende(
     });
   }
   return staende;
+}
+
+/** E5.7 — Module des Kurses für die Auswahl im Lernplan der Plattform. */
+export async function readModulKatalog(): Promise<KatalogModul[]> {
+  const lektionen = await prisma.lesson.findMany({
+    where: veroeffentlichteLektion,
+    select: { module: { select: { slug: true, title: true, order: true } } },
+  });
+  return katalogAus(lektionen);
 }

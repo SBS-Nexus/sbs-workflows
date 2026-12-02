@@ -1,7 +1,7 @@
 import { istPlattformDienst } from '@/server/auth/zentral-zugriff';
 import { logger } from '@/server/observability/logger';
 import { handleTeamSourceRequest } from '@/server/platform/team-source-http';
-import { readTeamStaende } from '@/server/services/platform-team-source';
+import { readModulKatalog, readTeamStaende } from '@/server/services/platform-team-source';
 
 /**
  * E5.2 — Team-Quelle für die Lernpfade-Plattform (docs/E5-PLAN.md).
@@ -17,6 +17,7 @@ export async function POST(request: Request): Promise<Response> {
     source: 'python',
     istDienst: istPlattformDienst,
     readTeam: readTeamStaende,
+    readKatalog: readModulKatalog,
     onError: (event, error) =>
       logger.error(event, { error: error instanceof Error ? error.name : 'unknown' }),
   });

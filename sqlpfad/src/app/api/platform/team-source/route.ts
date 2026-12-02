@@ -1,6 +1,6 @@
 import { istPlattformDienst } from '@/server/auth/zentral-zugriff';
 import { handleTeamSourceRequest } from '@/server/platform/team-source-http';
-import { readTeamStaende } from '@/server/services/platform-team-source';
+import { readModulKatalog, readTeamStaende } from '@/server/services/platform-team-source';
 
 /**
  * E5.2 — Team-Quelle für die Lernpfade-Plattform (docs/E5-PLAN.md).
@@ -16,6 +16,7 @@ export async function POST(request: Request): Promise<Response> {
     source: 'sql',
     istDienst: istPlattformDienst,
     readTeam: readTeamStaende,
+    readKatalog: readModulKatalog,
     // SQLPfad hat keinen strukturierten Logger; nur Ereignis und Fehlerart.
     onError: (event, error) =>
       console.error(
