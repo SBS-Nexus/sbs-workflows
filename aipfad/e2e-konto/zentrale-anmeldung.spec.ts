@@ -106,7 +106,11 @@ test('das Zugriffstoken des Hubs öffnet die Fortschrittsquelle, sonst nichts', 
 
   const gueltig = await mit(`Bearer ${token}`);
   expect(gueltig.status).toBe(200);
-  expect((await gueltig.json()) as { schemaVersion: number }).toMatchObject({ schemaVersion: 1 });
+  // Seit E5.7 Schritt B: Version 2 mit Stand je Modul (ohne Titel).
+  expect((await gueltig.json()) as { schemaVersion: number; modules: unknown }).toMatchObject({
+    schemaVersion: 2,
+    modules: expect.any(Array),
+  });
 
   expect((await mit()).status).toBe(401);
   const [kopf, inhalt, signatur] = token.split('.');
