@@ -33,6 +33,25 @@ export KONTO_E2E_SYSTEMAPIUSERS
 echo "== ZITADEL starten"
 "${COMPOSE[@]}" up -d --wait --wait-timeout 300 konto-db konto
 
+# `zitadel ready` meldet bereit, bevor das HTTP-Gateway die API erreicht: In der
+# CI (02.12.2026) bekam der erste Aufruf 503 „connection refused“, die
+# Einrichtung brach ab. Darum warten, bis eine Anfrage über das Gateway
+# durchkommt. Jede Antwort unter 500 zählt, auch 401: Dann hat das Gateway
+# die API erreicht.
+echo "== Warten, bis die API über das Gateway antwortet"
+for versuch in $(seq 1 60); do
+  status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/admin/v1/healthz || true)
+  if [ "$status" != "000" ] && [ "$status" -lt 500 ]; then
+    echo "   antwortet ($status) nach $versuch Versuch(en)"
+    break
+  fi
+  if [ "$versuch" -eq 60 ]; then
+    echo "FEHLER: Die API antwortet nach 120 s nicht über das Gateway (zuletzt $status)." >&2
+    exit 1
+  fi
+  sleep 2
+done
+
 # KONTO_E2E_UMFANG=zitadel: nur ZITADEL und der Schlüssel des System-Nutzers,
 # etwa für die Probe der Kontoübernahme (konto/pruefung/uebernahme-pruefung.mjs).
 if [ "${KONTO_E2E_UMFANG:-alles}" = "zitadel" ]; then
