@@ -197,7 +197,7 @@ model LearningPlan {
   @@map("learning_plans")
 }
 
-/// Ein Eintrag im Lernplan: Pfad, Ziel in Lektionen (leer = alle) und Fälligkeit (Tag).
+/// Ein Eintrag im Lernplan: Pfad, Ziel in Lektionen (leer = alle) oder ein Modul, und Fälligkeit (Tag).
 model LearningPlanItem {
   id            String    @id @default(cuid())
   planId        String
@@ -208,6 +208,11 @@ model LearningPlanItem {
   targetLessons Int?
   /// Fälligkeit als Kalendertag ohne Uhrzeit.
   dueDate       DateTime? @db.Date
+  /// E5.7: Kennung eines Moduls des Pfads; dann ist das Ziel „alle Lektionen
+  /// des Moduls“ und `targetLessons` leer (Prüfung in der Datenbank).
+  moduleSlug    String?
+  /// Titel des Moduls beim Anlegen, für Anzeige und Prüfprotokoll.
+  moduleTitle   String?
 
   plan LearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
 
