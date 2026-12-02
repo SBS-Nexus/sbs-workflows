@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { modulAbschliessen, modulZuruecksetzen } from './aipfad-daten';
 import { anmeldenBeimKonto, testkonten } from './konto';
 import { anmeldenMitZweitemFaktor, kontoMitZweitemFaktor } from './zweiter-faktor';
 
@@ -160,8 +161,12 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
   await adminSeite.getByRole('list', { name: 'Teams' }).getByRole('link', { name: 'Vertrieb' }).click();
   await lernplan.getByLabel('Pfad', { exact: true }).selectOption('ai');
   const modulFeld = lernplan.getByLabel('Modul (optional)');
-  const modulWert = await modulFeld.locator('option', { hasText: 'KI verantwortungsvoll einsetzen' }).getAttribute('value');
+  const modulOption = modulFeld.locator('option', { hasText: 'KI verantwortungsvoll einsetzen' });
+  const modulWert = await modulOption.getAttribute('value');
   expect(modulWert).toBeTruthy();
+  // Lektionen im Modul laut Katalog der App, etwa „… (4 Lektionen)“.
+  const modulLektionen = Number((await modulOption.textContent())?.match(/\((\d+) Lektion/)?.[1]);
+  expect(modulLektionen).toBeGreaterThan(0);
   await modulFeld.selectOption(modulWert!);
   await expect(lernplan.getByLabel('Ziel: abgeschlossene Lektionen')).toBeDisabled();
   await lernplan.getByLabel('Fällig bis (optional)').fill(faellig);
@@ -182,6 +187,23 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
   await expect(modulEintrag).toContainText('Modul „KI verantwortungsvoll einsetzen“');
   await expect(modulEintrag).toContainText(/0 von \d+/);
   await expect(modulEintrag).toContainText('offen');
+
+  // Ada schließt das Modul in AIPfad ab (Testdaten, siehe aipfad-daten.ts):
+  // „erreicht“ unter „Dein Lernplan“ und bei der Lehrkraft. Danach wieder
+  // heraus, damit keine andere Strecke den Fortschritt sieht.
+  expect(await modulAbschliessen(lernend.email, modulWert!)).toBeGreaterThan(0);
+  try {
+    await lernSeite.reload();
+    // Fälligkeit und Stand stehen in getrennten Elementen; im Text hängen sie
+    // aneinander („01.01.20274 von 4“), darum mit fester Zahl statt Muster.
+    await expect(modulEintrag).toContainText(`${modulLektionen} von ${modulLektionen} · erreicht`);
+    await adminSeite.reload();
+    await expect(lernplan.getByRole('list', { name: 'Namentlich: AIPfad' }).nth(1)).toContainText(
+      `Ada Testkonto: erreicht · ${modulLektionen} von ${modulLektionen}`,
+    );
+  } finally {
+    await modulZuruecksetzen(lernend.email, modulWert!);
+  }
 
   await adminSeite.goto(orgAdresse);
   await expect(adminSeite.getByRole('region', { name: 'Prüfprotokoll' })).toContainText(

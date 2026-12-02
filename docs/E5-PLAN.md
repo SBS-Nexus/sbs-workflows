@@ -435,9 +435,16 @@ nach dem vorigen ausgerollt:
   - Gefunden: Nach dem Hinzufügen sprang der Pfad im Browser auf PythonPfad,
     die Modulliste blieb bei AIPfad. Falsch speichern ließ sich nichts, der
     Server prüft gegen den Katalog. Behoben in #150.
-- **Offen:** Ein Rundgang mit einer Person, die das Modul abschließt, bis zum
-  Status „erreicht“. Die Regeln dafür sind in Einheiten getestet; die Strecke
-  prüft bisher nur „offen“.
+  - Ebenfalls gefunden, aus E5.3: Jede Teamseite mit Lernplan warf beim Laden
+    React-Fehler #418. „Lernplan löschen“ ist ein Formular und stand in einem
+    Absatz; der Browser schließt einen Absatz vor einem Formular, das HTML
+    passte dann nicht mehr zu React. Behoben in #151; die Strecke lädt die
+    Teamseite neu und lässt keinen solchen Fehler zu.
+- **„erreicht“ in der Strecke:** Die Testperson schließt das Modul in AIPfad
+  ab (Testfortschritt direkt in AIPfads Datenbank, `e2e-konto/aipfad-daten.ts`;
+  wie AIPfad eine Lektion abschließt, prüft AIPfad selbst). Danach zeigen
+  Lehrkraft und „Dein Lernplan“ „erreicht · N von N“. Der Fortschritt wird
+  danach wieder herausgenommen.
 
 ## 12. E5.7 Modulziele im Lernplan (Plan, 02.12.2026)
 

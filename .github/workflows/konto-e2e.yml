@@ -156,6 +156,9 @@ jobs:
       # weil DATABASE_URL hier AIPfad gehört; playwright.konto.config.ts reicht
       # sie dem Hub als DATABASE_URL weiter.
       HUB_DATABASE_URL: postgresql://aipfad:aipfad@localhost:5432/plattform
+      # E5.7: Die Strecke schreibt Testfortschritt direkt in AIPfads Datenbank
+      # (e2e-konto/aipfad-daten.ts). Eigener Name, damit klar ist, wessen sie ist.
+      AIPFAD_DATABASE_URL: postgresql://aipfad:aipfad@localhost:5432/aipfad?schema=public
 
     steps:
       - uses: actions/checkout@v4
