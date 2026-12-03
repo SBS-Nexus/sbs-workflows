@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { hubLinks } from '@/lib/learning-shell';
 
 /**
  * Vorgelagerte Zugriffsprüfung (in Next.js 16 heißt diese Datei `proxy.ts`;
@@ -26,6 +27,26 @@ const PROTECTED_PREFIXES = [
   '/einstufung',
   '/admin',
 ];
+
+/**
+ * Seit E5.6 (02.12.2026) liegen Organisationen auf der Plattform, nicht mehr
+ * in PythonPfad. Alte Lesezeichen und Einladungslinks führen zum
+ * Organisationsbereich im Hub. Ohne konfigurierten Hub gibt es kein Ziel, und
+ * die Adressen enden wie jede unbekannte Seite.
+ *
+ * Bewusst 307 statt 308: Eine dauerhafte Weiterleitung merkt sich der Browser,
+ * und eine falsch gesetzte Hub-Adresse ließe sich dann nicht mehr korrigieren.
+ */
+const MOVED_TO_HUB = ['/organisation', '/einladung'];
+
+function hubOrganisationUrl(pathname: string): string | null {
+  const moved = MOVED_TO_HUB.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  if (!moved) return null;
+  const hub = hubLinks(process.env.NEXT_PUBLIC_LEARNING_HUB_URL);
+  return hub ? `${hub.home}/organisation` : null;
+}
 
 const SESSION_COOKIE = 'pythonpfad_session';
 
@@ -79,6 +100,12 @@ export default function proxy(request: NextRequest): NextResponse {
     }
   }
 
+  // --- Umgezogene Bereiche ------------------------------------------------
+  const hubZiel = hubOrganisationUrl(pathname);
+  if (hubZiel && (request.method === 'GET' || request.method === 'HEAD')) {
+    return withStrictTransport(NextResponse.redirect(hubZiel, 307));
+  }
+
   // --- Zugriffsschutz ------------------------------------------------------
   const needsSession = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -88,6 +115,9 @@ export default function proxy(request: NextRequest): NextResponse {
     const url = request.nextUrl.clone();
     url.pathname = '/anmelden';
     url.search = '';
+    // Nach der Anmeldung geht es dorthin zurück; geprüft wird das Ziel erst
+    // beim Verwenden (`sicheresZiel()` in server/auth/zentral-zustand.ts).
+    url.searchParams.set('ziel', `${pathname}${request.nextUrl.search}`);
     return withStrictTransport(NextResponse.redirect(url));
   }
 

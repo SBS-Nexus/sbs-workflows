@@ -1,0 +1,344 @@
+// Lernpfade-Plattform – Datenmodell (E5, docs/E5-PLAN.md)
+//
+// Leitgedanken:
+//  * Die Plattform weiß, wer in welcher Organisation was darf. Was jemand
+//    gelernt hat, bleibt in den Apps; hier steht kein Lernstand.
+//  * Personen sind über `sub` des gemeinsamen Kontos (konto.lernpfade.net)
+//    bekannt. Es gibt keine eigene Personentabelle und keine Passwörter.
+//  * Jeder Fremdschlüssel hat eine explizite Löschregel: Organisation löschen
+//    löscht alles darunter, nie etwas bei den Personen.
+//  * Das Prüfprotokoll hält Verwaltungshandlungen fest, nie Lernverhalten.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  // Mit Endung: Der Hub prüft seine Server-Module mit `node --test` ohne
+  // Bündler; Next und TypeScript nehmen `.ts`-Importe ebenso.
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Rolle in einer Organisation. Bewusst getrennt von jeder Rolle in den Apps.
+enum OrgRole {
+  /// Verwaltet die Organisation: Rollen, Plätze, Prüfprotokoll.
+  ADMIN
+  /// Lädt Lernende ein, führt Teams und Lernpläne (ab E5.2/E5.3).
+  TEACHER
+  /// Lernt. Nur diese Rolle belegt einen Platz.
+  LEARNER
+}
+
+enum OrgStatus {
+  /// Selbst angelegt, kostenlos, begrenzte Plätze (bis E7).
+  TRIAL
+  ACTIVE
+  /// Gesperrt: lesbar für Admins, keine Einladungen, kein Beitritt.
+  SUSPENDED
+}
+
+model Organization {
+  id           String    @id @default(cuid())
+  slug         String    @unique
+  name         String
+  /// Plätze für Lernende. Admins und Lehrkräfte belegen keinen Platz.
+  seats        Int       @default(10)
+  status       OrgStatus @default(TRIAL)
+  /// E7.3: Ende der Testphase (30 Tage ab Anlage). Danach nimmt die Organisation
+  /// niemanden mehr auf, bis ein Abo besteht; gelöscht wird nichts.
+  trialEndsAt  DateTime?
+  createdBySub String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  memberships      Membership[]
+  invitations      Invitation[]
+  auditEntries     AuditEntry[]
+  teams            Team[]
+  domains          OrganizationDomain[]
+  trialReminders   TrialReminder[]
+  /// E7.2: Kunde bei Stripe; Rechnungsdaten liegen dort, nicht hier.
+  stripeCustomerId String?              @unique
+  subscription     BillingSubscription?
+  vatChecks        VatCheck[]
+  offerRequests    OfferRequest[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// `sub` des gemeinsamen Kontos.
+  sub            String
+  /// Anzeigename aus dem Konto, beim Beitritt und bei jedem Besuch aktualisiert.
+  displayName    String
+  role           OrgRole  @default(LEARNER)
+  joinedAt       DateTime @default(now())
+  /// E7.3b: bestätigte Adresse, nur bei Admins – für Vertragsmitteilungen wie das
+  /// Ende der Testphase. Wird beim Rollenwechsel weg von Admin geleert.
+  email          String?
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  teams        TeamMembership[]
+
+  @@unique([organizationId, sub])
+  @@index([sub])
+  @@index([organizationId, role])
+  @@map("memberships")
+}
+
+/// Einladung per Link. Gespeichert wird nur der SHA-256-Hash des Tokens; ein
+/// Datenbankleck gibt keine einlösbaren Einladungen preis.
+model Invitation {
+  id             String    @id @default(cuid())
+  organizationId String
+  role           OrgRole   @default(LEARNER)
+  tokenHash      String    @unique
+  /// Optional an eine bestätigte Adresse gebunden; dann genau einmal einlösbar.
+  email          String?
+  /// Wie oft der Link einlösbar ist. Gebundene Einladungen: 1.
+  maxUses        Int       @default(1)
+  uses           Int       @default(0)
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdBySub   String
+  createdAt      DateTime  @default(now())
+  /// E5.2: Wer einlöst, kommt direkt in dieses Team. Archiviert oder gelöscht: nur in die Organisation.
+  teamId         String?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  team         Team?        @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([expiresAt])
+  @@map("invitations")
+}
+
+/// Wer wann was verwaltet hat. Ausdrücklich kein Beobachtungswerkzeug.
+model AuditEntry {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorSub       String
+  /// Name zum Zeitpunkt der Handlung, damit das Protokoll lesbar bleibt.
+  actorName      String
+  /// Maschinenlesbar, etwa `organization.created` oder `invitation.accepted`.
+  action         String
+  targetType     String
+  targetId       String?
+  /// Ein ganzer Satz für die Anzeige.
+  summary        String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("audit_entries")
+}
+
+/// E5.2: Team innerhalb einer Organisation (in PythonPfad „Kohorte“). Eine
+/// Person kann in mehreren Teams sein. Summen gibt es nur über Teams, nie über
+/// frei gewählte Personengruppen (docs/E5-PLAN.md, Abschnitt 10).
+model Team {
+  id             String    @id @default(cuid())
+  organizationId String
+  slug           String
+  name           String
+  /// Archivierte Teams bleiben lesbar, nehmen aber niemanden mehr auf.
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      TeamMembership[]
+  invitations  Invitation[]
+  plan         LearningPlan?
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+  @@map("teams")
+}
+
+/// Zugehörigkeit zu einem Team, mit der Einwilligung der Person.
+model TeamMembership {
+  id               String    @id @default(cuid())
+  teamId           String
+  membershipId     String
+  /// Stand namentlich zeigen? Standardmäßig aus, jederzeit widerrufbar. Ohne
+  /// Einwilligung fließt die Person nur in Summen ab drei Personen ein.
+  shareProgress    Boolean   @default(false)
+  /// Wann die Einwilligung zuletzt geändert wurde, damit nachvollziehbar bleibt, ab wann sie galt.
+  consentChangedAt DateTime?
+  addedAt          DateTime  @default(now())
+
+  team       Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, membershipId])
+  @@index([membershipId])
+  @@map("team_memberships")
+}
+
+/// E5.3: Lernplan eines Teams (einer je Team). Gibt Pfade, Reihenfolge, Ziel
+/// und Fälligkeit vor; ob ein Ziel erreicht ist, rechnet der Hub aus dem Stand
+/// der Pfade. Hier steht nie ein Lernstand.
+model LearningPlan {
+  id        String   @id @default(cuid())
+  teamId    String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  team  Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  items LearningPlanItem[]
+
+  @@map("learning_plans")
+}
+
+/// Ein Eintrag im Lernplan: Pfad, Ziel in Lektionen (leer = alle) oder ein Modul, und Fälligkeit (Tag).
+model LearningPlanItem {
+  id            String    @id @default(cuid())
+  planId        String
+  position      Int
+  /// `python`, `sql` oder `ai` (Prüfung in der Datenbank).
+  path          String
+  /// Abgeschlossene Lektionen als Ziel; `null` heißt: alle Lektionen des Pfads.
+  targetLessons Int?
+  /// Fälligkeit als Kalendertag ohne Uhrzeit.
+  dueDate       DateTime? @db.Date
+  /// E5.7: Kennung eines Moduls des Pfads; dann ist das Ziel „alle Lektionen
+  /// des Moduls“ und `targetLessons` leer (Prüfung in der Datenbank).
+  moduleSlug    String?
+  /// Titel des Moduls beim Anlegen, für Anzeige und Prüfprotokoll.
+  moduleTitle   String?
+
+  plan LearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, position])
+  @@map("learning_plan_items")
+}
+
+/// E5.4: Domain einer Organisation. Bestätigt über einen TXT-Eintrag
+/// `_lernpfade-verifizierung.<domain>`; danach können Personen mit einer
+/// bestätigten Adresse dieser Domain als Lernende beitreten. Eine Domain ist
+/// höchstens für eine Organisation bestätigt (Teilindex in der Migration).
+model OrganizationDomain {
+  id             String    @id @default(cuid())
+  organizationId String
+  /// Klein geschrieben, Umlautdomains in Punycode.
+  domain         String
+  /// Prüfwert im TXT-Eintrag. Steht öffentlich im DNS und ist kein Geheimnis.
+  token          String
+  verifiedAt     DateTime?
+  /// Beitritt per Domain eingeschaltet; wirkt nur, solange die Domain bestätigt ist.
+  joinEnabled    Boolean   @default(true)
+  lastCheckedAt  DateTime?
+  createdBySub   String
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, domain])
+  @@index([domain])
+  @@map("organization_domains")
+}
+
+/// E7.2: Abo einer Organisation bei Stripe (eines je Organisation). Gespiegelt
+/// aus den Webhooks; maßgeblich bleibt Stripe. Plätze = Menge des Abos.
+model BillingSubscription {
+  id                   String    @id @default(cuid())
+  organizationId       String    @unique
+  stripeSubscriptionId String    @unique
+  /// Stripe-Status: active, trialing, past_due, canceled, unpaid, incomplete …
+  status               String
+  /// `month` oder `year`.
+  interval             String
+  quantity             Int
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  /// Im Testmodus angelegt (Schlüssel `sk_test_…`).
+  testMode             Boolean   @default(false)
+  /// E7.5a: `charge_automatically` (Karte, Lastschrift) oder `send_invoice`
+  /// (Kauf auf Rechnung, Angebot für Unternehmen).
+  collectionMethod     String    @default("charge_automatically")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("billing_subscriptions")
+}
+
+/// E7.2: Verarbeitete Stripe-Ereignisse. Stripe stellt mindestens einmal zu;
+/// diese Tabelle macht jede Verarbeitung genau einmal wirksam.
+model StripeEvent {
+  id          String    @id
+  type        String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+
+  @@map("stripe_events")
+}
+
+/// E7.3b: Welche Erinnerung an das Ende der Testphase schon verschickt ist.
+/// Eindeutig je Organisation und Art – so geht keine doppelt hinaus, auch
+/// wenn zwei Läufe gleichzeitig arbeiten.
+model TrialReminder {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// '7' (sieben Tage vorher) oder '1' (am Vortag)
+  kind           String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, kind])
+  @@map("trial_reminders")
+}
+
+/// E7.4a: Prüfung einer USt-IdNr. über VIES vor einer Bestellung ohne
+/// Umsatzsteuer (Reverse Charge). Nachweis für die Rechnung, aufbewahrt wie
+/// Rechnungen (zehn Jahre). Darum lässt sich eine Organisation mit Prüfungen
+/// nicht löschen (Restrict); gelöscht wird ohnehin keine.
+model VatCheck {
+  id                String   @id @default(cuid())
+  organizationId    String
+  /// Mit Vorsatz, etwa `ATU12345678`; Griechenland `EL…`.
+  vatId             String
+  valid             Boolean
+  /// Abfragekennung von VIES; fehlt, wenn VIES keine vergibt.
+  requestIdentifier String?
+  checkedAt         DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, checkedAt])
+  @@map("vat_checks")
+}
+
+/// E7.5a: Angebotsanfrage für Unternehmen (ab 50 Lernende). Höchstens eine
+/// offene je Organisation (Teilindex in der Migration). Sie gilt als
+/// angenommen, sobald ein Abo läuft; zurückziehen kann sie ein Admin.
+/// Rechnungsdaten liegen beim Kunden in Stripe, nicht hier.
+model OfferRequest {
+  id              String    @id @default(cuid())
+  organizationId  String
+  seats           Int
+  poNumber        String?
+  message         String?
+  /// `open`, `accepted` oder `withdrawn`
+  status          String    @default("open")
+  requestedBySub  String
+  requestedByName String
+  createdAt       DateTime  @default(now())
+  closedAt        DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("offer_requests")
+}

@@ -282,4 +282,148 @@ export const concepts: ConceptDraft[] = [
     difficulty: 4,
     prerequisiteSlugs: ['while-schleife'],
   },
+
+  // --- Stufe 4: Listen und Tupel ---------------------------------------------
+  {
+    slug: 'listenindex',
+    name: 'Index und Ausschnitt',
+    description:
+      'Der Zugriff auf ein Element über seine Position, beginnend bei 0. Negative Indizes zählen vom Ende, ein Ausschnitt wie liste[1:3] liefert eine neue Liste ohne das Element an der Endposition.',
+    difficulty: 2,
+    prerequisiteSlugs: ['liste'],
+  },
+  {
+    slug: 'listen-veraendern',
+    name: 'Listen verändern',
+    description:
+      'append(), insert(), remove() und pop() verändern eine Liste selbst. Sie geben dafür nichts Brauchbares zurück – mit Ausnahme von pop(), das das entfernte Element liefert.',
+    difficulty: 2,
+    prerequisiteSlugs: ['listenindex'],
+  },
+  {
+    slug: 'sortieren',
+    name: 'Sortieren',
+    description:
+      'liste.sort() sortiert die Liste selbst und gibt None zurück. sorted(liste) lässt das Original unverändert und liefert eine neue, sortierte Liste. reverse=True kehrt die Reihenfolge um.',
+    difficulty: 3,
+    prerequisiteSlugs: ['listen-veraendern'],
+  },
+  {
+    slug: 'listen-auswerten',
+    name: 'Listen auswerten',
+    description:
+      'in, count(), index(), min(), max() und sum() beantworten die häufigsten Fragen an eine Liste ohne eigene Schleife. enumerate() liefert beim Durchlaufen zu jedem Element seine Position.',
+    difficulty: 3,
+    prerequisiteSlugs: ['listenindex', 'akkumulator'],
+  },
+  {
+    slug: 'tupel',
+    name: 'Tupel und Entpacken',
+    description:
+      'Ein Tupel bündelt eine feste Anzahl zusammengehöriger Werte und lässt sich nach dem Anlegen nicht verändern. Beim Entpacken verteilt a, b = tupel die Teile auf mehrere Variablen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['listen-veraendern', 'zuweisung'],
+  },
+
+  // --- Stufe 5: Wörterbücher und Mengen --------------------------------------
+  {
+    slug: 'woerterbuch',
+    name: 'Wörterbuch',
+    description:
+      'Ordnet Schlüsseln Werte zu, etwa Produktnamen ihren Preisen. Zugriff über den Schlüssel statt über eine Position; ein fehlender Schlüssel führt zu einem KeyError, get() liefert stattdessen einen Ersatzwert.',
+    difficulty: 3,
+    prerequisiteSlugs: ['listenindex', 'listen-veraendern'],
+  },
+  {
+    slug: 'woerterbuch-durchlaufen',
+    name: 'Wörterbücher durchlaufen und zählen',
+    description:
+      'items() liefert Paare aus Schlüssel und Wert, values() nur die Werte. Mit woerterbuch.get(schluessel, 0) + 1 entsteht beim Durchlaufen eine Strichliste.',
+    difficulty: 3,
+    prerequisiteSlugs: ['woerterbuch', 'akkumulator', 'tupel'],
+  },
+  {
+    slug: 'datensaetze',
+    name: 'Listen von Datensätzen',
+    description:
+      'Eine Liste von Wörterbüchern mit denselben Schlüsseln – wie eine Tabelle, in der jedes Wörterbuch eine Zeile ist. Filtern, Summieren und Gruppieren funktionieren mit einer Schleife über die Zeilen.',
+    difficulty: 4,
+    prerequisiteSlugs: ['woerterbuch-durchlaufen', 'listen-auswerten'],
+  },
+  {
+    slug: 'menge',
+    name: 'Menge',
+    description:
+      'Eine Sammlung ohne Doppelungen und ohne feste Reihenfolge. set() entfernt Doppelungen, &, | und - bilden Schnittmenge, Vereinigung und Differenz. Eine leere Menge entsteht nur mit set().',
+    difficulty: 3,
+    prerequisiteSlugs: ['listen-auswerten', 'sortieren'],
+  },
+
+  // --- Stufe 6: Funktionen ----------------------------------------------------
+  {
+    slug: 'funktion-definieren',
+    name: 'Funktion definieren und aufrufen',
+    description:
+      'def gibt einem Ablauf einen Namen. Die Definition allein führt nichts aus; erst der Aufruf mit Name und Klammern lässt den Rumpf laufen. Definiert wird vor dem ersten Aufruf.',
+    difficulty: 3,
+    prerequisiteSlugs: ['for-schleife'],
+  },
+  {
+    slug: 'parameter-rueckgabe',
+    name: 'Parameter und Rückgabewert',
+    description:
+      'Parameter nehmen beim Aufruf Werte entgegen, return gibt ein Ergebnis zurück und beendet die Funktion. print() zeigt nur an; eine Funktion ohne return liefert None.',
+    difficulty: 3,
+    prerequisiteSlugs: ['funktion-definieren'],
+  },
+  {
+    slug: 'standardwerte',
+    name: 'Standardwerte und benannte Argumente',
+    description:
+      'Ein Parameter mit Standardwert darf beim Aufruf fehlen. Beim Namen übergebene Argumente landen unabhängig von der Reihenfolge im richtigen Parameter. Parameter mit Standardwert stehen hinter denen ohne.',
+    difficulty: 3,
+    prerequisiteSlugs: ['parameter-rueckgabe'],
+  },
+  {
+    slug: 'gueltigkeitsbereich',
+    name: 'Gültigkeitsbereich',
+    description:
+      'Variablen aus dem Rumpf gelten nur während des Aufrufs. Hinein geht es über Parameter, heraus über return. Eine übergebene Liste ist dieselbe Liste – Änderungen daran wirken auch außerhalb.',
+    difficulty: 4,
+    prerequisiteSlugs: ['parameter-rueckgabe', 'listen-veraendern'],
+  },
+
+  // --- Stufe 7: Fehler finden und behandeln -----------------------------------
+  {
+    slug: 'traceback-lesen',
+    name: 'Tracebacks lesen',
+    description:
+      'Ein Traceback wird von unten nach oben gelesen: Die letzte Zeile nennt Fehlertyp und Beschreibung, die unterste File-Zeile den Ort des Abbruchs, die Zeilen darüber den Weg dorthin.',
+    difficulty: 3,
+    prerequisiteSlugs: ['fehlermeldung', 'funktion-definieren'],
+  },
+  {
+    slug: 'systematisch-debuggen',
+    name: 'Systematisch Fehler suchen',
+    description:
+      'Fehler ohne Meldung werden eingegrenzt, indem Soll und Ist an einer kleinen Eingabe verglichen und Zwischenstände mit beschrifteten Kontrollausgaben sichtbar gemacht werden. Eine Vermutung, eine Änderung, ein Test.',
+    difficulty: 4,
+    prerequisiteSlugs: ['traceback-lesen', 'code-tracing'],
+  },
+  {
+    slug: 'ausnahmen-behandeln',
+    name: 'Ausnahmen abfangen',
+    description:
+      'try und except fangen einen erwartbaren Fehler wie ValueError ab, sodass das Programm weiterläuft; else läuft nur bei Erfolg. Ein except ohne Fehlertyp versteckt auch Programmierfehler.',
+    difficulty: 4,
+    prerequisiteSlugs: ['traceback-lesen', 'typumwandlung'],
+  },
+  {
+    slug: 'eigene-pruefungen',
+    name: 'Eigene Prüfungen mit raise und assert',
+    description:
+      'raise ValueError("…") weist ungültige Eingaben mit verständlicher Meldung zurück. assert prüft beim Entwickeln, ob eigene Funktionen das Erwartete liefern – auch an den Grenzfällen.',
+    difficulty: 4,
+    prerequisiteSlugs: ['ausnahmen-behandeln', 'parameter-rueckgabe'],
+  },
 ];

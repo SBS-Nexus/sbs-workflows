@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/server/db/prisma';
-import { pfadBegruendung } from '@/domain/placement/placement';
+import { bandZuPunktzahl, pfadBegruendung } from '@/domain/placement/placement';
+import { pfadModulSlugs, type Lernziel } from '@/domain/path/lernziel';
 import { veroeffentlichteAufgabe, veroeffentlichteLektion } from '@/server/content/publication';
 import type { LearningPathModel } from '@/generated/prisma/models';
 
@@ -10,11 +11,12 @@ import type { LearningPathModel } from '@/generated/prisma/models';
  * nächsten sinnvollen Schritt. Priorität: fällige Wiederholungen → begonnene
  * Lektion → nächste offene Lektion → alles erledigt.
  *
- * Diese Ausbaustufe hat genau einen Kurs und überspringt nie eine Lektion
- * (siehe pythonpfad/docs/LERNMODELL.md §7 "Grundregel") — der Pfad enthält deshalb schlicht alle
- * veröffentlichten Lektionen in Modul-/Lektionsreihenfolge, nicht personalisiert
- * gekürzt. Eine Einstufung kann das später verfeinern, ohne dass sich diese
- * Funktion ändert.
+ * Diese Ausbaustufe hat genau einen Kurs. Welche Module der Pfad enthält,
+ * bestimmt das Lernziel der Person (`domain/path/lernziel.ts`); innerhalb
+ * dieser Module wird nie eine Lektion übersprungen. Das Ziel wird bei jedem
+ * Aufruf frisch gelesen, nicht aus `LearningPath.lessonSlugs`: So gilt ein
+ * geändertes Ziel sofort, und neue Lektionen erscheinen ohne Umbau des
+ * gespeicherten Pfads.
  */
 
 export type NextStep =
@@ -68,8 +70,12 @@ export async function getNextStep(userId: string): Promise<NextStep> {
   });
   const completedIds = completed.map((l) => l.lessonId);
 
+  const { slugs } = await pfadModuleFuer(userId);
   const nextLesson = await prisma.lesson.findFirst({
-    where: { ...veroeffentlichteLektion, id: { notIn: completedIds } },
+    where: {
+      AND: [veroeffentlichteLektion, { module: { is: { slug: { in: slugs } } } }],
+      id: { notIn: completedIds },
+    },
     orderBy: [{ module: { order: 'asc' } }, { order: 'asc' }],
   });
   if (nextLesson) {
@@ -102,7 +108,11 @@ export async function getOrCreatePath(userId: string): Promise<LearningPathModel
     throw new Error('Kein veröffentlichter Kurs vorhanden — wurde die Datenbank geseedet?');
   }
 
-  const lessonSlugs = course.modules.flatMap((mod) => mod.lessons.map((lesson) => lesson.slug));
+  const { learningGoal } = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { learningGoal: true },
+  });
+  const lessonSlugs = pfadLektionen(course.modules, learningGoal);
 
   const path = await prisma.learningPath.create({
     data: {
@@ -112,11 +122,83 @@ export async function getOrCreatePath(userId: string): Promise<LearningPathModel
       lessonSlugs,
       // Derselbe Text wie beim Abschluss des Onboardings — zwei Fassungen
       // desselben Satzes liefen auseinander.
-      rationale: pfadBegruendung(null),
+      rationale: pfadBegruendung(null, learningGoal),
     },
   });
 
   await prisma.user.update({ where: { id: userId }, data: { currentPathId: path.id } });
 
   return path;
+}
+
+/** Lektionen des Pfads in Reihenfolge, als Momentaufnahme für `LearningPath`. */
+export function pfadLektionen(
+  module: readonly { slug: string; lessons: readonly { slug: string }[] }[],
+  ziel: Lernziel,
+): string[] {
+  const imPfad = pfadModulSlugs(
+    ziel,
+    module.map((m) => m.slug),
+  );
+  return module
+    .filter((m) => imPfad.includes(m.slug))
+    .flatMap((m) => m.lessons.map((lesson) => lesson.slug));
+}
+
+/**
+ * Lernziel der Person, die Module ihres Pfads in Kursreihenfolge und die
+ * Punktzahl der Einstufung (für die Begründung auf der Pfadseite).
+ */
+export async function pfadModuleFuer(
+  userId: string,
+): Promise<{ ziel: Lernziel; slugs: string[]; punktzahl: number | null }> {
+  const { learningGoal, placementScore } = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { learningGoal: true, placementScore: true },
+  });
+  const veroeffentlicht = await prisma.courseModule.findMany({
+    where: { status: 'PUBLISHED', course: { status: 'PUBLISHED' } },
+    orderBy: { order: 'asc' },
+    select: { slug: true },
+  });
+  return {
+    ziel: learningGoal,
+    punktzahl: placementScore,
+    slugs: pfadModulSlugs(
+      learningGoal,
+      veroeffentlicht.map((m) => m.slug),
+    ),
+  };
+}
+
+/**
+ * Ändert das Lernziel. Der gespeicherte Pfad bekommt dieselbe Begründung
+ * und Lektionsliste wie bei einem neuen Onboarding mit diesem Ziel; der
+ * Fortschritt bleibt unberührt.
+ */
+export async function setzeLernziel(userId: string, ziel: Lernziel): Promise<void> {
+  const course = await prisma.course.findFirst({
+    where: { status: 'PUBLISHED' },
+    include: {
+      modules: {
+        where: { status: 'PUBLISHED' },
+        orderBy: { order: 'asc' },
+        include: { lessons: { where: { status: 'PUBLISHED' }, orderBy: { order: 'asc' } } },
+      },
+    },
+  });
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { learningGoal: ziel },
+    select: { placementScore: true },
+  });
+  if (!course) return;
+  const band = user.placementScore === null ? null : bandZuPunktzahl(user.placementScore);
+  await prisma.learningPath.updateMany({
+    where: { userId },
+    data: {
+      lessonSlugs: pfadLektionen(course.modules, ziel),
+      rationale: pfadBegruendung(band, ziel),
+    },
+  });
 }

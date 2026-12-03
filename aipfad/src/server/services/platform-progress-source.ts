@@ -5,6 +5,7 @@ import { meetsPrerequisite } from '@/domain/mastery/mastery';
 import {
   buildPlatformProgressSource,
   latestDate,
+  modulStand,
   type PlatformProgressSource,
 } from '@/server/platform/progress-source-http';
 
@@ -41,19 +42,15 @@ export async function readPlatformProgressSource(
   if (!userId) throw new TypeError('userId is required');
 
   const [
-    lessonsTotal,
-    lessonsCompleted,
     startedLessons,
     reviewsDue,
     mastery,
     lastAttempt,
     lastLab,
     lastCompletion,
+    modulLektionen,
+    erledigt,
   ] = await Promise.all([
-    prisma.lesson.count({ where: veroeffentlichteLektion }),
-    prisma.lessonProgress.count({
-      where: { userId, state: 'COMPLETED', lesson: veroeffentlichteLektion },
-    }),
     prisma.lessonProgress.count({ where: { userId, state: { not: 'NOT_STARTED' } } }),
     prisma.reviewQueueItem.count({
       where: { userId, completedAt: null, dueAt: { lte: now }, exercise: veroeffentlichteAufgabe },
@@ -65,6 +62,16 @@ export async function readPlatformProgressSource(
       _max: { startedAt: true, completedAt: true },
     }),
     prisma.lessonProgress.aggregate({ where: { userId }, _max: { completedAt: true } }),
+    // Lektionen insgesamt und je Modul (E5.7) aus einer Abfrage je Seite – kein Versatz,
+    // wenn währenddessen eine Lektion abgeschlossen wird.
+    prisma.lesson.findMany({
+      where: veroeffentlichteLektion,
+      select: { id: true, module: { select: { slug: true, order: true } } },
+    }),
+    prisma.lessonProgress.findMany({
+      where: { userId, state: 'COMPLETED', lesson: veroeffentlichteLektion },
+      select: { lessonId: true },
+    }),
   ]);
 
   const scores = mastery.map((row) => row.masteryScore).filter(isValidScore);
@@ -72,7 +79,8 @@ export async function readPlatformProgressSource(
   return buildPlatformProgressSource(
     'ai',
     {
-      lessons: { completed: lessonsCompleted, total: lessonsTotal },
+      // Aus denselben Abfragen wie der Stand je Modul: Summen und Module passen immer zusammen.
+      lessons: { completed: erledigt.length, total: modulLektionen.length },
       startedLessons,
       reviewsDue,
       concepts: {
@@ -86,6 +94,7 @@ export async function readPlatformProgressSource(
         lastCompletion._max.completedAt,
       ),
       projects: null,
+      modules: modulStand(modulLektionen, new Set(erledigt.map((e) => e.lessonId))),
     },
     now,
   );
