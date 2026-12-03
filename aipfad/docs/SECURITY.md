@@ -206,6 +206,14 @@ die den Modus vergisst, zählt nur. Beide Modi rechnen dieselbe Grenze — der
 Trockenlauf zeigt also, was der Ernstfall täte, und nicht etwas Ähnliches.
 Der Weg von Trockenlauf zu Ernstfall steht in docs/DEPLOYMENT.md.
 
+**Sicherheitsbremse (E6.5).** Eine falsch gesetzte Frist ist eine gültige
+Zahl und käme durch jede Prüfung beim Start. Deshalb hält der Ernstlauf an,
+wenn eine Regel mehr als 10 % ihrer Datenart und mehr als 50 Zeilen löschen
+würde: Die Regel meldet `failed` mit `RetentionLimitExceededError`, gelöscht
+wird nichts, die übrigen Regeln laufen weiter. Der Trockenlauf kündigt das mit
+`confirmationRequired: true` an. `RETENTION_CONFIRM` gibt eine Menge frei,
+gebunden an Regel, Frist und Höchstzahl (`src/server/retention/limit.ts`).
+
 **Zugang.** Die Route ist nur mit dem Kopfzeilenwert
 `Authorization: Bearer <CRON_SECRET>` benutzbar; so ruft der Cron-Service
 geplante Läufe auf, wie zuvor Vercel. Geprüft wird VOR jedem Datenbankzugriff. Fehlt die Kopfzeile, ist

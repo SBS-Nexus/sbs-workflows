@@ -140,11 +140,13 @@ Getroffen nach dem Maßstab „Board eines Enterprise-SaaS“:
   ab 17.12.2026). Danach wird mit ausdrücklicher Freigabe auf `execute`
   umgestellt. Tor: Der erste Ernstlauf meldet `success` und 0 gelöscht, wie
   der Trockenlauf.
-- **Vorschlag für später:** eine Sicherheitsbremse im Lauf. Würde ein
-  Ernstlauf mehr als einen festen Anteil der Zeilen löschen, bricht er ab und
-  meldet `failed`, bis die Menge ausdrücklich bestätigt ist. Das schützt vor
-  einer falsch gesetzten Frist. Gebaut wird sie zusammen mit E07, das die
-  Auditzeilen als zweite Regel anmeldet.
+- **Sicherheitsbremse, gebaut am 03.12.2026** zusammen mit E07, das die
+  Auditzeilen als zweite Regel anmeldet: Würde ein Ernstlauf mehr als 10 %
+  einer Datenart (und mehr als 50 Zeilen) löschen, löscht er dort nichts und
+  meldet `failed`, bis die Menge mit `RETENTION_CONFIRM` bestätigt ist. Das
+  schützt vor einer falsch gesetzten Frist. Der Trockenlauf kündigt es an.
+  Vor dem Ausrollen muss `AUDIT_RETENTION_DAYS` am Dienst `aipfad` stehen,
+  sonst startet AIPfad nicht (`aipfad/docs/DEPLOYMENT.md`).
 
 **30.11.2026, E6.3 live** (#118, Hub und alle drei Apps auf `4b41f60`):
 

@@ -43,6 +43,8 @@ export const attemptRetentionRule: RetentionRule = {
   // zwei getrennte Where-Literale auseinanderdriften.
   countCandidates: (cutoff) => prisma.attempt.count({ where: attemptRetentionWhere(cutoff) }),
 
+  countTotal: () => prisma.attempt.count(),
+
   deleteCandidates: async (cutoff) => {
     const ergebnis = await prisma.attempt.deleteMany({ where: attemptRetentionWhere(cutoff) });
     return ergebnis.count;
@@ -80,6 +82,8 @@ export const auditRetentionRule: RetentionRule = {
   // Dieselbe Bauweise wie bei Attempt: EINE Stelle für die fachliche Grenze,
   // von Zählen und Löschen gemeinsam benutzt.
   countCandidates: (cutoff) => prisma.auditEvent.count({ where: auditRetentionWhere(cutoff) }),
+
+  countTotal: () => prisma.auditEvent.count(),
 
   deleteCandidates: async (cutoff) => {
     const ergebnis = await prisma.auditEvent.deleteMany({ where: auditRetentionWhere(cutoff) });

@@ -1,6 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { isAllowedHubOriginSetting } from '@/server/platform/review-source-http';
+import { parseRetentionConfirmations } from '@/server/retention/limit';
 import {
   pruefeZentraleAnmeldung,
   zentraleAnmeldungFelder,
@@ -86,6 +87,22 @@ const envSchema = z.object({
    * ausdrücklich wählen.
    */
   RETENTION_MODE: z.enum(['dry-run', 'execute']).default('dry-run'),
+  /**
+   * Bestätigung für eine große Löschmenge (Sicherheitsbremse, E6.5).
+   *
+   * Leer (Vorgabe) heißt: Ein Ernstlauf, der mehr als ein Zehntel einer
+   * Datenart löschen würde, hält an. `REGEL:TAGE:HÖCHSTZAHL` gibt genau diese
+   * Menge bei genau dieser Frist frei, mehrere durch Komma. Nach dem Lauf
+   * wieder leeren. Siehe docs/DEPLOYMENT.md.
+   */
+  RETENTION_CONFIRM: z
+    .string()
+    .trim()
+    .default('')
+    .refine((wert) => parseRetentionConfirmations(wert) !== null, {
+      message:
+        'RETENTION_CONFIRM muss leer sein oder REGEL:TAGE:HÖCHSTZAHL enthalten, z. B. ATTEMPT_RETENTION:365:1200.',
+    }),
   /**
    * Origin des Lernpfade-Hubs, der die schreibgeschützte Wiederholungsquelle
    * (LP-05B, `/api/platform/review-source`) aus dem Browser lesen darf.

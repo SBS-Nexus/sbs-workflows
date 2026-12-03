@@ -8,6 +8,7 @@ const GEPRUEFTE_VARIABLEN = [
   'AUDIT_RETENTION_DAYS',
   'CRON_SECRET',
   'RETENTION_MODE',
+  'RETENTION_CONFIRM',
   'AUTH_SECRET',
   'NEXT_RUNTIME',
   'FEATURE_ZENTRALE_ANMELDUNG',
@@ -30,6 +31,7 @@ function gueltigeUmgebung(): void {
   // Kein echtes Geheimnis, nur ein hinreichend langer Testwert.
   process.env.CRON_SECRET = 'testgeheimnis-nur-fuer-unit-tests';
   process.env.RETENTION_MODE = 'dry-run';
+  delete process.env.RETENTION_CONFIRM;
   process.env.NEXT_RUNTIME = 'nodejs';
   delete process.env.AUTH_SECRET;
   for (const name of [
@@ -170,6 +172,17 @@ describe('Konfigurationsvertrag beim Serverstart', () => {
     const { register } = await import('@/instrumentation');
 
     await expect(register()).rejects.toThrow('RETENTION_MODE');
+  });
+
+  it('weist eine unlesbare Löschbestätigung ab und nimmt eine gültige an', async () => {
+    process.env.RETENTION_CONFIRM = 'ja';
+    const { register } = await import('@/instrumentation');
+    await expect(register()).rejects.toThrow('RETENTION_CONFIRM');
+
+    vi.resetModules();
+    process.env.RETENTION_CONFIRM = 'ATTEMPT_RETENTION:365:1200';
+    const { register: erneut } = await import('@/instrumentation');
+    await expect(erneut()).resolves.toBeUndefined();
   });
 
   it('startet im Trockenlauf und im Ernstfall', async () => {

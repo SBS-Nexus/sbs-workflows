@@ -125,6 +125,9 @@ Teilfehler mit echten Tabellen verlässlich herbeizuführen ist schwer, und
 eine zweite produktive Datenart nur für einen Test zu erfinden wäre teurer
 als die Eigenschaft, die sie belegen soll.
 
+`tests/unit/retention-limit.test.ts` prüft die Sicherheitsbremse als reine
+Rechnung.
+
 `tests/integration/retention.test.ts` prüft gegen echte Zeilen, was nur dort
 sichtbar wird. `ATTEMPT_RETENTION_DAYS` ist im Integrationstest-Setup fest
 auf 365 Tage gepinnt, damit eine lokale `.env` die Testgrenze nicht verändert: Der Trockenlauf zählt eine Zeile und lässt beide stehen; der

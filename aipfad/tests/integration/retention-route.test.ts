@@ -155,6 +155,7 @@ describe('Geplanter Aufbewahrungslauf (Route)', () => {
           retentionDays: () => 30,
           cutoffAt: (now: Date, tage: number) => new Date(now.getTime() - tage * TAG),
           countCandidates: () => Promise.reject(new RangeError('Zählen fehlgeschlagen')),
+          countTotal: () => Promise.resolve(0),
           deleteCandidates: () => Promise.resolve(0),
         },
         {
@@ -167,6 +168,7 @@ describe('Geplanter Aufbewahrungslauf (Route)', () => {
             nachlaeufer.gelaufen = true;
             return Promise.resolve(0);
           },
+          countTotal: () => Promise.resolve(0),
           deleteCandidates: () => Promise.resolve(0),
         },
       ],

@@ -161,6 +161,46 @@ describe('Aufbewahrung (Integration mit echter Datenbank)', () => {
     expect(await prisma.attempt.findUnique({ where: { id: danach } })).not.toBeNull();
   });
 
+  it('löscht eine große Menge erst nach Bestätigung', async () => {
+    const userId = await nutzerAnlegen('bremse');
+    const exerciseId = await aufgabeHolen();
+    // Mindestens so viele alte Zeilen, wie schon da sind: Damit liegt der
+    // Anteil sicher über der Grenze, egal was andere Tests hinterlassen haben.
+    const menge = Math.max(60, await prisma.attempt.count());
+    await prisma.attempt.createMany({
+      data: Array.from({ length: menge }, () => ({
+        userId,
+        exerciseId,
+        submittedAnswer: {},
+        result: 'PASSED' as const,
+        hintsUsed: 0,
+        durationMs: 5000,
+        createdAt: new Date(JETZT.getTime() - 400 * TAG),
+      })),
+    });
+
+    const gebremst = await lauf('execute');
+    expect(gebremst.status).toBe('failed');
+    expect(gebremst.rules[0]?.errorType).toBe('RetentionLimitExceededError');
+    expect(await zaehle(userId)).toBe(menge);
+
+    const bestaetigt = await runRetention({
+      rules: [attemptRetentionRule],
+      mode: 'execute',
+      now: JETZT,
+      runId: 'test-bestaetigt',
+      confirmations: [
+        {
+          ruleId: 'ATTEMPT_RETENTION',
+          retentionDays: 365,
+          maxRows: gebremst.rules[0]?.candidateCount ?? 0,
+        },
+      ],
+    });
+    expect(bestaetigt.status).toBe('success');
+    expect(await zaehle(userId)).toBe(0);
+  });
+
   it('führt die produktiv angemeldeten Regeln aus, seit E07 zwei', async () => {
     const bericht = await runRetention({
       rules: PRODUKTIVE_REGELN,

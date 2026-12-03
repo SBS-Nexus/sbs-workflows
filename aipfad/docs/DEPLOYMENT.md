@@ -156,6 +156,16 @@ planmäßige Läufe; `RETENTION_MODE` bleibt bis dahin `dry-run`.
    mit 500; der Cron-Service endet dann mit einem Fehler, und Railway zeigt
    den Lauf als fehlgeschlagen.
 
+**Wenn die Sicherheitsbremse anhält.** Meldet ein Ernstlauf
+`RetentionLimitExceededError`, hat er bei dieser Regel nichts gelöscht.
+
+1. Zuerst die Frist prüfen (`retentionDays` im Bericht). Ist sie falsch, die
+   Variable korrigieren; mehr ist nicht nötig.
+2. Ist die Menge gewollt, `RETENTION_CONFIRM=REGEL:TAGE:HÖCHSTZAHL` setzen, mit
+   `ruleId`, `retentionDays` und etwas mehr als `candidateCount` aus dem
+   Bericht, zum Beispiel `ATTEMPT_RETENTION:365:1200`.
+3. Nach dem nächsten erfolgreichen Lauf `RETENTION_CONFIRM` wieder leeren.
+
 **Zeitplan.** Der Service `aipfad-retention` hat den Cron Schedule
 `0 3 * * *`. Railway rechnet in **UTC**, und die Minute ist nicht zugesichert.
 Läuft der vorige Lauf noch, überspringt Railway den neuen. Variablen:
