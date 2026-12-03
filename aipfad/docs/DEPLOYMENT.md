@@ -38,11 +38,26 @@ Anfragen annimmt.
 
 ## Umgebungsvariablen
 
-Siehe `.env.example`. Notwendig: `DATABASE_URL`, `DEPLOYMENT_ID` und seit
-E04A `CRON_SECRET`. `APP_URL` hat lokal den Standard `http://localhost:3000`;
-in Produktion muss sie auf die echte HTTPS-Adresse gesetzt werden. Optional:
-`ATTEMPT_RETENTION_DAYS`, `RETENTION_MODE` (Vorgabe `dry-run`),
-`SEED_DEMO_USERS`.
+Siehe `.env.example`. Notwendig: `DATABASE_URL`, `DEPLOYMENT_ID`, seit
+E04A `CRON_SECRET` und seit E07 `AUDIT_RETENTION_DAYS`. `APP_URL` hat lokal
+den Standard `http://localhost:3000`; in Produktion muss sie auf die echte
+HTTPS-Adresse gesetzt werden. Optional: `ATTEMPT_RETENTION_DAYS`,
+`RETENTION_MODE` (Vorgabe `dry-run`), `SEED_DEMO_USERS`.
+
+`AUDIT_RETENTION_DAYS` ist Pflicht, ohne Vorgabewert und **größer als 0**.
+Der Grund liegt in der Datenart: Für `AuditEvent` ist die altersbasierte
+Aufbewahrung der einzige Löschweg — es gibt keinen fachlichen Pfad, der eine
+Auditzeile entfernt. Ein stiller Vorgabewert oder eine 0 (im Rahmen:
+„abgeschaltet") hieße deshalb, Auditzeilen für immer zu behalten; das wäre
+eine Aufbewahrungsentscheidung, die niemand getroffen hat. Deshalb bricht
+der Start ab, statt etwas anzunehmen.
+
+Welche Frist richtig ist, entscheidet die Bereitstellung. `.env.example`
+zeigt `365` als **technischen Beispielwert**; das ist ausdrücklich keine
+rechtliche Empfehlung, und dieses Dokument trifft keine rechtliche
+Einordnung. Wie `ATTEMPT_RETENTION_DAYS` unterliegt die Variable dem
+Bereitstellungszyklus: Eine Änderung wirkt erst in einer neuen
+Bereitstellung.
 
 `CRON_SECRET` ist Pflicht, weil die Anwendung seit E04A einen Zeitplan hat,
 der eine Route mit Löschwirkung aufruft. Ohne Geheimnis wäre entweder die
@@ -116,7 +131,11 @@ Frist. Das passt zur frischen Datenbank. Schritt 5 verlangt mehrere
 planmäßige Läufe; `RETENTION_MODE` bleibt bis dahin `dry-run`.
 
 1. `CRON_SECRET` im Service `aipfad` setzen — eigener, zufälliger Wert,
-   mindestens 16 Zeichen, nicht der Platzhalter aus `.env.example`.
+   mindestens 16 Zeichen, nicht der Platzhalter aus `.env.example` — und
+   `AUDIT_RETENTION_DAYS` auf die für diese Bereitstellung festgelegte positive
+   Frist setzen. Die Variable ist seit E07 Pflicht: Ohne sie startet die
+   Anwendung nicht, und `0` ist für Auditzeilen ungültig. Sie muss deshalb
+   gesetzt sein, **bevor** ein Stand mit E07 ausgerollt wird.
 2. `RETENTION_MODE=dry-run` setzen.
 3. Bereitstellen.
 4. Den Cron-Service `aipfad-retention` anlegen (unten) und den ersten Lauf
@@ -126,6 +145,9 @@ planmäßige Läufe; `RETENTION_MODE` bleibt bis dahin `dry-run`.
    unerwartet hohe Zahl ist der Grund, warum dieser Schritt vor dem nächsten
    steht. Mehrere planmäßige Läufe abwarten.
 6. Erst dann `RETENTION_MODE=execute` setzen — ausdrücklich, nicht nebenbei.
+   In diesem Modus löscht derselbe Lauf sowohl abgelaufene `Attempt`- als
+   auch abgelaufene `AuditEvent`-Zeilen nach ihren jeweiligen Fristen;
+   diese Löschungen sind unwiderruflich.
 7. Railway rollt nach dem Speichern neu aus. Das ist nötig: `getEnv()` hält das
    geprüfte Ergebnis je Prozess fest, sodass eine laufende Instanz ihren alten
    Modus behalten würde.
@@ -133,6 +155,16 @@ planmäßige Läufe; `RETENTION_MODE` bleibt bis dahin `dry-run`.
 9. Weiter beobachten. Ein Lauf mit `partial-failure` oder `failed` antwortet
    mit 500; der Cron-Service endet dann mit einem Fehler, und Railway zeigt
    den Lauf als fehlgeschlagen.
+
+**Wenn die Sicherheitsbremse anhält.** Meldet ein Ernstlauf
+`RetentionLimitExceededError`, hat er bei dieser Regel nichts gelöscht.
+
+1. Zuerst die Frist prüfen (`retentionDays` im Bericht). Ist sie falsch, die
+   Variable korrigieren; mehr ist nicht nötig.
+2. Ist die Menge gewollt, `RETENTION_CONFIRM=REGEL:TAGE:HÖCHSTZAHL` setzen, mit
+   `ruleId`, `retentionDays` und etwas mehr als `candidateCount` aus dem
+   Bericht, zum Beispiel `ATTEMPT_RETENTION:365:1200`.
+3. Nach dem nächsten erfolgreichen Lauf `RETENTION_CONFIRM` wieder leeren.
 
 **Zeitplan.** Der Service `aipfad-retention` hat den Cron Schedule
 `0 3 * * *`. Railway rechnet in **UTC**, und die Minute ist nicht zugesichert.
@@ -163,7 +195,8 @@ und die Anwendung selbst läuft unverändert weiter. Auf Vercel ging das nur
 über eine neue Bereitstellung oder das Anhalten des ganzen Projekts.
 
 `ATTEMPT_RETENTION_DAYS=0` schaltet die Regel ab, wirkt aber ebenfalls erst
-mit der neuen Bereitstellung.
+mit der neuen Bereitstellung. `AUDIT_RETENTION_DAYS=0` ist kein
+Ausschalter: Die Anwendung startet damit gar nicht erst.
 
 Was eine Rücknahme NICHT leistet: Bereits gelöschte Zeilen kommen dadurch
 nicht zurück. Weder ein Code-Rückbau noch das Umschalten auf `dry-run` stellt

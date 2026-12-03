@@ -67,6 +67,7 @@ jobs:
       # Testwerte, keine echten Geheimnisse (wie in den CI-Läufen der Apps).
       # Jede App liest nur, was sie braucht.
       CRON_SECRET: 'ci-testgeheimnis-kein-echtes-geheimnis'
+      AUDIT_RETENTION_DAYS: '365'
       RETENTION_MODE: 'dry-run'
       AUTH_SECRET: ci-lauf-geheimnis-ohne-jede-bedeutung-0123456789
       FEATURE_SQL_RUNNER: 'false'
@@ -148,6 +149,7 @@ jobs:
       SEED_DEMO_USERS: 'false'
       # Testwerte, keine echten Geheimnisse (wie in aipfad-ci.yml).
       CRON_SECRET: 'ci-testgeheimnis-kein-echtes-geheimnis'
+      AUDIT_RETENTION_DAYS: '365'
       RETENTION_MODE: 'dry-run'
       # Der Hub liest die Adresse auch zur Laufzeit (process.env[name] wird nicht
       # eingebacken); deshalb für den ganzen Job, nicht nur beim Bauen.

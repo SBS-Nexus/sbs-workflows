@@ -399,7 +399,7 @@ ein Programm nutzt, sonst Weg 1. Zeit ist bis Herbst 2027.
 
 ## 12. E7.5a Angebot für Unternehmen (03.12.2026)
 
-**Gebaut** (Zweig `claude/e7-5-angebot-20261202`). Ab 50 Lernenden gibt es
+**Live seit 03.12.2026** (#159). Ab 50 Lernenden gibt es
 kein Abo zum Selbstbuchen, sondern ein Angebot: Jahresvertrag, Preis je
 Platz ab 9 € netto im Monat, Kauf auf Rechnung mit 30 Tagen Zahlungsziel,
 auf Wunsch mit Bestellnummer.
@@ -457,7 +457,9 @@ auf Wunsch mit Bestellnummer.
 6. Zieht der Kunde die Anfrage im Hub zurück, kommt eine Mail; ein
    offenes Angebot dann im Dashboard stornieren.
 
-**Einmalig, vor dem ersten Angebot (für dich):**
+**Einmalig, vor dem ersten Angebot.** Im Testkonto am 03.12.2026 eingerichtet
+und mit Test-Uhren geprüft (Ende 30 Tage nach Fälligkeit, vorher zwei
+Erinnerungen). Das Live-Konto braucht dasselbe noch einmal:
 
 - Im Webhook-Ziel des Hubs zusätzlich das Ereignis `invoice.overdue`
   abonnieren.

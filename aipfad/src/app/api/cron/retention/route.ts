@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getEnv } from '@/server/env';
 import { logger, newRequestId } from '@/server/observability/logger';
 import { istGueltigerCronAufruf } from '@/server/retention/cron-auth';
+import { parseRetentionConfirmations } from '@/server/retention/limit';
 import { PRODUKTIVE_REGELN } from '@/server/retention/rules';
 import { runRetention } from '@/server/retention/runner';
 
@@ -59,6 +60,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     mode,
     now: new Date(),
     runId,
+    // `env.ts` hat die Form beim Start geprüft; `null` kann hier nicht
+    // entstehen und hieße im Zweifel: nichts ist bestätigt.
+    confirmations: parseRetentionConfirmations(env.RETENTION_CONFIRM) ?? [],
     onRuleFinished: (ergebnis) => {
       // Eine Zeile je Regel, niemals eine je gelöschtem Datensatz: Zahlen
       // gehören ins Protokoll, Inhalte nicht.
@@ -69,7 +73,9 @@ export async function GET(request: Request): Promise<NextResponse> {
         status: ergebnis.status,
         retentionDays: ergebnis.retentionDays,
         candidateCount: ergebnis.candidateCount,
+        totalCount: ergebnis.totalCount,
         deletedCount: ergebnis.deletedCount,
+        confirmationRequired: ergebnis.confirmationRequired,
         durationMs: ergebnis.durationMs,
       };
 
