@@ -418,6 +418,16 @@ und die Reihenfolge-Aufgabe beim Öffnen gelöst.
   prüfen mit `requirePageUser()` und leiten ohne gültige Sitzung zur
   Anmeldung, statt zu werfen; sonst landete jede Rückkehr mit überholtem
   Cookie im Fehlerbericht. Server Actions werfen weiter (`requireUser()`).
+- **Skripte laufen nur mit Nonce** (E05D, übernommen aus AIPfad).
+  `src/proxy.ts` erzeugt für jede Anfrage einen neuen Nonce und setzt die
+  Content Security Policy aus `src/server/security/csp.ts`: `script-src
+'self' 'nonce-…' 'strict-dynamic'`, ohne `unsafe-inline` und in Produktion
+  ohne `unsafe-eval`. Das Themen-Skript im Layout liest den Nonce aus
+  `x-nonce`; deshalb rendern auch Startseite und 404-Seite pro Anfrage, die
+  vorher statisch waren. `style-src` behält `unsafe-inline`, weil React
+  `style`-Attribute setzt. `next.config.ts` setzt keine CSP mehr. Geprüft in
+  `tests/unit/csp.test.ts` und `e2e/csp.spec.ts`; `scripts/pruefe-auslieferung.mts`
+  meldet live, wenn `script-src` keinen Nonce trägt.
 - **Anmeldefehler nennen keine Einzelheiten.** „E-Mail-Adresse oder Passwort
   stimmen nicht" für beide Fälle – eine freundlichere Meldung verriete,
   welche Adressen ein Konto haben.
