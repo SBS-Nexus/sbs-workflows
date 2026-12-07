@@ -348,6 +348,8 @@ nur noch mit einem Zufallswert geschrieben, weil die Spalte `NOT NULL` ist.
 Belegt in `tests/unit/csrf-entscheidung.test.ts` (kein Baustein, kein Leser)
 und `tests/integration/sitzungen.test.ts` (die Anmeldung setzt nur das
 Sitzungscookie). Damit ist E05E frei, sobald dieser Stand live ist.
+Live seit 07.12.2026 in AIPfad, PythonPfad und SQLPfad (Merge `8ffd7d4`,
+Railway-Bereitstellungen `e097e5a0`, `0f73025c`, `9bfe91ca`).
 
 ### E05D — CSP ohne `unsafe-inline` · `ENT-B08` (Teil 2)
 
