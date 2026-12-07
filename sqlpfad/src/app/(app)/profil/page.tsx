@@ -1,5 +1,10 @@
 import type { Metadata } from 'next';
-import { requireUser, zentralFrischBestaetigt } from '@/server/auth/session';
+import {
+  aktiveSitzungen,
+  requirePageUser,
+  SESSION_IDLE_IN_DAYS,
+  zentralFrischBestaetigt,
+} from '@/server/auth/session';
 import {
   passwortAendernAdresse,
   zentraleAnmeldungAktiv,
@@ -13,6 +18,7 @@ import { LernangabenForm } from '@/components/profil/lernangaben-form';
 import { DarstellungForm } from '@/components/profil/darstellung-form';
 import { PasswortForm } from '@/components/profil/passwort-form';
 import { KontoLoeschen } from '@/components/profil/konto-loeschen';
+import { Sitzungen } from '@/components/profil/sitzungen';
 import { DatenHerunterladen } from '@/components/profil/daten-herunterladen';
 import type { Theme } from '@/lib/preferences/appearance';
 
@@ -31,7 +37,7 @@ export const metadata: Metadata = { title: 'Profil' };
  * Gerät.
  */
 export default async function ProfilPage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   // Die Sitzung trägt nur, was auf jeder Seite gebraucht wird. Die Angaben aus
   // dem Einstieg werden hier gelesen, statt sie in jede Sitzung zu packen.
@@ -55,6 +61,7 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
   const zugang = zentral ? zentralerZugang() : null;
   const bestaetigt = zentral ? await zentralFrischBestaetigt() : false;
   const knopf = buttonAttributes('secondary');
+  const sitzungen = await aktiveSitzungen(user.id);
 
   const theme: Theme =
     angaben.theme === 'light' || angaben.theme === 'dark' ? angaben.theme : 'system';
@@ -141,18 +148,23 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
         </Card>
       </section>
 
-      <section aria-labelledby="sitzung">
-        <SectionHeading id="sitzung">Sitzung</SectionHeading>
+      <section aria-labelledby="sitzungen">
+        <SectionHeading id="sitzungen">Angemeldete Geräte</SectionHeading>
         <Card>
-          <p className="text-[var(--text-muted)]">
-            Beim Abmelden wird die Sitzung auf dem Server gelöscht, nicht nur im Browser. Ein
-            kopiertes Cookie nützt danach niemandem mehr etwas.
-          </p>
-          <form action={logoutAction} className="mt-4">
-            <Button type="submit" variant="ghost">
-              Abmelden
-            </Button>
-          </form>
+          <div className="space-y-6">
+            <div>
+              <p className="text-[var(--text-muted)]">
+                Beim Abmelden wird die Sitzung auf dem Server gelöscht, nicht nur im Browser. Ein
+                kopiertes Cookie nützt danach niemandem mehr etwas.
+              </p>
+              <form action={logoutAction} className="mt-4">
+                <Button type="submit" variant="ghost">
+                  Abmelden
+                </Button>
+              </form>
+            </div>
+            <Sitzungen sitzungen={sitzungen} ruhetage={SESSION_IDLE_IN_DAYS} />
+          </div>
         </Card>
       </section>
 

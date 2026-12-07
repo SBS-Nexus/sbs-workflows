@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { completeOnboarding, freshAccount, login, register, waitForPythonReady } from './helpers';
+import { erwarteKeineSchwerenAxeBefunde } from './feedback-pruefung';
 
 /**
  * Der geforderte Ende-zu-Ende-Ablauf in einem zusammenhängenden Test:
@@ -246,6 +247,39 @@ test('schützt angemeldete Bereiche und meldet ab', async ({ page }) => {
 
   await page.goto('/fortschritt');
   await expect(page).toHaveURL(/\/anmelden/);
+});
+
+test('überall abmelden beendet die Sitzungen auf allen Geräten', async ({ page, browser }) => {
+  // Wer im Profil ein fremdes Gerät sieht, muss es loswerden können, ohne das
+  // Passwort zu ändern. Geprüft wird deshalb das andere Gerät, nicht nur dieses.
+  const account = freshAccount();
+  await register(page, account);
+  await completeOnboarding(page);
+
+  const zweitesGeraet = await browser.newContext({ locale: 'de-DE' });
+  const zweiteSeite = await zweitesGeraet.newPage();
+  await login(zweiteSeite, account);
+  await zweiteSeite.waitForURL(/\/(fortschritt|lernen)/);
+
+  await test.step('das Profil zeigt beide Geräte, dieses markiert', async () => {
+    await page.goto('/profil');
+    const geraete = page.getByRole('list', { name: 'Angemeldete Geräte' }).getByRole('listitem');
+    await expect(geraete).toHaveCount(2);
+    await expect(geraete.filter({ hasText: '(dieses Gerät)' })).toHaveCount(1);
+    await erwarteKeineSchwerenAxeBefunde(page, 'Profil mit Geräten');
+  });
+
+  await test.step('nach „Überall abmelden“ ist auch das andere Gerät abgemeldet', async () => {
+    await page.getByRole('button', { name: 'Überall abmelden' }).click();
+    await page.waitForURL('/');
+    await page.goto('/profil');
+    await expect(page).toHaveURL(/\/anmelden/);
+
+    await zweiteSeite.goto('/profil');
+    await expect(zweiteSeite).toHaveURL(/\/anmelden/);
+  });
+
+  await zweitesGeraet.close();
 });
 
 test('erlaubt Datenexport und Kontolöschung', async ({ page }) => {

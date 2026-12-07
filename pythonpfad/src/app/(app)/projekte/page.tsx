@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { listProjects } from '@/server/services/project-service';
 import { Badge, Card, ProgressBar } from '@/components/ui/primitives';
 import { PageHero, HeroStat } from '@/components/ui/page-hero';
@@ -23,7 +23,7 @@ const STATUS_LABELS: Record<
 };
 
 export default async function ProjectsPage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
   const projects = await listProjects(user.id);
 
   /*

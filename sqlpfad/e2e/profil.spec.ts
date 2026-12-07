@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { erwarteKeineSchwerenAxeBefunde } from './feedback-pruefung';
 
 /**
  * Das Profil.
@@ -203,4 +204,41 @@ test('die eigenen Daten lassen sich herunterladen', async ({ page }) => {
   expect(datei.konto.email).toBe(adresse);
   expect(inhalt).not.toContain(PASSWORT);
   expect(inhalt).not.toContain('scrypt$');
+});
+
+test('überall abmelden beendet die Sitzungen auf allen Geräten', async ({ page, browser }) => {
+  /*
+   * Wer im Profil ein fremdes Gerät sieht, muss es loswerden können, ohne das
+   * Passwort zu ändern. Geprüft wird deshalb das andere Gerät, nicht nur
+   * dieses.
+   */
+  const adresse = await meldeAn(page);
+
+  const anderesGeraet = await browser.newContext();
+  const zweiteSeite = await anderesGeraet.newPage();
+  await zweiteSeite.goto('/anmelden');
+  await zweiteSeite.fill('#email', adresse);
+  await zweiteSeite.fill('#password', PASSWORT);
+  await zweiteSeite.getByRole('button', { name: /^Anmelden$/i }).click();
+  await expect(zweiteSeite).toHaveURL(/\/fortschritt$/);
+
+  await test.step('das Profil zeigt beide Geräte, dieses markiert', async () => {
+    await page.goto('/profil');
+    const geraete = page.getByRole('list', { name: 'Angemeldete Geräte' }).getByRole('listitem');
+    await expect(geraete).toHaveCount(2);
+    await expect(geraete.filter({ hasText: '(dieses Gerät)' })).toHaveCount(1);
+    await erwarteKeineSchwerenAxeBefunde(page, 'Profil mit Geräten');
+  });
+
+  await test.step('nach „Überall abmelden“ ist auch das andere Gerät abgemeldet', async () => {
+    await page.getByRole('button', { name: 'Überall abmelden' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto('/profil');
+    await expect(page).toHaveURL(/\/anmelden/);
+
+    await zweiteSeite.goto('/profil');
+    await expect(zweiteSeite).toHaveURL(/\/anmelden/);
+  });
+
+  await anderesGeraet.close();
 });

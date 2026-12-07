@@ -50,7 +50,7 @@ test('registrieren, Einstieg beantworten, abmelden', async ({ page }) => {
   await expect(page.locator('#dailyTimeBudget')).toHaveValue('30');
 
   await page
-    .getByRole('region', { name: 'Sitzung' })
+    .getByRole('region', { name: 'Angemeldete Geräte' })
     .getByRole('button', { name: 'Abmelden', exact: true })
     .click();
   await expect(page).toHaveURL(/\/$/);

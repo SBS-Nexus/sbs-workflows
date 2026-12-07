@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { prisma } from '@/server/db/prisma';
 import { Badge, ButtonLink, Card, EmptyState } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/icon';
@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: 'Projekte' };
  * kein Schummeln.
  */
 export default async function ProjekteSeite(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   const projekte = await prisma.project.findMany({
     where: { status: 'PUBLISHED' },
