@@ -328,6 +328,33 @@ geprüft und seine Schlüsselmenge abschließend aufgezählt — mit gemischt
 richtigen und falschen Antworten, damit auch ein Feld auffällt, das der
 Server nur im Fehlerfall anhängte.
 
+### Datenauskunft und Kontolöschung (E04B, E04C)
+
+`tests/integration/konto-daten.test.ts` legt zwei Personen mit je einer Zeile
+in jedem personenbezogenen Modell an. Nachgebildet sind nur Cookies und
+Weiterleitung; Sitzung, Passwortprüfung und die Prüfung der frischen
+Anmeldung laufen echt.
+
+- Die Auskunft enthält genau die als `PERSONENBEZOGEN` eingeordneten Modelle,
+  keines leer, und das Verzeichnis deckt jedes Modell aus `Prisma.ModelName`
+  ab. Spalten sind zusätzlich beim Typecheck vollständig entschieden.
+- Kein Passwort-Hash, kein Sitzungstoken, kein CSRF-Wert und kein ID-Token
+  steht in der Datei, ebenso nichts von der zweiten Person.
+- Ohne Sitzung gibt es keine Auskunft; mit Sitzung schreibt sie genau ein
+  `PERSONAL_DATA_EXPORTED`.
+- Nach der Löschung hat jedes nutzereigene Modell keine Zeile der Person
+  mehr. Ihre Auditzeilen bestehen weiter, `ACCOUNT_DELETED` mit Kennung und
+  leeren Angaben. Die Cookies sind fort, die zweite Person ist unberührt.
+- Falsches Wort, falsches Passwort und ausgeschalteter Schalter löschen
+  nichts und schreiben kein `ACCOUNT_DELETED`.
+- Mit dem gemeinsamen Konto zählt das Passwort nicht. Eine Sitzung ohne
+  `auth_time` und eine elf Minuten alte Anmeldung reichen nicht, eine eine
+  Minute alte reicht.
+
+`e2e/profil.spec.ts` geht denselben Weg im Produktionsbuild mit lokaler
+Anmeldung: Profil über „Mehr“, Axe-Prüfung, Download mit eigener Adresse und
+ohne Passwort, falsches Passwort, Löschung, danach keine Anmeldung mehr.
+
 ### End-to-End — 37 bestehen, gegen den echten Produktionsbuild
 
 `e2e/kernablauf.spec.ts` (Desktop): Registrierung → Onboarding → Pfad →

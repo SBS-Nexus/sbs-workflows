@@ -59,8 +59,8 @@ es gibt keine Mehrfachzählung.
 | ENT-B01 | Kein `Organization`/`OrganizationMembership`, keine Verwaltung dafür                   | MANDANTEN         | `FEHLT`                         | E08, E08B        |
 | ENT-B02 | Keine Organisationsautorisierung; `ADMIN` ohne Durchsetzung                            | AUTORISIERUNG     | `FEHLT`                         | E09A–C           |
 | ENT-B03 | Aufbewahrungslöschung wird kontrolliert ausgeführt                                     | DATEN             | `VERIFIZIERT`                   | E04A             |
-| ENT-B04 | Keine Datenauskunft (Selbstexport)                                                     | DATEN             | `FEHLT`                         | E04B             |
-| ENT-B05 | Keine Löschung auf Betroffenenwunsch                                                   | DATEN             | `FEHLT`                         | E04C             |
+| ENT-B04 | Datenauskunft als Selbstexport                                                         | DATEN             | `VERIFIZIERT`                   | E04B             |
+| ENT-B05 | Kontolöschung auf Wunsch, hinter Schalter bis zu belegten Sicherungen                  | DATEN             | `IMPLEMENTIERT`                 | E04C             |
 | ENT-B06 | Auditgrundlage vorhanden; fachliche Erzeuger folgen je Punkt                           | DATEN             | `DOKUMENTIERT`                  | E07              |
 | ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                             | SICHERHEIT        | `VERIFIZIERT`                   | E03              |
 | ENT-B08 | Ungenutztes CSRF-Verfahren (`DOKUMENTIERT`); `unsafe-inline` in der CSP (`AKZEPTIERT`) | SICHERHEIT        | gemischt                        | E05C, E05D, E05E |
@@ -346,13 +346,20 @@ Schwärzungsregel für Metadaten und einer eigenen Aufbewahrungsfrist
 (`AUDIT_RETENTION_DAYS`), die im Rahmen aus E04A mitläuft.
 
 **Was damit NICHT gilt:** dass Unternehmensvorgänge protokolliert werden.
-E07 liefert die Grundlage, nicht die Ereignisse — und zum Zeitpunkt seiner
-Auslieferung gibt es **null** fachliche Ereigniserzeuger. Rollenwechsel,
-Organisationseinstellungen, Export, Löschung und SSO-Konfiguration
-existieren als Vorgänge noch gar nicht; jeder von ihnen bringt seinen
-Erzeuger mit, wenn sein Punkt geliefert wird (E04B, E04C, E08B, E09B, E11A,
-E11B, E12, E13A, E13B). Geprüft ist hier die Grundlage, nicht eine Abdeckung
-fachlicher Vorgänge.
+E07 lieferte die Grundlage, nicht die Ereignisse. Seither sind zwei
+Erzeuger dazugekommen: Datenauskunft (`PERSONAL_DATA_EXPORTED`, E04B) und
+Kontolöschung (`ACCOUNT_DELETED`, E04C). Rollenwechsel,
+Organisationseinstellungen und SSO-Konfiguration existieren als Vorgänge
+noch gar nicht; jeder von ihnen bringt seinen Erzeuger mit, wenn sein Punkt
+geliefert wird (E08B, E09B, E11A, E11B, E12, E13A, E13B).
+
+**Datenauskunft und Kontolöschung (E04B, E04C).** Beide stehen im Profil
+und sind in `tests/integration/konto-daten.test.ts` gegen eine echte
+Datenbank geprüft, dazu im Browser in `e2e/profil.spec.ts`. Die Auskunft ist
+`VERIFIZIERT` und darf live gehen. Die Löschung ist `IMPLEMENTIERT`, aber
+hinter `FEATURE_KONTO_LOESCHEN` (Vorgabe `aus`): Sie ist nicht rücknehmbar,
+und eine belegte Wiederherstellung aus einer Sicherung fehlt noch (ENT-B11,
+E10). Einzelheiten in `docs/SECURITY.md`.
 
 ## L — Inhaltsführung
 

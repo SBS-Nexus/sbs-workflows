@@ -63,6 +63,9 @@ export const RATE_LIMITS = {
    */
   registerPerIp: { limit: 60, windowMs: 60 * 60 * 1000 },
   hintReveal: { limit: 120, windowMs: 60 * 60 * 1000 },
+  datenauskunft: { limit: 10, windowMs: 60 * 60 * 1000 },
+  /** Begrenzt auch das Raten des Passworts aus einer fremden Sitzung heraus. */
+  kontoLoeschen: { limit: 10, windowMs: 15 * 60 * 1000 },
 } as const satisfies Record<string, RateLimitConfig>;
 
 export interface RateLimitDecision {

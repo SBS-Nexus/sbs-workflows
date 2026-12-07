@@ -116,6 +116,12 @@ const envSchema = z.object({
     message:
       'PLATFORM_HUB_ORIGIN muss eine einzelne Origin sein (https://host[:port], ohne Pfad) oder leer bleiben.',
   }),
+  /**
+   * Kontolöschung im Profil (E04C). Vorgabe `aus`: Gelöschtes lässt sich nur
+   * aus einer Sicherung zurückholen. Erst einschalten, wenn Sicherungen laufen
+   * und eine Wiederherstellung erprobt ist. Siehe docs/DEPLOYMENT.md.
+   */
+  FEATURE_KONTO_LOESCHEN: z.enum(['aus', 'an']).default('aus'),
   /** Anmeldung über das gemeinsame Konto (E4.2, Vertrag docs/learning-auth/). */
   ...zentraleAnmeldungFelder,
 });

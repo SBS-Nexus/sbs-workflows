@@ -42,7 +42,8 @@ Siehe `.env.example`. Notwendig: `DATABASE_URL`, `DEPLOYMENT_ID`, seit
 E04A `CRON_SECRET` und seit E07 `AUDIT_RETENTION_DAYS`. `APP_URL` hat lokal
 den Standard `http://localhost:3000`; in Produktion muss sie auf die echte
 HTTPS-Adresse gesetzt werden. Optional: `ATTEMPT_RETENTION_DAYS`,
-`RETENTION_MODE` (Vorgabe `dry-run`), `SEED_DEMO_USERS`.
+`RETENTION_MODE` (Vorgabe `dry-run`), `FEATURE_KONTO_LOESCHEN` (Vorgabe
+`aus`, siehe unten), `SEED_DEMO_USERS`.
 
 `AUDIT_RETENTION_DAYS` ist Pflicht, ohne Vorgabewert und **größer als 0**.
 Der Grund liegt in der Datenart: Für `AuditEvent` ist die altersbasierte
@@ -203,6 +204,22 @@ nicht zurück. Weder ein Code-Rückbau noch das Umschalten auf `dry-run` stellt
 Daten wieder her. Dafür bräuchte es eine Sicherung; eine solche gibt es in
 dieser Ausbaustufe nicht, und ihr Aufbau gehört zu E10. Genau deshalb steht
 der Trockenlauf vor dem Ernstfall.
+
+## Kontolöschung einschalten (E04C)
+
+Das Profil bietet die Datenauskunft immer an. Die Kontolöschung erscheint
+erst mit `FEATURE_KONTO_LOESCHEN=an`; bis dahin verweist das Profil auf die
+Adresse in den Datenschutzhinweisen, und die Server Action lehnt ab.
+
+Eingeschaltet wird erst, wenn beides belegt ist:
+
+1. Die Datenbank wird regelmäßig gesichert.
+2. Eine Wiederherstellung aus einer Sicherung ist einmal erprobt.
+
+Der Grund: Eine Löschung lässt sich im Betrieb nicht zurücknehmen. Geht
+dabei durch einen Fehler mehr verloren als das eine Konto, hilft nur eine
+Sicherung. Zurücknehmen lässt sich nur der Zugang: `FEATURE_KONTO_LOESCHEN=aus`
+setzen und neu bereitstellen.
 
 ## Nächste Schritte für einen echten Produktivbetrieb
 

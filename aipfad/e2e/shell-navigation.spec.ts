@@ -32,7 +32,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 const LANGER_NAME = 'Maximiliane-Alexandra von Testhausen-Langenberg';
 const VERTRAG = ['Überblick', 'Lernen', 'Labs', 'Wiederholen', 'Fortschritt'];
-const MEHR = ['Wissenslandkarte', 'Nachschlagen', 'Glossar', 'Setup'];
+const MEHR = ['Wissenslandkarte', 'Nachschlagen', 'Glossar', 'Setup', 'Profil'];
 const BREITEN = [375, 639, 640, 700, 900, 1279, 1280];
 const SHOTS = 'test-results/screenshots';
 

@@ -34,7 +34,7 @@ export default async function RegisterPage({
       punkte={[
         'Alle Übungen und Labs sind deterministisch — keine Übertragung an externe AI-Anbieter.',
         'Nach einer kurzen Einstufung bekommst du einen Pfad, der zu dir passt.',
-        'Deine Daten kannst du jederzeit vollständig exportieren oder löschen.',
+        'Deine Daten kannst du jederzeit herunterladen und dein Konto löschen lassen.',
       ]}
       footer={
         <>
