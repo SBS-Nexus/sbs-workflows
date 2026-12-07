@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import { requireUser, zentralFrischBestaetigt } from '@/server/auth/session';
+import { zentraleAnmeldungAktiv } from '@/server/auth/zentral';
 import { prisma } from '@/server/db/prisma';
 import { isExternalAiConfigured } from '@/server/env';
 import { SettingsForm } from './settings-form';
@@ -25,8 +26,14 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
       aiTutorConsent: true,
       createdAt: true,
       placementScore: true,
+      passwordHash: true,
     },
   });
+
+  // Mit dem gemeinsamen Konto bestätigt eine frische Anmeldung dort das
+  // Löschen, nicht das Passwort hier.
+  const zentral = profile.passwordHash === null || zentraleAnmeldungAktiv();
+  const bestaetigt = zentral ? await zentralFrischBestaetigt() : false;
 
   const externalAi = isExternalAiConfigured();
 
@@ -62,7 +69,7 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
         >
           Deine Daten
         </SectionHeading>
-        <DataControls />
+        <DataControls zentral={zentral ? { bestaetigt } : null} />
       </section>
 
       <section aria-labelledby="datenschutz">

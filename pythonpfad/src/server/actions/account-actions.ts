@@ -4,7 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/server/db/prisma';
-import { destroyAllSessions, requireUser } from '@/server/auth/session';
+import { destroyAllSessions, requireUser, zentralFrischBestaetigt } from '@/server/auth/session';
+import { verifyPassword } from '@/server/auth/password';
+import { zentraleAnmeldungAktiv } from '@/server/auth/zentral';
 import { enforceRateLimit, RATE_LIMITS, RateLimitError } from '@/server/security/rate-limit';
 import { rebuildLearningPath } from './onboarding-actions';
 
@@ -213,20 +215,59 @@ export async function exportAccountDataAction(): Promise<
   };
 }
 
-const deleteSchema = z.object({ confirmation: z.string() });
+const deleteSchema = z.object({
+  confirmation: z.string().max(50),
+  // Entfällt, wenn das gemeinsame Konto die Bestätigung übernimmt.
+  passwort: z.string().max(200).optional(),
+});
 
+/**
+ * Konto und alle Lerndaten löschen.
+ *
+ * Ein getipptes Wort allein reicht nicht: An einem fremden oder
+ * unbeaufsichtigten Gerät mit offener Sitzung könnte sonst jeder das Konto
+ * löschen. Deshalb kostet es zusätzlich das Passwort – oder, mit dem
+ * gemeinsamen Konto, eine frische Anmeldung dort, höchstens zehn Minuten alt.
+ * Dieselbe Regel gilt in SQLPfad und AIPfad.
+ */
 export async function deleteAccountAction(
   _previous: SettingsState,
   formData: FormData,
 ): Promise<SettingsState> {
   const user = await requireUser();
 
-  const parsed = deleteSchema.safeParse({ confirmation: formData.get('confirmation') });
+  const parsed = deleteSchema.safeParse({
+    confirmation: formData.get('confirmation') ?? '',
+    passwort: formData.get('passwort') ?? undefined,
+  });
   if (!parsed.success || parsed.data.confirmation.trim().toUpperCase() !== 'LÖSCHEN') {
     return {
       ok: false,
       error: 'Zur Bestätigung muss im Feld genau das Wort LÖSCHEN stehen.',
     };
+  }
+
+  try {
+    enforceRateLimit(`konto-loeschen:${user.id}`, RATE_LIMITS.kontoLoeschen);
+  } catch (error) {
+    if (error instanceof RateLimitError) return { ok: false, error: error.message };
+    throw error;
+  }
+
+  const konto = await prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { passwordHash: true },
+  });
+  if (konto.passwordHash === null || zentraleAnmeldungAktiv()) {
+    if (!(await zentralFrischBestaetigt())) {
+      return {
+        ok: false,
+        error:
+          'Bitte bestätige zuerst mit deinem Lernpfade-Konto. Danach hast du zehn Minuten Zeit. Es wurde nichts gelöscht.',
+      };
+    }
+  } else if (!(await verifyPassword(parsed.data.passwort ?? '', konto.passwordHash))) {
+    return { ok: false, error: 'Das Passwort stimmt nicht. Es wurde nichts gelöscht.' };
   }
 
   // Alle abhängigen Datensätze haben onDelete: Cascade – ein einziger Aufruf
