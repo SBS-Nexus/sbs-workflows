@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -180,4 +181,26 @@ test('das Konto löschen verlangt Passwort und ein getipptes Wort', async ({ pag
   await page.fill('#password', PASSWORT);
   await page.getByRole('button', { name: /^Anmelden$/i }).click();
   await expect(page.getByText('E-Mail-Adresse oder Passwort stimmen nicht.')).toBeVisible();
+});
+
+test('die eigenen Daten lassen sich herunterladen', async ({ page }) => {
+  /*
+   * Die Registrierung verspricht es. Geprüft wird die Datei selbst: dass sie
+   * die eigene Adresse enthält und kein Passwort, auch nicht als Hash.
+   */
+  const adresse = await meldeAn(page);
+  await page.goto('/profil');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Daten herunterladen' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^sqlpfad-daten-\d{4}-\d{2}-\d{2}\.json$/);
+
+  const inhalt = await readFile((await download.path())!, 'utf8');
+  const datei = JSON.parse(inhalt) as { format: string; konto: { email: string } };
+  expect(datei.format).toBe('sqlpfad-datenauskunft');
+  expect(datei.konto.email).toBe(adresse);
+  expect(inhalt).not.toContain(PASSWORT);
+  expect(inhalt).not.toContain('scrypt$');
 });

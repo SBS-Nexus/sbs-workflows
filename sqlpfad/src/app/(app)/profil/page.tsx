@@ -13,6 +13,7 @@ import { LernangabenForm } from '@/components/profil/lernangaben-form';
 import { DarstellungForm } from '@/components/profil/darstellung-form';
 import { PasswortForm } from '@/components/profil/passwort-form';
 import { KontoLoeschen } from '@/components/profil/konto-loeschen';
+import { DatenHerunterladen } from '@/components/profil/daten-herunterladen';
 import type { Theme } from '@/lib/preferences/appearance';
 
 export const metadata: Metadata = { title: 'Profil' };
@@ -152,6 +153,19 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
               Abmelden
             </Button>
           </form>
+        </Card>
+      </section>
+
+      <section aria-labelledby="daten">
+        <SectionHeading id="daten">Deine Daten</SectionHeading>
+        <Card>
+          <div className="space-y-4">
+            <p className="text-[var(--text-muted)]">
+              Lade alles herunter, was SQLPfad zu deinem Konto speichert: deine Angaben, deinen
+              Fortschritt, deine Abfragen und Projektstände. Du bekommst eine JSON-Datei.
+            </p>
+            <DatenHerunterladen />
+          </div>
         </Card>
       </section>
 
