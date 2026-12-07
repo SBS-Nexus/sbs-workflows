@@ -141,8 +141,13 @@ Formulardaten werden nie ungeprüft in eine Datenbankabfrage oder Antwort
 
 ## Sicherheits-Header
 
-Strikte Content-Security-Policy ohne `unsafe-eval` in Produktion (siehe
-`next.config.ts`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+Strikte Content-Security-Policy mit Nonce (E05D): `src/proxy.ts` erzeugt
+für jede Anfrage einen neuen Nonce und setzt die Richtlinie aus
+`src/server/security/csp.ts`. Skripte laufen nur mit diesem Nonce
+(`'strict-dynamic'` für nachgeladene Seitenbündel), ohne `unsafe-inline` und
+in Produktion ohne `unsafe-eval`. `style-src` behält `unsafe-inline`, weil
+React `style`-Attribute setzt. Die übrigen Kopfzeilen setzt
+`next.config.ts`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: strict-origin-when-cross-origin`, eingeschränkte
 `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`. HSTS wird
 in `src/proxy.ts` nur gesetzt, wenn `APP_URL` tatsächlich auf `https` zeigt.
@@ -798,7 +803,7 @@ vollständig integritätsgesichert.
 | Anmeldegrenze nur je (IP, E-Mail), ein Konto über viele Herkünften beliebig oft angreifbar | **BEHOBEN** — zusätzliche kontobezogene Grenze ohne IP-Anteil.                                                                                                                                                                                                                                            |
 | Rechenaufwand von scrypt vor der Authentifizierung als Verstärkungsfläche                  | **BEHOBEN** — die Grenzen greifen davor, auf der Zielplattform setzt der Edge die Herkunft selbst (nach dem Ausrollen von außen zu prüfen), und seit E03 zählt der gemeinsame Zähler über alle Instanzen hinweg. Damit ist der Aufwand je Herkunft und Konto tatsächlich gedeckelt, nicht nur je Instanz. |
 | Ratenbegrenzung im Prozessspeicher, hält nicht über Instanzen                              | **BEHOBEN** (E03) — der Zähler liegt in PostgreSQL (`rate_limit_buckets`), Prüfen und Zählen bilden eine Transaktion mit Zeilensperre. Nachgewiesen über zwei getrennte Serverprozesse in `tests/integration/rate-limit.test.ts`.                                                                         |
-| `script-src` erlaubt `'unsafe-inline'`                                                     | **AKZEPTIERT MIT BEGRÜNDUNG** — Kompromiss des App Routers für das Skript gegen das Themen-Flackern. Es existiert keine Injektionsstelle: genau ein `dangerouslySetInnerHTML`, und das mit einer Konstanten. Umstellung auf ein Nonce ist vorgemerkt.                                                     |
+| `script-src` erlaubt `'unsafe-inline'`                                                     | **BEHOBEN** (E05D) — Skripte laufen nur mit dem Nonce der Anfrage; das Themen-Skript trägt ihn, `unsafe-inline` ist aus `script-src` entfernt. Belegt in `tests/unit/csp.test.ts` und `e2e/csp.spec.ts`.                                                                                                  |
 
 Es bleibt kein mittlerer Fund ohne Einstufung.
 

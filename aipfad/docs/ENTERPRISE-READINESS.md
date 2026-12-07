@@ -54,23 +54,23 @@ es gibt keine Mehrfachzählung.
 
 ### Fundament (AIPFAD_ENTERPRISE_FOUNDATION_V1)
 
-| ID      | Titel                                                                                    | Hauptdomäne       | Zustand                         | Änderung         |
-| ------- | ---------------------------------------------------------------------------------------- | ----------------- | ------------------------------- | ---------------- |
-| ENT-B01 | Kein `Organization`/`OrganizationMembership`, keine Verwaltung dafür                     | MANDANTEN         | `FEHLT`                         | E08, E08B        |
-| ENT-B02 | Keine Organisationsautorisierung; `ADMIN` ohne Durchsetzung                              | AUTORISIERUNG     | `FEHLT`                         | E09A–C           |
-| ENT-B03 | Aufbewahrungslöschung wird kontrolliert ausgeführt                                       | DATEN             | `VERIFIZIERT`                   | E04A             |
-| ENT-B04 | Datenauskunft als Selbstexport                                                           | DATEN             | `VERIFIZIERT`                   | E04B             |
-| ENT-B05 | Kontolöschung auf Wunsch, hinter Schalter bis zu belegten Sicherungen                    | DATEN             | `IMPLEMENTIERT`                 | E04C             |
-| ENT-B06 | Auditgrundlage vorhanden; fachliche Erzeuger folgen je Punkt                             | DATEN             | `DOKUMENTIERT`                  | E07              |
-| ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                               | SICHERHEIT        | `VERIFIZIERT`                   | E03              |
-| ENT-B08 | CSRF-Verfahren entfernt (`VERIFIZIERT`, E05C); `unsafe-inline` in der CSP (`AKZEPTIERT`) | SICHERHEIT        | gemischt                        | E05C, E05D, E05E |
-| ENT-B09 | Leerlauf-Ablauf nach 7 Tagen; „Überall abmelden“ im Profil                               | AUTHENTIFIZIERUNG | `VERIFIZIERT`                   | E05A             |
-| ENT-B10 | Keine Passwort-Wiederherstellung                                                         | AUTHENTIFIZIERUNG | `FEHLT`                         | E05B             |
-| ENT-B11 | Keine belegte Wiederherstellung aus einer Sicherung                                      | BETRIEB           | `FEHLT`                         | E10              |
-| ENT-B12 | Keine Runbooks, keine Migrations-Rücknahmestrategie                                      | BETRIEB           | `FEHLT`                         | E10              |
-| ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt          | BETRIEB           | `VERIFIZIERT`                   | E02              |
-| ENT-B14 | Logger wird punktuell genutzt; flächige Betriebsbeobachtbarkeit fehlt                    | BEOBACHTBARKEIT   | `IMPLEMENTIERT` (unvollständig) | E06              |
-| ENT-B15 | Sieben von sieben Lab-Arten unter kanonischem Konfigurationsvertrag                      | INHALTE           | `VERIFIZIERT`                   | E01B             |
+| ID      | Titel                                                                                          | Hauptdomäne       | Zustand                         | Änderung         |
+| ------- | ---------------------------------------------------------------------------------------------- | ----------------- | ------------------------------- | ---------------- |
+| ENT-B01 | Kein `Organization`/`OrganizationMembership`, keine Verwaltung dafür                           | MANDANTEN         | `FEHLT`                         | E08, E08B        |
+| ENT-B02 | Keine Organisationsautorisierung; `ADMIN` ohne Durchsetzung                                    | AUTORISIERUNG     | `FEHLT`                         | E09A–C           |
+| ENT-B03 | Aufbewahrungslöschung wird kontrolliert ausgeführt                                             | DATEN             | `VERIFIZIERT`                   | E04A             |
+| ENT-B04 | Datenauskunft als Selbstexport                                                                 | DATEN             | `VERIFIZIERT`                   | E04B             |
+| ENT-B05 | Kontolöschung auf Wunsch, hinter Schalter bis zu belegten Sicherungen                          | DATEN             | `IMPLEMENTIERT`                 | E04C             |
+| ENT-B06 | Auditgrundlage vorhanden; fachliche Erzeuger folgen je Punkt                                   | DATEN             | `DOKUMENTIERT`                  | E07              |
+| ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                                     | SICHERHEIT        | `VERIFIZIERT`                   | E03              |
+| ENT-B08 | CSRF-Verfahren entfernt (E05C); Skripte nur mit Nonce (E05D); Spalte `csrfSecret` folgt (E05E) | SICHERHEIT        | `VERIFIZIERT`                   | E05C, E05D, E05E |
+| ENT-B09 | Leerlauf-Ablauf nach 7 Tagen; „Überall abmelden“ im Profil                                     | AUTHENTIFIZIERUNG | `VERIFIZIERT`                   | E05A             |
+| ENT-B10 | Keine Passwort-Wiederherstellung                                                               | AUTHENTIFIZIERUNG | `FEHLT`                         | E05B             |
+| ENT-B11 | Keine belegte Wiederherstellung aus einer Sicherung                                            | BETRIEB           | `FEHLT`                         | E10              |
+| ENT-B12 | Keine Runbooks, keine Migrations-Rücknahmestrategie                                            | BETRIEB           | `FEHLT`                         | E10              |
+| ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt                | BETRIEB           | `VERIFIZIERT`                   | E02              |
+| ENT-B14 | Logger wird punktuell genutzt; flächige Betriebsbeobachtbarkeit fehlt                          | BEOBACHTBARKEIT   | `IMPLEMENTIERT` (unvollständig) | E06              |
+| ENT-B15 | Sieben von sieben Lab-Arten unter kanonischem Konfigurationsvertrag                            | INHALTE           | `VERIFIZIERT`                   | E01B             |
 
 Vier Zeilen bündeln zwei Befunde derselben Domäne (`ENT-B08`, `ENT-B09`,
 `ENT-B12`, `ENT-B13`). Das ist Absicht und die Konvention lautet: **eine Zeile je
@@ -223,15 +223,16 @@ Redirect, Lockfile integritätsgesichert, `npm audit --omit=dev` **0 Funde**
 
 Nicht wirksam oder eingeschränkt:
 
-| Punkt                              | Zustand                         | Nachgeprüft                                                                                            |
-| ---------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Double-Submit-CSRF                 | `VERIFIZIERT` (entfernt, E05C)  | kein Baustein, kein Leser von `csrfSecret`; `tests/unit/csrf-entscheidung.test.ts`                     |
-| CSRF wirksam über                  | `IMPLEMENTIERT` (eingeschränkt) | `SameSite=Lax` + Next-Server-Actions; Herkunftsprüfung greift nur bei gesetztem `Origin` (siehe unten) |
-| `script-src 'unsafe-inline'`       | `AKZEPTIERT`                    | Themenflacker-Skript; Nonce vorgemerkt                                                                 |
-| Ratenbegrenzung                    | `VERIFIZIERT`                   | PostgreSQL-Zähler, atomar und instanzübergreifend; Fail-closed bei DB-Ausfall, siehe G                 |
-| E-Mail-Enumeration (Registrierung) | `AKZEPTIERT`                    | bewusst, mit Begründung                                                                                |
-| Actions auf Haupt-Tags gepinnt     | `AKZEPTIERT`                    | `@v4`, nicht Commit-Hash; Lauf trägt keine Geheimnisse                                                 |
-| Dev-Abhängigkeiten                 | `AKZEPTIERT`                    | heute 4 hoch / 2 mittel, nur Werkzeugkette                                                             |
+| Punkt                              | Zustand                         | Nachgeprüft                                                                                              |
+| ---------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Double-Submit-CSRF                 | `VERIFIZIERT` (entfernt, E05C)  | kein Baustein, kein Leser von `csrfSecret`; `tests/unit/csrf-entscheidung.test.ts`                       |
+| CSRF wirksam über                  | `IMPLEMENTIERT` (eingeschränkt) | `SameSite=Lax` + Next-Server-Actions; Herkunftsprüfung greift nur bei gesetztem `Origin` (siehe unten)   |
+| `script-src 'unsafe-inline'`       | `VERIFIZIERT` (entfernt, E05D)  | Nonce je Anfrage aus `src/proxy.ts`; `tests/unit/csp.test.ts`, `e2e/csp.spec.ts`                         |
+| `style-src 'unsafe-inline'`        | `AKZEPTIERT`                    | React setzt `style`-Attribute; Attribute lassen sich nicht per Nonce freigeben, Code läuft darüber nicht |
+| Ratenbegrenzung                    | `VERIFIZIERT`                   | PostgreSQL-Zähler, atomar und instanzübergreifend; Fail-closed bei DB-Ausfall, siehe G                   |
+| E-Mail-Enumeration (Registrierung) | `AKZEPTIERT`                    | bewusst, mit Begründung                                                                                  |
+| Actions auf Haupt-Tags gepinnt     | `AKZEPTIERT`                    | `@v4`, nicht Commit-Hash; Lauf trägt keine Geheimnisse                                                   |
+| Dev-Abhängigkeiten                 | `AKZEPTIERT`                    | heute 4 hoch / 2 mittel, nur Werkzeugkette                                                               |
 
 **Zur Herkunftsprüfung, weil eine Empfehlung darauf ruht.** `src/proxy.ts:43`
 prüft `if (origin && host)`. Fehlt die Kopfzeile `Origin`, wird der Vergleich
