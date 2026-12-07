@@ -377,6 +377,8 @@ ausgelieferten HTML trägt den Nonce, das Themen-Skript läuft). Was die
 Laufzeit danach nachlädt, trägt keinen Nonce; das lässt `strict-dynamic` zu,
 ältere Browser `'self'`. Zuerst nur AIPfad; PythonPfad und SQLPfad folgen,
 wenn dieser Stand live ist.
+Live seit 07.12.2026 in AIPfad (Merge `43eb422`, Railway-Bereitstellung
+`825f34be`).
 
 ### E05E — `csrfSecret`-Spalte entfernen · `ENT-B08` (Teil 3)
 
