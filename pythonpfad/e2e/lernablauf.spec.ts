@@ -261,7 +261,16 @@ test('erlaubt Datenexport und Kontolöschung', async ({ page }) => {
   const datei = await download;
   expect(datei.suggestedFilename()).toMatch(/^pythonpfad-daten-\d{4}-\d{2}-\d{2}\.json$/);
 
+  // Das Wort allein reicht nicht: Ohne das richtige Passwort bleibt das Konto.
   await page.getByRole('button', { name: /Löschung vorbereiten/ }).click();
+  await page.getByLabel('Dein Passwort').fill('falsches-passwort-123');
+  await page.getByLabel('Bestätigung').fill('LÖSCHEN');
+  await page.getByRole('button', { name: /Konto endgültig löschen/ }).click();
+  await expect(
+    page.getByText('Das Passwort stimmt nicht. Es wurde nichts gelöscht.'),
+  ).toBeVisible();
+
+  await page.getByLabel('Dein Passwort').fill(account.password);
   await page.getByLabel('Bestätigung').fill('LÖSCHEN');
   await page.getByRole('button', { name: /Konto endgültig löschen/ }).click();
 

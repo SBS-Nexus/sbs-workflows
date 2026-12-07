@@ -57,6 +57,9 @@ Browser-Tab beschäftigen, und dagegen wirkt das Zeitlimit.
 - Cookie: `httpOnly`, `SameSite=Lax`, in Produktion `secure`, Laufzeit 30 Tage.
 - Abgelaufene Sitzungen werden bei jeder Anmeldung entfernt.
 - Beim Löschen des Kontos verschwinden alle Sitzungen (`onDelete: Cascade`).
+- Löschen verlangt neben dem Wort `LÖSCHEN` das Passwort, mit dem gemeinsamen
+  Konto stattdessen eine dort höchstens zehn Minuten alte Anmeldung
+  (`zentralFrischBestaetigt`, wie in SQLPfad und AIPfad).
 
 ### 2.4 CSRF
 
@@ -110,6 +113,7 @@ Zusätzlich gesetzt: `X-Content-Type-Options: nosniff`,
 | Aufgabenabgabe | 240 je Stunde                         |
 | Tutor-Anfrage  | 30 je Stunde (konfigurierbar)         |
 | Datenexport    | 5 je Stunde                           |
+| Kontolöschung  | 10 Versuche je 15 Minuten und Konto   |
 
 Gleitendes Fenster, Schlüssel aus IP-Adresse und Kennung.
 

@@ -3,6 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
 import { prisma } from '@/server/db/prisma';
+import { anmeldezeitAus } from '@/server/auth/zentral-identitaet';
 import { getEnv } from '@/server/env';
 import { isSecureDeployment } from '@/server/site';
 import type { UserModel } from '@/generated/prisma/models';
@@ -165,6 +166,30 @@ export async function destroyZentraleSitzungen(auftrag: {
     return result.count;
   }
   return 0;
+}
+
+/** So lange nach einer frischen Anmeldung beim gemeinsamen Konto darf gelöscht werden. */
+export const BESTAETIGUNG_GILT_MS = 10 * 60 * 1000;
+
+/**
+ * Wann sich die Person für diese Sitzung zuletzt beim gemeinsamen Konto
+ * angemeldet hat (`auth_time`), oder `null` bei einer Sitzung ohne das
+ * gemeinsame Konto. Grundlage der Bestätigung vor dem Löschen.
+ */
+export async function zentraleAnmeldezeit(): Promise<Date | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const sitzung = await prisma.authSession.findUnique({
+    where: { tokenHash: hashToken(token) },
+    select: { oidcIdToken: true },
+  });
+  return anmeldezeitAus(sitzung?.oidcIdToken);
+}
+
+/** Liegt die letzte Anmeldung beim gemeinsamen Konto höchstens zehn Minuten zurück? */
+export async function zentralFrischBestaetigt(jetzt: number = Date.now()): Promise<boolean> {
+  const anmeldezeit = await zentraleAnmeldezeit();
+  return anmeldezeit !== null && jetzt - anmeldezeit.getTime() <= BESTAETIGUNG_GILT_MS;
 }
 
 export async function destroyAllSessions(userId: string): Promise<void> {

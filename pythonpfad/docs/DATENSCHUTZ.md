@@ -116,7 +116,12 @@ Datei wird im Browser erzeugt und nirgends zwischengespeichert.
 ### Konto löschen
 
 **Profil → Konto löschen**, mit Bestätigung durch Eingabe des Wortes
-`LÖSCHEN`. Die Löschung wirkt sofort und vollständig: Alle nutzerbezogenen
+`LÖSCHEN` und zusätzlich durch das Passwort. Wer sich über das gemeinsame
+Lernpfade-Konto anmeldet, bestätigt stattdessen mit einer frischen Anmeldung
+dort; sie darf höchstens zehn Minuten zurückliegen (`auth_time` im ID-Token).
+So reicht eine offene Sitzung an einem fremden Gerät nicht zum Löschen.
+Gelöscht werden die Daten in PythonPfad, das Lernpfade-Konto selbst bleibt.
+Die Löschung wirkt sofort und vollständig: Alle nutzerbezogenen
 Beziehungen sind `onDelete: Cascade`, sodass ein einziger Aufruf sämtliche
 Daten entfernt – Abgaben, Kompetenzstand, Lektionsfortschritt, Wiederholungen,
 Projekte, Lernsitzungen, Tutor-Antworten, Lernpfade und Sitzungen.
@@ -124,6 +129,8 @@ Projekte, Lernsitzungen, Tutor-Antworten, Lernpfade und Sitzungen.
 Ein Integrationstest prüft nach der Löschung jede dieser Tabellen einzeln auf
 null verbleibende Einträge, ein End-to-End-Test den gesamten Ablauf
 einschließlich der anschließend fehlschlagenden Anmeldung.
+`tests/integration/konto-loeschen.test.ts` prüft die Bestätigung: Wort,
+Passwort, die Frische der zentralen Anmeldung und die Ratenbegrenzung.
 
 Die anonymen Analyseereignisse bleiben bestehen. Sie enthalten keinen
 Personenbezug und lassen sich der gelöschten Person nicht zuordnen.
