@@ -3,22 +3,39 @@ import type { NextConfig } from 'next';
 /**
  * Sicherheits-Header.
  *
- * Die CSP ist bewusst streng. Zwei Besonderheiten sind für diese App notwendig:
+ * Die Content Security Policy für Seiten setzt seit E05D `src/proxy.ts`, mit
+ * einem Nonce pro Anfrage (siehe `src/server/security/csp.ts`). Stünde sie
+ * zusätzlich hier, schickte der Server zwei Richtlinien, und der Browser
+ * wendete beide an.
  *
- * 1. `'wasm-unsafe-eval'` in `script-src`: Pyodide kompiliert WebAssembly.
- *    Ohne diese Direktive kann die Python-Laufzeit nicht starten. `'unsafe-eval'`
- *    (klassisches JavaScript-eval) wird NICHT erlaubt.
- * 2. `worker-src 'self' blob:`: Der Python-Worker wird als eigenes Skript geladen.
+ * Hier bleibt nur die feste Richtlinie für das, was NICHT durch den Proxy
+ * läuft: `/_next/static` (darunter das Skript des Python-Workers),
+ * `/_next/image`, `/favicon.ico` und `/pyodide`. Ein Worker gehorcht der CSP
+ * seiner eigenen Skriptantwort. Mit ihr gilt dort `connect-src 'self'`:
+ * Python-Code im Browser erreicht keine fremden Server. Und ohne sie startet
+ * Python gar nicht, weil Pyodide den (von Turbopack klassisch gestarteten)
+ * Worker sonst als nicht unterstützt erkennt; ausführlich in
+ * `src/server/security/csp.ts`. `script-src` darf deshalb nie `data:`
+ * enthalten.
  *
- * Alle Pyodide-Assets liegen selbst gehostet unter /pyodide. Es wird kein CDN
- * kontaktiert, damit weder IP-Adressen noch Nutzungsmuster an Dritte abfließen.
+ * Die Richtlinie ist dieselbe wie im Proxy, nur ohne Nonce und ohne
+ * `'strict-dynamic'`. Sie steht hier ausgeschrieben, weil `next.config.ts`
+ * Dateien aus `src/` nicht zuverlässig einbinden kann (je nach Node-Version
+ * lädt Next die Datei anders). `tests/unit/csp.test.ts` prüft, dass beide
+ * Fassungen übereinstimmen.
+ *
+ * Besonderheiten für Pyodide: `'wasm-unsafe-eval'` (WebAssembly übersetzen;
+ * klassisches `'unsafe-eval'` bleibt in Produktion verboten) und
+ * `worker-src 'self' blob:`. Alle Pyodide-Dateien liegen selbst gehostet
+ * unter /pyodide. Es wird kein CDN kontaktiert, damit weder IP-Adressen noch
+ * Nutzungsmuster an Dritte abfließen.
  */
 const isDev = process.env.NODE_ENV !== 'production';
 
-const contentSecurityPolicy = [
+const statischeRichtlinie = [
   "default-src 'self'",
   // In der Entwicklung benötigt der Next.js-Dev-Overlay 'unsafe-eval'.
-  `script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
@@ -32,6 +49,14 @@ const contentSecurityPolicy = [
   'upgrade-insecure-requests',
 ].join('; ');
 
+/** Pfade, die `config.matcher` in `src/proxy.ts` auslässt. */
+const PFADE_OHNE_PROXY = [
+  '/_next/static/:path*',
+  '/_next/image',
+  '/favicon.ico',
+  '/pyodide/:path*',
+];
+
 /*
  * Hinweis zu `Strict-Transport-Security`: Diese Kopfzeile steht bewusst NICHT
  * hier, sondern in src/proxy.ts. Next wertet `headers()` beim Übersetzen aus
@@ -40,7 +65,6 @@ const contentSecurityPolicy = [
  * das soll sie nicht.
  */
 const securityHeaders = [
-  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -65,6 +89,10 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
+      ...PFADE_OHNE_PROXY.map((source) => ({
+        source,
+        headers: [{ key: 'Content-Security-Policy', value: statischeRichtlinie }],
+      })),
       {
         // Die Pyodide-Laufzeit ist unveränderlich versioniert und darf lange
         // im Browser-Cache liegen – das spart bei jedem Besuch ~10 MB Download.

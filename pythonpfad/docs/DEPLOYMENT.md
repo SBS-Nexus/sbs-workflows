@@ -83,10 +83,12 @@ unberührt.
 
 ## 4. Reverse Proxy
 
-Die Anwendung setzt ihre Sicherheits-Header selbst
-(`next.config.ts`). Ein vorgelagerter Proxy sollte sie nicht überschreiben,
-insbesondere nicht die Content Security Policy: `'wasm-unsafe-eval'` ist für
-Pyodide notwendig.
+Die Anwendung setzt ihre Sicherheits-Header selbst (`next.config.ts` und,
+für die Content Security Policy der Seiten, `src/proxy.ts`). Ein
+vorgelagerter Proxy sollte sie nicht überschreiben und keine eigene
+Content Security Policy ergänzen: Die Seitenrichtlinie trägt einen Nonce pro
+Anfrage, und mehrere Richtlinien wendet der Browser alle zugleich an.
+`'wasm-unsafe-eval'` ist für Pyodide notwendig (`docs/SICHERHEIT.md` §2.6).
 
 Beispiel für nginx:
 

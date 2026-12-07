@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { hubLinks } from '@/lib/learning-shell';
+import { CSP_HEADER, NONCE_HEADER, erzeugeNonce, inhaltsRichtlinie } from '@/server/security/csp';
 
 /**
  * Vorgelagerte Zugriffsprüfung (in Next.js 16 heißt diese Datei `proxy.ts`;
@@ -74,7 +75,8 @@ const SESSION_COOKIE = 'pythonpfad_session';
  */
 const HSTS_VALUE = 'max-age=63072000; includeSubDomains';
 
-function withStrictTransport(response: NextResponse): NextResponse {
+function withSecurityHeaders(response: NextResponse, richtlinie: string): NextResponse {
+  response.headers.set(CSP_HEADER, richtlinie);
   if ((process.env.APP_URL ?? '').startsWith('https://')) {
     response.headers.set('Strict-Transport-Security', HSTS_VALUE);
   }
@@ -83,6 +85,12 @@ function withStrictTransport(response: NextResponse): NextResponse {
 
 export default function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
+  const nonce = erzeugeNonce();
+  const richtlinie = inhaltsRichtlinie(nonce, {
+    entwicklung: process.env.NODE_ENV !== 'production',
+  });
+  const sicher = (response: NextResponse): NextResponse =>
+    withSecurityHeaders(response, richtlinie);
 
   // --- Herkunftsprüfung für schreibende Anfragen -------------------------
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -92,14 +100,10 @@ export default function proxy(request: NextRequest): NextResponse {
     if (origin && host) {
       try {
         if (new URL(origin).host !== host) {
-          return withStrictTransport(
-            new NextResponse('Ungültige Herkunft der Anfrage.', { status: 403 }),
-          );
+          return sicher(new NextResponse('Ungültige Herkunft der Anfrage.', { status: 403 }));
         }
       } catch {
-        return withStrictTransport(
-          new NextResponse('Ungültige Herkunft der Anfrage.', { status: 403 }),
-        );
+        return sicher(new NextResponse('Ungültige Herkunft der Anfrage.', { status: 403 }));
       }
     }
   }
@@ -107,7 +111,7 @@ export default function proxy(request: NextRequest): NextResponse {
   // --- Umgezogene Bereiche ------------------------------------------------
   const hubZiel = hubOrganisationUrl(pathname);
   if (hubZiel && (request.method === 'GET' || request.method === 'HEAD')) {
-    return withStrictTransport(NextResponse.redirect(hubZiel, 307));
+    return sicher(NextResponse.redirect(hubZiel, 307));
   }
 
   // --- Zugriffsschutz ------------------------------------------------------
@@ -122,15 +126,23 @@ export default function proxy(request: NextRequest): NextResponse {
     // Nach der Anmeldung geht es dorthin zurück; geprüft wird das Ziel erst
     // beim Verwenden (`sicheresZiel()` in server/auth/zentral-zustand.ts).
     url.searchParams.set('ziel', `${pathname}${request.nextUrl.search}`);
-    return withStrictTransport(NextResponse.redirect(url));
+    return sicher(NextResponse.redirect(url));
   }
 
-  return withStrictTransport(NextResponse.next());
+  // Next.js liest die Richtlinie beim Rendern aus der ANFRAGE und versieht
+  // seine Skripte mit dem Nonce; das Themen-Skript im Layout liest `x-nonce`.
+  // Beide Werte werden gesetzt, nicht übernommen: Was der Client unter diesen
+  // Namen mitschickt, zählt nicht.
+  const anfrageKoepfe = new Headers(request.headers);
+  anfrageKoepfe.set(NONCE_HEADER, nonce);
+  anfrageKoepfe.set(CSP_HEADER, richtlinie);
+  return sicher(NextResponse.next({ request: { headers: anfrageKoepfe } }));
 }
 
 export const config = {
   matcher: [
-    // Statische Dateien und die Pyodide-Laufzeit werden nicht geprüft.
+    // Statische Dateien und die Pyodide-Laufzeit werden nicht geprüft. Ihre
+    // CSP (ohne Nonce) setzt next.config.ts.
     '/((?!_next/static|_next/image|favicon.ico|pyodide/).*)',
   ],
 };
