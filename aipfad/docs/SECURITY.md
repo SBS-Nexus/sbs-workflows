@@ -251,21 +251,59 @@ betroffen waren.
 
 **Grenze dieser Ausbaustufe.** Das hier ist ein technischer
 Aufbewahrungsmechanismus. Seit E07 laufen darin **zwei** Datenarten:
-`ATTEMPT_RETENTION` und `AUDIT_RETENTION`. Datenauskunft (E04B) und
-Kontolöschung auf Verlangen (E04C) fehlen weiterhin; ENT-B04 und ENT-B05
-sind offen. Aus E04A folgt keine Aussage über rechtliche Anforderungen.
+`ATTEMPT_RETENTION` und `AUDIT_RETENTION`. Datenauskunft und Kontolöschung
+auf Verlangen stehen im eigenen Abschnitt unten (E04B, E04C). Aus E04A folgt
+keine Aussage über rechtliche Anforderungen.
+
+## Datenauskunft und Kontolöschung (E04B, E04C)
+
+Beide stehen im Profil (`/profil`) und wirken nur auf das angemeldete Konto.
+Die Kennung kommt aus der Sitzung, nie aus einer Eingabe.
+
+**Datenauskunft.** Eine JSON-Datei mit festem Aufbau
+(`format: aipfad-datenauskunft`, `version: 1`). Welche Daten hineingehören,
+legt `src/server/konto/datenverzeichnis.ts` fest, und zwar auf zwei Ebenen:
+Jedes Modell ist als `PERSONENBEZOGEN`, `ANONYM` oder
+`BETRIEBLICH_OHNE_PERSONENBEZUG` eingeordnet, und für jedes personenbezogene
+Modell ist jede Spalte entschieden, entweder mit ihrem Namen in der Datei
+oder mit `null`. Beides ist über die generierten Prisma-Typen vollständig:
+Ein neues Modell oder eine neue Spalte ohne Entscheidung scheitert beim
+Typecheck. Nicht in der Datei stehen Geheimnisse (`passwordHash`,
+`tokenHash`, `csrfSecret`, `oidcIdToken`), interne Zeilenkennungen und
+Verweise, die stattdessen mit Titel erscheinen. `AuditEvent` gehört hinein,
+soweit die Person als Akteur genannt ist, obwohl es keinen Fremdschlüssel auf
+`User` hat. `AnalyticsEvent` gehört nicht hinein. Die Datei entsteht im
+Browser und wird auf dem Server nicht gespeichert. Jede Auskunft schreibt
+`PERSONAL_DATA_EXPORTED`; scheitert dieser Eintrag, gibt es keine Datei.
+Grenze: zehn Auskünfte je Konto und Stunde.
+
+**Kontolöschung.** Verlangt das getippte Wort „löschen“ und eine erneute
+Anmeldung: mit dem gemeinsamen Konto eine höchstens zehn Minuten alte
+(`auth_time` im ID-Token, `zentralFrischBestaetigt()`), sonst das Passwort.
+Grenze: zehn Versuche je Konto in 15 Minuten, damit eine fremde Sitzung das
+Passwort nicht durchprobieren kann. Gelöscht wird in einer Transaktion:
+zuerst `ACCOUNT_DELETED` angefügt, dann die Nutzerzeile entfernt; die
+Löschregeln im Datenmodell nehmen jedes nutzereigene Modell mit. Bestehen
+bleiben die Auditzeilen der Person mit ihrer Kennung, ohne Name und Adresse,
+bis `AUDIT_RETENTION_DAYS` abläuft. Die Seite sagt das so; sie behauptet
+nicht, alle personenbezogenen Daten seien fort. Das Lernpfade-Konto und die
+anderen Lernpfade sind nicht betroffen.
+
+Die Löschung ist im Betrieb nicht rücknehmbar. Deshalb steht sie hinter
+`FEATURE_KONTO_LOESCHEN` (Vorgabe `aus`); solange der Schalter aus ist,
+verweist das Profil auf die Adresse in den Datenschutzhinweisen. Wann er
+eingeschaltet werden darf, steht in `docs/DEPLOYMENT.md`.
 
 ## Auditgrundlage (E07)
 
 Seit E07 gibt es `AuditEvent`. E07 liefert ausdrücklich nur die
 **Grundlage**: Modell, Dienst, Verzeichnis der Vorgangsbezeichnungen,
-Schwärzungsregel, Aufbewahrung. Es gibt zum Zeitpunkt dieser Auslieferung
-**null** fachliche Ereigniserzeuger, und das ist kein Versäumnis: Jeder
-prüfpflichtige Vorgang bringt seinen Erzeuger in derselben Änderung mit, in
-der er selbst entsteht (E04B den Export, E04C die Kontolöschung, E08B die
-Organisationsvorgänge). Hier steht deshalb **nicht**, dass fachliche
-Vorgänge protokolliert werden — heute wird keiner protokolliert, weil es
-keinen gibt.
+Schwärzungsregel, Aufbewahrung. Jeder prüfpflichtige Vorgang bringt seinen
+Erzeuger in derselben Änderung mit, in der er selbst entsteht. Bei der
+Auslieferung von E07 gab es deshalb keinen. Heute gibt es zwei:
+`PERSONAL_DATA_EXPORTED` (E04B) und `ACCOUNT_DELETED` (E04C). Die übrigen
+Vorgänge des Verzeichnisses existieren noch nicht und werden deshalb auch
+nicht protokolliert.
 
 **Nur Anfügen und Lesen — auf Ebene der Anwendungsschnittstelle.**
 `src/server/audit/service.ts` bietet der Anwendung genau zwei Fähigkeiten:

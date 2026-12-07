@@ -59,6 +59,9 @@ jobs:
       RETENTION_MODE: 'dry-run'
       # E07: Pflichtvariable ohne Vorgabewert. Testwert, kein Geheimnis.
       AUDIT_RETENTION_DAYS: '365'
+      # E04C: Die E2E-Tests löschen ein Konto. In Bereitstellungen bleibt der
+      # Schalter aus, bis Sicherungen belegt sind (docs/DEPLOYMENT.md).
+      FEATURE_KONTO_LOESCHEN: 'an'
       SEED_DEMO_USERS: 'false'
 
     steps:

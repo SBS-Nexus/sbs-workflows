@@ -199,6 +199,11 @@ berühren.
 
 ### E04B — Datenauskunft · `ENT-B04`
 
+**STAND** Geliefert: Profil `/profil`, Verzeichnis in
+`src/server/konto/datenverzeichnis.ts`, Prüfungen in
+`tests/integration/konto-daten.test.ts` und `e2e/profil.spec.ts`. Die
+Vollständigkeit ist zusätzlich je Spalte über die Prisma-Typen erzwungen.
+
 **VORAUSSETZUNG E07.** Dieser Punkt setzt die Auditgrundlage voraus, nicht
 nur E04C tut das: Der Export enthält `AuditEvent`-Zeilen, und ein gelungener
 Export schreibt `PERSONAL_DATA_EXPORTED`. Beides braucht das Modell aus E07.
@@ -242,6 +247,10 @@ oder warum es nicht hineingehört — sonst schlägt die Vollständigkeitsprüfu
 fehl. Der Vorgang schreibt sein Ereignis.
 
 ### E04C — Kontolöschung · `ENT-B05`
+
+**STAND** Gebaut und geprüft, aber hinter `FEATURE_KONTO_LOESCHEN` (Vorgabe
+`aus`), bis E10 Sicherung und Wiederherstellung belegt. Einschalten:
+`docs/DEPLOYMENT.md`.
 
 **UMFANG** Bestätigter, destruktiver Ablauf mit erneuter Anmeldung als
 Grenze; Kaskadenprüfung.
