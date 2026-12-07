@@ -413,6 +413,14 @@ und die Reihenfolge-Aufgabe beim Öffnen gelöst.
 - **Anmeldefehler nennen keine Einzelheiten.** „E-Mail-Adresse oder Passwort
   stimmen nicht" für beide Fälle – eine freundlichere Meldung verriete,
   welche Adressen ein Konto haben.
+- **Datenauskunft im Profil.** „Daten herunterladen“ liefert eine JSON-Datei
+  mit allem, was SQLPfad zum angemeldeten Konto speichert. Was hineingehört,
+  legt `src/server/konto/datenverzeichnis.ts` fest: jedes Modell nach
+  Personenbezug eingeordnet, für jedes personenbezogene Modell jede Spalte
+  entschieden. Ein neues Modell oder eine neue Spalte ohne Eintrag scheitert
+  beim Typecheck. Passwort-Hash, Sitzungstoken, CSRF-Wert, ID-Token und
+  Einladungsschlüssel fehlen absichtlich. Geprüft in
+  `tests/integration/datenauskunft.test.ts` und `e2e/profil.spec.ts`.
 - **Die richtige Antwort verlässt den Server nicht.** Die Lektionsseite setzt
   die Ansicht einer Aufgabe Feld für Feld zusammen, statt die Datenbankzeile
   durchzureichen; ein E2E-Test liest den Quelltext der Seite und prüft das.

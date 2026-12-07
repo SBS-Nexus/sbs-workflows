@@ -6,6 +6,8 @@ import { destroyAllSessions, requireUser, zentralFrischBestaetigt } from '@/serv
 import { zentraleAnmeldungAktiv } from '@/server/auth/zentral';
 import { prisma } from '@/server/db/prisma';
 import { checkPasswordStrength, hashPassword, verifyPassword } from '@/server/auth/password';
+import { erstelleDatenauskunft, type Datenauskunft } from '@/server/konto/datenauskunft';
+import { enforceRateLimit, RATE_LIMITS, RateLimitError } from '@/server/security/rate-limit';
 
 /**
  * Passwort ändern und Konto löschen.
@@ -159,4 +161,22 @@ export async function loescheKonto(_vorher: KontoState, formData: FormData): Pro
   await destroyAllSessions(user.id);
 
   redirect('/?geloescht=1');
+}
+
+// --- Daten herunterladen ---------------------------------------------------
+
+export type DatenauskunftErgebnis = ({ ok: true } & Datenauskunft) | { ok: false; meldung: string };
+
+/** Alles, was SQLPfad zum angemeldeten Konto speichert, als JSON-Datei. */
+export async function datenauskunftAction(): Promise<DatenauskunftErgebnis> {
+  const user = await requireUser();
+
+  try {
+    enforceRateLimit(`datenauskunft:${user.id}`, RATE_LIMITS.export);
+  } catch (error) {
+    if (error instanceof RateLimitError) return { ok: false, meldung: error.message };
+    throw error;
+  }
+
+  return { ok: true, ...(await erstelleDatenauskunft(user.id)) };
 }
