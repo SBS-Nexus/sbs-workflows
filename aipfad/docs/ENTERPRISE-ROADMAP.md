@@ -361,6 +361,23 @@ deshalb getrennt.
 **SCHEMA** keins. **RÜCKNAHME** Kopfzeile zurücksetzen, sofort wirksam.
 **TESTS** Seite funktioniert ohne `unsafe-inline`; keine Konsolenfehler.
 
+**STAND** Umgesetzt. `src/proxy.ts` erzeugt für jede Anfrage einen Nonce
+(128 Bit) und setzt die Richtlinie aus `src/server/security/csp.ts` auf
+Anfrage und Antwort, auch auf Umleitung und Abweisung; `next.config.ts`
+setzt keine CSP mehr. `script-src` ist `'self' 'nonce-…' 'strict-dynamic'`,
+ohne `unsafe-inline` und in Produktion ohne `unsafe-eval`. Next.js versieht
+seine Skripte selbst mit dem Nonce, das Themen-Skript im Layout liest ihn
+aus `x-nonce`. Dynamisches Rendern kostet nichts zusätzlich, das
+Wurzel-Layout liest ohnehin die Sitzung. `style-src` behält `unsafe-inline`
+(`AKZEPTIERT`): React setzt `style`-Attribute, und die lassen sich nicht per
+Nonce freigeben. Belegt in `tests/unit/csp.test.ts` (Aufbau, Weitergabe,
+kein übernommener Client-Wert) und `e2e/csp.spec.ts` (öffentliche und
+angemeldete Seiten, Client-Navigation: kein CSP-Verstoß, jedes Skript im
+ausgelieferten HTML trägt den Nonce, das Themen-Skript läuft). Was die
+Laufzeit danach nachlädt, trägt keinen Nonce; das lässt `strict-dynamic` zu,
+ältere Browser `'self'`. Zuerst nur AIPfad; PythonPfad und SQLPfad folgen,
+wenn dieser Stand live ist.
+
 ### E05E — `csrfSecret`-Spalte entfernen · `ENT-B08` (Teil 3)
 
 **WARUM** Erst nachdem E05C in Produktion nachweislich nichts mehr liest.
