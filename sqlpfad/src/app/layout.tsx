@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import localFont from 'next/font/local';
 import './globals.css';
 import { BRAND } from '@/lib/brand';
 import { siteUrl } from '@/server/site';
+import { NONCE_HEADER } from '@/server/security/csp';
 import { LearningPlatformBar } from '@/components/navigation/learning-platform-bar';
 import { LearningLegalFooter } from '@/components/navigation/learning-legal-footer';
 
@@ -98,7 +100,9 @@ export const viewport: Viewport = {
 
 /**
  * Setzt Farbschema und Bewegungspräferenz, bevor React hydratisiert.
- * Ohne dieses Skript blitzt beim Laden kurz das falsche Schema auf.
+ * Ohne dieses Skript blitzt beim Laden kurz das falsche Schema auf. Läuft nur
+ * mit dem Nonce der Anfrage (E05D): Die CSP erlaubt kein Inline-Skript ohne
+ * ihn.
  */
 const themeScript = `
 (function () {
@@ -114,11 +118,15 @@ const themeScript = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
-}): React.ReactElement {
+}): Promise<React.ReactElement> {
+  // Der Nonce der Anfrage (E05D). Das Lesen der Kopfzeilen macht jede Seite
+  // dynamisch – nötig, denn vorgefertigtes HTML hätte keinen Nonce.
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
+
   return (
     <html
       lang="de"
@@ -127,7 +135,7 @@ export default function RootLayout({
       className={`${plexSans.variable} ${plexMono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
         <a href="#hauptinhalt" className="skip-link">
