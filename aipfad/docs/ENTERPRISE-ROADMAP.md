@@ -203,6 +203,7 @@ berühren.
 `src/server/konto/datenverzeichnis.ts`, Prüfungen in
 `tests/integration/konto-daten.test.ts` und `e2e/profil.spec.ts`. Die
 Vollständigkeit ist zusätzlich je Spalte über die Prisma-Typen erzwungen.
+Live seit 07.12.2026 (Merge `a89b603`, Railway-Bereitstellung `211ea84f`).
 
 **VORAUSSETZUNG E07.** Dieser Punkt setzt die Auditgrundlage voraus, nicht
 nur E04C tut das: Der Export enthält `AuditEvent`-Zeilen, und ein gelungener
@@ -250,7 +251,9 @@ fehl. Der Vorgang schreibt sein Ereignis.
 
 **STAND** Gebaut und geprüft, aber hinter `FEATURE_KONTO_LOESCHEN` (Vorgabe
 `aus`), bis E10 Sicherung und Wiederherstellung belegt. Einschalten:
-`docs/DEPLOYMENT.md`.
+`docs/DEPLOYMENT.md`. Seit 07.12.2026 mit ausgeliefert (`a89b603`); in der
+Produktion steht `FEATURE_KONTO_LOESCHEN=aus` ausdrücklich gesetzt, das Profil
+verweist bis dahin auf die Datenschutzhinweise.
 
 **UMFANG** Bestätigter, destruktiver Ablauf mit erneuter Anmeldung als
 Grenze; Kaskadenprüfung.
