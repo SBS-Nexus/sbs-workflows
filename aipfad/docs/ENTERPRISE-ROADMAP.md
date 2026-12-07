@@ -342,6 +342,13 @@ E09A–C begründet, für dieselbe Sache zu brechen.
 abgewiesene Anfrage ohne gültiges Doppel-Token, bei „entfernen" dadurch, dass
 kein Pfad das Feld mehr liest.
 
+**STAND** Entschieden: entfernt. `assertCsrf`, `getCsrfToken`, `CsrfError`
+und das Cookie `aipfad_csrf` sind weg; `csrfSecret` wird bei der Anmeldung
+nur noch mit einem Zufallswert geschrieben, weil die Spalte `NOT NULL` ist.
+Belegt in `tests/unit/csrf-entscheidung.test.ts` (kein Baustein, kein Leser)
+und `tests/integration/sitzungen.test.ts` (die Anmeldung setzt nur das
+Sitzungscookie). Damit ist E05E frei, sobald dieser Stand live ist.
+
 ### E05D — CSP ohne `unsafe-inline` · `ENT-B08` (Teil 2)
 
 **UMFANG** Nonce statt `unsafe-inline` in `script-src`.

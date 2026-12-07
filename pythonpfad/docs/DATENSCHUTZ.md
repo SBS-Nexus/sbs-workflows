@@ -80,10 +80,9 @@ Aufgabe braucht auffällig viele Hinweise? Nicht beantwortbar ist: Wer war das?
 
 ## 3. Cookies
 
-| Cookie               | Inhalt              | Eigenschaften                                              | Zweck                                |
-| -------------------- | ------------------- | ---------------------------------------------------------- | ------------------------------------ |
-| `pythonpfad_session` | opakes Zufallstoken | `httpOnly`, `SameSite=Lax`, `secure` (Produktion), 30 Tage | Anmeldung                            |
-| `pythonpfad_csrf`    | Zufallswert         | für JavaScript lesbar, sonst wie oben                      | Schutz vor Anfragen fremder Herkunft |
+| Cookie               | Inhalt              | Eigenschaften                                              | Zweck     |
+| -------------------- | ------------------- | ---------------------------------------------------------- | --------- |
+| `pythonpfad_session` | opakes Zufallstoken | `httpOnly`, `SameSite=Lax`, `secure` (Produktion), 30 Tage | Anmeldung |
 
 Zusätzlich liegt im `localStorage` die Farbschema-Auswahl. Beides ist technisch
 notwendig; es gibt keine Analyse- oder Werbe-Cookies.

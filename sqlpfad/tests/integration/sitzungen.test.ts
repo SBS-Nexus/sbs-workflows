@@ -137,6 +137,13 @@ describe('Leerlauf-Ablauf', () => {
   });
 });
 
+describe('Cookies der Anmeldung', () => {
+  it('setzt nur das Sitzungscookie, kein Double-Submit-Cookie mehr', async () => {
+    await anmelden(ada);
+    expect([...cookieSpeicher.keys()]).toEqual([SESSION_COOKIE_NAME]);
+  });
+});
+
 describe('Angemeldete Geräte und überall abmelden', () => {
   it('zeigt nur gültige Sitzungen der Person und markiert die aktuelle', async () => {
     const ruhend = await anmelden(ada);

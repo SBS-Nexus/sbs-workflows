@@ -11,9 +11,9 @@ import { NextResponse, type NextRequest } from 'next/server';
  * Zusätzlich wird der Origin bei zustandsverändernden Anfragen gegen den
  * Host geprüft, sofern die Anfrage überhaupt einen Origin mitschickt –
  * fehlt die Kopfzeile, entfällt der Vergleich. Das ergänzt `SameSite=Lax`
- * und die eingebaute Herkunftsprüfung von Next.js für Server Actions. Ein
- * Double-Submit-Token wird dabei NICHT geprüft; das dafür vorbereitete
- * Verfahren in `server/auth/session.ts` ist nicht angebunden.
+ * und die eingebaute Herkunftsprüfung von Next.js für Server Actions; ein
+ * Double-Submit-Token gibt es bewusst nicht (E05C, siehe
+ * `server/auth/session.ts`).
  */
 
 const PROTECTED_PREFIXES = [

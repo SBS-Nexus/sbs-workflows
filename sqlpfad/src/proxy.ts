@@ -7,11 +7,15 @@ import { NextResponse, type NextRequest } from 'next/server';
  * Die Middleware prüft nur, ob überhaupt ein Sitzungscookie vorhanden ist. Sie
  * spart damit unnötige Seitenaufrufe für nicht angemeldete Besuchende. Die
  * eigentliche Berechtigungsprüfung erfolgt bewusst NICHT hier, sondern in jedem
- * Server-Aufruf über `requireUser()` bzw. `requireAdmin()`: Ein gefälschtes
- * Cookie kommt hier zwar vorbei, scheitert aber sofort an der Datenbankprüfung.
+ * Server-Aufruf über `requirePageUser()`, `requireUser()` bzw.
+ * `requireAdmin()`: Ein gefälschtes Cookie kommt hier zwar vorbei, scheitert
+ * aber sofort an der Datenbankprüfung.
  *
  * Zusätzlich wird der Origin bei zustandsverändernden Anfragen gegen den Host
- * geprüft – eine zweite Verteidigungslinie neben dem CSRF-Token.
+ * geprüft, sofern die Anfrage einen Origin mitschickt. Das ergänzt
+ * `SameSite=Lax` und die eingebaute Herkunftsprüfung von Next.js für Server
+ * Actions; ein Double-Submit-Token gibt es bewusst nicht (siehe
+ * `server/auth/session.ts`).
  */
 
 const PROTECTED_PREFIXES = [

@@ -18,12 +18,13 @@ ergänzt um die für AIPfad relevanten Unterschiede dieser Ausbaustufe.
 - CSRF: Origin-Prüfung in `src/proxy.ts` samt der eingebauten Herkunftsprüfung
   von Next.js für Server Actions, dazu `SameSite=Lax` auf dem Sitzungscookie —
   Letzteres verhindert, dass bei einer seitenfremden POST-Anfrage überhaupt
-  eine Sitzung mitgeschickt wird. Das in `src/server/auth/session.ts`
-  vorbereitete Double-Submit-Verfahren (`assertCsrf`, `AuthSession.csrfSecret`)
-  ist derzeit NICHT aktiv: es wird von keiner Server Action aufgerufen. Es ist
-  für eine spätere Ausbaustufe angelegt und darf bis dahin nicht als
-  wirksame Maßnahme gezählt werden (Sicherheitsprüfung zu PR #29).
-  und der eingebauten Server-Actions-Origin-Prüfung von Next.js.
+  eine Sitzung mitgeschickt wird. Ein Double-Submit-Token gibt es bewusst
+  nicht (E05C): Alle Schreibzugriffe mit Sitzung laufen über Server Actions,
+  kein Route Handler ändert mit dem Sitzungscookie etwas. Das früher
+  vorbereitete, nie angebundene Verfahren ist entfernt, weil ungenutzter
+  Sicherheitscode Schutz nur vortäuscht. Die Spalte `AuthSession.csrfSecret`
+  wird bis E05E noch geschrieben, aber nirgends gelesen; das prüft
+  `tests/unit/csrf-entscheidung.test.ts`.
 - Ratenbegrenzung: gleitendes Fenster in PostgreSQL
   (`src/server/security/rate-limit.ts`, Tabelle `rate_limit_buckets`) für
   Login, Registrierung, Aufgaben-Abgabe und Lab-Interaktionen. Der Zähler ist
