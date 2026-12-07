@@ -379,6 +379,9 @@ Laufzeit danach nachlädt, trägt keinen Nonce; das lässt `strict-dynamic` zu,
 wenn dieser Stand live ist.
 Live seit 07.12.2026 in AIPfad (Merge `43eb422`, Railway-Bereitstellung
 `825f34be`).
+SQLPfad live seit 07.12.2026 (#173, Merge `78aa364`, Railway-Bereitstellung
+`45b19776`); dort rendern Startseite und 404-Seite seitdem pro Anfrage.
+PythonPfad steht noch aus (Pyodide-Worker).
 
 ### E05E — `csrfSecret`-Spalte entfernen · `ENT-B08` (Teil 3)
 
