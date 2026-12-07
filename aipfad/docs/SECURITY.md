@@ -10,6 +10,11 @@ ergänzt um die für AIPfad relevanten Unterschiede dieser Ausbaustufe.
 - Sitzungen: opake 32-Byte-Token, in der Datenbank liegt nur der
   SHA-256-Hash. Cookie `httpOnly`, `SameSite=Lax`, `Secure` sobald `APP_URL`
   auf `https` zeigt. Siehe `src/server/auth/session.ts`.
+- Sitzungslebenszyklus (E05A): feste Laufzeit 30 Tage, dazu Leerlauf-Ablauf
+  nach sieben Tagen ohne Nutzung (`lastSeenAt`, höchstens alle 15 Minuten
+  fortgeschrieben). Im Profil stehen die angemeldeten Geräte, beschrieben aus
+  der Browserkennung, die bei der Anmeldung gespeichert wurde; „Überall
+  abmelden“ beendet jede Sitzung der Person, auch die aktuelle.
 - CSRF: Origin-Prüfung in `src/proxy.ts` samt der eingebauten Herkunftsprüfung
   von Next.js für Server Actions, dazu `SameSite=Lax` auf dem Sitzungscookie —
   Letzteres verhindert, dass bei einer seitenfremden POST-Anfrage überhaupt

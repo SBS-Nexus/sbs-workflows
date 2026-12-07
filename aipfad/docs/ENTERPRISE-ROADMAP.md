@@ -291,6 +291,12 @@ Felder entsprechen der Sparsamkeitsregel aus E07.
 **TESTS** Sitzung nach Leerlauf ungültig; „überall abmelden" beendet
 nachweislich alle Sitzungen, nicht nur die aktuelle.
 
+**STAND** Geliefert: Leerlauf-Ablauf nach sieben Tagen
+(`SESSION_IDLE_DAYS` in `src/server/auth/session.ts`), im Profil die
+angemeldeten Geräte und „Überall abmelden“. Mit dem gemeinsamen Konto geht
+es danach wie beim Abmelden über dessen Abmeldung. Prüfungen:
+`tests/integration/sitzungen.test.ts`, `e2e/profil.spec.ts` (zwei Browser).
+
 ### E05B — Kontowiederherstellung · `ENT-B10`
 
 **WARUM** Das Fundamenttor verlangt Passwort-Wiederherstellung; bisher gab

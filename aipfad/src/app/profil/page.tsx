@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { getCurrentUser, zentralFrischBestaetigt } from '@/server/auth/session';
+import {
+  aktiveSitzungen,
+  getCurrentUser,
+  SESSION_IDLE_IN_DAYS,
+  zentralFrischBestaetigt,
+} from '@/server/auth/session';
 import { zentraleAnmeldungAktiv } from '@/server/auth/zentral';
 import { prisma } from '@/server/db/prisma';
 import { getEnv } from '@/server/env';
@@ -8,6 +13,7 @@ import { AppHeader } from '@/components/app/app-header';
 import { RECHTLICHE_ADRESSEN } from '@/components/app/learning-legal-footer';
 import { DatenHerunterladen } from '@/components/profil/daten-herunterladen';
 import { KontoLoeschen } from '@/components/profil/konto-loeschen';
+import { Sitzungen } from '@/components/profil/sitzungen';
 import { Card } from '@/components/ui/primitives';
 
 export const metadata: Metadata = {
@@ -16,7 +22,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Profil: Datenauskunft (E04B) und Kontolöschung (E04C).
+ * Profil: angemeldete Geräte (E05A), Datenauskunft (E04B) und
+ * Kontolöschung (E04C).
  *
  * Auch ohne abgeschlossenen Einstieg erreichbar. Wer sich nur registriert hat,
  * hat dieselben Rechte an den eigenen Daten.
@@ -32,6 +39,7 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
   const zentral = passwordHash === null || zentraleAnmeldungAktiv();
   const loeschenMoeglich = getEnv().FEATURE_KONTO_LOESCHEN === 'an';
   const { AUDIT_RETENTION_DAYS } = getEnv();
+  const sitzungen = await aktiveSitzungen(user.id);
 
   return (
     <>
@@ -43,6 +51,15 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
             {user.name} · {user.email}
           </p>
         </div>
+
+        <section aria-labelledby="sitzungen" className="space-y-4">
+          <h2 id="sitzungen" className="font-mono text-xl font-bold tracking-tight">
+            Angemeldete Geräte
+          </h2>
+          <Card>
+            <Sitzungen sitzungen={sitzungen} ruhetage={SESSION_IDLE_IN_DAYS} />
+          </Card>
+        </section>
 
         <section aria-labelledby="daten" className="space-y-4">
           <h2 id="daten" className="font-mono text-xl font-bold tracking-tight">

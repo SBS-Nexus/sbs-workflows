@@ -4,9 +4,9 @@ import { onboardingAbschliessen, registriere, TESTPASSWORT } from './helfer';
 import { erwarteKeineSchwerenAxeBefunde } from './shell-pruefung';
 
 /**
- * Profil: Datenauskunft (E04B) und Kontolöschung (E04C) im Produktionsbuild,
- * mit lokaler Anmeldung. Den Weg über das gemeinsame Konto prüft
- * `tests/integration/konto-daten.test.ts`.
+ * Profil: angemeldete Geräte (E05A), Datenauskunft (E04B) und Kontolöschung
+ * (E04C) im Produktionsbuild, mit lokaler Anmeldung. Den Weg über das
+ * gemeinsame Konto prüft `tests/integration/konto-daten.test.ts`.
  */
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -67,4 +67,37 @@ test('Daten herunterladen und Konto löschen', async ({ page }) => {
     await page.getByRole('button', { name: 'Anmelden' }).click();
     await expect(page.getByText('E-Mail-Adresse oder Passwort stimmen nicht.')).toBeVisible();
   });
+});
+
+test('überall abmelden beendet die Sitzungen auf allen Geräten', async ({ page, browser }) => {
+  const email = await registriere(page, 'Sitzung Testperson');
+
+  // Zweites Gerät: eigener Browserkontext, eigene Anmeldung.
+  const zweites = await browser.newContext({ reducedMotion: 'reduce' });
+  const zweiteSeite = await zweites.newPage();
+  await zweiteSeite.goto('/anmelden');
+  await zweiteSeite.getByLabel('E-Mail-Adresse').fill(email);
+  await zweiteSeite.getByLabel('Passwort').fill(TESTPASSWORT);
+  await zweiteSeite.getByRole('button', { name: 'Anmelden' }).click();
+  await expect(zweiteSeite).not.toHaveURL(/\/anmelden/);
+
+  await test.step('das Profil zeigt beide Geräte, dieses markiert', async () => {
+    await page.goto('/profil');
+    const geraete = page.getByRole('list', { name: 'Angemeldete Geräte' }).getByRole('listitem');
+    await expect(geraete).toHaveCount(2);
+    await expect(geraete.filter({ hasText: '(dieses Gerät)' })).toHaveCount(1);
+    await erwarteKeineSchwerenAxeBefunde(page, 'Profil mit Geräten');
+  });
+
+  await test.step('nach „Überall abmelden“ ist auch das zweite Gerät abgemeldet', async () => {
+    await page.getByRole('button', { name: 'Überall abmelden' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto('/profil');
+    await expect(page).toHaveURL(/\/anmelden/);
+
+    await zweiteSeite.goto('/profil');
+    await expect(zweiteSeite).toHaveURL(/\/anmelden/);
+  });
+
+  await zweites.close();
 });
