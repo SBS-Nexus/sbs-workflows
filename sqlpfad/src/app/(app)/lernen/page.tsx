@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { prisma } from '@/server/db/prisma';
 import { ButtonLink, CardLink, EmptyState } from '@/components/ui/primitives';
 import { hubLinks } from '@/lib/learning-shell';
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: 'Lernen' };
  * den Rest zu verstellen.
  */
 export default async function LernenSeite(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   const modulListe = await prisma.courseModule.findMany({
     where: { status: 'PUBLISHED' },

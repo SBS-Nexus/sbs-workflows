@@ -5,7 +5,13 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { prisma } from '@/server/db/prisma';
 import { checkPasswordStrength, hashPassword, verifyPassword } from '@/server/auth/password';
-import { createSession, destroySession, pruneExpiredSessions } from '@/server/auth/session';
+import {
+  createSession,
+  destroyAllSessions,
+  destroySession,
+  pruneExpiredSessions,
+  requireUser,
+} from '@/server/auth/session';
 import { abmeldeAdresse, zentraleAnmeldungAktiv, zentralerZugang } from '@/server/auth/zentral';
 import { protokoll } from '@/server/auth/zentral-protokoll';
 import { clientIpAus } from '@/server/security/client-ip';
@@ -164,18 +170,38 @@ export async function loginAction(_previous: FormState, formData: FormData): Pro
  * die Person in der App trotzdem abgemeldet.
  */
 export async function logoutAction(): Promise<void> {
-  const beendet = await destroySession();
-  const zugang = beendet.zentral ? zentralerZugang() : null;
+  redirect(await zielNachAbmeldung(await destroySession()));
+}
 
-  let ziel = '/';
-  if (zugang) {
-    try {
-      ziel = (await abmeldeAdresse(zugang, beendet.idToken)).href;
-    } catch (fehler) {
-      protokoll.warn('Abmeldung beim gemeinsamen Konto nicht möglich', {
-        errorType: fehler instanceof Error ? fehler.name : 'unbekannt',
-      });
-    }
+/**
+ * „Überall abmelden“: beendet jede Sitzung der Person in SQLPfad, auf allen
+ * Geräten, auch die aktuelle. Danach geht es wie beim Abmelden über das
+ * gemeinsame Konto, damit dieser Browser auch dort abgemeldet ist.
+ */
+export async function ueberallAbmeldenAction(): Promise<void> {
+  const user = await requireUser();
+  const beendet = await destroySession();
+  await destroyAllSessions(user.id);
+  redirect(await zielNachAbmeldung(beendet));
+}
+
+/**
+ * Wohin nach dem Abmelden: War die Sitzung über das gemeinsame Konto
+ * entstanden, zu dessen Abmeldung, sonst zur Startseite. Ist das Konto nicht
+ * erreichbar, bleibt die Person in SQLPfad trotzdem abgemeldet.
+ */
+async function zielNachAbmeldung(beendet: {
+  zentral: boolean;
+  idToken: string | null;
+}): Promise<string> {
+  const zugang = beendet.zentral ? zentralerZugang() : null;
+  if (!zugang) return '/';
+  try {
+    return (await abmeldeAdresse(zugang, beendet.idToken)).href;
+  } catch (fehler) {
+    protokoll.warn('Abmeldung beim gemeinsamen Konto nicht möglich', {
+      errorType: fehler instanceof Error ? fehler.name : 'unbekannt',
+    });
+    return '/';
   }
-  redirect(ziel);
 }

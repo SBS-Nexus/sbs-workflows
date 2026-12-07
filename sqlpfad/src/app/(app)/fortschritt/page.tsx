@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { prisma } from '@/server/db/prisma';
 import { istSqlRunnerVerfuegbar } from '@/server/env';
 import { ButtonLink, Callout, Card, EmptyState, SectionHeading } from '@/components/ui/primitives';
@@ -30,7 +30,7 @@ export const metadata: Metadata = { title: 'Überblick' };
  * später auf Werte zu verlassen, die nie gerechnet wurden.
  */
 export default async function FortschrittPage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   const [lektionen, bearbeiteteAufgaben, abgeschlossen, sandbox, konzepte, heuteMinuten] =
     await Promise.all([

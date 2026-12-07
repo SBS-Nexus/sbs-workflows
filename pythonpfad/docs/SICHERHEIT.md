@@ -55,7 +55,19 @@ Browser-Tab beschäftigen, und dagegen wirkt das Zeitlimit.
 - In der Datenbank liegt nur der SHA-256-Hash. Ein Datenbankleck gibt damit
   keine übernehmbaren Sitzungen preis.
 - Cookie: `httpOnly`, `SameSite=Lax`, in Produktion `secure`, Laufzeit 30 Tage.
-- Abgelaufene Sitzungen werden bei jeder Anmeldung entfernt.
+- Leerlauf-Ablauf: Eine Sitzung, die sieben Tage nicht benutzt wurde, endet,
+  auch wenn die 30 Tage noch nicht um sind (`sitzungAbgelaufen`, gemessen an
+  `lastSeenAt`, auf 15 Minuten genau).
+- Abgelaufene und ruhende Sitzungen werden bei jeder Anmeldung entfernt.
+- Im Profil stehen unter „Angemeldete Geräte“ die gültigen Sitzungen mit
+  Browser und System. „Überall abmelden“ beendet jede Sitzung der Person,
+  auch die aktuelle, und meldet mit dem gemeinsamen Konto auch dort ab.
+  Geprüft in `tests/integration/sitzungen.test.ts` und
+  `e2e/lernablauf.spec.ts` (zwei Browser).
+- Seiten prüfen die Anmeldung mit `requirePageUser()`: Ohne gültige Sitzung
+  geht es zur Anmeldung, statt dass die Seite wirft. Ein Cookie kann seine
+  Sitzung überleben; ein Wurf landete sonst bei jeder Rückkehr nach dem
+  Leerlauf im Fehlerbericht. Server Actions werfen weiter (`requireUser()`).
 - Beim Löschen des Kontos verschwinden alle Sitzungen (`onDelete: Cascade`).
 - Löschen verlangt neben dem Wort `LÖSCHEN` das Passwort, mit dem gemeinsamen
   Konto stattdessen eine dort höchstens zehn Minuten alte Anmeldung

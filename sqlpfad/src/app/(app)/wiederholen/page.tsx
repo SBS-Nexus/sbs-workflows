@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { ButtonLink, Callout, EmptyState } from '@/components/ui/primitives';
 import { AufgabenKarte } from '@/components/aufgabe/aufgaben-karte';
 import { ladeAufgabenVorrat } from '@/server/aufgaben-auswahl';
@@ -34,7 +34,7 @@ const HOECHSTENS = 5;
  * versäumt zu haben.
  */
 export default async function WiederholenSeite(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
   const jetzt = new Date();
 
   const faellig = await ladeFaelligeKonzepte(user.id, jetzt, HOECHSTENS);

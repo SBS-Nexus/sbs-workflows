@@ -1,17 +1,23 @@
 import type { Metadata } from 'next';
-import { requireUser, zentralFrischBestaetigt } from '@/server/auth/session';
+import {
+  aktiveSitzungen,
+  requirePageUser,
+  SESSION_IDLE_IN_DAYS,
+  zentralFrischBestaetigt,
+} from '@/server/auth/session';
 import { zentraleAnmeldungAktiv } from '@/server/auth/zentral';
 import { prisma } from '@/server/db/prisma';
 import { isExternalAiConfigured } from '@/server/env';
 import { SettingsForm } from './settings-form';
 import { DataControls } from './data-controls';
+import { Sitzungen } from './sitzungen';
 import { FeedbackSettings } from '@/components/feedback/feedback-settings';
 import { Card, SectionHeading } from '@/components/ui/primitives';
 
 export const metadata: Metadata = { title: 'Profil und Einstellungen' };
 
 export default async function ProfilePage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   const profile = await prisma.user.findUniqueOrThrow({
     where: { id: user.id },
@@ -36,6 +42,7 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
   const bestaetigt = zentral ? await zentralFrischBestaetigt() : false;
 
   const externalAi = isExternalAiConfigured();
+  const sitzungen = await aktiveSitzungen(user.id);
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
@@ -61,6 +68,18 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
       />
 
       <FeedbackSettings />
+
+      <section aria-labelledby="sitzungen">
+        <SectionHeading
+          id="sitzungen"
+          description="Hier bist du gerade angemeldet. Ein Gerät, das du nicht kennst? Dann melde dich überall ab."
+        >
+          Angemeldete Geräte
+        </SectionHeading>
+        <Card>
+          <Sitzungen sitzungen={sitzungen} ruhetage={SESSION_IDLE_IN_DAYS} />
+        </Card>
+      </section>
 
       <section aria-labelledby="daten">
         <SectionHeading

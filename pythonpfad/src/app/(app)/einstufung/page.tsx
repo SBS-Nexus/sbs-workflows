@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { placementQuestions } from '@/content/placement';
 import { PlacementQuiz } from './placement-quiz';
 import { Schrittanzeige } from '@/components/ui/schrittanzeige';
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Einstufung' };
  * Ausgewertet wird ausschließlich auf dem Server.
  */
 export default async function PlacementPage(): Promise<React.ReactElement> {
-  await requireUser();
+  await requirePageUser();
 
   const publicQuestions = placementQuestions.map((question) => ({
     id: question.id,

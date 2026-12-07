@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { prisma } from '@/server/db/prisma';
 import { anmeldezeitAus } from '@/server/auth/zentral-identitaet';
@@ -30,8 +31,26 @@ import type { UserModel } from '@/generated/prisma/models';
 const SESSION_COOKIE = 'pythonpfad_session';
 const CSRF_COOKIE = 'pythonpfad_csrf';
 const SESSION_TTL_DAYS = 30;
+/**
+ * Leerlauf-Ablauf: Eine Sitzung, die sieben Tage nicht benutzt wurde, gilt als
+ * beendet, auch wenn ihre feste Laufzeit von 30 Tagen noch nicht um ist.
+ * Gemessen an `lastSeenAt`, das höchstens alle 15 Minuten fortgeschrieben
+ * wird; die Grenze ist damit auf 15 Minuten genau.
+ */
+const SESSION_IDLE_DAYS = 7;
+const SESSION_IDLE_MS = SESSION_IDLE_DAYS * 24 * 60 * 60 * 1000;
 /** Nach dieser Zeit wird `lastSeenAt` erneut geschrieben (spart Schreiblast). */
 const TOUCH_INTERVAL_MS = 15 * 60 * 1000;
+
+/** Abgelaufen nach der festen Laufzeit oder nach sieben Tagen ohne Nutzung. */
+export function sitzungAbgelaufen(
+  sitzung: { expiresAt: Date; lastSeenAt: Date },
+  jetzt: number = Date.now(),
+): boolean {
+  return (
+    sitzung.expiresAt.getTime() < jetzt || jetzt - sitzung.lastSeenAt.getTime() > SESSION_IDLE_MS
+  );
+}
 
 export interface SessionUser {
   id: string;
@@ -218,7 +237,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
 
   if (!session) return null;
 
-  if (session.expiresAt.getTime() < Date.now()) {
+  if (sitzungAbgelaufen(session)) {
     await prisma.authSession.delete({ where: { id: session.id } }).catch(() => undefined);
     return null;
   }
@@ -252,6 +271,23 @@ function toSessionUser(user: UserModel): SessionUser {
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) throw new UnauthorizedError();
+  return user;
+}
+
+/**
+ * Für Seiten: ohne gültige Sitzung zur Anmeldung, statt zu werfen.
+ *
+ * Das Cookie kann eine Sitzung überleben, die es nicht mehr gibt: nach sieben
+ * Tagen Leerlauf, nach „Überall abmelden“ auf einem anderen Gerät oder nach
+ * der Abmeldung beim gemeinsamen Konto. Der Proxy sieht nur das Cookie und
+ * lässt durch. Der Rahmen leitet dann zur Anmeldung, aber die Seite rendert
+ * parallel dazu. Würfe sie, ginge jede solche Rückkehr als Serverfehler in
+ * den Fehlerbericht. Server Actions nehmen weiter `requireUser()`: Dort ist
+ * der Fehler die richtige Antwort.
+ */
+export async function requirePageUser(): Promise<SessionUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect('/anmelden');
   return user;
 }
 
@@ -313,17 +349,65 @@ export class CsrfError extends Error {
   }
 }
 
-/** Entfernt abgelaufene Sitzungen. Wird beim Anmelden nebenbei ausgeführt. */
-export async function pruneExpiredSessions(): Promise<number> {
+/**
+ * Entfernt Sitzungen, deren Laufzeit um ist oder die sieben Tage ruhten. Wird
+ * beim Anmelden nebenbei ausgeführt.
+ */
+export async function pruneExpiredSessions(jetzt: number = Date.now()): Promise<number> {
   const result = await prisma.authSession.deleteMany({
-    where: { expiresAt: { lt: new Date() } },
+    where: {
+      OR: [
+        { expiresAt: { lt: new Date(jetzt) } },
+        { lastSeenAt: { lt: new Date(jetzt - SESSION_IDLE_MS) } },
+      ],
+    },
   });
   return result.count;
+}
+
+export interface AktiveSitzung {
+  id: string;
+  erstelltAm: Date;
+  zuletztAktiv: Date;
+  /** Kennung des Browsers, so wie er sie bei der Anmeldung schickte. */
+  userAgent: string | null;
+  /** Die Sitzung, mit der diese Anfrage kommt. */
+  aktuell: boolean;
+}
+
+/**
+ * Die gültigen Sitzungen einer Person, die zuletzt benutzte zuerst. Für die
+ * Übersicht im Profil: Wer ein fremdes Gerät darin sieht, kann überall
+ * abmelden. Der Token-Hash verlässt diese Funktion nicht.
+ */
+export async function aktiveSitzungen(
+  userId: string,
+  jetzt: number = Date.now(),
+): Promise<AktiveSitzung[]> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const aktuellerHash = token ? hashToken(token) : null;
+  const zeilen = await prisma.authSession.findMany({
+    where: {
+      userId,
+      expiresAt: { gte: new Date(jetzt) },
+      lastSeenAt: { gte: new Date(jetzt - SESSION_IDLE_MS) },
+    },
+    select: { id: true, tokenHash: true, userAgent: true, createdAt: true, lastSeenAt: true },
+    orderBy: { lastSeenAt: 'desc' },
+  });
+  return zeilen.map((zeile) => ({
+    id: zeile.id,
+    erstelltAm: zeile.createdAt,
+    zuletztAktiv: zeile.lastSeenAt,
+    userAgent: zeile.userAgent,
+    aktuell: zeile.tokenHash === aktuellerHash,
+  }));
 }
 
 export const SESSION_COOKIE_NAME = SESSION_COOKIE;
 export const CSRF_COOKIE_NAME = CSRF_COOKIE;
 export const SESSION_TTL_IN_DAYS = SESSION_TTL_DAYS;
+export const SESSION_IDLE_IN_DAYS = SESSION_IDLE_DAYS;
 
 /** Nur für Tests und Wartungsskripte. */
 export function __hashTokenForTests(token: string): string {

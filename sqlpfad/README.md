@@ -409,7 +409,15 @@ und die Reihenfolge-Aufgabe beim Öffnen gelöst.
   einer Anleitung werden nicht übernommen, sondern neu erzeugt.
 - **Der Seed legt keine Konten an.**
 - **Sitzungen** werden serverseitig geführt; das Abmelden löscht sie dort und
-  nicht nur im Browser.
+  nicht nur im Browser. Eine Sitzung endet nach 30 Tagen oder schon nach
+  sieben Tagen ohne Nutzung (`sitzungAbgelaufen`, gemessen an `lastSeenAt`).
+  Im Profil stehen unter „Angemeldete Geräte“ die gültigen Sitzungen;
+  „Überall abmelden“ beendet jede, auch die aktuelle, und meldet mit dem
+  gemeinsamen Konto auch dort ab. Geprüft in
+  `tests/integration/sitzungen.test.ts` und `e2e/profil.spec.ts`. Seiten
+  prüfen mit `requirePageUser()` und leiten ohne gültige Sitzung zur
+  Anmeldung, statt zu werfen; sonst landete jede Rückkehr mit überholtem
+  Cookie im Fehlerbericht. Server Actions werfen weiter (`requireUser()`).
 - **Anmeldefehler nennen keine Einzelheiten.** „E-Mail-Adresse oder Passwort
   stimmen nicht" für beide Fälle – eine freundlichere Meldung verriete,
   welche Adressen ein Konto haben.
