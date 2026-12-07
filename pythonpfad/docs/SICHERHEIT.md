@@ -128,15 +128,20 @@ frame-ancestors 'none';
 upgrade-insecure-requests
 ```
 
-**Python-Worker und statische Dateien** (`/_next/static`, `/_next/image`,
-`/favicon.ico`, `/pyodide`). Diese Pfade laufen nicht durch den Proxy.
+**Python-Worker, Service Worker und statische Dateien** (`/_next/static`,
+`/_next/image`, `/favicon.ico`, `/pyodide`, `/sw.js`). Diese Pfade laufen
+nicht durch den Proxy.
 `next.config.ts` setzt für sie dieselbe Richtlinie, nur ohne Nonce und ohne
 `'strict-dynamic'`, also `script-src 'self' 'wasm-unsafe-eval'`. Das ist
 nötig, weil ein Worker der CSP seiner eigenen Skriptantwort gehorcht, nicht
-der der Seite. Sie leistet zweierlei:
+der der Seite. Sie leistet dreierlei:
 
 - `connect-src 'self'`: Python-Code, den Lernende ausführen, kann keine Daten
   an fremde Server schicken.
+- Der Service Worker braucht keinen Nonce, und mit `'strict-dynamic'` ohne
+  Nonce könnte er nichts nachladen. Solange `sw.js` die Nonce-Richtlinie trug,
+  stürzte zudem chrome-headless-shell (Linux) im CI-Anmeldetest gegen ZITADEL
+  zweimal an derselben Stelle ab.
 - Python startet nur mit ihr. Turbopack startet den Worker als klassischen
   Worker; Pyodide prüft das mit `importScripts("data:…")` und bricht ab, wenn
   der Aufruf gelingt („Classic web workers are not supported“). Die

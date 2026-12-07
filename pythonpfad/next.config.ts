@@ -10,7 +10,8 @@ import type { NextConfig } from 'next';
  *
  * Hier bleibt nur die feste Richtlinie für das, was NICHT durch den Proxy
  * läuft: `/_next/static` (darunter das Skript des Python-Workers),
- * `/_next/image`, `/favicon.ico` und `/pyodide`. Ein Worker gehorcht der CSP
+ * `/_next/image`, `/favicon.ico`, `/pyodide` und der Service Worker
+ * `/sw.js`. Ein Worker gehorcht der CSP
  * seiner eigenen Skriptantwort. Mit ihr gilt dort `connect-src 'self'`:
  * Python-Code im Browser erreicht keine fremden Server. Und ohne sie startet
  * Python gar nicht, weil Pyodide den (von Turbopack klassisch gestarteten)
@@ -55,6 +56,7 @@ const PFADE_OHNE_PROXY = [
   '/_next/image',
   '/favicon.ico',
   '/pyodide/:path*',
+  '/sw.js',
 ];
 
 /*

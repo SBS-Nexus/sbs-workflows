@@ -191,7 +191,13 @@ describe('next.config.ts deckt genau die Pfade ohne Proxy ab', () => {
     return ergebnis;
   }
 
-  const ohneProxy = ['/_next/static/:path*', '/_next/image', '/favicon.ico', '/pyodide/:path*'];
+  const ohneProxy = [
+    '/_next/static/:path*',
+    '/_next/image',
+    '/favicon.ico',
+    '/pyodide/:path*',
+    '/sw.js',
+  ];
 
   it('setzt für Seiten keine zweite Richtlinie neben der des Proxys', async () => {
     const regeln = await kopfzeilen('production');
@@ -225,10 +231,11 @@ describe('next.config.ts deckt genau die Pfade ohne Proxy ab', () => {
       '/_next/image',
       '/favicon.ico',
       '/pyodide/pyodide.mjs',
+      '/sw.js',
     ]) {
       expect(erfasst.test(pfad), pfad).toBe(false);
     }
-    for (const pfad of ['/', '/labor', '/sw.js', '/offline', '/api/health']) {
+    for (const pfad of ['/', '/labor', '/offline', '/manifest.webmanifest', '/api/health']) {
       expect(erfasst.test(pfad), pfad).toBe(true);
     }
   });

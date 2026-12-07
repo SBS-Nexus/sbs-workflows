@@ -141,8 +141,8 @@ export default function proxy(request: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
-    // Statische Dateien und die Pyodide-Laufzeit werden nicht geprüft. Ihre
-    // CSP (ohne Nonce) setzt next.config.ts.
-    '/((?!_next/static|_next/image|favicon.ico|pyodide/).*)',
+    // Statische Dateien, die Pyodide-Laufzeit und der Service Worker werden
+    // nicht geprüft. Ihre CSP (ohne Nonce) setzt next.config.ts.
+    '/((?!_next/static|_next/image|favicon.ico|pyodide/|sw.js).*)',
   ],
 };

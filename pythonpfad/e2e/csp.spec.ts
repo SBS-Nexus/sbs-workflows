@@ -194,8 +194,9 @@ test('der Python-Worker hat eine eigene Richtlinie und erreicht keine fremden Se
   expect(ergebnis.verstoesse).toContain('connect-src');
 
   // Die Richtlinie des Workers kommt aus next.config.ts: ohne Nonce, ohne
-  // Inline- und data:-Skripte, mit WebAssembly. Ebenso für die Pyodide-Dateien.
-  for (const adresse of [new URL(worker.url()).pathname, '/pyodide/pyodide.mjs']) {
+  // Inline- und data:-Skripte, mit WebAssembly. Ebenso für die Pyodide-Dateien
+  // und den Service Worker.
+  for (const adresse of [new URL(worker.url()).pathname, '/pyodide/pyodide.mjs', '/sw.js']) {
     const richtlinie = (await request.get(adresse)).headers()['content-security-policy'] ?? '';
     const direktiven = richtlinie.split('; ');
     expect(direktiven, adresse).toContain("script-src 'self' 'wasm-unsafe-eval'");

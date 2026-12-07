@@ -23,11 +23,20 @@
  * 2. `worker-src`/`child-src 'self' blob:`: Python läuft in einem eigenen
  *    Worker.
  *
- * Der Worker und die Pyodide-Dateien laufen NICHT durch den Proxy (siehe
- * `config.matcher` in `proxy.ts`). Ein Worker gehorcht aber der CSP seiner
- * eigenen Skriptantwort, nicht der der Seite. Deshalb setzt `next.config.ts`
- * für `/_next/static` und `/pyodide` eine feste Richtlinie ohne Nonce
- * ({@link statischeRichtlinie}). Sie leistet zweierlei:
+ * Der Worker, die Pyodide-Dateien und der Service Worker laufen NICHT durch
+ * den Proxy (siehe `config.matcher` in `proxy.ts`). Ein Worker gehorcht aber
+ * der CSP seiner eigenen Skriptantwort, nicht der der Seite. Deshalb setzt
+ * `next.config.ts` für `/_next/static`, `/pyodide` und `/sw.js` eine feste
+ * Richtlinie ohne Nonce ({@link statischeRichtlinie}).
+ *
+ * Für den Service Worker gilt dasselbe wie für den Python-Worker: Ein Nonce
+ * bringt einem Worker-Skript nichts, und mit `'strict-dynamic'`, aber ohne
+ * Nonce dürfte er nichts per `importScripts` nachladen. Dazu kam ein Befund
+ * aus der CI: Solange `sw.js` die Nonce-Richtlinie aus dem Proxy trug, stürzte
+ * chrome-headless-shell (Linux) im Anmeldetest gegen ZITADEL zweimal an
+ * derselben Stelle ab, beim Öffnen eines neuen Browserkontexts.
+ *
+ * Für den Python-Worker leistet die feste Richtlinie zweierlei:
  *
  * - `connect-src 'self'`: Python-Code, den Lernende ausführen, kann keine
  *   Daten an fremde Server schicken.
