@@ -134,8 +134,9 @@ export default function DatenschutzSeite(): React.ReactElement {
       </p>
       <p>
         Die Kontodaten speichern wir, bis Sie Ihr Konto löschen lassen. Die Löschung können Sie jederzeit unter{' '}
-        <a href={`mailto:${ANBIETER.email}`}>{ANBIETER.email}</a> verlangen; einzelne Pfade bieten zusätzlich das
-        Löschen der dortigen Daten in den Einstellungen an.
+        <a href={`mailto:${ANBIETER.email}`}>{ANBIETER.email}</a> verlangen. In PythonPfad und SQLPfad können Sie
+        außerdem unter „Profil“ selbst die Daten löschen, die der jeweilige Pfad zu Ihrem Konto speichert; das
+        Lernpfade-Konto und die anderen Pfade bleiben davon unberührt.
       </p>
 
       <h2 id="lernen">5. Lernen in PythonPfad, SQLPfad und AIPfad</h2>
@@ -154,6 +155,18 @@ export default function DatenschutzSeite(): React.ReactElement {
         (Art des Ereignisses, betroffener Inhalt, Tag).
       </p>
       <p>Den Lernstand speichern wir, bis Sie ihn im Pfad oder zusammen mit Ihrem Konto löschen.</p>
+      <p>
+        In jedem Pfad können Sie unter „Profil“ jederzeit selbst eine Kopie aller Daten herunterladen, die der Pfad zu
+        Ihrem Konto speichert, als JSON-Datei in einem gängigen, maschinenlesbaren Format. Passwort-Hashes und
+        Sitzungsschlüssel enthält die Datei aus Sicherheitsgründen nicht.
+      </p>
+      <p>
+        AIPfad hält in einem Prüfprotokoll fest, wann Sie Ihre Daten heruntergeladen oder Ihr Konto gelöscht haben
+        (Vorgang, Zeitpunkt und Ihre Kontokennung, kein Name und keine E-Mail-Adresse). Diese Einträge bewahren wir 365
+        Tage auf, auch über die Löschung Ihres Kontos hinaus, damit wir nachweisen können, dass wir Ihre Anliegen
+        erfüllt haben. Grundlage ist Art. 6 Abs. 1 Buchst. f DSGVO; unser berechtigtes Interesse ist dieser Nachweis
+        (Art. 5 Abs. 2 DSGVO).
+      </p>
 
       <h2 id="plattform">6. Lernpfade-Plattform (www.lernpfade.net)</h2>
       <p>
@@ -305,6 +318,11 @@ export default function DatenschutzSeite(): React.ReactElement {
         <li>Datenübertragbarkeit (Art. 20 DSGVO),</li>
         <li>Widerruf einer Einwilligung mit Wirkung für die Zukunft; die Rechtmäßigkeit bis zum Widerruf bleibt unberührt.</li>
       </ul>
+      <p>
+        Eine Kopie Ihres Lernstands laden Sie in jedem Pfad selbst unter „Profil“ herunter (siehe Abschnitt 5). Für alle
+        übrigen Daten, etwa die des Lernpfade-Kontos oder einer Organisation, und für jedes andere Anliegen genügt eine
+        Nachricht an den Datenschutzkontakt in Abschnitt 1.
+      </p>
       <p>
         <strong>Widerspruch:</strong> Beruht eine Verarbeitung auf Art. 6 Abs. 1 Buchst. f DSGVO, können Sie aus Gründen
         Ihrer besonderen Situation widersprechen. Wir verarbeiten die Daten dann nicht weiter, es sei denn, wir können

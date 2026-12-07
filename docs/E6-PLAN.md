@@ -48,6 +48,10 @@ Aus dem tatsächlichen Betrieb:
   - Keine Analyse, keine Werbung, keine eingebundenen Dritten.
 - **Löschfristen:** Aufbewahrungslauf (E6.5), Löschen des Kontos, Austritt
   aus Organisationen.
+- **Selbstauskunft:** Download der eigenen Daten im Profil jedes Pfads
+  (seit 07.12.2026). Selbst löschen geht in PythonPfad und SQLPfad; in AIPfad
+  erst, wenn `FEATURE_KONTO_LOESCHEN` an ist. AIPfad protokolliert Download
+  und Löschung (Kennung, Vorgang, Zeitpunkt) und bewahrt das 365 Tage auf.
 - **Rechte der Betroffenen,** Ansprechpartner und Beschwerderecht.
 
 ## 4. Braucht deine Angaben (E6.1)
