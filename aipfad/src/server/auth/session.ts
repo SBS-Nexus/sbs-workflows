@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
 import { prisma } from '@/server/db/prisma';
@@ -18,15 +18,16 @@ import type { UserModel } from '@/generated/prisma/models';
  *  - In der Datenbank liegt nur dessen SHA-256-Hash.
  *  - Das Cookie ist httpOnly, SameSite=Lax und secure, sobald APP_URL auf
  *    https zeigt.
- *  - Ein Double-Submit-CSRF-Verfahren ist vorbereitet (`csrfSecret`,
- *    `assertCsrf()`, `getCsrfToken()`), aber NICHT angebunden: Keine Server
- *    Action ruft es auf. Wirksam sind `SameSite=Lax`, die bedingte
- *    Herkunftsprüfung in `src/proxy.ts` (bei vorhandenem `Origin`) und die
- *    eingebaute Prüfung von Next.js für Server Actions.
+ *  - Schutz gegen seitenfremde Anfragen (CSRF, E05C): `SameSite=Lax` auf dem
+ *    Sitzungscookie, die eingebaute Herkunftsprüfung von Next.js für Server
+ *    Actions und die bedingte Herkunftsprüfung in `src/proxy.ts` (bei
+ *    vorhandenem `Origin`). Alle Schreibzugriffe mit Sitzung laufen über
+ *    Server Actions; kein Route Handler ändert mit dem Sitzungscookie etwas.
+ *    Ein vorbereitetes, nie angebundenes Double-Submit-Verfahren ist deshalb
+ *    entfernt: Ungenutzter Sicherheitscode täuscht Schutz vor.
  */
 
 const SESSION_COOKIE = 'aipfad_session';
-const CSRF_COOKIE = 'aipfad_csrf';
 const SESSION_TTL_DAYS = 30;
 /**
  * Leerlauf-Ablauf (E05A): Eine Sitzung, die sieben Tage nicht benutzt wurde,
@@ -77,7 +78,6 @@ export interface ZentraleSitzung {
 
 export async function createSession(userId: string, zentral?: ZentraleSitzung): Promise<void> {
   const token = randomBytes(32).toString('base64url');
-  const csrfSecret = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
 
   const headerList = await headers();
@@ -87,7 +87,10 @@ export async function createSession(userId: string, zentral?: ZentraleSitzung): 
     data: {
       userId,
       tokenHash: hashToken(token),
-      csrfSecret,
+      // Die Spalte ist NOT NULL und bleibt bis E05E stehen; gelesen wird sie
+      // nirgends mehr. Ein Zufallswert statt einer Konstante, damit sie nichts
+      // vortäuscht, falls jemand sie doch liest.
+      csrfSecret: randomBytes(32).toString('base64url'),
       expiresAt,
       userAgent,
       oidcSid: zentral?.sid ?? null,
@@ -98,13 +101,6 @@ export async function createSession(userId: string, zentral?: ZentraleSitzung): 
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: cookiesNeedSecureFlag(),
-    path: '/',
-    expires: expiresAt,
-  });
-  cookieStore.set(CSRF_COOKIE, csrfSecret, {
-    httpOnly: false,
     sameSite: 'lax',
     secure: cookiesNeedSecureFlag(),
     path: '/',
@@ -131,7 +127,6 @@ export async function destroySession(): Promise<{ zentral: boolean; idToken: str
   }
 
   cookieStore.delete(SESSION_COOKIE);
-  cookieStore.delete(CSRF_COOKIE);
   return ergebnis;
 }
 
@@ -184,7 +179,6 @@ export async function destroyAllSessions(userId: string): Promise<void> {
   await prisma.authSession.deleteMany({ where: { userId } });
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
-  cookieStore.delete(CSRF_COOKIE);
 }
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
@@ -254,37 +248,6 @@ export class ForbiddenError extends Error {
   }
 }
 
-// ---------------------------------------------------------------------------
-// CSRF
-// ---------------------------------------------------------------------------
-
-export async function assertCsrf(providedToken: string | null | undefined): Promise<void> {
-  const cookieStore = await cookies();
-  const cookieToken = cookieStore.get(CSRF_COOKIE)?.value;
-
-  if (!cookieToken || !providedToken) {
-    throw new CsrfError();
-  }
-
-  const a = Buffer.from(cookieToken);
-  const b = Buffer.from(providedToken);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    throw new CsrfError();
-  }
-}
-
-export async function getCsrfToken(): Promise<string | null> {
-  const cookieStore = await cookies();
-  return cookieStore.get(CSRF_COOKIE)?.value ?? null;
-}
-
-export class CsrfError extends Error {
-  constructor() {
-    super('Die Anfrage konnte nicht bestätigt werden. Bitte lade die Seite neu.');
-    this.name = 'CsrfError';
-  }
-}
-
 /** Entfernt Sitzungen, deren Laufzeit um ist oder die sieben Tage ruhten. */
 export async function pruneExpiredSessions(jetzt: number = Date.now()): Promise<number> {
   const result = await prisma.authSession.deleteMany({
@@ -338,7 +301,6 @@ export async function aktiveSitzungen(
 }
 
 export const SESSION_COOKIE_NAME = SESSION_COOKIE;
-export const CSRF_COOKIE_NAME = CSRF_COOKIE;
 export const SESSION_TTL_IN_DAYS = SESSION_TTL_DAYS;
 export const SESSION_IDLE_IN_DAYS = SESSION_IDLE_DAYS;
 

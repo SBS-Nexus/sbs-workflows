@@ -77,9 +77,19 @@ Browser-Tab beschäftigen, und dagegen wirkt das Zeitlimit.
 
 Drei sich ergänzende Schichten:
 
-1. Next.js prüft bei Server Actions den Origin gegen den Host.
-2. `src/proxy.ts` lehnt jede schreibende Anfrage mit fremdem Origin ab.
-3. Ein Double-Submit-Token (`assertCsrf`) steht für Route Handler bereit.
+1. `SameSite=Lax` auf dem Sitzungscookie: Bei einer seitenfremden
+   POST-Anfrage schickt der Browser die Sitzung gar nicht mit.
+2. Next.js prüft bei Server Actions den Origin gegen den Host.
+3. `src/proxy.ts` lehnt schreibende Anfragen mit fremdem Origin ab, sofern
+   die Anfrage einen Origin mitschickt.
+
+Ein Double-Submit-Token gibt es bewusst nicht. Alle Schreibzugriffe mit
+Sitzung laufen über Server Actions; die drei POST-Routen (Rückkanal-Abmeldung,
+Fehlerbericht, Team-Quelle) arbeiten ohne Sitzung. Das früher vorbereitete,
+nie angebundene Verfahren ist entfernt (wie AIPfad E05C), weil ungenutzter
+Sicherheitscode Schutz nur vortäuscht. Die Spalte `AuthSession.csrfSecret`
+wird noch geschrieben, aber nirgends gelesen; das prüft
+`tests/unit/csrf-entscheidung.test.ts`.
 
 ### 2.5 Zugriffsschutz
 

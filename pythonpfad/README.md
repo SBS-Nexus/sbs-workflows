@@ -514,8 +514,9 @@ Ausführlich in [docs/SICHERHEIT.md](docs/SICHERHEIT.md) und
 - **Sitzungen:** opake Zufallstoken; in der Datenbank liegt nur deren
   SHA-256-Hash. Cookies sind `httpOnly`, `SameSite=Lax` und in Produktion
   `secure`.
-- **CSRF:** Server Actions prüfen Origin gegen Host (Next.js), zusätzlich ein
-  Double-Submit-Token und eine Herkunftsprüfung in `src/proxy.ts`.
+- **CSRF:** `SameSite=Lax` auf dem Sitzungscookie, Server Actions prüfen
+  Origin gegen Host (Next.js), dazu eine Herkunftsprüfung in `src/proxy.ts`.
+  Ein Double-Submit-Token gibt es bewusst nicht (`docs/SICHERHEIT.md` §2.4).
 - **Content Security Policy:** streng; `'wasm-unsafe-eval'` ausschließlich für
   Pyodide, klassisches `unsafe-eval` ist nicht erlaubt. Dazu `X-Frame-Options`,
   `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.

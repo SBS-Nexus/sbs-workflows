@@ -230,7 +230,8 @@ model AuthSession {
   id         String   @id @default(cuid())
   userId     String
   tokenHash  String   @unique
-  /// Zufallswert für das CSRF-Double-Submit-Verfahren.
+  /// Früher für ein nie angebundenes Double-Submit-Verfahren gedacht. Wird
+  /// seit E05C nur noch geschrieben, nicht mehr gelesen; entfällt mit E05E.
   csrfSecret String
   userAgent  String?
   expiresAt  DateTime
