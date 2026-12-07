@@ -296,6 +296,7 @@ nachweislich alle Sitzungen, nicht nur die aktuelle.
 angemeldeten Geräte und „Überall abmelden“. Mit dem gemeinsamen Konto geht
 es danach wie beim Abmelden über dessen Abmeldung. Prüfungen:
 `tests/integration/sitzungen.test.ts`, `e2e/profil.spec.ts` (zwei Browser).
+Live seit 07.12.2026 (Merge `1555a9b`, Railway-Bereitstellung `a7a79c47`).
 
 ### E05B — Kontowiederherstellung · `ENT-B10`
 
