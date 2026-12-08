@@ -29,6 +29,16 @@ Ein Konto für alle Pfade (Roadmap E4). Bauplan und Begründungen:
 Geheimnisse gehen nur als Datei an Railway (`railway api … --variables @datei`)
 und nie durch Protokolle oder die Kommandozeile.
 
+Bei den Apps und beim Hub die Variablen immer mit `skipDeploys: true` setzen
+und danach den freigegebenen Stand ausrollen:
+`serviceInstanceDeployV2(serviceId, environmentId, commitSha)`. Ohne
+`skipDeploys` baut Railway neu, und zwar vom Standardzweig `main` des
+Repositorys, nicht vom zuletzt ausgerollten Stand. So geschehen am
+08.12.2026: PythonPfad lief rund zehn Minuten auf dem Stand vom 23.11.2026,
+bis er wieder auf `0c040da` stand. Außer einer eigenen Gesundheitsprüfung kam
+keine Anfrage an. AIPfad und SQLPfad scheiterten beim Start und gingen nicht
+live. `konto` läuft aus einem festen Abbild und ist davon nicht betroffen.
+
 ## Einrichtung und spätere Änderungen
 
 Für jede Einrichtung gibt es einen befristeten System-Nutzer:
