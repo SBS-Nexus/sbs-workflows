@@ -34,6 +34,11 @@ vi.mock('next/navigation', () => ({
   redirect: (ziel: string) => {
     throw new Error(`WEITERLEITUNG ${ziel}`);
   },
+  // Wie bei Next.js: Steuersignale (hier die nachgebildete Weiterleitung)
+  // gehen weiter, alles andere nicht (E06, `server/observability/aktion.ts`).
+  unstable_rethrow: (fehler: unknown) => {
+    if (fehler instanceof Error && fehler.message.startsWith('WEITERLEITUNG ')) throw fehler;
+  },
 }));
 
 vi.mock('@/server/env', async (original) => {

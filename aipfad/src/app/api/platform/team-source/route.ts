@@ -1,5 +1,6 @@
 import { istPlattformDienst } from '@/server/auth/zentral-zugriff';
-import { logger } from '@/server/observability/logger';
+import { anfrageKennungAus } from '@/server/observability/anfrage-kennung';
+import { fehlerArt, logger } from '@/server/observability/logger';
 import { handleTeamSourceRequest } from '@/server/platform/team-source-http';
 import { readModulKatalog, readTeamStaende } from '@/server/services/platform-team-source';
 
@@ -19,6 +20,9 @@ export async function POST(request: Request): Promise<Response> {
     readTeam: readTeamStaende,
     readKatalog: readModulKatalog,
     onError: (event, error) =>
-      logger.error(event, { error: error instanceof Error ? error.name : 'unknown' }),
+      logger.error(event, {
+        requestId: anfrageKennungAus(request.headers),
+        errorType: fehlerArt(error),
+      }),
   });
 }

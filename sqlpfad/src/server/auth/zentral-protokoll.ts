@@ -50,8 +50,16 @@ export const protokoll = {
   error: (meldung: string, felder?: Felder) => schreibe('error', meldung, felder),
 };
 
-/** Kurze Kennung je Anfrage, um zusammengehörige Zeilen zu finden. */
-export function neueAnfrageId(): string {
+/**
+ * Kennung der Anfrage, um zusammengehörige Zeilen zu finden. Der Proxy jeder
+ * App vergibt sie und reicht sie als `x-request-id` weiter (E06): 16
+ * Hexadezimalzeichen, die auch in der Antwort als `X-Request-Id` stehen.
+ * Dann gilt diese, damit die Zeilen hier zu denen der übrigen App passen.
+ * Fehlt sie oder hat sie eine fremde Form, entsteht eine eigene.
+ */
+export function neueAnfrageId(koepfe?: Pick<Headers, 'get'>): string {
+  const vomProxy = koepfe?.get('x-request-id');
+  if (vomProxy && /^[0-9a-f]{16}$/.test(vomProxy)) return vomProxy;
   return Math.random().toString(36).slice(2, 10);
 }
 

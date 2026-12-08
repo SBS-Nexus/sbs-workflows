@@ -49,7 +49,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(adresse, { status: 303, headers: KEIN_CACHE });
   } catch (fehler) {
     protokoll.error('Anmeldung beim gemeinsamen Konto nicht startbar', {
-      requestId: neueAnfrageId(),
+      requestId: neueAnfrageId(request.headers),
       errorType: fehler instanceof Error ? fehler.name : 'unbekannt',
     });
     return NextResponse.redirect(absoluteUrl('/auth/fehler?grund=nicht-erreichbar'), {

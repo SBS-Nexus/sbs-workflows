@@ -23,7 +23,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const zugang = zentralerZugang();
   if (!zugang) return new NextResponse('Nicht gefunden.', { status: 404, headers: KOPF });
 
-  const requestId = neueAnfrageId();
+  const requestId = neueAnfrageId(request.headers);
   if (
     !(request.headers.get('content-type') ?? '').startsWith('application/x-www-form-urlencoded')
   ) {

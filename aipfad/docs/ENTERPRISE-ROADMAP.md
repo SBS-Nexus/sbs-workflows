@@ -409,6 +409,30 @@ vollständigen Kennungen.
 **TESTS** Eine Prüfung, die rot wird, wenn ein Serverpfad ohne Kennung
 protokolliert.
 
+**STAND** Umgesetzt in AIPfad, noch nicht live. Der Proxy vergibt jeder
+Anfrage eine Kennung (16 Hexadezimalzeichen, `x-request-id` an den Server,
+`X-Request-Id` in jeder Antwort, auch bei Umleitung und Abweisung) und
+überschreibt, was der Client unter diesem Namen schickt. `LogFields`
+verlangt `requestId`; eine Zeile ohne Kennung kompiliert nicht. Jede
+exportierte Server Action läuft durch `protokolliereAktion`
+(`src/server/observability/aktion.ts`) und schreibt genau eine Zeile:
+`action_completed` mit `outcome` `ok`, `rejected` oder `redirect`, oder
+`action_failed` mit `errorType`. Routen und Dienste (Bereitschaft,
+Plattformquellen, Aufbewahrungslauf, Ratenbegrenzung) tragen dieselbe
+Kennung. Fehlerpfade nennen nur die Fehlerart (`fehlerArt()`: Name, bei
+Datenbank- und Systemfehlern dazu der Code), nie den Text. Jede Zeile trägt
+`deployment` und `version` (Railway-Bereitstellung und Commit, gekürzt). Der
+Anmeldevertrag (`docs/learning-auth/`) übernimmt die Kennung des Proxys in
+seine Zeilen; deshalb setzen auch PythonPfad und SQLPfad sie im Proxy. Die
+Prüfung aus TESTS ist `tests/unit/beobachtbarkeit.test.ts`. Sie liest den
+Quelltext: Jeder Aufruf von `logger.*` und `protokoll.*` nennt `requestId`,
+jede Server Action ist eingehüllt, und kein Serverpfad schreibt mit
+`console.*` am Logger vorbei. Gegenprobe: Eine entfernte Kennung oder Hülle
+macht Typprüfung und Test rot. Dazu `e2e/beobachtbarkeit.spec.ts` (Seiten
+und Server Actions tragen die Kennung). Offen: Der Fehlerbericht
+(`docs/learning-fehlerbericht/`) trägt die Kennung noch nicht als Merkmal,
+und die Logger von PythonPfad und SQLPfad verlangen sie noch nicht.
+
 ### E07 — Auditgrundlage · `ENT-B06`
 
 **UMFANG** Die Grundlage, nicht die Ereignisse: `AuditEvent` als Modell, eine

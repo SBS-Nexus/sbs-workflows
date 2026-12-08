@@ -1,7 +1,8 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { prisma } from '@/server/db/prisma';
-import { logger } from '@/server/observability/logger';
+import { anfrageKennung } from '@/server/observability/anfrage';
+import { fehlerArt, logger } from '@/server/observability/logger';
 import { decideRateLimit } from '@/server/security/rate-limit-window';
 import type { RateLimitConfig, RateLimitResult } from '@/server/security/rate-limit-window';
 
@@ -169,8 +170,8 @@ export async function checkRateLimit(
     // abgewiesen. Protokolliert wird nur die Fehlerart, nicht der Schlüssel
     // und nicht seine Zeichenkette aus der Verbindung.
     logger.error('Ratenbegrenzung nicht prüfbar, Anfrage wird abgewiesen', {
-      fehlerart: error instanceof Error ? error.name : 'unbekannt',
-      code: typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined,
+      requestId: await anfrageKennung(),
+      errorType: fehlerArt(error),
     });
     throw new RateLimitUnavailableError(error);
   }
@@ -387,7 +388,8 @@ async function aufraeumenNachEntscheidung(): Promise<void> {
     await pruneExpiredBuckets();
   } catch (error) {
     logger.warn('Abgelaufene Ratengrenzen-Zeilen konnten nicht entfernt werden', {
-      fehlerart: error instanceof Error ? error.name : 'unbekannt',
+      requestId: await anfrageKennung(),
+      errorType: fehlerArt(error),
     });
   }
 }

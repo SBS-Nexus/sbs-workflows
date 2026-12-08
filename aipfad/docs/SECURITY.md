@@ -749,6 +749,54 @@ Quelle für `/fortschritt` im Lernpfade-Hub. Architektur und Vertrag:
 - `src/server/platform/progress-source-http.ts` ist in PythonPfad, SQLPfad und
   AIPfad wortgleich.
 
+## Beobachtbarkeit (E06)
+
+**Anfrage-Kennung.** `src/proxy.ts` vergibt jeder Anfrage eine neue Kennung:
+16 Hexadezimalzeichen aus einer zufälligen UUID, ohne Bezug zur Person. Der
+Server liest sie aus `x-request-id`, die Antwort trägt sie als
+`X-Request-Id`, auch bei Umleitung und Abweisung. Was der Client unter
+diesem Namen schickt, überschreibt der Proxy; sonst ließen sich Zeilen unter
+einer fremden Kennung einschleusen. Wer einen Fehler meldet, kann die
+Kennung nennen, und der Betrieb findet damit alle Zeilen dieser Anfrage.
+
+**Jede Zeile trägt sie.** `LogFields.requestId` ist Pflicht, eine Zeile ohne
+Kennung kompiliert nicht. Server Actions, Routen und Dienste lesen sie über
+`anfrageKennung()` oder `anfrageKennungAus(request.headers)`
+(`src/server/observability/`). Außerhalb einer Anfrage, etwa im Kindprozess
+des Ratengrenzen-Tests, entsteht eine eigene. Die Anmeldung über das
+gemeinsame Konto übernimmt sie ebenfalls (`neueAnfrageId(request.headers)`).
+
+**Jede Server Action protokolliert.** `protokolliereAktion` schreibt genau
+eine Zeile je Aufruf: `action_completed` mit `outcome` (`ok`, `rejected` bei
+`ok: false`, `redirect` bei einer Weiterleitung von Next.js) oder
+`action_failed` mit `errorType`. Darin stehen Aktionsname, Kennung und Dauer,
+nichts weiter: keine Eingaben, keine Antworten, keine Konto-Kennung. Der
+Fehler selbst geht unverändert weiter, an die Fehlerseite und an den
+Fehlerbericht.
+
+**Fehlerart statt Fehlertext.** `fehlerArt()` nennt den Namen, bei Datenbank-
+und Systemfehlern dazu den Code (`PrismaClientKnownRequestError:P2002`,
+`Error:ECONNREFUSED`). Name und Code zählen nur, wenn sie wie solche
+aussehen. Meldungen von Datenbank und Bibliotheken kommen nie hinein; sie
+können Eingaben, Adressen oder Verbindungsdaten enthalten.
+
+**Bereitstellung.** Jede Zeile trägt `deployment` und `version`, die ersten
+acht Zeichen von `RAILWAY_DEPLOYMENT_ID` und die ersten sieben von
+`RAILWAY_GIT_COMMIT_SHA`. So bleibt eine Zeile nach einer Rücknahme ihrer
+Auslieferung zuordenbar.
+
+**Geprüft** in `tests/unit/beobachtbarkeit.test.ts`. Die Datei liest den
+Quelltext und wird rot, wenn ein Aufruf von `logger.*` oder `protokoll.*`
+ohne `requestId` steht, wenn eine exportierte Server Action nicht eingehüllt
+ist oder wenn ein Serverpfad mit `console.*` am Logger vorbei schreibt.
+Dazu kommen Laufzeittests für Kennung, Logger, Hülle und Proxy und
+`e2e/beobachtbarkeit.spec.ts`.
+
+**Grenzen.** Der Fehlerbericht (E6.3) trägt die Kennung noch nicht als
+Merkmal. Railway führt in seinen HTTP-Protokollen eine eigene Kennung.
+Seiten schreiben beim Rendern keine eigenen Zeilen; ihre Fehler meldet der
+Fehlerbericht.
+
 ## Bekannte, akzeptierte Restrisiken dieser Ausbaustufe
 
 - **`deepmerge-ts` (transitive Abhängigkeit von `prisma`/`@prisma/config`,
