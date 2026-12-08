@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { abmelden, ANMELDE_COOKIE, onboardingAbschliessen, STARTSEITE } from './app';
 import { ANMELDUNG, anmeldenBeimKonto, hubZugriffstoken, kontoApi, testkonten } from './konto';
 
@@ -69,6 +69,58 @@ test('der zweite Besuch kennt das Konto, und die Rückkanal-Abmeldung beendet di
       intervals: [500, 1000, 2000],
     })
     .not.toBe(200);
+});
+
+/** Geprüft wird, bis die App die Sitzung nicht mehr kennt (Zustellung im Hintergrund). */
+async function sitzungEndet(page: Page): Promise<void> {
+  await expect
+    .poll(async () => (await page.request.get(STARTSEITE, { maxRedirects: 0 })).status(), {
+      timeout: 30_000,
+      intervals: [500, 1000, 2000],
+    })
+    .not.toBe(200);
+}
+
+test('ein neues Passwort beim Konto beendet die Sitzung in der App (E05B)', async ({ page }) => {
+  const { bestaetigt } = testkonten();
+
+  await page.goto('/anmelden');
+  await anmeldenBeimKonto(page, bestaetigt);
+  await expect(page).toHaveURL(STARTSEITE);
+
+  // Wie ein Passworttausch, nachdem jemand Fremdes das alte kannte. ZITADEL
+  // beendet dabei keine Sitzung beim Konto und schickt kein Logout-Token;
+  // die App erfährt es nur über das Ereignis.
+  const passwort = (wert: string) =>
+    kontoApi('POST', `/v2/users/${bestaetigt.userId}/password`, {
+      newPassword: { password: wert, changeRequired: false },
+    });
+  await passwort(`E2e-Neu-${Date.now()}-aB3!`);
+  try {
+    await sitzungEndet(page);
+    const { sessions = [] } = (await kontoApi('POST', '/v2/sessions/search', {
+      queries: [{ userIdQuery: { id: bestaetigt.userId } }],
+    })) as { sessions?: unknown[] };
+    expect(sessions.length, 'Sitzung beim Konto besteht weiter').toBeGreaterThan(0);
+  } finally {
+    // Die übrigen Tests melden sich mit dem alten Passwort an.
+    await passwort(bestaetigt.passwort);
+  }
+});
+
+test('eine Sperre beim Konto beendet die Sitzung in der App (E05B)', async ({ page }) => {
+  const { bestaetigt } = testkonten();
+
+  await page.goto('/anmelden');
+  await anmeldenBeimKonto(page, bestaetigt);
+  await expect(page).toHaveURL(STARTSEITE);
+
+  await kontoApi('POST', `/v2/users/${bestaetigt.userId}/lock`, {});
+  try {
+    await sitzungEndet(page);
+  } finally {
+    await kontoApi('POST', `/v2/users/${bestaetigt.userId}/unlock`, {});
+  }
 });
 
 test('geht der Anmeldezustand verloren, startet die App die Anmeldung selbst neu', async ({

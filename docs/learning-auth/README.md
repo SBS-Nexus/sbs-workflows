@@ -21,12 +21,15 @@ Wie bei Shell, Komponenten und Tokens: kein gemeinsames Paket, sondern
 | `zentral-cookie.ts`                      | `src/server/auth/zentral-cookie.ts`            |
 | `zentral-hinweise.ts`                    | `src/server/auth/zentral-hinweise.ts`          |
 | `zentral-zugriff.ts`                     | `src/server/auth/zentral-zugriff.ts`           |
+| `zentral-ereignis.ts`                    | `src/server/auth/zentral-ereignis.ts`          |
 | `route-anmelden.ts`                      | `src/app/auth/anmelden/route.ts`               |
 | `route-rueckkehr.ts`                     | `src/app/auth/rueckkehr/route.ts`              |
 | `route-abmelden-rueckkanal.ts`           | `src/app/auth/abmelden-rueckkanal/route.ts`    |
+| `route-konto-ereignis.ts`                | `src/app/auth/konto-ereignis/route.ts`         |
 | `zentral-zustand.test.ts`                | `tests/unit/zentral-zustand.test.ts`           |
 | `zentral-identitaet.test.ts`             | `tests/unit/zentral-identitaet.test.ts`        |
 | `zentral-konfiguration.test.ts`          | `tests/unit/zentral-konfiguration.test.ts`     |
+| `zentral-ereignis.test.ts`               | `tests/unit/zentral-ereignis.test.ts`          |
 | `zentrale-anmeldung.integration.test.ts` | `tests/integration/zentrale-anmeldung.test.ts` |
 | `e2e-konto.ts`                           | `e2e-konto/konto.ts`                           |
 | `e2e-zentrale-anmeldung.spec.ts`         | `e2e-konto/zentrale-anmeldung.spec.ts`         |
@@ -45,6 +48,7 @@ scheitert, wenn:
 - `env.ts` die Felder nicht aufnimmt,
 - `/auth/fehler` die Texte nicht nutzt,
 - das Schema ohne die Verknüpfungsfelder ist,
+- `session.ts` ohne `destroyKontoSitzungen(sub, vor)` ist,
 - oder `openid-client`, `jose` und die Festlegung von `oauth4webapi`
   zwischen den Apps abweichen.
 
@@ -57,7 +61,9 @@ scheitert, wenn:
 - `src/server/auth/session.ts`:
   - `createSession(userId, zentral?)`,
   - `destroySession()` mit Rückgabe `{ zentral, idToken }`,
-  - `destroyZentraleSitzungen()`.
+  - `destroyZentraleSitzungen()`,
+  - `destroyKontoSitzungen(sub, vor)` (E05B): alle Sitzungen der Person mit
+    `createdAt` vor dem Ereignis.
 - `src/app/auth/fehler/page.tsx`: eigene Bausteine, Texte aus
   `zentral-hinweise.ts`.
 - `/anmelden`, `/registrieren`, `logoutAction`, der Proxy mit `?ziel=`.
@@ -81,6 +87,15 @@ Die Sicherheitsbegründung steht in `aipfad/docs/SECURITY.md`, Abschnitt
 - Adminrechte nur mit zweitem Faktor.
 - Abmelden über `end_session`, Rückkanal-Abmeldung nach Back-Channel
   Logout 1.0.
+- Konto-Ereignisse (E05B): Die Rückkanal-Abmeldung meldet nur das Abmelden.
+  Passworttausch, Sperre, Deaktivierung und Löschung schickt ZITADEL über
+  eine Ausführung (Actions v2) an `POST /auth/konto-ereignis`, eingerichtet
+  mit `konto/einrichtung/einrichten.mjs --ereignisse`. Die Route prüft die
+  Signatur `ZITADEL-Signature` (HMAC-SHA256 über `<t>.<Inhalt>`, 300 s
+  Toleranz) mit `AUTH_EREIGNIS_SCHLUESSEL` und beendet alle Sitzungen der
+  Person, die vor dem Ereignis entstanden sind. Ohne den Schlüssel ist die
+  Route nicht vorhanden (404). ZITADEL stellt einmal zu und wiederholt
+  nicht; was verloren geht, steht in `aipfad/docs/SECURITY.md`.
 - Protokollzeilen (`zentral-protokoll.ts`) tragen `requestId`. Das ist die
   Anfrage-Kennung des Proxys (`neueAnfrageId(request.headers)`); fehlt sie,
   entsteht eine eigene.

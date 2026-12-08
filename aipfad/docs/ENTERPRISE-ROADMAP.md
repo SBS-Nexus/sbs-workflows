@@ -317,6 +317,37 @@ Grenze.
 Antwort ist für bekannte und unbekannte Adressen gleich; nach dem Tausch ist
 jede alte Sitzung ungültig.
 
+**STAND** Neu zugeschnitten. Seit E4.2 liegt die Anmeldung beim gemeinsamen
+Konto (Schalter `an` seit 23.11.2026), die eigenen Formulare nehmen nichts
+mehr an. Anforderung, Merkzeichen, neutrale Antwort und Passworttausch
+übernimmt ZITADEL: „Passwort vergessen?“ in der Anmelde-App, Mail über
+konto-mail. Offen war nur der letzte Punkt. ZITADEL v4.20.5 schickt die
+Rückkanal-Abmeldung nur beim Abmelden (`session.terminated`,
+`user.human.signed.out`). Nach Passworttausch, Sperre, Deaktivierung oder
+Löschung liefen die Sitzungen der Apps bis zu 30 Tage weiter.
+
+Gebaut im Anmeldevertrag für alle drei Apps:
+
+- Eine Ausführung in ZITADEL (Actions v2) schickt diese vier Ereignisse
+  signiert an `POST /auth/konto-ereignis`. Eingerichtet wird sie mit
+  `konto/einrichtung/einrichten.mjs --ereignisse`.
+- Die Route prüft die Signatur mit `AUTH_EREIGNIS_SCHLUESSEL` und beendet
+  alle Sitzungen der Person, die vor dem Ereignis entstanden sind.
+- Ohne Schlüssel antwortet die Route mit 404.
+
+Prüfungen:
+
+- `tests/unit/zentral-ereignis.test.ts`
+- `tests/integration/zentrale-anmeldung.test.ts`
+- die Strecke `e2e-konto/zentrale-anmeldung.spec.ts` gegen einen echten
+  ZITADEL: Passworttausch und Sperre beenden die App-Sitzung, die Sitzung
+  beim Konto bleibt bestehen
+
+Noch nicht live: Ziele und Ausführungen in konto.lernpfade.net einrichten
+(befristeter System-Nutzer), den Schlüssel je App als Datei an Railway
+geben, ausrollen, live prüfen. Der Hub hält seine Sitzung ohne Datenbank im
+Cookie und ist nicht angebunden; das folgt als eigener Schritt.
+
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)
 
 **UMFANG** Das vorbereitete Double-Submit-Verfahren anbinden **oder**

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import './setup';
 import { prisma } from '@/server/db/prisma';
 import { hashPassword } from '@/server/auth/password';
-import { destroyZentraleSitzungen } from '@/server/auth/session';
+import { destroyKontoSitzungen, destroyZentraleSitzungen } from '@/server/auth/session';
 import { kontoFuerIdentitaet } from '@/server/auth/zentral-konto';
 import type { ZentraleIdentitaet } from '@/server/auth/zentral-identitaet';
 
@@ -27,9 +27,15 @@ function identitaet(teil: Partial<ZentraleIdentitaet> = {}): ZentraleIdentitaet 
   };
 }
 
-async function sitzung(userId: string, oidcSid: string | null, kennung: string): Promise<void> {
+async function sitzung(
+  userId: string,
+  oidcSid: string | null,
+  kennung: string,
+  erstellt?: Date,
+): Promise<void> {
   await prisma.authSession.create({
     data: {
+      ...(erstellt ? { createdAt: erstellt } : {}),
       userId,
       tokenHash: kennung.padEnd(64, '0'),
       csrfSecret: 'c'.repeat(32),
@@ -163,5 +169,29 @@ describe('Anmeldung über das gemeinsame Konto (Integration)', () => {
     expect(await destroyZentraleSitzungen({ sid: null, sub: 'sub-ada' })).toBe(2);
     expect(await prisma.authSession.count({ where: { userId: ergebnis.userId } })).toBe(1);
     expect(await destroyZentraleSitzungen({ sid: null, sub: null })).toBe(0);
+  });
+
+  it('beendet nach einem Konto-Ereignis alle älteren Sitzungen der Person, sonst keine', async () => {
+    const ada = await kontoFuerIdentitaet(identitaet());
+    const bert = await kontoFuerIdentitaet(
+      identitaet({ sub: 'sub-bert', email: `bert${DOMAIN}`, sid: 'sid-bert' }),
+    );
+    if (!ada.ok || !bert.ok) throw new Error('Konten erwartet');
+    const ereignis = new Date(Date.now() - 1000);
+    const vorher = new Date(ereignis.getTime() - 60_000);
+    // Über das Konto und eine eigene aus der Zeit vor der Verbindung.
+    await sitzung(ada.userId, 'sid-1', 'g', vorher);
+    await sitzung(ada.userId, null, 'h', vorher);
+    // Nach dem Ereignis neu angemeldet: bleibt.
+    await sitzung(ada.userId, 'sid-2', 'i', new Date(ereignis.getTime() + 1));
+    await sitzung(bert.userId, 'sid-bert', 'j', vorher);
+
+    expect(await destroyKontoSitzungen('sub-ada', ereignis)).toBe(2);
+    const uebrig = await prisma.authSession.findMany({ select: { oidcSid: true, userId: true } });
+    expect(uebrig.filter((s) => s.userId === ada.userId).map((s) => s.oidcSid)).toEqual(['sid-2']);
+    expect(uebrig.filter((s) => s.userId === bert.userId)).toHaveLength(1);
+    // Unbekannte Person: nichts zu tun. Zweimal dasselbe Ereignis: nichts mehr.
+    expect(await destroyKontoSitzungen('sub-unbekannt', ereignis)).toBe(0);
+    expect(await destroyKontoSitzungen('sub-ada', ereignis)).toBe(0);
   });
 });

@@ -84,8 +84,8 @@ Drei sich ergänzende Schichten:
    die Anfrage einen Origin mitschickt.
 
 Ein Double-Submit-Token gibt es bewusst nicht. Alle Schreibzugriffe mit
-Sitzung laufen über Server Actions; die drei POST-Routen (Rückkanal-Abmeldung,
-Fehlerbericht, Team-Quelle) arbeiten ohne Sitzung. Das früher vorbereitete,
+Sitzung laufen über Server Actions; die vier POST-Routen (Rückkanal-Abmeldung,
+Konto-Ereignisse, Fehlerbericht, Team-Quelle) arbeiten ohne Sitzung. Das früher vorbereitete,
 nie angebundene Verfahren ist entfernt (wie AIPfad E05C), weil ungenutzter
 Sicherheitscode Schutz nur vortäuscht. Die Spalte `AuthSession.csrfSecret`
 wird noch geschrieben, aber nirgends gelesen; das prüft
@@ -232,6 +232,9 @@ Werte in `.env.example`).
   - Nur relative Rücksprungziele.
   - Verknüpfung nur mit bestätigter Adresse; Admins nur mit zweitem Faktor.
   - Abmelden über `end_session`, dazu die Rückkanal-Abmeldung.
+  - Passworttausch, Sperre, Deaktivierung oder Löschung beim Konto beenden
+    die Sitzungen hier ebenfalls (E05B, `POST /auth/konto-ereignis`, signiert,
+    mit `AUTH_EREIGNIS_SCHLUESSEL`; ohne Schlüssel aus).
 - Mit Schalter `an` leiten `/anmelden` und `/registrieren` weiter. Die eigenen
   Formulare nehmen auch bei direktem Aufruf nichts mehr an.
 - Organisationen (seit E5.6): `/einladung` und `/organisation` leiten im

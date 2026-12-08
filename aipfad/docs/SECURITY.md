@@ -103,6 +103,27 @@ das Sitzungsverfahren oben unverändert.
   Kontos, Aussteller, Zielgruppe, `iat` höchstens fünf Minuten alt, `jti`,
   das Logout-Ereignis, `sid` oder `sub`, kein `nonce`. Beendet werden nur
   Sitzungen, die über das gemeinsame Konto entstanden sind.
+- **Konto-Ereignisse (E05B):** Die Rückkanal-Abmeldung meldet nur das
+  Abmelden. Für Passworttausch (`user.human.password.changed`), Sperre
+  (`user.locked`), Deaktivierung (`user.deactivated`) und Löschung
+  (`user.removed`) schickt ZITADEL das Ereignis über eine Ausführung
+  (Actions v2) an `POST /auth/konto-ereignis`. Die Route beendet dann alle
+  Sitzungen der Person, die vor dem Ereignis entstanden sind. Das gilt auch
+  für eigene Sitzungen aus der Zeit vor der Verbindung.
+  - Die Signatur `ZITADEL-Signature` ist HMAC-SHA256 über `<t>.<Inhalt>`
+    mit einem eigenen Schlüssel je App (`AUTH_EREIGNIS_SCHLUESSEL`, ZITADEL
+    erzeugt ihn), Vergleich in konstanter Zeit, `t` höchstens 300 s
+    entfernt.
+  - Ohne Schlüssel gibt es die Route nicht (404). Falsche Signatur ergibt
+    401 und beendet nichts.
+  - Ein Ereignis zweimal schadet nicht: Wer sich nach dem Ereignis angemeldet
+    hat, behält die Sitzung, auch wenn das Ereignis später ankommt oder
+    wieder eingespielt wird.
+  - Beim Passworttausch steht im Inhalt der Hash des neuen Passworts
+    (`event_payload`). Die Route liest dieses Feld nicht und protokolliert
+    den Inhalt nie.
+  - Protokolliert werden nur Art, Anzahl der beendeten Sitzungen und
+    Verzögerung, ohne `sub`.
 - **Protokolle** enthalten weder Adresse noch Name noch Token, nur gekürzte
   Konto-IDs und Gründe.
 
@@ -809,6 +830,21 @@ Fehlerbericht.
   PythonPfad/SQLPfad (Prisma 7.9.1) widerspräche. `npm audit --omit=dev`
   meldet für die tatsächlich ausgelieferten Abhängigkeiten **keine**
   Funde.
+
+- **Konto-Ereignisse kommen höchstens einmal an (E05B).** ZITADEL stellt
+  jedes Ereignis einmal zu und wiederholt nicht, auch nicht nach einem Fehler
+  (`internal/execution/worker.go` in v4.20.5: abgebrochen statt
+  wiederholt). Ist eine App in dem Moment nicht erreichbar, bleiben ihre
+  Sitzungen bis zum Ablauf (7 Tage Leerlauf, höchstens 30 Tage) bestehen.
+  - Je Ziel 3 s Zeitlimit, damit alle drei Apps in die 10 s einer Ausführung
+    passen.
+  - Ein Fehler bei einer App hält die übrigen nicht auf.
+  - ZITADEL protokolliert `error calling target`, die App
+    `Konto-Ereignis nicht verarbeitet`.
+  - Abhilfe im Einzelfall: das Konto in der Konsole sperren und wieder
+    entsperren. Das schickt `user.locked` erneut.
+  - Der Hub (www.lernpfade.net) ist nicht angebunden; seine Sitzung liegt
+    ohne Datenbank im Cookie.
 
 Ein Eintrag stand hier und ist mit E03 erledigt: Die Ratenbegrenzung lag im
 Prozessspeicher und war bei horizontaler Skalierung wirkungslos. Sie liegt

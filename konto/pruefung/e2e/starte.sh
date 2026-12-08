@@ -3,7 +3,7 @@
 # konto.lernpfade.net (konto/einrichtung/einrichten.mjs), dazu Testkonten.
 # Danach liegen in $KONTO_E2E_DIR (Rechte 700):
 #   <app>.env        AUTH_*-Werte und Schalter `an` je App (aipfad, pythonpfad,
-#                    sqlpfad)
+#                    sqlpfad), mit dem Schlüssel der Konto-Ereignisse (E05B)
 #   testkonten.json  Adressen und Passwörter der Testkonten
 #   einrichtung.pem  Schlüssel des befristeten System-Nutzers
 # Mit KONTO_E2E_UMFANG=zitadel startet nur ZITADEL (ohne Einrichtung,
@@ -71,7 +71,8 @@ node "$WURZEL/konto/einrichtung/einrichten.mjs" \
   --anwendung-basis hub=http://127.0.0.1:3210 \
   --rueckkanal-basis aipfad=http://host.docker.internal:3101 \
   --rueckkanal-basis pythonpfad=http://host.docker.internal:3100 \
-  --rueckkanal-basis sqlpfad=http://host.docker.internal:3100
+  --rueckkanal-basis sqlpfad=http://host.docker.internal:3100 \
+  --ereignisse
 
 node -e '
   const fs = require("node:fs");
@@ -96,7 +97,9 @@ for APP in aipfad pythonpfad sqlpfad; do
     const { AUTH_CLIENT_ID, AUTH_CLIENT_SECRET } = JSON.parse(fs.readFileSync(`${dir}/geheim/${app}-auth.json`));
     const hub = JSON.parse(fs.readFileSync(`${dir}/geheim/hub-auth.json`));
     const plattform = JSON.parse(fs.readFileSync(`${dir}/geheim/plattform-auth.json`));
+    const ereignis = JSON.parse(fs.readFileSync(`${dir}/geheim/${app}-ereignis.json`));
     const zeilen = [
+      `AUTH_EREIGNIS_SCHLUESSEL=${ereignis.AUTH_EREIGNIS_SCHLUESSEL}`,
       `AUTH_HUB_CLIENT_ID=${hub.AUTH_CLIENT_ID}`,
       `AUTH_PLATTFORM_SUB=${plattform.AUTH_PLATTFORM_SUB}`,
       "FEATURE_ZENTRALE_ANMELDUNG=an",

@@ -17,6 +17,12 @@
 //     [--anwendungen [--anwendung-basis aipfad=http://127.0.0.1:3101]
 //      [--rueckkanal-basis aipfad=http://host.docker.internal:3101] [--secret-erneuern aipfad]
 //      [--plattform-secret-erneuern]]
+//     [--ereignisse [--ereignis-schluessel-erneuern aipfad]]
+//
+// --ereignisse (E05B) schickt Passworttausch, Sperre, Deaktivierung und
+// Löschung an /auth/konto-ereignis der Apps. --anwendung-basis und
+// --rueckkanal-basis gelten auch dafür (in dieser Reihenfolge der Vorrang:
+// --rueckkanal-basis, --anwendung-basis, Adresse aus anwendungen.mjs).
 //
 // --ueber schickt die Anfragen an eine andere Adresse desselben Proxys (etwa
 // solange das DNS für konto.lernpfade.net noch fehlt). Das Token bleibt auf
@@ -45,6 +51,8 @@ const { values: arg } = parseArgs({
     'rueckkanal-basis': { type: 'string', multiple: true, default: [] },
     'secret-erneuern': { type: 'string', multiple: true, default: [] },
     'plattform-secret-erneuern': { type: 'boolean', default: false },
+    ereignisse: { type: 'boolean', default: false },
+    'ereignis-schluessel-erneuern': { type: 'string', multiple: true, default: [] },
   },
 });
 for (const pflicht of ['basis', 'schluessel', 'ausgabe']) {
@@ -404,17 +412,18 @@ await schritt('Lebensdauer der Token', 'PUT', '/admin/v1/settings/oidc', {
 // Anwendungen am gemeinsamen Konto (E4.2): Projekt, OIDC-Anwendungen und
 // die Rückkanal-Abmeldung. Neue Zugangsdaten landen je Anwendung in
 // <schluessel>-auth.json (AUTH_CLIENT_ID, AUTH_CLIENT_SECRET).
-if (arg.anwendungen) {
-  const zuordnung = (liste) =>
-    Object.fromEntries(
-      liste.map((eintrag) => {
-        const [schluessel, basis] = eintrag.split('=');
-        return [schluessel, basis.replace(/\/$/, '')];
-      }),
-    );
-  const basisFuer = zuordnung(arg['anwendung-basis']);
-  const rueckkanalFuer = zuordnung(arg['rueckkanal-basis']);
+/** `aipfad=http://127.0.0.1:3101` → `{ aipfad: 'http://127.0.0.1:3101' }`. */
+const zuordnung = (liste) =>
+  Object.fromEntries(
+    liste.map((eintrag) => {
+      const [schluessel, basis] = eintrag.split('=');
+      return [schluessel, basis.replace(/\/$/, '')];
+    }),
+  );
+const basisFuer = zuordnung(arg['anwendung-basis']);
+const rueckkanalFuer = zuordnung(arg['rueckkanal-basis']);
 
+if (arg.anwendungen) {
   await schritt('Rückkanal-Abmeldung einschalten', 'PUT', '/v2/features/instance', {
     enableBackChannelLogout: true,
   });
@@ -562,6 +571,93 @@ if (arg.anwendungen) {
     console.log(
       `OK     Secret des Maschinenkontos unverändert (--plattform-secret-erneuern erzeugt ein neues); sub ${nutzerId}`,
     );
+  }
+}
+
+// E05B: Ereignisse des Kontos an die Apps. Die Rückkanal-Abmeldung meldet nur
+// das Abmelden, nicht Passworttausch, Sperre, Deaktivierung oder Löschung
+// (ZITADEL v4.20.5). Je App ein Ziel (Webhook, JSON, signiert), dazu je
+// Ereignis eine Ausführung mit allen Zielen. ZITADEL stellt jedes Ereignis
+// einmal zu und wiederholt nicht; ein Fehler bei einem Ziel hält die übrigen
+// nicht auf (interruptOnError aus). 3 s je Ziel, damit alle drei in die 10 s
+// passen, die eine Ausführung höchstens dauern darf
+// (ZITADEL_EXECUTIONS_TRANSACTIONDURATION). Den Signaturschlüssel gibt
+// ZITADEL nur beim Anlegen oder Erneuern heraus; dann landet er in
+// <schluessel>-ereignis.json (AUTH_EREIGNIS_SCHLUESSEL). Erneuern ersetzt ihn
+// sofort: Bis die App den neuen hat, lehnt sie Ereignisse ab.
+if (arg.ereignisse) {
+  // Dieselbe Liste wie SITZUNGEN_BEENDEN in docs/learning-auth/zentral-ereignis.ts
+  // (scripts/check-learning-auth.mjs vergleicht beide).
+  const EREIGNISSE = [
+    'user.human.password.changed',
+    'user.locked',
+    'user.deactivated',
+    'user.removed',
+  ];
+  const PRAEFIX = 'lernpfade-ereignisse-';
+  const liste = await schritt('Ziele der Ereignisse lesen', 'POST', '/v2/actions/targets/search', {
+    filters: [
+      { targetNameFilter: { targetName: PRAEFIX, method: 'TEXT_FILTER_METHOD_STARTS_WITH' } },
+    ],
+  });
+  // Ohne gelesene Liste nichts anlegen: Sonst entstünden doppelte Ziele.
+  const vorhanden = liste.ok ? (liste.daten?.targets ?? []) : null;
+  const apps = ANWENDUNGEN.filter((anwendung) => anwendung.rueckkanal !== false);
+  const ziele = [];
+  for (const anwendung of vorhanden ? apps : []) {
+    const name = `${PRAEFIX}${anwendung.schluessel}`;
+    const basis =
+      rueckkanalFuer[anwendung.schluessel] ?? basisFuer[anwendung.schluessel] ?? anwendung.basis;
+    const einstellungen = {
+      restWebhook: { interruptOnError: false },
+      timeout: '3s',
+      endpoint: `${basis}/auth/konto-ereignis`,
+      payloadType: 'PAYLOAD_TYPE_JSON',
+    };
+    const ziel = vorhanden.find((eintrag) => eintrag.name === name);
+    let signaturschluessel;
+    if (!ziel) {
+      const neu = await schritt(
+        `Ziel ${anwendung.name} anlegen (${einstellungen.endpoint})`,
+        'POST',
+        '/v2/actions/targets',
+        { name, ...einstellungen },
+      );
+      if (neu.ok && neu.daten?.id) ziele.push(neu.daten.id);
+      signaturschluessel = neu.daten?.signingKey;
+    } else {
+      const erneuern = arg['ereignis-schluessel-erneuern'].includes(anwendung.schluessel);
+      const neu = await schritt(
+        `Ziel ${anwendung.name} abgleichen (${einstellungen.endpoint})`,
+        'POST',
+        `/v2/actions/targets/${ziel.id}`,
+        { ...einstellungen, ...(erneuern ? { expirationSigningKey: '0s' } : {}) },
+      );
+      ziele.push(ziel.id);
+      if (erneuern) {
+        signaturschluessel = neu.daten?.signingKey;
+      } else {
+        console.log(
+          `OK     Signaturschlüssel ${anwendung.name} unverändert (--ereignis-schluessel-erneuern ${anwendung.schluessel})`,
+        );
+      }
+    }
+    if (signaturschluessel) {
+      schreibeGeheim(`${anwendung.schluessel}-ereignis.json`, {
+        AUTH_EREIGNIS_SCHLUESSEL: signaturschluessel,
+      });
+    }
+  }
+  if (vorhanden && ziele.length === apps.length) {
+    for (const ereignis of EREIGNISSE) {
+      await schritt(`Ausführung ${ereignis}`, 'PUT', '/v2/actions/executions', {
+        condition: { event: { event: ereignis } },
+        targets: ziele,
+      });
+    }
+  } else {
+    fehler += 1;
+    console.log('FEHLER Ausführungen nicht gesetzt: Es fehlt mindestens ein Ziel.');
   }
 }
 
