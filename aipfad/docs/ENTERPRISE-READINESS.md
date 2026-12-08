@@ -65,7 +65,7 @@ es gibt keine Mehrfachzählung.
 | ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                                     | SICHERHEIT        | `VERIFIZIERT`   | E03              |
 | ENT-B08 | CSRF-Verfahren entfernt (E05C); Skripte nur mit Nonce (E05D); Spalte `csrfSecret` folgt (E05E) | SICHERHEIT        | `VERIFIZIERT`   | E05C, E05D, E05E |
 | ENT-B09 | Leerlauf-Ablauf nach 7 Tagen; „Überall abmelden“ im Profil                                     | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05A             |
-| ENT-B10 | Passwort-Wiederherstellung beim Konto; Konto-Ereignisse beenden App-Sitzungen (E05B)           | AUTHENTIFIZIERUNG | `DOKUMENTIERT`  | E05B             |
+| ENT-B10 | Passwort-Wiederherstellung beim Konto; Konto-Ereignisse beenden App-Sitzungen (E05B)           | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05B             |
 | ENT-B11 | Keine belegte Wiederherstellung aus einer Sicherung                                            | BETRIEB           | `FEHLT`         | E10              |
 | ENT-B12 | Keine Runbooks, keine Migrations-Rücknahmestrategie                                            | BETRIEB           | `FEHLT`         | E10              |
 | ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt                | BETRIEB           | `VERIFIZIERT`   | E02              |

@@ -343,10 +343,16 @@ Prüfungen:
   ZITADEL: Passworttausch und Sperre beenden die App-Sitzung, die Sitzung
   beim Konto bleibt bestehen
 
-Noch nicht live: Ziele und Ausführungen in konto.lernpfade.net einrichten
-(befristeter System-Nutzer), den Schlüssel je App als Datei an Railway
-geben, ausrollen, live prüfen. Der Hub hält seine Sitzung ohne Datenbank im
-Cookie und ist nicht angebunden; das folgt als eigener Schritt.
+Live seit 08.12.2026 in allen drei Apps (Merge `0c040da`). Die Ziele
+`lernpfade-ereignisse-<app>` und die vier Ausführungen in
+konto.lernpfade.net hat ein befristeter System-Nutzer angelegt, der danach
+wieder entfernt wurde. Den Schlüssel bekam jede App als Datei an Railway.
+Railway-Bereitstellungen: AIPfad `be0dac2c`, PythonPfad `b74e80a7`,
+SQLPfad `9db9cb24`. Live-Probe je App: ohne und mit falscher Signatur 401,
+signiertes `user.locked` für eine unbekannte Person 200 mit null beendeten
+Sitzungen. Echte Konten wurden dabei nicht berührt. Der Hub hält seine
+Sitzung ohne Datenbank im Cookie und ist nicht angebunden; das folgt als
+eigener Schritt.
 
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)
 
