@@ -409,7 +409,7 @@ vollständigen Kennungen.
 **TESTS** Eine Prüfung, die rot wird, wenn ein Serverpfad ohne Kennung
 protokolliert.
 
-**STAND** Umgesetzt in AIPfad, noch nicht live. Der Proxy vergibt jeder
+**STAND** Live seit 08.12.2026 (#178, Merge `f2e2706`). Der Proxy vergibt jeder
 Anfrage eine Kennung (16 Hexadezimalzeichen, `x-request-id` an den Server,
 `X-Request-Id` in jeder Antwort, auch bei Umleitung und Abweisung) und
 überschreibt, was der Client unter diesem Namen schickt. `LogFields`
@@ -432,6 +432,15 @@ macht Typprüfung und Test rot. Dazu `e2e/beobachtbarkeit.spec.ts` (Seiten
 und Server Actions tragen die Kennung). Offen: Der Fehlerbericht
 (`docs/learning-fehlerbericht/`) trägt die Kennung noch nicht als Merkmal,
 und die Logger von PythonPfad und SQLPfad verlangen sie noch nicht.
+Railway-Bereitstellungen: AIPfad `62cea1c0`, PythonPfad `779874a5`, SQLPfad
+`84fb20d0`; Rücknahme auf `3915a107`, `caf4a49f` und `0a767faa` (AIPfad
+dazu `DEPLOYMENT_ID` auf `bcc7821…` zurück). Live geprüft: Jede Antwort trägt
+`X-Request-Id`, bei jedem Aufruf neu, auch die Umleitung von `/profil`; eine
+mitgeschickte Kennung wird überschrieben. Die Kennung einer Antwort steht in
+der zugehörigen Zeile im Railway-Protokoll, in AIPfad für den abgewiesenen
+Aufbewahrungslauf mit `deployment` `62cea1c0` und `version` `f2e2706`, in
+allen drei Apps für die Rückkehr ohne Anmeldezustand. Die Zeilen des
+Anmeldevertrags tragen noch keine Bereitstellung.
 
 ### E07 — Auditgrundlage · `ENT-B06`
 
