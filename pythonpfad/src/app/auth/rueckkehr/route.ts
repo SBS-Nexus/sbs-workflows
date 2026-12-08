@@ -41,7 +41,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const zugang = zentralerZugang();
   if (!zugang) return new NextResponse('Nicht gefunden.', { status: 404, headers: KEIN_CACHE });
 
-  const requestId = neueAnfrageId();
+  const requestId = neueAnfrageId(request.headers);
   const cookieStore = await cookies();
   const zustand = oeffneZustand(
     cookieStore.get(zustandsCookieName())?.value,

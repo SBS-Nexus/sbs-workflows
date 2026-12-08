@@ -1,7 +1,8 @@
 import { getCurrentUser } from '@/server/auth/session';
 import { nutzerAusHubToken } from '@/server/auth/zentral-zugriff';
 import { getEnv } from '@/server/env';
-import { logger } from '@/server/observability/logger';
+import { anfrageKennungAus } from '@/server/observability/anfrage-kennung';
+import { fehlerArt, logger } from '@/server/observability/logger';
 import { handleProgressSourceRequest } from '@/server/platform/progress-source-http';
 import { readPlatformProgressSource } from '@/server/services/platform-progress-source';
 
@@ -28,6 +29,9 @@ export async function GET(request: Request): Promise<Response> {
     readProgress: readPlatformProgressSource,
     hubOrigin: () => getEnv().PLATFORM_HUB_ORIGIN,
     onError: (event, error) =>
-      logger.error(event, { error: error instanceof Error ? error.name : 'unknown' }),
+      logger.error(event, {
+        requestId: anfrageKennungAus(request.headers),
+        errorType: fehlerArt(error),
+      }),
   });
 }

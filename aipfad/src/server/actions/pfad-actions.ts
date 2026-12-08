@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/server/auth/session';
 import { istLernziel } from '@/domain/path/lernziel';
 import { setzeLernziel } from '@/server/services/path-service';
+import { protokolliereAktion } from '@/server/observability/aktion';
 
 /**
  * Ändert das Lernziel auf der Pfadseite.
@@ -13,9 +14,11 @@ import { setzeLernziel } from '@/server/services/path-service';
  * Formular kennt nur gültige Ziele, alles andere kam nicht von dort.
  */
 export async function aendereLernziel(formData: FormData): Promise<void> {
-  const user = await requireUser();
-  const ziel = formData.get('learningGoal');
-  if (!istLernziel(ziel)) return;
-  await setzeLernziel(user.id, ziel);
-  revalidatePath('/pfad');
+  return protokolliereAktion('path.change_goal', async () => {
+    const user = await requireUser();
+    const ziel = formData.get('learningGoal');
+    if (!istLernziel(ziel)) return;
+    await setzeLernziel(user.id, ziel);
+    revalidatePath('/pfad');
+  });
 }

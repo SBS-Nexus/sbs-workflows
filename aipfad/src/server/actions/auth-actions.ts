@@ -15,9 +15,11 @@ import {
   requireUser,
 } from '@/server/auth/session';
 import { abmeldeAdresse, zentraleAnmeldungAktiv, zentralerZugang } from '@/server/auth/zentral';
-import { logger } from '@/server/observability/logger';
+import { anfrageKennung } from '@/server/observability/anfrage';
+import { fehlerArt, logger } from '@/server/observability/logger';
 import { clientIpAus } from '@/server/security/client-ip';
 import { enforceRateLimit, RATE_LIMITS, RateLimitError } from '@/server/security/rate-limit';
+import { protokolliereAktion } from '@/server/observability/aktion';
 
 /**
  * Server Actions für Registrierung, Anmeldung und Abmeldung. Übernommen aus
@@ -101,66 +103,41 @@ const ZENTRAL_HINWEIS: FormState = {
 };
 
 export async function registerAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  if (zentraleAnmeldungAktiv()) return ZENTRAL_HINWEIS;
+  return protokolliereAktion('auth.register', async () => {
+    if (zentraleAnmeldungAktiv()) return ZENTRAL_HINWEIS;
 
-  const parsed = registerSchema.safeParse({
-    name: formData.get('name'),
-    email: formData.get('email'),
-    password: formData.get('password'),
-  });
-
-  if (!parsed.success) {
-    return {
-      ok: false,
-      fieldErrors: Object.fromEntries(
-        parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
-      ),
-    };
-  }
-
-  const email = parsed.data.email.toLowerCase();
-
-  try {
-    await enforceRateLimit(await requestKey('register', email), RATE_LIMITS.register);
-    await enforcePerIpLimit(RATE_LIMITS.registerPerIp, 'register');
-  } catch (error) {
-    if (error instanceof RateLimitError) return { ok: false, error: error.message };
-    throw error;
-  }
-
-  const strength = checkPasswordStrength(parsed.data.password, email);
-  if (!strength.ok) {
-    return { ok: false, fieldErrors: { password: strength.problems.join(' ') } };
-  }
-
-  const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-  if (existing) {
-    return {
-      ok: false,
-      fieldErrors: {
-        email: 'Für diese Adresse gibt es bereits ein Konto. Melde dich stattdessen an.',
-      },
-    };
-  }
-
-  // Zwischen der Prüfung oben und diesem `create` liegt ein Zeitfenster: Zwei
-  // gleichzeitige Registrierungen für dieselbe, bislang unbenutzte Adresse
-  // kommen beide an der Prüfung vorbei, und eine scheitert dann am
-  // Unique-Index. Ohne diese Behandlung bekäme sie eine Serverfehlerseite
-  // statt der normalen Rückmeldung "Adresse ist schon vergeben"
-  // (Codex-Review auf PR #29, b41d724).
-  let user: { id: string };
-  try {
-    user = await prisma.user.create({
-      data: {
-        email,
-        name: parsed.data.name,
-        passwordHash: await hashPassword(parsed.data.password),
-      },
-      select: { id: true },
+    const parsed = registerSchema.safeParse({
+      name: formData.get('name'),
+      email: formData.get('email'),
+      password: formData.get('password'),
     });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+
+    if (!parsed.success) {
+      return {
+        ok: false,
+        fieldErrors: Object.fromEntries(
+          parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
+        ),
+      };
+    }
+
+    const email = parsed.data.email.toLowerCase();
+
+    try {
+      await enforceRateLimit(await requestKey('register', email), RATE_LIMITS.register);
+      await enforcePerIpLimit(RATE_LIMITS.registerPerIp, 'register');
+    } catch (error) {
+      if (error instanceof RateLimitError) return { ok: false, error: error.message };
+      throw error;
+    }
+
+    const strength = checkPasswordStrength(parsed.data.password, email);
+    if (!strength.ok) {
+      return { ok: false, fieldErrors: { password: strength.problems.join(' ') } };
+    }
+
+    const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (existing) {
       return {
         ok: false,
         fieldErrors: {
@@ -168,58 +145,87 @@ export async function registerAction(_previous: FormState, formData: FormData): 
         },
       };
     }
-    throw error;
-  }
 
-  await createSession(user.id);
-  redirect('/onboarding');
+    // Zwischen der Prüfung oben und diesem `create` liegt ein Zeitfenster: Zwei
+    // gleichzeitige Registrierungen für dieselbe, bislang unbenutzte Adresse
+    // kommen beide an der Prüfung vorbei, und eine scheitert dann am
+    // Unique-Index. Ohne diese Behandlung bekäme sie eine Serverfehlerseite
+    // statt der normalen Rückmeldung "Adresse ist schon vergeben"
+    // (Codex-Review auf PR #29, b41d724).
+    let user: { id: string };
+    try {
+      user = await prisma.user.create({
+        data: {
+          email,
+          name: parsed.data.name,
+          passwordHash: await hashPassword(parsed.data.password),
+        },
+        select: { id: true },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return {
+          ok: false,
+          fieldErrors: {
+            email: 'Für diese Adresse gibt es bereits ein Konto. Melde dich stattdessen an.',
+          },
+        };
+      }
+      throw error;
+    }
+
+    await createSession(user.id);
+    redirect('/onboarding');
+  });
 }
 
 export async function loginAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  if (zentraleAnmeldungAktiv()) return ZENTRAL_HINWEIS;
+  return protokolliereAktion('auth.login', async () => {
+    if (zentraleAnmeldungAktiv()) return ZENTRAL_HINWEIS;
 
-  const parsed = loginSchema.safeParse({
-    email: formData.get('email'),
-    password: formData.get('password'),
+    const parsed = loginSchema.safeParse({
+      email: formData.get('email'),
+      password: formData.get('password'),
+    });
+
+    if (!parsed.success) {
+      return {
+        ok: false,
+        fieldErrors: Object.fromEntries(
+          parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
+        ),
+      };
+    }
+
+    const email = parsed.data.email.toLowerCase();
+
+    try {
+      await enforceRateLimit(await requestKey('login', email), RATE_LIMITS.login);
+      await enforcePerIpLimit(RATE_LIMITS.loginPerIp, 'login');
+      await enforcePerAccountLimit(RATE_LIMITS.loginPerAccount, 'login', email);
+    } catch (error) {
+      if (error instanceof RateLimitError) return { ok: false, error: error.message };
+      throw error;
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // Auch bei unbekannter Adresse wird ein Hash geprüft, sonst ließe sich an
+    // der Antwortzeit ablesen, welche Adressen registriert sind.
+    const passwordHash =
+      user?.passwordHash ??
+      'scrypt$65536$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+    const valid = await verifyPassword(parsed.data.password, passwordHash);
+
+    if (!user || !valid) {
+      return { ok: false, error: 'E-Mail-Adresse oder Passwort stimmen nicht.' };
+    }
+
+    await pruneExpiredSessions();
+    await createSession(user.id);
+
+    redirect(user.onboardingCompleted ? '/pfad' : '/onboarding');
   });
-
-  if (!parsed.success) {
-    return {
-      ok: false,
-      fieldErrors: Object.fromEntries(
-        parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
-      ),
-    };
-  }
-
-  const email = parsed.data.email.toLowerCase();
-
-  try {
-    await enforceRateLimit(await requestKey('login', email), RATE_LIMITS.login);
-    await enforcePerIpLimit(RATE_LIMITS.loginPerIp, 'login');
-    await enforcePerAccountLimit(RATE_LIMITS.loginPerAccount, 'login', email);
-  } catch (error) {
-    if (error instanceof RateLimitError) return { ok: false, error: error.message };
-    throw error;
-  }
-
-  const user = await prisma.user.findUnique({ where: { email } });
-
-  // Auch bei unbekannter Adresse wird ein Hash geprüft, sonst ließe sich an
-  // der Antwortzeit ablesen, welche Adressen registriert sind.
-  const passwordHash =
-    user?.passwordHash ??
-    'scrypt$65536$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
-  const valid = await verifyPassword(parsed.data.password, passwordHash);
-
-  if (!user || !valid) {
-    return { ok: false, error: 'E-Mail-Adresse oder Passwort stimmen nicht.' };
-  }
-
-  await pruneExpiredSessions();
-  await createSession(user.id);
-
-  redirect(user.onboardingCompleted ? '/pfad' : '/onboarding');
 }
 
 /**
@@ -229,8 +235,10 @@ export async function loginAction(_previous: FormState, formData: FormData): Pro
  * die Person in AIPfad trotzdem abgemeldet.
  */
 export async function logoutAction(): Promise<void> {
-  const beendet = await destroySession();
-  redirect(await zielNachAbmeldung(beendet));
+  return protokolliereAktion('auth.logout', async () => {
+    const beendet = await destroySession();
+    redirect(await zielNachAbmeldung(beendet));
+  });
 }
 
 /**
@@ -239,10 +247,12 @@ export async function logoutAction(): Promise<void> {
  * gemeinsame Konto, damit dieser Browser auch dort abgemeldet ist.
  */
 export async function ueberallAbmeldenAction(): Promise<void> {
-  const user = await requireUser();
-  const beendet = await destroySession();
-  await destroyAllSessions(user.id);
-  redirect(await zielNachAbmeldung(beendet));
+  return protokolliereAktion('auth.logout_everywhere', async () => {
+    const user = await requireUser();
+    const beendet = await destroySession();
+    await destroyAllSessions(user.id);
+    redirect(await zielNachAbmeldung(beendet));
+  });
 }
 
 /**
@@ -260,7 +270,8 @@ async function zielNachAbmeldung(beendet: {
     return (await abmeldeAdresse(zugang, beendet.idToken)).href;
   } catch (fehler) {
     logger.warn('Abmeldung beim gemeinsamen Konto nicht möglich', {
-      errorType: fehler instanceof Error ? fehler.name : 'unbekannt',
+      requestId: await anfrageKennung(),
+      errorType: fehlerArt(fehler),
     });
     return '/';
   }

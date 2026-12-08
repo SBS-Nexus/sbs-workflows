@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { ANFRAGE_KOPF, erzeugeAnfrageKennung } from '@/server/observability/anfrage-kennung';
 import { CSP_HEADER, NONCE_HEADER, erzeugeNonce, inhaltsRichtlinie } from '@/server/security/csp';
 
 /**
@@ -21,6 +22,11 @@ import { CSP_HEADER, NONCE_HEADER, erzeugeNonce, inhaltsRichtlinie } from '@/ser
  * Jede Antwort des Proxys trägt sie, auch Umleitung und Abweisung. Was der
  * Matcher auslässt (`_next/static`, `_next/image`, `favicon.ico`), sind
  * fertige Dateien ohne eigenes Dokument; für sie gilt keine CSP.
+ *
+ * Schließlich vergibt der Proxy jeder Anfrage eine Anfrage-Kennung (E06, siehe
+ * `server/observability/anfrage-kennung.ts`): als `x-request-id` an den
+ * Server und als `X-Request-Id` in jeder Antwort, auch bei Umleitung und
+ * Abweisung.
  */
 
 const PROTECTED_PREFIXES = [
@@ -39,8 +45,13 @@ const SESSION_COOKIE = 'aipfad_session';
 
 const HSTS_VALUE = 'max-age=63072000; includeSubDomains';
 
-function withSecurityHeaders(response: NextResponse, richtlinie: string): NextResponse {
+function withSecurityHeaders(
+  response: NextResponse,
+  richtlinie: string,
+  anfrageKennung: string,
+): NextResponse {
   response.headers.set(CSP_HEADER, richtlinie);
+  response.headers.set(ANFRAGE_KOPF, anfrageKennung);
   if ((process.env.APP_URL ?? '').startsWith('https://')) {
     response.headers.set('Strict-Transport-Security', HSTS_VALUE);
   }
@@ -53,8 +64,9 @@ export default function proxy(request: NextRequest): NextResponse {
   const richtlinie = inhaltsRichtlinie(nonce, {
     entwicklung: process.env.NODE_ENV !== 'production',
   });
+  const anfrageKennung = erzeugeAnfrageKennung();
   const sicher = (response: NextResponse): NextResponse =>
-    withSecurityHeaders(response, richtlinie);
+    withSecurityHeaders(response, richtlinie, anfrageKennung);
 
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     const origin = request.headers.get('origin');
@@ -87,11 +99,12 @@ export default function proxy(request: NextRequest): NextResponse {
 
   // Next.js liest die Richtlinie beim Rendern aus der ANFRAGE und versieht
   // seine Skripte mit dem Nonce; das Themen-Skript im Layout liest `x-nonce`.
-  // Beide Werte werden gesetzt, nicht übernommen: Was der Client unter diesen
-  // Namen mitschickt, zählt nicht.
+  // Diese Werte und die Anfrage-Kennung werden gesetzt, nicht übernommen: Was
+  // der Client unter diesen Namen mitschickt, zählt nicht.
   const anfrageKoepfe = new Headers(request.headers);
   anfrageKoepfe.set(NONCE_HEADER, nonce);
   anfrageKoepfe.set(CSP_HEADER, richtlinie);
+  anfrageKoepfe.set(ANFRAGE_KOPF, anfrageKennung);
   return sicher(NextResponse.next({ request: { headers: anfrageKoepfe } }));
 }
 

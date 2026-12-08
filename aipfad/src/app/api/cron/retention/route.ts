@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getEnv } from '@/server/env';
-import { logger, newRequestId } from '@/server/observability/logger';
+import { anfrageKennungAus } from '@/server/observability/anfrage-kennung';
+import { logger } from '@/server/observability/logger';
 import { istGueltigerCronAufruf } from '@/server/retention/cron-auth';
 import { parseRetentionConfirmations } from '@/server/retention/limit';
 import { PRODUKTIVE_REGELN } from '@/server/retention/rules';
@@ -39,13 +40,19 @@ export const dynamic = 'force-dynamic';
 const KEINE_ZWISCHENSPEICHERUNG = { 'Cache-Control': 'no-store' } as const;
 
 export async function GET(request: Request): Promise<NextResponse> {
-  const runId = newRequestId();
+  // Ein Lauf ist eine Anfrage: Die Laufkennung ist die Anfrage-Kennung (E06).
+  // `runId` bleibt als eigenes Feld, damit bestehende Abfragen weiter greifen.
+  const requestId = anfrageKennungAus(request.headers);
+  const runId = requestId;
 
   // Erst prüfen, dann irgendetwas tun. Kein Datenbankzugriff, keine
   // Konfigurationsausgabe, kein Hinweis darauf, ob ein Geheimnis gesetzt ist.
   const env = getEnv();
   if (!istGueltigerCronAufruf(request.headers.get('authorization'), env.CRON_SECRET)) {
-    logger.warn('Aufbewahrungslauf abgewiesen: Aufruf nicht autorisiert', { runId });
+    logger.warn('Aufbewahrungslauf abgewiesen: Aufruf nicht autorisiert', {
+      requestId,
+      runId,
+    });
     return NextResponse.json(
       { status: 'unauthorized' },
       { status: 401, headers: KEINE_ZWISCHENSPEICHERUNG },
@@ -53,7 +60,12 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   const mode = env.RETENTION_MODE;
-  logger.info('retention_run_started', { runId, mode, ruleCount: PRODUKTIVE_REGELN.length });
+  logger.info('retention_run_started', {
+    requestId,
+    runId,
+    mode,
+    ruleCount: PRODUKTIVE_REGELN.length,
+  });
 
   const report = await runRetention({
     rules: PRODUKTIVE_REGELN,
@@ -67,6 +79,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       // Eine Zeile je Regel, niemals eine je gelöschtem Datensatz: Zahlen
       // gehören ins Protokoll, Inhalte nicht.
       const felder = {
+        requestId,
         runId,
         mode,
         ruleId: ergebnis.ruleId,
@@ -88,6 +101,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   });
 
   logger.info('retention_run_completed', {
+    requestId,
     runId,
     mode,
     status: report.status,

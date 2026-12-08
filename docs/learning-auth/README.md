@@ -61,6 +61,10 @@ scheitert, wenn:
 - `src/app/auth/fehler/page.tsx`: eigene Bausteine, Texte aus
   `zentral-hinweise.ts`.
 - `/anmelden`, `/registrieren`, `logoutAction`, der Proxy mit `?ziel=`.
+- Der Proxy setzt die Anfrage-Kennung (E06): eine neue je Anfrage, 16
+  Hexadezimalzeichen, als `x-request-id` an den Server und als
+  `X-Request-Id` in die Antwort. Was der Client unter diesem Namen schickt,
+  überschreibt er.
 - `e2e-konto/app.ts`: Startseite, Cookie-Name, Onboarding, wo „Abmelden“
   steht. Dazu `playwright.konto.config.ts`.
 
@@ -77,6 +81,9 @@ Die Sicherheitsbegründung steht in `aipfad/docs/SECURITY.md`, Abschnitt
 - Adminrechte nur mit zweitem Faktor.
 - Abmelden über `end_session`, Rückkanal-Abmeldung nach Back-Channel
   Logout 1.0.
+- Protokollzeilen (`zentral-protokoll.ts`) tragen `requestId`. Das ist die
+  Anfrage-Kennung des Proxys (`neueAnfrageId(request.headers)`); fehlt sie,
+  entsteht eine eigene.
 - `?bestaetigen=1` verlangt eine frische Anmeldung beim Konto. Wann sie war,
   liest `anmeldezeitAus()` aus dem gespeicherten ID-Token; SQLPfad nutzt das
   vor dem Löschen eines Kontos.

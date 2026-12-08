@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/server/db/prisma';
 import { veroeffentlichteLektion } from '@/server/content/publication';
-import { logger, newRequestId } from '@/server/observability/logger';
+import { anfrageKennungAus } from '@/server/observability/anfrage-kennung';
+import { fehlerArt, logger } from '@/server/observability/logger';
 
 /**
  * Bereitschaft. Prüft, ob die Datenbank antwortet und Inhalte eingespielt
@@ -10,8 +11,8 @@ import { logger, newRequestId } from '@/server/observability/logger';
  */
 export const dynamic = 'force-dynamic';
 
-export async function GET(): Promise<NextResponse> {
-  const requestId = newRequestId();
+export async function GET(request: Request): Promise<NextResponse> {
+  const requestId = anfrageKennungAus(request.headers);
   const begonnen = Date.now();
 
   try {
@@ -41,7 +42,7 @@ export async function GET(): Promise<NextResponse> {
     logger.error('Bereitschaft verneint: Datenbank nicht erreichbar', {
       requestId,
       durationMs: Date.now() - begonnen,
-      errorType: error instanceof Error ? error.name : 'unbekannt',
+      errorType: fehlerArt(error),
     });
 
     return NextResponse.json(

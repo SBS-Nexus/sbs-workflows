@@ -25,7 +25,7 @@ export async function nutzerAusHubToken(request: Request): Promise<HubZugriff> {
   const kopf = request.headers.get('authorization');
   if (kopf === null) return { art: 'ohne-token' };
 
-  const requestId = neueAnfrageId();
+  const requestId = neueAnfrageId(request.headers);
   const token = BEARER.exec(kopf)?.[1];
   const zugang = zentralerZugang();
   if (!token || !zugang?.hubClientId) {
@@ -71,7 +71,7 @@ export async function nutzerAusHubToken(request: Request): Promise<HubZugriff> {
 export async function istPlattformDienst(request: Request): Promise<boolean> {
   const token = BEARER.exec(request.headers.get('authorization') ?? '')?.[1];
   const zugang = zentralerZugang();
-  const requestId = neueAnfrageId();
+  const requestId = neueAnfrageId(request.headers);
   if (!token || !zugang?.plattformSub) {
     protokoll.warn('Diensttoken der Plattform abgelehnt', {
       requestId,

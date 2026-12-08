@@ -60,8 +60,27 @@ const SESSION_COOKIE = 'sqlpfad_session';
  */
 const HSTS_VALUE = 'max-age=63072000; includeSubDomains';
 
-function withSecurityHeaders(response: NextResponse, richtlinie: string): NextResponse {
+/**
+ * Anfrage-Kennung (E06): Jede Anfrage bekommt eine neue, als `x-request-id`
+ * für den Server und als `X-Request-Id` in jeder Antwort, auch bei Umleitung
+ * und Abweisung. Die Anmeldung über das gemeinsame Konto schreibt sie in ihre
+ * Protokollzeilen (`server/auth/zentral-protokoll.ts`). 16
+ * Hexadezimalzeichen aus einer zufälligen UUID; was der Client unter diesem
+ * Namen mitschickt, wird überschrieben.
+ */
+const ANFRAGE_KOPF = 'x-request-id';
+
+function erzeugeAnfrageKennung(): string {
+  return crypto.randomUUID().replaceAll('-', '').slice(0, 16);
+}
+
+function withSecurityHeaders(
+  response: NextResponse,
+  richtlinie: string,
+  anfrageKennung: string,
+): NextResponse {
   response.headers.set(CSP_HEADER, richtlinie);
+  response.headers.set(ANFRAGE_KOPF, anfrageKennung);
   if ((process.env.APP_URL ?? '').startsWith('https://')) {
     response.headers.set('Strict-Transport-Security', HSTS_VALUE);
   }
@@ -74,8 +93,9 @@ export default function proxy(request: NextRequest): NextResponse {
   const richtlinie = inhaltsRichtlinie(nonce, {
     entwicklung: process.env.NODE_ENV !== 'production',
   });
+  const anfrageKennung = erzeugeAnfrageKennung();
   const sicher = (response: NextResponse): NextResponse =>
-    withSecurityHeaders(response, richtlinie);
+    withSecurityHeaders(response, richtlinie, anfrageKennung);
 
   // --- Herkunftsprüfung für schreibende Anfragen -------------------------
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -110,11 +130,12 @@ export default function proxy(request: NextRequest): NextResponse {
 
   // Next.js liest die Richtlinie beim Rendern aus der ANFRAGE und versieht
   // seine Skripte mit dem Nonce; das Themen-Skript im Layout liest `x-nonce`.
-  // Beide Werte werden gesetzt, nicht übernommen: Was der Client unter diesen
-  // Namen mitschickt, zählt nicht.
+  // Diese Werte und die Anfrage-Kennung werden gesetzt, nicht übernommen: Was
+  // der Client unter diesen Namen mitschickt, zählt nicht.
   const anfrageKoepfe = new Headers(request.headers);
   anfrageKoepfe.set(NONCE_HEADER, nonce);
   anfrageKoepfe.set(CSP_HEADER, richtlinie);
+  anfrageKoepfe.set(ANFRAGE_KOPF, anfrageKennung);
   return sicher(NextResponse.next({ request: { headers: anfrageKoepfe } }));
 }
 
