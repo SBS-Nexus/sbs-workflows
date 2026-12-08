@@ -381,7 +381,16 @@ Live seit 07.12.2026 in AIPfad (Merge `43eb422`, Railway-Bereitstellung
 `825f34be`).
 SQLPfad live seit 07.12.2026 (#173, Merge `78aa364`, Railway-Bereitstellung
 `45b19776`); dort rendern Startseite und 404-Seite seitdem pro Anfrage.
-PythonPfad steht noch aus (Pyodide-Worker).
+PythonPfad live seit 08.12.2026 (#175, Merge `c1c9dae`, Railway-Bereitstellung
+`caf4a49f`). Dort setzt `next.config.ts` für die Pfade ohne Proxy
+(`/_next/static`, `/pyodide`, `/sw.js` u. a.) eine feste Richtlinie ohne
+Nonce, denn ein Worker gehorcht der CSP seiner eigenen Skriptantwort. Sie
+hält Python-Code im Browser bei `connect-src 'self'`, und ohne sie startet
+Python nicht: Pyodide erkennt den klassisch gestarteten Worker per
+`importScripts("data:…")` und bricht ab, wenn das gelingt. Den Service
+Worker auf die feste Richtlinie zu setzen, beendete außerdem einen
+Browserabsturz im CI-Anmeldetest. Ausführlich in `pythonpfad/docs/SICHERHEIT.md`
+§2.6. Damit gilt E05D in allen drei Apps.
 
 ### E05E — `csrfSecret`-Spalte entfernen · `ENT-B08` (Teil 3)
 
