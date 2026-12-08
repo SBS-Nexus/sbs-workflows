@@ -24,6 +24,7 @@ Ein Konto für alle Pfade (Roadmap E4). Bauplan und Begründungen:
 | `SCW_SECRET_KEY`                | `konto-mail`  | trägt die Inhaberin selbst ein (Scaleway-IAM-Anwendung, nur Mailversand)     |
 | `AUTH_CLIENT_SECRET`            | `aipfad`      | `einrichten.mjs --anwendungen` (Anwendung „AIPfad“ im Projekt „Lernpfade“)   |
 | `AUTH_STATE_SECRET`             | `aipfad`      | lokal erzeugt (signiert den Anmeldezustand, E4.2)                            |
+| `AUTH_EREIGNIS_SCHLUESSEL`      | jede App      | `einrichten.mjs --ereignisse` (`<app>-ereignis.json`, E05B)                  |
 
 Geheimnisse gehen nur als Datei an Railway (`railway api … --variables @datei`)
 und nie durch Protokolle oder die Kommandozeile.
@@ -46,6 +47,14 @@ Für jede Einrichtung gibt es einen befristeten System-Nutzer:
      ein. Zugangsdaten entstehen nur beim Anlegen oder mit
      `--secret-erneuern <schluessel>`. `--anwendung-basis aipfad=<adresse>`
      richtet eine Anwendung auf eine andere Adresse aus (CI-Strecke).
+   - `--ereignisse` (E05B) legt je App ein Ziel `lernpfade-ereignisse-<app>`
+     an (Webhook auf `/auth/konto-ereignis`, JSON, signiert, 3 s) und
+     schickt Passworttausch, Sperre, Deaktivierung und Löschung dorthin. Der
+     Signaturschlüssel entsteht nur beim Anlegen oder mit
+     `--ereignis-schluessel-erneuern <app>` und landet in
+     `<app>-ereignis.json` als `AUTH_EREIGNIS_SCHLUESSEL`. Erneuern gilt
+     sofort: Bis die App den neuen Schlüssel hat, lehnt sie Ereignisse ab
+     (401), und ZITADEL wiederholt nicht.
 3. Die JSON-Dateien aus `<ordner>` als Variablen an die genannten Dienste
    übergeben, danach löschen.
 4. `ZITADEL_SYSTEMAPIUSERS` wieder entfernen, `konto` neu starten, den privaten

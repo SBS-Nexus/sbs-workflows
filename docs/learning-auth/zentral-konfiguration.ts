@@ -31,6 +31,12 @@ export const zentraleAnmeldungFelder = {
    * Team-Quelle dessen Diensttoken an; leer bleibt dieser Weg aus.
    */
   AUTH_PLATTFORM_SUB: z.string().trim().default(''),
+  /**
+   * Signaturschlüssel des Ziels, an das das Konto Ereignisse wie Sperre oder
+   * Passworttausch schickt (E05B). Gesetzt nimmt /auth/konto-ereignis sie
+   * an; leer bleibt dieser Weg aus.
+   */
+  AUTH_EREIGNIS_SCHLUESSEL: z.string().default(''),
 };
 
 type ZentraleWerte = {
@@ -41,6 +47,7 @@ type ZentraleWerte = {
   AUTH_STATE_SECRET: string;
   AUTH_HUB_CLIENT_ID: string;
   AUTH_PLATTFORM_SUB: string;
+  AUTH_EREIGNIS_SCHLUESSEL: string;
 };
 
 const ZENTRALE_WERTE = [
@@ -74,7 +81,8 @@ export function pruefeZentraleAnmeldung(env: ZentraleWerte, ctx: z.RefinementCtx
     env.FEATURE_ZENTRALE_ANMELDUNG === 'an' ||
     gesetzt.length > 0 ||
     env.AUTH_HUB_CLIENT_ID !== '' ||
-    env.AUTH_PLATTFORM_SUB !== '';
+    env.AUTH_PLATTFORM_SUB !== '' ||
+    env.AUTH_EREIGNIS_SCHLUESSEL !== '';
   if (!gefordert) return;
 
   for (const name of ZENTRALE_WERTE) {
@@ -101,6 +109,13 @@ export function pruefeZentraleAnmeldung(env: ZentraleWerte, ctx: z.RefinementCtx
       code: 'custom',
       path: ['AUTH_CLIENT_SECRET'],
       message: 'AUTH_CLIENT_SECRET muss mindestens 16 Zeichen lang sein.',
+    });
+  }
+  if (env.AUTH_EREIGNIS_SCHLUESSEL && env.AUTH_EREIGNIS_SCHLUESSEL.length < 16) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['AUTH_EREIGNIS_SCHLUESSEL'],
+      message: 'AUTH_EREIGNIS_SCHLUESSEL muss mindestens 16 Zeichen lang sein.',
     });
   }
   if (env.AUTH_STATE_SECRET && env.AUTH_STATE_SECRET.length < 32) {

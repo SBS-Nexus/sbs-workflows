@@ -157,6 +157,20 @@ export async function destroyZentraleSitzungen(auftrag: {
   return 0;
 }
 
+/**
+ * Konto-Ereignis (E05B): Passworttausch, Sperre, Deaktivierung oder Löschung
+ * beim gemeinsamen Konto. Beendet alle Sitzungen der Person, die vor dem
+ * Ereignis entstanden sind, auch eigene aus der Zeit vor der Verbindung.
+ * Wer sich danach neu angemeldet hat, behält diese Sitzung. Gibt die Anzahl
+ * zurück.
+ */
+export async function destroyKontoSitzungen(sub: string, vor: Date): Promise<number> {
+  const result = await prisma.authSession.deleteMany({
+    where: { user: { authSubject: sub }, createdAt: { lt: vor } },
+  });
+  return result.count;
+}
+
 /** So lange nach einer frischen Anmeldung beim gemeinsamen Konto darf gelöscht werden. */
 export const BESTAETIGUNG_GILT_MS = 10 * 60 * 1000;
 

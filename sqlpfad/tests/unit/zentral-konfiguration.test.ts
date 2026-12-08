@@ -63,6 +63,16 @@ describe('Konfiguration der Anmeldung über das gemeinsame Konto', () => {
     expect(fehler({ ...VOLLSTAENDIG, AUTH_PLATTFORM_SUB: '401200000000000001' })).toEqual([]);
   });
 
+  it('nimmt den Schlüssel der Konto-Ereignisse nur vollständig und lang genug an', () => {
+    const schluessel = 'testgeheimnis-ereignis-nur-fuer-tests';
+    expect(fehler({ AUTH_EREIGNIS_SCHLUESSEL: schluessel })).toHaveLength(4);
+    expect(fehler({ ...VOLLSTAENDIG, AUTH_EREIGNIS_SCHLUESSEL: schluessel })).toEqual([]);
+    expect(fehler({ ...VOLLSTAENDIG, AUTH_EREIGNIS_SCHLUESSEL: 'kurz' })).toEqual([
+      'AUTH_EREIGNIS_SCHLUESSEL muss mindestens 16 Zeichen lang sein.',
+    ]);
+    expect(schema.parse(VOLLSTAENDIG).AUTH_EREIGNIS_SCHLUESSEL).toBe('');
+  });
+
   it('lässt http nur für localhost zu', () => {
     expect(istZulaessigerAussteller('http://localhost:8080')).toBe(true);
     expect(istZulaessigerAussteller('http://127.0.0.1:8080')).toBe(true);

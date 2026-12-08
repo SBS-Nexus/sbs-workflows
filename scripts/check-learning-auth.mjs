@@ -12,6 +12,8 @@
  *  6. `openid-client`, `jose` und die Festlegung von `oauth4webapi` stimmen in
  *     allen Apps überein.
  *  7. Die Plattformquellen nehmen das Zugriffstoken des Hubs an (E4.5).
+ *  8. `session.ts` beendet Sitzungen nach Konto-Ereignissen (E05B), und das
+ *     Einrichtungsskript meldet genau die Ereignisse des Vertrags.
  *
  * Es wird nichts repariert. Aufruf: `node scripts/check-learning-auth.mjs`.
  * Exit-Code 0 = alles im Vertrag, 1 = Drift (mit Liste der Befunde).
@@ -34,12 +36,15 @@ const SHARED = [
   ['zentral-cookie.ts', 'src/server/auth/zentral-cookie.ts'],
   ['zentral-hinweise.ts', 'src/server/auth/zentral-hinweise.ts'],
   ['zentral-zugriff.ts', 'src/server/auth/zentral-zugriff.ts'],
+  ['zentral-ereignis.ts', 'src/server/auth/zentral-ereignis.ts'],
   ['route-anmelden.ts', 'src/app/auth/anmelden/route.ts'],
   ['route-rueckkehr.ts', 'src/app/auth/rueckkehr/route.ts'],
   ['route-abmelden-rueckkanal.ts', 'src/app/auth/abmelden-rueckkanal/route.ts'],
+  ['route-konto-ereignis.ts', 'src/app/auth/konto-ereignis/route.ts'],
   ['zentral-zustand.test.ts', 'tests/unit/zentral-zustand.test.ts'],
   ['zentral-identitaet.test.ts', 'tests/unit/zentral-identitaet.test.ts'],
   ['zentral-konfiguration.test.ts', 'tests/unit/zentral-konfiguration.test.ts'],
+  ['zentral-ereignis.test.ts', 'tests/unit/zentral-ereignis.test.ts'],
   ['zentrale-anmeldung.integration.test.ts', 'tests/integration/zentrale-anmeldung.test.ts'],
   ['e2e-konto.ts', 'e2e-konto/konto.ts'],
   ['e2e-zentrale-anmeldung.spec.ts', 'e2e-konto/zentrale-anmeldung.spec.ts'],
@@ -82,6 +87,22 @@ for (const [canonical, target] of SHARED) {
   else if (hilfeSoll && !hilfe.equals(hilfeSoll)) fail('lernpfade: e2e-konto/konto.ts weicht vom Vertrag ab');
 }
 
+// E05B: ZITADEL schickt genau die Ereignisse, nach denen die Apps Sitzungen
+// beenden. Die Liste steht im Vertrag und im Einrichtungsskript.
+{
+  const liste = (quelle, name) =>
+    [...(quelle?.match(new RegExp(`${name}\\s*=\\s*\\[([^\\]]*)\\]`))?.[1] ?? '').matchAll(
+      /'([a-z.]+)'/g,
+    )].map((treffer) => treffer[1]);
+  const vertrag = liste(text(path.join(canonicalDir, 'zentral-ereignis.ts')), 'SITZUNGEN_BEENDEN');
+  const einrichtung = liste(text(path.join(root, 'konto/einrichtung/einrichten.mjs')), 'EREIGNISSE');
+  if (vertrag.length === 0 || vertrag.join() !== einrichtung.join()) {
+    fail(
+      `konto/einrichtung/einrichten.mjs: EREIGNISSE (${einrichtung.join(', ')}) ≠ SITZUNGEN_BEENDEN (${vertrag.join(', ')})`,
+    );
+  }
+}
+
 const versionen = {};
 for (const app of APPS) {
   const adapter = text(path.join(root, app, 'src/server/auth/zentral-app.ts'));
@@ -112,6 +133,12 @@ for (const app of APPS) {
     if (!route.includes('nutzerAusHubToken(request)')) {
       fail(`${app}: /api/platform/${quelle} prüft kein Zugriffstoken des Hubs (nutzerAusHubToken)`);
     }
+  }
+
+  // E05B: Die Route der Konto-Ereignisse braucht diese Funktion der App.
+  const sitzung = text(path.join(root, app, 'src/server/auth/session.ts')) ?? '';
+  if (!sitzung.includes('export async function destroyKontoSitzungen(sub: string, vor: Date)')) {
+    fail(`${app}: session.ts ohne destroyKontoSitzungen(sub, vor)`);
   }
 
   const schema = text(path.join(root, app, 'prisma/schema.prisma')) ?? '';

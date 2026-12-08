@@ -10,6 +10,9 @@ on:
       - 'scripts/check-learning-auth.mjs'
       - '*/src/server/auth/zentral*.ts'
       - '*/src/app/auth/**'
+      # E05B: Sitzungen nach Konto-Ereignissen, Ereignisliste der Einrichtung.
+      - '*/src/server/auth/session.ts'
+      - 'konto/einrichtung/einrichten.mjs'
       - '*/tests/unit/zentral-*.test.ts'
       - '*/tests/integration/zentrale-anmeldung.test.ts'
       - '*/e2e-konto/**'
@@ -71,6 +74,9 @@ on:
       - 'scripts/check-learning-auth.mjs'
       - '*/src/server/auth/zentral*.ts'
       - '*/src/app/auth/**'
+      # E05B: Sitzungen nach Konto-Ereignissen, Ereignisliste der Einrichtung.
+      - '*/src/server/auth/session.ts'
+      - 'konto/einrichtung/einrichten.mjs'
       - '*/tests/unit/zentral-*.test.ts'
       - '*/tests/integration/zentrale-anmeldung.test.ts'
       - '*/e2e-konto/**'

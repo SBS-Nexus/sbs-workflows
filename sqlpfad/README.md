@@ -167,6 +167,9 @@ Werte in `.env.example`).
   - Nur relative Rücksprungziele.
   - Verknüpfung nur mit bestätigter Adresse; Admins nur mit zweitem Faktor.
   - Abmelden über `end_session`, dazu die Rückkanal-Abmeldung.
+  - Passworttausch, Sperre, Deaktivierung oder Löschung beim Konto beenden
+    die Sitzungen hier ebenfalls (E05B, `POST /auth/konto-ereignis`, signiert,
+    mit `AUTH_EREIGNIS_SCHLUESSEL`; ohne Schlüssel aus).
 - Mit Schalter `an` leiten `/anmelden` und `/registrieren` weiter. Die eigenen
   Formulare nehmen auch bei direktem Aufruf nichts mehr an.
 - Passwort und Löschen: Für Konten ohne lokales Passwort, oder mit Schalter

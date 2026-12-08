@@ -20,6 +20,8 @@ import { type AnmeldeZustand, ZWEITER_VERSUCH } from '@/server/auth/zentral-zust
 
 export const RUECKKEHR_PFAD = '/auth/rueckkehr';
 export const RUECKKANAL_PFAD = '/auth/abmelden-rueckkanal';
+/** Ereignisse des Kontos wie Sperre oder Passworttausch (E05B). */
+export const EREIGNIS_PFAD = '/auth/konto-ereignis';
 const SCOPE = 'openid profile email';
 
 export interface Zugang {
@@ -31,6 +33,8 @@ export interface Zugang {
   hubClientId: string;
   /** `sub` des Maschinenkontos der Plattform; leer = keine Diensttoken (E5.2). */
   plattformSub: string;
+  /** Signaturschlüssel der Konto-Ereignisse; leer = keine Ereignisse (E05B). */
+  ereignisSchluessel: string;
 }
 
 /** Die Zugangsdaten, oder `null`, solange keine gesetzt sind. */
@@ -45,6 +49,7 @@ export function zentralerZugang(): Zugang | null {
     zustandsSchluessel: env.AUTH_STATE_SECRET,
     hubClientId: env.AUTH_HUB_CLIENT_ID,
     plattformSub: env.AUTH_PLATTFORM_SUB,
+    ereignisSchluessel: env.AUTH_EREIGNIS_SCHLUESSEL,
   };
 }
 
