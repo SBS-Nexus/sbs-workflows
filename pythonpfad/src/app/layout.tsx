@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import localFont from 'next/font/local';
 import './globals.css';
 import { getCurrentUser } from '@/server/auth/session';
@@ -7,6 +8,7 @@ import { LearningPlatformBar } from '@/components/navigation/learning-platform-b
 import { LearningLegalFooter } from '@/components/navigation/learning-legal-footer';
 import { BRAND } from '@/lib/brand';
 import { siteUrl } from '@/server/site';
+import { NONCE_HEADER } from '@/server/security/csp';
 
 /*
  * Schriften.
@@ -125,6 +127,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }): Promise<React.ReactElement> {
   const user = await getCurrentUser();
+  // Den Nonce setzt proxy.ts pro Anfrage (E05D); ohne ihn liefe das
+  // Themen-Skript unter der CSP nicht.
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
 
   return (
     <html
@@ -136,7 +141,7 @@ export default async function RootLayout({
       className={`${plexSans.variable} ${plexMono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
         <a href="#hauptinhalt" className="skip-link">

@@ -103,13 +103,24 @@ Zweistufig und bewusst nicht allein auf die vorgelagerte Prüfung verlassend:
 
 ### 2.6 Content Security Policy
 
+Seit E05D (Dezember 2026) laufen Skripte nur mit dem Nonce der jeweiligen
+Anfrage; `'unsafe-inline'` gibt es in `script-src` nicht mehr. Es gibt zwei
+Richtlinien, beide in `src/server/security/csp.ts` beschrieben:
+
+**Seiten** (alles, was durch `src/proxy.ts` läuft). Der Proxy erzeugt pro
+Anfrage einen neuen Nonce (128 Bit) und setzt die Richtlinie auf Anfrage und
+Antwort. Next.js versieht seine eigenen Skripte damit, das Themen-Skript im
+Layout liest ihn aus der Kopfzeile `x-nonce`:
+
 ```
 default-src 'self';
-script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline';
+script-src 'self' 'nonce-…' 'strict-dynamic' 'wasm-unsafe-eval';
 style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob:;
+font-src 'self' data:;
 connect-src 'self';
 worker-src 'self' blob:;
+child-src 'self' blob:;
 object-src 'none';
 base-uri 'self';
 form-action 'self';
@@ -117,9 +128,51 @@ frame-ancestors 'none';
 upgrade-insecure-requests
 ```
 
+**Python-Worker, Service Worker und statische Dateien** (`/_next/static`,
+`/_next/image`, `/favicon.ico`, `/pyodide`, `/sw.js`). Diese Pfade laufen
+nicht durch den Proxy.
+`next.config.ts` setzt für sie dieselbe Richtlinie, nur ohne Nonce und ohne
+`'strict-dynamic'`, also `script-src 'self' 'wasm-unsafe-eval'`. Das ist
+nötig, weil ein Worker der CSP seiner eigenen Skriptantwort gehorcht, nicht
+der der Seite. Sie leistet dreierlei:
+
+- `connect-src 'self'`: Python-Code, den Lernende ausführen, kann keine Daten
+  an fremde Server schicken.
+- Der Service Worker braucht keinen Nonce, und mit `'strict-dynamic'` ohne
+  Nonce könnte er nichts nachladen. Solange `sw.js` die Nonce-Richtlinie trug,
+  stürzte zudem chrome-headless-shell (Linux) im CI-Anmeldetest gegen ZITADEL
+  zweimal an derselben Stelle ab.
+- Python startet nur mit ihr. Turbopack startet den Worker als klassischen
+  Worker; Pyodide prüft das mit `importScripts("data:…")` und bricht ab, wenn
+  der Aufruf gelingt („Classic web workers are not supported“). Die
+  Richtlinie verbietet `data:`-Skripte, der Versuch scheitert, und Pyodide
+  lädt seine Bausteine per `import()`. `script-src` darf hier deshalb nie
+  `data:` enthalten.
+
 `'wasm-unsafe-eval'` ist für Pyodide notwendig. Klassisches `'unsafe-eval'`
-ist **nicht** erlaubt. Weil die Python-Laufzeit selbst gehostet wird, bleibt
-`script-src 'self'` – es muss kein CDN freigeschaltet werden.
+ist in Produktion **nicht** erlaubt (nur in der Entwicklung, für den
+Dev-Overlay). Weil die Python-Laufzeit selbst gehostet wird, muss kein CDN
+freigeschaltet werden.
+
+`style-src` behält `'unsafe-inline'` (akzeptiert): React setzt
+`style`-Attribute, und die lassen sich nicht per Nonce freigeben. Darüber
+lässt sich nur Darstellung ändern, kein Code ausführen.
+
+Geprüft wird das an drei Stellen: `tests/unit/csp.test.ts` (Aufbau beider
+Richtlinien, Weitergabe im Proxy, beide Fassungen gleich, `next.config.ts`
+deckt genau die Pfade ohne Proxy ab), `e2e/csp.spec.ts` gegen den
+Produktionsbuild (keine Verstöße auf öffentlichen und angemeldeten Seiten,
+jedes Skript im HTML mit Nonce, Python läuft im Labor, der Worker erreicht
+keinen fremden Server) und beim Ausrollen von Hand: Kopfzeilen und Seiten
+der Live-Adresse ohne Verstoß.
+
+Hinweis zum Service Worker: Er hält `/offline` und die statischen Dateien im
+Browser-Speicher, samt der Kopfzeilen vom Zeitpunkt des Speicherns. Bei
+bestehenden Installationen behalten diese Einträge die alte Richtlinie mit
+`'unsafe-inline'`. Das ist hingenommen: `/offline` enthält keine Eingaben
+und keine Daten, und in Worker- und Bündeldateien hat `'unsafe-inline'`
+keine Wirkung. Die Speicherversion dafür zu erhöhen, hieße für alle rund
+13 MB Python-Laufzeit neu zu laden.
 
 Zusätzlich gesetzt: `X-Content-Type-Options: nosniff`,
 `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,

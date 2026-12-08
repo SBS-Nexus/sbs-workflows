@@ -517,8 +517,11 @@ Ausführlich in [docs/SICHERHEIT.md](docs/SICHERHEIT.md) und
 - **CSRF:** `SameSite=Lax` auf dem Sitzungscookie, Server Actions prüfen
   Origin gegen Host (Next.js), dazu eine Herkunftsprüfung in `src/proxy.ts`.
   Ein Double-Submit-Token gibt es bewusst nicht (`docs/SICHERHEIT.md` §2.4).
-- **Content Security Policy:** streng; `'wasm-unsafe-eval'` ausschließlich für
-  Pyodide, klassisches `unsafe-eval` ist nicht erlaubt. Dazu `X-Frame-Options`,
+- **Content Security Policy:** Skripte nur mit dem Nonce der Anfrage, kein
+  `unsafe-inline` in `script-src` (E05D). Der Python-Worker hat eine eigene,
+  feste Richtlinie mit `connect-src 'self'`. `'wasm-unsafe-eval'`
+  ausschließlich für Pyodide, klassisches `unsafe-eval` ist nicht erlaubt
+  (`docs/SICHERHEIT.md` §2.6). Dazu `X-Frame-Options`,
   `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - **Ratenbegrenzung** für Anmeldung, Registrierung, Abgaben, Tutor und Export.
 - **Eingabevalidierung** mit Zod an jeder Server-Action-Grenze.
