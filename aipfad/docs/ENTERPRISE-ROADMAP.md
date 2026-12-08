@@ -392,10 +392,12 @@ Was dazu festgelegt ist:
   Anmeldezeitpunkt zählen ab ihrem letzten Schreiben (`iat`). Ein Ereignis
   danach beendet sie, bevor sie wieder geschrieben werden.
 - **Datensparsamkeit:** Der Vermerk enthält nur `sub` und den Zeitpunkt,
-  weder Name noch Adresse noch die Art des Ereignisses. Beim nächsten
-  Eintragen fallen Vermerke weg, die älter als 31 Tage sind, denn länger
-  lebt keine Hub-Sitzung. Die Datenschutzerklärung des Hubs nennt den
-  Vermerk.
+  weder Name noch Adresse noch die Art des Ereignisses. Der Hub löscht ihn
+  31 Tage nach dem letzten Ereignis, denn länger lebt keine Hub-Sitzung. Er
+  räumt stündlich selbst auf (`src/server/konto/vermerk-zeitplan.ts`,
+  gestartet aus `register()` in `src/instrumentation.ts`) und zusätzlich bei
+  jedem Eintragen. Mehrere Instanzen stören nicht, Löschen ist idempotent.
+  Die Datenschutzerklärung des Hubs nennt den Vermerk und die Frist.
 - **Ohne Einrichtung:** Ohne `AUTH_EREIGNIS_SCHLUESSEL` antwortet die Route
   mit 404, ohne Datenbank mit 503. Das Protokoll nennt nie die Person.
 - **Zeitbudget:** ZITADEL ruft die Ziele nacheinander auf, eine Ausführung
@@ -403,8 +405,10 @@ Was dazu festgelegt ist:
 
 Prüfungen im Hub:
 
-- `src/server/konto/konto-ereignis.test.ts` und `sitzung.test.ts`
-- `src/server/konto/sperrliste.integration.test.ts` gegen Postgres
+- `src/server/konto/konto-ereignis.test.ts`, `sitzung.test.ts` und
+  `vermerk-zeitplan.test.ts`
+- `src/server/konto/sperrliste.integration.test.ts` gegen Postgres, auch:
+  Ein 32 Tage alter Vermerk verschwindet ohne neues Ereignis
 - die Strecke `e2e-konto/hub-konto-ereignis.spec.ts` gegen einen echten
   ZITADEL: Passworttausch und Sperre beenden die Hub-Sitzung, eine neue
   Anmeldung danach gilt

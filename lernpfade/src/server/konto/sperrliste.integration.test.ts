@@ -4,7 +4,13 @@ import { after, before, beforeEach, test } from 'node:test';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/prisma/client.ts';
 import { verarbeiteKontoEreignis } from './konto-ereignis.ts';
-import { sitzungGesperrt, sperreEintragen, VERMERK_BLEIBT_MS } from './sperrliste.ts';
+import {
+  abgelaufeneVermerkeLoeschen,
+  sitzungGesperrt,
+  sperreEintragen,
+  VERMERK_BLEIBT_MS,
+} from './sperrliste.ts';
+import { vermerkLauf } from './vermerk-zeitplan.ts';
 
 /**
  * E05B im Hub gegen echtes Postgres: Sperrvermerk eintragen, gegen den
@@ -77,6 +83,27 @@ test('Vermerke älter als 31 Tage fallen beim nächsten Eintragen weg, jüngere 
   const subs = (await db.sessionRevocation.findMany({ orderBy: { sub: 'asc' } })).map((z) => z.sub);
   assert.deepEqual(subs, [BOB, '351234567890123458']);
   assert.equal(VERMERK_BLEIBT_MS, 31 * 24 * 60 * 60 * 1000);
+});
+
+test('ohne neues Ereignis: der stündliche Lauf löscht einen 32 Tage alten Vermerk, ein 30 Tage alter bleibt', async () => {
+  const jetzt = new Date('2026-12-09T12:00:00Z');
+  const tage = (n: number) => new Date(jetzt.getTime() - n * 24 * 60 * 60 * 1000);
+  // Direkt angelegt: Danach kommt kein Ereignis mehr, das beim Eintragen aufräumen könnte.
+  await db.sessionRevocation.createMany({
+    data: [
+      { sub: ADA, notBefore: tage(32), updatedAt: tage(32) },
+      { sub: BOB, notBefore: tage(30), updatedAt: tage(30) },
+    ],
+  });
+
+  await vermerkLauf(db, () => jetzt)();
+  const subs = (await db.sessionRevocation.findMany()).map((z) => z.sub);
+  assert.deepEqual(subs, [BOB]);
+
+  // Zweiter Lauf, wie von einer zweiten Instanz: nichts mehr zu tun, kein Fehler.
+  assert.equal((await abgelaufeneVermerkeLoeschen(db, jetzt)).count, 0);
+  // Am 32. Tag ist auch der zweite fällig.
+  assert.equal((await abgelaufeneVermerkeLoeschen(db, new Date(jetzt.getTime() + 2 * 24 * 60 * 60 * 1000))).count, 1);
 });
 
 test('die Tabelle hält nur Person und Zeitpunkt', async () => {

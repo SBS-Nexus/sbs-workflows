@@ -179,9 +179,9 @@ export default function DatenschutzSeite(): React.ReactElement {
       <p>
         Ändern Sie Ihr Passwort oder wird Ihr Lernpfade-Konto gesperrt, deaktiviert oder gelöscht, meldet das Konto dies
         der Plattform. Sie vermerkt dann Ihre Kontokennung und den Zeitpunkt, damit jede ältere Anmeldung auf der
-        Plattform endet, auch auf einem anderen Gerät. Weitere Angaben enthält der Vermerk nicht; wir löschen ihn nach 31
-        Tagen. Grundlage ist Art. 6 Abs. 1 Buchst. f DSGVO; unser berechtigtes Interesse ist der Schutz Ihres Kontos vor
-        fremdem Zugriff.
+        Plattform endet, auch auf einem anderen Gerät. Weitere Angaben enthält der Vermerk nicht; wir löschen ihn 31 Tage
+        nach dem letzten dieser Ereignisse. Grundlage ist Art. 6 Abs. 1 Buchst. f DSGVO; unser berechtigtes Interesse ist
+        der Schutz Ihres Kontos vor fremdem Zugriff.
       </p>
       <p>
         Ihre Vokabeldecks im VokabelPfad und der Stand des Demo-Decks bleiben ausschließlich in Ihrem Browser und werden

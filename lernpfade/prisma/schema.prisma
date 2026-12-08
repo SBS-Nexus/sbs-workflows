@@ -346,8 +346,9 @@ model OfferRequest {
 /// E05B: Sperrvermerk des gemeinsamen Kontos. Nach Passworttausch, Sperre,
 /// Deaktivierung oder Löschung einer Person gilt jede Hub-Sitzung nicht mehr,
 /// die vor `notBefore` begann; die Sitzung selbst liegt nur im Cookie
-/// (`src/server/konto/sperrliste.ts`). Nur `sub` und Zeitpunkt. Ein Vermerk
-/// fällt nach 31 Tagen weg, länger lebt keine Hub-Sitzung.
+/// (`src/server/konto/sperrliste.ts`). Nur `sub` und Zeitpunkt. Gelöscht
+/// 31 Tage nach dem letzten Ereignis (stündlich im Server und bei jedem
+/// Eintragen); länger lebt keine Hub-Sitzung.
 model SessionRevocation {
   /// `sub` des gemeinsamen Kontos.
   sub       String   @id

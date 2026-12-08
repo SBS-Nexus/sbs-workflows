@@ -120,7 +120,8 @@ das Sitzungsverfahren oben unverändert.
     Sitzung liegt nur verschlüsselt im Cookie. Darum vermerkt er `sub` mit
     dem Zeitpunkt in seiner Datenbank, und jede Hub-Sitzung, die vorher
     begann, gilt nicht mehr. Ist die Datenbank nicht erreichbar, gilt die
-    Sitzung für diese Anfrage nicht. Der Vermerk fällt nach 31 Tagen weg.
+    Sitzung für diese Anfrage nicht. Der Hub löscht den Vermerk 31 Tage
+    nach dem letzten Ereignis; ein Lauf im Server räumt stündlich auf.
   - Ein Ereignis zweimal schadet nicht: Wer sich nach dem Ereignis angemeldet
     hat, behält die Sitzung, auch wenn das Ereignis später ankommt oder
     wieder eingespielt wird.

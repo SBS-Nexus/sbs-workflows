@@ -12,15 +12,29 @@ import { SITZUNG_MS } from './sitzung.ts';
  * Sitzung, auch wenn das Ereignis erst später ankommt.
  *
  * Gespeichert werden nur `sub` und der Zeitpunkt: kein Name, keine Adresse,
- * keine Art des Ereignisses.
+ * keine Art des Ereignisses. Gelöscht wird ein Vermerk 31 Tage nach dem letzten
+ * Ereignis (`abgelaufeneVermerkeLoeschen`, stündlich aus `vermerk-zeitplan.ts`).
  */
 
 /**
- * So lange bleibt ein Vermerk: einen Tag länger, als eine Sitzung ab der
- * Anmeldung höchstens gilt. Danach ist jede Sitzung, die er beenden soll,
- * ohnehin abgelaufen (`oeffneSitzung`).
+ * So lange bleibt ein Vermerk nach dem letzten Ereignis: einen Tag länger, als
+ * eine Sitzung ab der Anmeldung höchstens gilt. Danach ist jede Sitzung, die
+ * er beenden soll, ohnehin abgelaufen (`oeffneSitzung`).
  */
 export const VERMERK_BLEIBT_MS = SITZUNG_MS + 24 * 60 * 60 * 1000;
+
+/**
+ * Löscht die Vermerke, deren letztes Ereignis länger als
+ * {@link VERMERK_BLEIBT_MS} zurückliegt; das Ergebnis trägt die Anzahl
+ * (`count`). Läuft stündlich im Server (`vermerk-zeitplan.ts`) und bei jedem
+ * Eintragen. Als Prisma-Abfrage, damit `sperreEintragen` sie in seine
+ * Transaktion nehmen kann.
+ */
+export function abgelaufeneVermerkeLoeschen(db: PrismaClient, jetzt: Date = new Date()) {
+  return db.sessionRevocation.deleteMany({
+    where: { notBefore: { lt: new Date(jetzt.getTime() - VERMERK_BLEIBT_MS) } },
+  });
+}
 
 /**
  * Trägt ein: Sitzungen der Person, die vor `vor` begannen, gelten nicht mehr.
@@ -44,9 +58,7 @@ export async function sperreEintragen(
       where: { sub, notBefore: { lt: vor } },
       data: { notBefore: vor, updatedAt: jetzt },
     }),
-    db.sessionRevocation.deleteMany({
-      where: { notBefore: { lt: new Date(jetzt.getTime() - VERMERK_BLEIBT_MS) } },
-    }),
+    abgelaufeneVermerkeLoeschen(db, jetzt),
   ]);
 }
 
