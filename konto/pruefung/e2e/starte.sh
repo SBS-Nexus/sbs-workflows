@@ -4,6 +4,7 @@
 # Danach liegen in $KONTO_E2E_DIR (Rechte 700):
 #   <app>.env        AUTH_*-Werte und Schalter `an` je App (aipfad, pythonpfad,
 #                    sqlpfad), mit dem Schlüssel der Konto-Ereignisse (E05B)
+#   hub.env          dasselbe für den Hub, auch mit dem Schlüssel der Ereignisse
 #   testkonten.json  Adressen und Passwörter der Testkonten
 #   einrichtung.pem  Schlüssel des befristeten System-Nutzers
 # Mit KONTO_E2E_UMFANG=zitadel startet nur ZITADEL (ohne Einrichtung,
@@ -72,6 +73,7 @@ node "$WURZEL/konto/einrichtung/einrichten.mjs" \
   --rueckkanal-basis aipfad=http://host.docker.internal:3101 \
   --rueckkanal-basis pythonpfad=http://host.docker.internal:3100 \
   --rueckkanal-basis sqlpfad=http://host.docker.internal:3100 \
+  --rueckkanal-basis hub=http://host.docker.internal:3210 \
   --ereignisse
 
 node -e '
@@ -113,7 +115,8 @@ for APP in aipfad pythonpfad sqlpfad; do
 done
 
 # Zugang des Hubs für die Strecke (E4.5): Client-ID und Secret, dazu die
-# Umgebung des Hubs selbst (hub.env, E4.5b).
+# Umgebung des Hubs selbst (hub.env, E4.5b) samt Schlüssel der
+# Konto-Ereignisse (E05B).
 cp "$DIR/geheim/hub-auth.json" "$DIR/hub.json"
 node -e '
   const fs = require("node:fs");
@@ -121,7 +124,9 @@ node -e '
   const dir = process.argv[1];
   const { AUTH_CLIENT_ID, AUTH_CLIENT_SECRET } = JSON.parse(fs.readFileSync(`${dir}/geheim/hub-auth.json`));
   const plattform = JSON.parse(fs.readFileSync(`${dir}/geheim/plattform-auth.json`));
+  const ereignis = JSON.parse(fs.readFileSync(`${dir}/geheim/hub-ereignis.json`));
   const zeilen = [
+    `AUTH_EREIGNIS_SCHLUESSEL=${ereignis.AUTH_EREIGNIS_SCHLUESSEL}`,
     `PLATTFORM_CLIENT_ID=${plattform.PLATTFORM_CLIENT_ID}`,
     `PLATTFORM_CLIENT_SECRET=${plattform.PLATTFORM_CLIENT_SECRET}`,
     "AUTH_ISSUER=http://localhost:8080",

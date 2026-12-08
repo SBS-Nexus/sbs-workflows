@@ -96,6 +96,10 @@ Die Sicherheitsbegründung steht in `aipfad/docs/SECURITY.md`, Abschnitt
   Person, die vor dem Ereignis entstanden sind. Ohne den Schlüssel ist die
   Route nicht vorhanden (404). ZITADEL stellt einmal zu und wiederholt
   nicht; was verloren geht, steht in `aipfad/docs/SECURITY.md`.
+  Der Hub nimmt dieselben Ereignisse an, mit einer bytegleichen Kopie von
+  `zentral-ereignis.ts` in `lernpfade/src/server/konto/`. Seine Sitzung
+  liegt nur im Cookie; statt Sitzungen zu löschen, vermerkt er die Person
+  mit dem Zeitpunkt (`lernpfade/src/server/konto/sperrliste.ts`).
 - Protokollzeilen (`zentral-protokoll.ts`) tragen `requestId`. Das ist die
   Anfrage-Kennung des Proxys (`neueAnfrageId(request.headers)`); fehlt sie,
   entsteht eine eigene.

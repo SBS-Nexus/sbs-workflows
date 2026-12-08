@@ -173,7 +173,15 @@ export default function DatenschutzSeite(): React.ReactElement {
         Sind Sie auf der Plattform angemeldet, liest sie für die Seiten „Fortschritt“ und „Wiederholen“ Ihren Stand aus
         den Pfaden, mit einem kurzlebigen Zugriffsschlüssel Ihres Kontos. Die Plattform speichert diesen Stand nicht. Ihre
         Anmeldung auf der Plattform liegt verschlüsselt in einem Cookie; er enthält Ihre Kontokennung, Ihren Namen, Ihre
-        E-Mail-Adresse und die Schlüssel für den Zugriff, lesbar nur für unseren Server.
+        E-Mail-Adresse und die Schlüssel für den Zugriff, lesbar nur für unseren Server. Sie endet spätestens 30 Tage
+        nach der Anmeldung.
+      </p>
+      <p>
+        Ändern Sie Ihr Passwort oder wird Ihr Lernpfade-Konto gesperrt, deaktiviert oder gelöscht, meldet das Konto dies
+        der Plattform. Sie vermerkt dann Ihre Kontokennung und den Zeitpunkt, damit jede ältere Anmeldung auf der
+        Plattform endet, auch auf einem anderen Gerät. Weitere Angaben enthält der Vermerk nicht; wir löschen ihn nach 31
+        Tagen. Grundlage ist Art. 6 Abs. 1 Buchst. f DSGVO; unser berechtigtes Interesse ist der Schutz Ihres Kontos vor
+        fremdem Zugriff.
       </p>
       <p>
         Ihre Vokabeldecks im VokabelPfad und der Stand des Demo-Decks bleiben ausschließlich in Ihrem Browser und werden

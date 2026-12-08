@@ -350,9 +350,66 @@ wieder entfernt wurde. Den Schlüssel bekam jede App als Datei an Railway.
 Railway-Bereitstellungen: AIPfad `be0dac2c`, PythonPfad `b74e80a7`,
 SQLPfad `9db9cb24`. Live-Probe je App: ohne und mit falscher Signatur 401,
 signiertes `user.locked` für eine unbekannte Person 200 mit null beendeten
-Sitzungen. Echte Konten wurden dabei nicht berührt. Der Hub hält seine
-Sitzung ohne Datenbank im Cookie und ist nicht angebunden; das folgt als
-eigener Schritt.
+Sitzungen. Echte Konten wurden dabei nicht berührt.
+
+**Hub (www.lernpfade.net), Entscheidung vom 08.12.2026.** Der Hub hat
+seit E5.1 eine Postgres-Datenbank für Organisationen und Abrechnung. Seine
+Sitzung liegt aber nur als verschlüsseltes Cookie (JWE) im Browser. Es gibt
+also keine Sitzungszeile, die sich löschen ließe. Geprüft wurden drei Wege:
+
+1. **Kurze Cookie-Lebensdauer, danach neu beim Konto prüfen.** Verworfen.
+   Die Seiten der Organisationen lesen nur das Cookie und fragen das Konto
+   nie. Dort bliebe die Lücke offen, bis das Cookie abläuft. Eine Prüfung
+   beim Konto bei jedem Aufruf (Introspection oder Userinfo) macht jede
+   Seite langsamer und vom Konto abhängig. Beim Passworttausch bleibt die
+   Sitzung beim Konto ohnehin bestehen (das prüft die Strecke der Apps).
+2. **Sitzungen in die Datenbank verlegen wie in den Apps.** Verworfen. Das
+   wäre ein großer Umbau der Hub-Anmeldung für dasselbe Ergebnis.
+3. **Sperrvermerk je Person in der vorhandenen Datenbank.** Gewählt. Kein
+   neuer Anbieter und keine neue Datenbank.
+
+So funktioniert der Sperrvermerk:
+
+- Die Route `POST /auth/konto-ereignis` des Hubs prüft die Signatur wie
+  die Apps, mit einer bytegleichen Kopie von `zentral-ereignis.ts`.
+- Sie trägt `sub` und den Zeitpunkt des Ereignisses in die Tabelle
+  `session_revocations` ein. Mehrere Ereignisse behalten den spätesten
+  Zeitpunkt.
+- Jedes Lesen der Sitzung (`sitzungLesen`) vergleicht den Anmeldezeitpunkt
+  im Cookie mit diesem Vermerk. Begann die Sitzung vorher, gilt sie nicht
+  mehr, und das Cookie wird gelöscht. Wer sich danach neu anmeldet, behält
+  die neue Sitzung, auch wenn das Ereignis erst später ankommt.
+
+Was dazu festgelegt ist:
+
+- **Kosten:** eine Abfrage über den Primärschlüssel je Aufruf mit Sitzung.
+- **Ausfall der Datenbank:** Die Sitzung gilt für diese Anfrage nicht
+  (fail closed). Das Cookie bleibt, mit der Datenbank kehrt die Sitzung
+  zurück. Jeder Fall erscheint als Fehler im Protokoll.
+- **Feste Höchstdauer:** Die Sitzung trägt jetzt ihren Anmeldezeitpunkt und
+  endet 30 Tage danach. Bisher verlängerte jedes Aktualisieren des
+  Zugriffstokens das Cookie um weitere 30 Tage. Ältere Cookies ohne
+  Anmeldezeitpunkt zählen ab ihrem letzten Schreiben (`iat`). Ein Ereignis
+  danach beendet sie, bevor sie wieder geschrieben werden.
+- **Datensparsamkeit:** Der Vermerk enthält nur `sub` und den Zeitpunkt,
+  weder Name noch Adresse noch die Art des Ereignisses. Beim nächsten
+  Eintragen fallen Vermerke weg, die älter als 31 Tage sind, denn länger
+  lebt keine Hub-Sitzung. Die Datenschutzerklärung des Hubs nennt den
+  Vermerk.
+- **Ohne Einrichtung:** Ohne `AUTH_EREIGNIS_SCHLUESSEL` antwortet die Route
+  mit 404, ohne Datenbank mit 503. Das Protokoll nennt nie die Person.
+- **Zeitbudget:** ZITADEL ruft die Ziele nacheinander auf, eine Ausführung
+  darf höchstens 10 s dauern. Mit vier Zielen hat jedes jetzt 2 s statt 3 s.
+
+Prüfungen im Hub:
+
+- `src/server/konto/konto-ereignis.test.ts` und `sitzung.test.ts`
+- `src/server/konto/sperrliste.integration.test.ts` gegen Postgres
+- die Strecke `e2e-konto/hub-konto-ereignis.spec.ts` gegen einen echten
+  ZITADEL: Passworttausch und Sperre beenden die Hub-Sitzung, eine neue
+  Anmeldung danach gilt
+
+Gebaut, noch nicht ausgerollt.
 
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)
 

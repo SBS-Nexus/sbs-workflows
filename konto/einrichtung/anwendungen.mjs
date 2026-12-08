@@ -10,7 +10,9 @@ export const ANWENDUNGEN = [
   { schluessel: 'sqlpfad', name: 'SQLPfad', basis: 'https://www.sqlpfad.de' },
   // E4.5 (docs/E4-5-BAUPLAN.md): Der Hub ruft die Plattformquellen der Apps mit
   // seinem Zugriffstoken ab. Deshalb JWT (die Apps prüfen es selbst) und
-  // Aktualisieren; ohne eigene Sitzungsdatenbank kein Rückkanal.
+  // Aktualisieren; ohne eigene Sitzungsdatenbank kein Rückkanal. Die
+  // Konto-Ereignisse (E05B) nimmt er trotzdem an: Er vermerkt die Person und
+  // beendet so ihre Sitzungen im Cookie (einrichten.mjs --ereignisse).
   {
     schluessel: 'hub',
     name: 'Lernpfade-Hub',
