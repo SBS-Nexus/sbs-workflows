@@ -69,7 +69,7 @@ es gibt keine Mehrfachzählung.
 | ENT-B11 | Keine belegte Wiederherstellung aus einer Sicherung                                            | BETRIEB           | `FEHLT`         | E10              |
 | ENT-B12 | Keine Runbooks, keine Migrations-Rücknahmestrategie                                            | BETRIEB           | `FEHLT`         | E10              |
 | ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt                | BETRIEB           | `VERIFIZIERT`   | E02              |
-| ENT-B14 | Anfrage-Kennung auf allen Serverpfaden; jede Server Action protokolliert (E06)                 | BEOBACHTBARKEIT   | `IMPLEMENTIERT` | E06              |
+| ENT-B14 | Anfrage-Kennung auf allen Serverpfaden; jede Server Action protokolliert (E06)                 | BEOBACHTBARKEIT   | `VERIFIZIERT`   | E06              |
 | ENT-B15 | Sieben von sieben Lab-Arten unter kanonischem Konfigurationsvertrag                            | INHALTE           | `VERIFIZIERT`   | E01B             |
 
 Vier Zeilen bündeln zwei Befunde derselben Domäne (`ENT-B08`, `ENT-B09`,
