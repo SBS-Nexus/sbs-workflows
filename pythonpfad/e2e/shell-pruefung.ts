@@ -51,12 +51,40 @@ export async function beschriftungen(nav: Locator): Promise<string[]> {
   );
 }
 
+/**
+ * Wartet, bis alle laufenden, endlichen Übergänge und Animationen der Seite
+ * beendet sind. Danach liefert `getComputedStyle` den Endstand.
+ *
+ * Nötig unter „Bewegung reduzieren": Die Apps setzen dann jede Übergangsdauer
+ * auf 0,01 ms. Weil `transition-property` standardmäßig `all` ist, wird damit
+ * jede Farb- oder Lageänderung zum Übergang, auch an Elementen ohne eigenen
+ * (Kopf beim Wechsel des Farbschemas, Skip-Link beim Fokus). Bis der Browser
+ * ihn in einem Bildaufbau startet, liefert `getComputedStyle` noch den alten
+ * Wert. Direkt nach einem Seitenaufruf dauert das mitunter länger als zwei
+ * Bildaufbauten. Endlose Animationen zählen nicht mit, sie enden nie.
+ */
+export async function uebergaengeAbwarten(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.playState === 'running' &&
+            Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
+        )
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 /** Das fokussierte Element hat einen sichtbaren Rahmen und liegt sichtbar im Bild. */
 export async function erwarteSichtbarenFokus(page: Page, label: string): Promise<void> {
   /*
-   * Zwei Bildaufbauten abwarten: Unter „Bewegung reduzieren" setzen die Apps
-   * jede Übergangsdauer auf 0,01 ms — auch für den Fokusrahmen, der dann für
-   * diesen Augenblick bei 0 px beginnt. Gemessen wird der dargestellte Stand.
+   * Zwei Bildaufbauten und danach die noch laufenden Übergänge abwarten: Unter
+   * „Bewegung reduzieren" beginnt der Fokusrahmen für einen Augenblick bei
+   * 0 px, der Skip-Link noch außerhalb des Bildes. Gemessen wird der
+   * dargestellte Endstand.
    */
   await page.evaluate(
     () =>
@@ -64,6 +92,7 @@ export async function erwarteSichtbarenFokus(page: Page, label: string): Promise
         requestAnimationFrame(() => requestAnimationFrame(() => fertig())),
       ),
   );
+  await uebergaengeAbwarten(page);
   const fokus = await page.evaluate(() => {
     const element = document.activeElement as HTMLElement | null;
     if (!element || element === document.body) return null;
