@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hubKontoAus, istZulaessigeAdresse, KontoKonfigurationsFehler } from './einstellungen.ts';
+import {
+  ereignisSchluesselAus,
+  hubKontoAus,
+  istZulaessigeAdresse,
+  KontoKonfigurationsFehler,
+} from './einstellungen.ts';
 
 /** Testwerte, keine echten Geheimnisse. */
 const VOLL = {
@@ -46,4 +51,14 @@ test('Adressen: https, http nur für localhost, ohne Abfrage und Zugangsdaten', 
   assert.equal(istZulaessigeAdresse('https://a@konto.lernpfade.net'), false);
   assert.equal(istZulaessigeAdresse('https://konto.lernpfade.net/?x=1'), false);
   assert.equal(istZulaessigeAdresse('kein-url'), false);
+});
+
+test('E05B: ohne Schlüssel sind Konto-Ereignisse aus, ein kurzer ist ein Fehler', () => {
+  assert.equal(ereignisSchluesselAus({}), null);
+  assert.equal(ereignisSchluesselAus({ AUTH_EREIGNIS_SCHLUESSEL: '  ' }), null);
+  assert.throws(() => ereignisSchluesselAus({ AUTH_EREIGNIS_SCHLUESSEL: 'zu-kurz' }), KontoKonfigurationsFehler);
+  assert.equal(
+    ereignisSchluesselAus({ AUTH_EREIGNIS_SCHLUESSEL: ' testschluessel-ereignisse-hub ' }),
+    'testschluessel-ereignisse-hub',
+  );
 });

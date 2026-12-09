@@ -39,7 +39,7 @@ test('Datenschutzhinweise beschreiben die echten Verarbeitungen', async ({ page 
   await page.goto('/datenschutz');
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { level: 2 })).toHaveCount(13);
-  for (const angabe of ['Railway', 'Scaleway', 'STRATO', 'Sentry', 'Ihr Browser stellt keine Verbindung zu Sentry her', 'Keine KI-Dienste Dritter', 'aipfad_session', 'lernpfade-vokabeln', 'poststelle@lfdi.bwl.de', 'Ein Datenschutzbeauftragter ist derzeit nicht bestellt', 'Stripe Payments Europe', 'Werbung verschicken wir darüber nicht', '§ 147 AO', 'selbst eine Kopie aller Daten herunterladen', 'Prüfprotokoll fest, wann Sie Ihre Daten heruntergeladen', 'Lernpfade-Konto und die anderen Pfade bleiben davon unberührt']) {
+  for (const angabe of ['Railway', 'Scaleway', 'STRATO', 'Sentry', 'Ihr Browser stellt keine Verbindung zu Sentry her', 'Keine KI-Dienste Dritter', 'aipfad_session', 'lernpfade-vokabeln', 'poststelle@lfdi.bwl.de', 'Ein Datenschutzbeauftragter ist derzeit nicht bestellt', 'Stripe Payments Europe', 'Werbung verschicken wir darüber nicht', '§ 147 AO', 'selbst eine Kopie aller Daten herunterladen', 'Prüfprotokoll fest, wann Sie Ihre Daten heruntergeladen', 'Lernpfade-Konto und die anderen Pfade bleiben davon unberührt', 'damit jede ältere Anmeldung auf der Plattform endet', 'wir löschen ihn 31 Tage nach dem letzten dieser Ereignisse']) {
     await expect(main).toContainText(angabe);
   }
   // Das Inhaltsverzeichnis springt zu den Abschnitten.

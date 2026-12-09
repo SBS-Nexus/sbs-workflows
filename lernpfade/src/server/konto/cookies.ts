@@ -1,11 +1,14 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { datenbank } from '../organisation/datenbank.ts';
 import type { HubKonto } from './einstellungen.ts';
+import { protokoll } from './protokoll.ts';
+import { sitzungGesperrt } from './sperrliste.ts';
 import {
   cookieNamen,
   oeffneIdToken,
   oeffneSitzung,
-  SITZUNG_TAGE,
+  SITZUNG_MS,
   versiegleIdToken,
   versiegleSitzung,
   type HubSitzung,
@@ -29,9 +32,40 @@ export function namen(konto: HubKonto) {
   return cookieNamen(sicher(konto));
 }
 
+/**
+ * Die Sitzung dieser Anfrage, sofern sie gilt. Seit E05B auch gegen den
+ * Sperrvermerk der Person geprüft (`sperrliste.ts`): Hat das Konto nach der
+ * Anmeldung Passworttausch, Sperre, Deaktivierung oder Löschung gemeldet,
+ * gilt sie nicht mehr. Ohne Datenbank gibt es keinen Vermerk.
+ *
+ * Ist die Datenbank nicht erreichbar, gilt die Sitzung für diese Anfrage als
+ * nicht vorhanden; das Cookie bleibt, mit der Datenbank kehrt sie zurück.
+ */
 export async function sitzungLesen(konto: HubKonto): Promise<HubSitzung | null> {
   const wert = (await cookies()).get(namen(konto).sitzung)?.value;
-  return oeffneSitzung(wert, konto.sitzungsGeheimnis);
+  const sitzung = await oeffneSitzung(wert, konto.sitzungsGeheimnis);
+  const db = sitzung ? datenbank() : null;
+  if (!sitzung || !db) return sitzung;
+
+  let gesperrt: boolean;
+  try {
+    gesperrt = await sitzungGesperrt(db, sitzung.sub, sitzung.angemeldetUm);
+  } catch (fehler) {
+    protokoll('hub-anmeldung', 'error', 'Sperrvermerk nicht lesbar; Sitzung gilt nicht', {
+      errorType: fehler instanceof Error ? fehler.name : 'unbekannt',
+    });
+    return null;
+  }
+  if (!gesperrt) return sitzung;
+
+  protokoll('hub-anmeldung', 'info', 'Sitzung im Hub beendet: Konto-Ereignis');
+  try {
+    await sitzungLoeschen(konto);
+  } catch {
+    // Seiten dürfen keine Cookies setzen. Dann löscht es die nächste Route
+    // (die Kopfzeile fragt /auth/status auf jeder Seite); gelten tut es nicht.
+  }
+  return null;
 }
 
 export async function idTokenLesen(konto: HubKonto): Promise<string | null> {
@@ -45,7 +79,8 @@ export async function sitzungSchreiben(
   idToken?: string,
 ): Promise<void> {
   const speicher = await cookies();
-  const dauer = SITZUNG_TAGE * 24 * 60 * 60;
+  // So lange, wie die Sitzung ab der Anmeldung noch gilt.
+  const dauer = Math.max(0, Math.floor((sitzung.angemeldetUm + SITZUNG_MS - Date.now()) / 1000));
   speicher.set(
     namen(konto).sitzung,
     await versiegleSitzung(sitzung, konto.sitzungsGeheimnis),

@@ -104,15 +104,18 @@ export function merkmaleAus(claims: Record<string, unknown> & { sub: string }): 
 function sitzungAus(
   tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers,
   merkmale: Merkmale,
-  bisherigeAktualisierung: string | null,
+  bisherige: Pick<HubSitzung, 'aktualisierung' | 'angemeldetUm'> | null,
 ): HubSitzung {
   const sekunden = tokens.expiresIn() ?? 300;
+  const jetzt = Date.now();
   return {
     ...merkmale,
     zugriffstoken: tokens.access_token,
     // ZITADEL gibt beim Aktualisieren ein neues Aktualisierungstoken aus.
-    aktualisierung: tokens.refresh_token ?? bisherigeAktualisierung,
-    gueltigBis: Date.now() + sekunden * 1000,
+    aktualisierung: tokens.refresh_token ?? bisherige?.aktualisierung ?? null,
+    gueltigBis: jetzt + sekunden * 1000,
+    // E05B: Die Uhr des Hubs, wie `createdAt` der Sitzungen in den Apps.
+    angemeldetUm: bisherige?.angemeldetUm ?? jetzt,
   };
 }
 
@@ -159,7 +162,8 @@ export async function aktualisiere(
   const config = await konfiguration(konto);
   try {
     const tokens = await oidc.refreshTokenGrant(config, sitzung.aktualisierung);
-    // Merkmale bleiben die der Anmeldung: Der zweite Faktor gilt für diese Anmeldung.
+    // Merkmale und Anmeldezeitpunkt bleiben die der Anmeldung: Der zweite
+    // Faktor gilt für diese Anmeldung, und die Sitzung endet 30 Tage danach.
     return sitzungAus(
       tokens,
       {
@@ -169,7 +173,7 @@ export async function aktualisiere(
         emailBestaetigt: sitzung.emailBestaetigt,
         zweiFaktoren: sitzung.zweiFaktoren,
       },
-      sitzung.aktualisierung,
+      sitzung,
     );
   } catch (fehler) {
     if (fehler instanceof oidc.ResponseBodyError && fehler.error === 'invalid_grant') return null;

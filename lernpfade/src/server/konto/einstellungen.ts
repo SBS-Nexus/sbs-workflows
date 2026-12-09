@@ -86,3 +86,22 @@ export function hubKontoAus(umgebung: Umgebung): HubKonto | null {
 export function hubKonto(): HubKonto | null {
   return hubKontoAus(process.env);
 }
+
+/**
+ * E05B: Signaturschlüssel der Konto-Ereignisse (`AUTH_EREIGNIS_SCHLUESSEL`,
+ * aus `konto/einrichtung/einrichten.mjs --ereignisse`, Datei
+ * `hub-ereignis.json`). `null` heißt: `/auth/konto-ereignis` ist aus.
+ */
+export function ereignisSchluesselAus(umgebung: Umgebung): string | null {
+  const wert = (umgebung.AUTH_EREIGNIS_SCHLUESSEL ?? '').trim();
+  if (wert.length === 0) return null;
+  if (wert.length < 16) {
+    throw new KontoKonfigurationsFehler('AUTH_EREIGNIS_SCHLUESSEL muss mindestens 16 Zeichen lang sein.');
+  }
+  return wert;
+}
+
+/** Der Schlüssel dieses Prozesses. */
+export function ereignisSchluessel(): string | null {
+  return ereignisSchluesselAus(process.env);
+}

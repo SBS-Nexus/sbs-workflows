@@ -14,6 +14,8 @@
  *  7. Die Plattformquellen nehmen das Zugriffstoken des Hubs an (E4.5).
  *  8. `session.ts` beendet Sitzungen nach Konto-Ereignissen (E05B), und das
  *     Einrichtungsskript meldet genau die Ereignisse des Vertrags.
+ *  9. Der Hub prüft Konto-Ereignisse mit derselben Datei (`zentral-ereignis.ts`)
+ *     und liest jede Sitzung gegen seinen Sperrvermerk (E05B).
  *
  * Es wird nichts repariert. Aufruf: `node scripts/check-learning-auth.mjs`.
  * Exit-Code 0 = alles im Vertrag, 1 = Drift (mit Liste der Befunde).
@@ -85,6 +87,27 @@ for (const [canonical, target] of SHARED) {
   const hilfeSoll = read(path.join(canonicalDir, 'e2e-konto.ts'));
   if (hilfe === null) fail('lernpfade: Kopie fehlt: lernpfade/e2e-konto/konto.ts');
   else if (hilfeSoll && !hilfe.equals(hilfeSoll)) fail('lernpfade: e2e-konto/konto.ts weicht vom Vertrag ab');
+}
+
+// E05B: Der Hub nimmt Konto-Ereignisse an, mit derselben Signaturprüfung wie
+// die Apps, und keine Sitzung gilt ohne Blick auf den Sperrvermerk.
+{
+  const soll = read(path.join(canonicalDir, 'zentral-ereignis.ts'));
+  const ist = read(path.join(root, 'lernpfade/src/server/konto/zentral-ereignis.ts'));
+  if (ist === null) fail('lernpfade: Kopie fehlt: lernpfade/src/server/konto/zentral-ereignis.ts');
+  else if (soll && !ist.equals(soll)) fail('lernpfade: zentral-ereignis.ts weicht vom Vertrag ab');
+  const route = text(path.join(root, 'lernpfade/src/app/auth/konto-ereignis/route.ts')) ?? '';
+  if (!route.includes('export async function POST') || !route.includes('sperreEintragen(')) {
+    fail('lernpfade: /auth/konto-ereignis fehlt oder trägt keinen Sperrvermerk ein');
+  }
+  const cookies = text(path.join(root, 'lernpfade/src/server/konto/cookies.ts')) ?? '';
+  if (!cookies.includes('sitzungGesperrt(')) {
+    fail('lernpfade: sitzungLesen prüft den Sperrvermerk nicht (cookies.ts)');
+  }
+  const anwendungen = text(path.join(root, 'konto/einrichtung/anwendungen.mjs')) ?? '';
+  if (anwendungen.includes('ereignisse: false')) {
+    fail('konto/einrichtung/anwendungen.mjs: eine Anwendung ist von den Konto-Ereignissen ausgenommen');
+  }
 }
 
 // E05B: ZITADEL schickt genau die Ereignisse, nach denen die Apps Sitzungen

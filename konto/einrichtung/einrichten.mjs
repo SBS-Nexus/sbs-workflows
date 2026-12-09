@@ -20,7 +20,7 @@
 //     [--ereignisse [--ereignis-schluessel-erneuern aipfad]]
 //
 // --ereignisse (E05B) schickt Passworttausch, Sperre, Deaktivierung und
-// Löschung an /auth/konto-ereignis der Apps. --anwendung-basis und
+// Löschung an /auth/konto-ereignis der Apps und des Hubs. --anwendung-basis und
 // --rueckkanal-basis gelten auch dafür (in dieser Reihenfolge der Vorrang:
 // --rueckkanal-basis, --anwendung-basis, Adresse aus anwendungen.mjs).
 //
@@ -574,17 +574,19 @@ if (arg.anwendungen) {
   }
 }
 
-// E05B: Ereignisse des Kontos an die Apps. Die Rückkanal-Abmeldung meldet nur
-// das Abmelden, nicht Passworttausch, Sperre, Deaktivierung oder Löschung
-// (ZITADEL v4.20.5). Je App ein Ziel (Webhook, JSON, signiert), dazu je
-// Ereignis eine Ausführung mit allen Zielen. ZITADEL stellt jedes Ereignis
+// E05B: Ereignisse des Kontos an die Apps und den Hub. Die Rückkanal-Abmeldung
+// meldet nur das Abmelden, nicht Passworttausch, Sperre, Deaktivierung oder
+// Löschung (ZITADEL v4.20.5). Je Anwendung ein Ziel (Webhook, JSON, signiert),
+// dazu je Ereignis eine Ausführung mit allen Zielen. Der Hub hat keinen
+// Rückkanal, nimmt aber die Ereignisse an (Sperrvermerk statt Sitzungszeilen,
+// lernpfade/src/server/konto/sperrliste.ts). ZITADEL stellt jedes Ereignis
 // einmal zu und wiederholt nicht; ein Fehler bei einem Ziel hält die übrigen
-// nicht auf (interruptOnError aus). 3 s je Ziel, damit alle drei in die 10 s
-// passen, die eine Ausführung höchstens dauern darf
-// (ZITADEL_EXECUTIONS_TRANSACTIONDURATION). Den Signaturschlüssel gibt
-// ZITADEL nur beim Anlegen oder Erneuern heraus; dann landet er in
-// <schluessel>-ereignis.json (AUTH_EREIGNIS_SCHLUESSEL). Erneuern ersetzt ihn
-// sofort: Bis die App den neuen hat, lehnt sie Ereignisse ab.
+// nicht auf (interruptOnError aus). Die Ziele laufen nacheinander, und eine
+// Ausführung darf höchstens 10 s dauern
+// (ZITADEL_EXECUTIONS_TRANSACTIONDURATION): bei vier Zielen 2 s je Ziel. Den
+// Signaturschlüssel gibt ZITADEL nur beim Anlegen oder Erneuern heraus; dann
+// landet er in <schluessel>-ereignis.json (AUTH_EREIGNIS_SCHLUESSEL). Erneuern
+// ersetzt ihn sofort: Bis die Anwendung den neuen hat, lehnt sie Ereignisse ab.
 if (arg.ereignisse) {
   // Dieselbe Liste wie SITZUNGEN_BEENDEN in docs/learning-auth/zentral-ereignis.ts
   // (scripts/check-learning-auth.mjs vergleicht beide).
@@ -602,7 +604,9 @@ if (arg.ereignisse) {
   });
   // Ohne gelesene Liste nichts anlegen: Sonst entstünden doppelte Ziele.
   const vorhanden = liste.ok ? (liste.daten?.targets ?? []) : null;
-  const apps = ANWENDUNGEN.filter((anwendung) => anwendung.rueckkanal !== false);
+  const apps = ANWENDUNGEN.filter((anwendung) => anwendung.ereignisse !== false);
+  // Alle Ziele zusammen bleiben mit Abstand unter den 10 s einer Ausführung.
+  const zeitlimit = `${Math.max(1, Math.floor(8 / apps.length))}s`;
   const ziele = [];
   for (const anwendung of vorhanden ? apps : []) {
     const name = `${PRAEFIX}${anwendung.schluessel}`;
@@ -610,7 +614,7 @@ if (arg.ereignisse) {
       rueckkanalFuer[anwendung.schluessel] ?? basisFuer[anwendung.schluessel] ?? anwendung.basis;
     const einstellungen = {
       restWebhook: { interruptOnError: false },
-      timeout: '3s',
+      timeout: zeitlimit,
       endpoint: `${basis}/auth/konto-ereignis`,
       payloadType: 'PAYLOAD_TYPE_JSON',
     };

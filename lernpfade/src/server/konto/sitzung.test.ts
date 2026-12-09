@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { EncryptJWT } from 'jose';
 import {
   cookieNamen,
   oeffneIdToken,
@@ -19,7 +21,9 @@ const SITZUNG: HubSitzung = {
   email: 'ada@example.org',
   emailBestaetigt: true,
   zweiFaktoren: true,
+  angemeldetUm: Date.now() - 60_000,
 };
+const TAG = 24 * 60 * 60 * 1000;
 
 test('versiegelt und öffnet die Sitzung; der Inhalt ist im Cookie nicht lesbar', async () => {
   const wert = await versiegleSitzung(SITZUNG, GEHEIMNIS);
@@ -66,4 +70,31 @@ test('eine Sitzung von vor E5.1 öffnet sich ohne Adresse und ohne zweiten Fakto
     emailBestaetigt: false,
     zweiFaktoren: false,
   });
+});
+
+test('E05B: die Sitzung endet 30 Tage nach der Anmeldung, auch wenn sie neu geschrieben wurde', async () => {
+  const angemeldetUm = Date.UTC(2026, 11, 1, 9, 0);
+  // Wie nach einem Aktualisieren am 20. Tag: neues Cookie, gleicher Anmeldezeitpunkt.
+  const wert = await versiegleSitzung({ ...SITZUNG, angemeldetUm }, GEHEIMNIS);
+  assert.equal((await oeffneSitzung(wert, GEHEIMNIS, angemeldetUm + 20 * TAG))?.angemeldetUm, angemeldetUm);
+  assert.notEqual(await oeffneSitzung(wert, GEHEIMNIS, angemeldetUm + 30 * TAG - 1000), null);
+  assert.equal(await oeffneSitzung(wert, GEHEIMNIS, angemeldetUm + 30 * TAG + 1000), null);
+});
+
+test('E05B: eine Sitzung ohne Anmeldezeitpunkt zählt ab dem letzten Schreiben des Cookies', async () => {
+  const { angemeldetUm: _weg, ...alt } = SITZUNG;
+  const vorher = Math.floor(Date.now() / 1000) * 1000;
+  // Wie ein Cookie von vor E05B: versiegelt wie damals, ohne das Feld, Ablauf 30 Tage ab jetzt.
+  const schluessel = new Uint8Array(
+    createHash('sha256').update(`lernpfade-hub-sitzung-v1.${GEHEIMNIS}`).digest(),
+  );
+  const altesCookie = await new EncryptJWT({ ...alt })
+    .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
+    .setIssuedAt()
+    .setExpirationTime('30d')
+    .encrypt(schluessel);
+  const geoeffnet = await oeffneSitzung(altesCookie, GEHEIMNIS);
+  assert.ok(geoeffnet);
+  assert.ok(geoeffnet.angemeldetUm >= vorher && geoeffnet.angemeldetUm <= Date.now());
+  assert.equal(await oeffneSitzung(altesCookie, GEHEIMNIS, Date.now() + 31 * TAG), null);
 });

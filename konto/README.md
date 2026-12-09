@@ -24,7 +24,7 @@ Ein Konto für alle Pfade (Roadmap E4). Bauplan und Begründungen:
 | `SCW_SECRET_KEY`                | `konto-mail`  | trägt die Inhaberin selbst ein (Scaleway-IAM-Anwendung, nur Mailversand)     |
 | `AUTH_CLIENT_SECRET`            | `aipfad`      | `einrichten.mjs --anwendungen` (Anwendung „AIPfad“ im Projekt „Lernpfade“)   |
 | `AUTH_STATE_SECRET`             | `aipfad`      | lokal erzeugt (signiert den Anmeldezustand, E4.2)                            |
-| `AUTH_EREIGNIS_SCHLUESSEL`      | jede App      | `einrichten.mjs --ereignisse` (`<app>-ereignis.json`, E05B)                  |
+| `AUTH_EREIGNIS_SCHLUESSEL`      | jede App, Hub | `einrichten.mjs --ereignisse` (`<app>-ereignis.json`, `hub-ereignis.json`)   |
 
 Geheimnisse gehen nur als Datei an Railway (`railway api … --variables @datei`)
 und nie durch Protokolle oder die Kommandozeile.
@@ -57,9 +57,12 @@ Für jede Einrichtung gibt es einen befristeten System-Nutzer:
      ein. Zugangsdaten entstehen nur beim Anlegen oder mit
      `--secret-erneuern <schluessel>`. `--anwendung-basis aipfad=<adresse>`
      richtet eine Anwendung auf eine andere Adresse aus (CI-Strecke).
-   - `--ereignisse` (E05B) legt je App ein Ziel `lernpfade-ereignisse-<app>`
-     an (Webhook auf `/auth/konto-ereignis`, JSON, signiert, 3 s) und
-     schickt Passworttausch, Sperre, Deaktivierung und Löschung dorthin. Der
+   - `--ereignisse` (E05B) legt je App und für den Hub ein Ziel
+     `lernpfade-ereignisse-<app>` an (Webhook auf `/auth/konto-ereignis`,
+     JSON, signiert, 2 s, damit alle vier in die 10 s einer Ausführung
+     passen) und schickt Passworttausch, Sperre, Deaktivierung und Löschung
+     dorthin. Der Hub vermerkt die Person statt Sitzungszeilen zu löschen
+     (`lernpfade/src/server/konto/sperrliste.ts`). Der
      Signaturschlüssel entsteht nur beim Anlegen oder mit
      `--ereignis-schluessel-erneuern <app>` und landet in
      `<app>-ereignis.json` als `AUTH_EREIGNIS_SCHLUESSEL`. Erneuern gilt

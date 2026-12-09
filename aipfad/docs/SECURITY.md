@@ -116,6 +116,12 @@ das Sitzungsverfahren oben unverändert.
     entfernt.
   - Ohne Schlüssel gibt es die Route nicht (404). Falsche Signatur ergibt
     401 und beendet nichts.
+  - Der Hub (www.lernpfade.net) nimmt dieselben Ereignisse an. Seine
+    Sitzung liegt nur verschlüsselt im Cookie. Darum vermerkt er `sub` mit
+    dem Zeitpunkt in seiner Datenbank, und jede Hub-Sitzung, die vorher
+    begann, gilt nicht mehr. Ist die Datenbank nicht erreichbar, gilt die
+    Sitzung für diese Anfrage nicht. Der Hub löscht den Vermerk 31 Tage
+    nach dem letzten Ereignis; ein Lauf im Server räumt stündlich auf.
   - Ein Ereignis zweimal schadet nicht: Wer sich nach dem Ereignis angemeldet
     hat, behält die Sitzung, auch wenn das Ereignis später ankommt oder
     wieder eingespielt wird.
@@ -835,9 +841,10 @@ Fehlerbericht.
   jedes Ereignis einmal zu und wiederholt nicht, auch nicht nach einem Fehler
   (`internal/execution/worker.go` in v4.20.5: abgebrochen statt
   wiederholt). Ist eine App in dem Moment nicht erreichbar, bleiben ihre
-  Sitzungen bis zum Ablauf (7 Tage Leerlauf, höchstens 30 Tage) bestehen.
-  - Je Ziel 3 s Zeitlimit, damit alle drei Apps in die 10 s einer Ausführung
-    passen.
+  Sitzungen bis zum Ablauf (7 Tage Leerlauf, höchstens 30 Tage) bestehen,
+  im Hub höchstens 30 Tage ab der Anmeldung.
+  - Je Ziel 2 s Zeitlimit, damit alle vier Ziele (drei Apps und Hub) in die
+    10 s einer Ausführung passen.
   - Ein Fehler bei einer App hält die übrigen nicht auf.
   - ZITADEL protokolliert `error calling target`, die App
     `Konto-Ereignis nicht verarbeitet`.
