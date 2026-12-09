@@ -413,7 +413,20 @@ Prüfungen im Hub:
   ZITADEL: Passworttausch und Sperre beenden die Hub-Sitzung, eine neue
   Anmeldung danach gilt
 
-Gebaut, noch nicht ausgerollt.
+Live seit 09.12.2026 im Hub (Merge `f968935`, #182). Die Migration
+`20261208120000_sitzungssperre` lief beim ersten Ausrollen (Railway
+`783737be`). Danach hat ein befristeter System-Nutzer in
+konto.lernpfade.net das Ziel `lernpfade-ereignisse-hub` angelegt und die
+Zeitlimits der drei App-Ziele auf 2 s gesenkt. Jede der vier Ausführungen
+geht jetzt an AIPfad, PythonPfad, SQLPfad und zuletzt an den Hub. Der
+System-Nutzer wurde danach wieder entfernt. Den Schlüssel bekam der Hub als
+Datei mit `skipDeploys`, ausgerollt wurde wieder `f968935` (Railway
+`d42f61cc`). Live-Probe: ohne und mit falscher Signatur 401, signiertes
+`user.locked` für eine unbekannte Person 200. Das Protokoll nennt nur die
+Art, nicht die Person. Der Vermerk dieser Probe verschwindet nach 31 Tagen
+von selbst. Der stündliche Aufräumlauf lief eine Minute nach dem Start
+(„Abgelaufene Sperrvermerke gelöscht“, Anzahl 0). Echte Konten wurden nicht
+berührt.
 
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)
 
