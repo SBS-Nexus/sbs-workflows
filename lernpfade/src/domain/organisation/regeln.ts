@@ -46,7 +46,9 @@ const RECHTE: Readonly<Record<Rolle, readonly Recht[]>> = {
 };
 
 export function darf(rolle: Rolle, recht: Recht): boolean {
-  return RECHTE[rolle].includes(recht);
+  // Standard verweigert: Eine Rolle, die nicht in der Tabelle steht, hat kein
+  // Recht – auch nicht über Namen aus dem Prototyp wie `constructor`.
+  return Object.hasOwn(RECHTE, rolle) && RECHTE[rolle].includes(recht);
 }
 
 /** Rechte über Lernende hinaus verlangen den zweiten Faktor (Entscheidung vom 20.11.2026). */

@@ -54,23 +54,23 @@ es gibt keine Mehrfachzählung.
 
 ### Fundament (AIPFAD_ENTERPRISE_FOUNDATION_V1)
 
-| ID      | Titel                                                                                          | Hauptdomäne       | Zustand         | Änderung         |
-| ------- | ---------------------------------------------------------------------------------------------- | ----------------- | --------------- | ---------------- |
-| ENT-B01 | Kein `Organization`/`OrganizationMembership`, keine Verwaltung dafür                           | MANDANTEN         | `FEHLT`         | E08, E08B        |
-| ENT-B02 | Keine Organisationsautorisierung; `ADMIN` ohne Durchsetzung                                    | AUTORISIERUNG     | `FEHLT`         | E09A–C           |
-| ENT-B03 | Aufbewahrungslöschung wird kontrolliert ausgeführt                                             | DATEN             | `VERIFIZIERT`   | E04A             |
-| ENT-B04 | Datenauskunft als Selbstexport                                                                 | DATEN             | `VERIFIZIERT`   | E04B             |
-| ENT-B05 | Kontolöschung auf Wunsch, hinter Schalter bis zu belegten Sicherungen                          | DATEN             | `IMPLEMENTIERT` | E04C             |
-| ENT-B06 | Auditgrundlage vorhanden; fachliche Erzeuger folgen je Punkt                                   | DATEN             | `DOKUMENTIERT`  | E07              |
-| ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                                     | SICHERHEIT        | `VERIFIZIERT`   | E03              |
-| ENT-B08 | CSRF-Verfahren entfernt (E05C); Skripte nur mit Nonce (E05D); Spalte `csrfSecret` folgt (E05E) | SICHERHEIT        | `VERIFIZIERT`   | E05C, E05D, E05E |
-| ENT-B09 | Leerlauf-Ablauf nach 7 Tagen; „Überall abmelden“ im Profil                                     | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05A             |
-| ENT-B10 | Passwort-Wiederherstellung beim Konto; Konto-Ereignisse beenden App-Sitzungen (E05B)           | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05B             |
-| ENT-B11 | Keine belegte Wiederherstellung aus einer Sicherung                                            | BETRIEB           | `FEHLT`         | E10              |
-| ENT-B12 | Keine Runbooks, keine Migrations-Rücknahmestrategie                                            | BETRIEB           | `FEHLT`         | E10              |
-| ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt                | BETRIEB           | `VERIFIZIERT`   | E02              |
-| ENT-B14 | Anfrage-Kennung auf allen Serverpfaden; jede Server Action protokolliert (E06)                 | BEOBACHTBARKEIT   | `VERIFIZIERT`   | E06              |
-| ENT-B15 | Sieben von sieben Lab-Arten unter kanonischem Konfigurationsvertrag                            | INHALTE           | `VERIFIZIERT`   | E01B             |
+| ID      | Titel                                                                                          | Hauptdomäne       | Zustand         | Änderung                |
+| ------- | ---------------------------------------------------------------------------------------------- | ----------------- | --------------- | ----------------------- |
+| ENT-B01 | Organisationen und Mitgliedschaften zentral im Hub (E5), mit Verwaltung und Isolationssuite    | MANDANTEN         | `VERIFIZIERT`   | E08, E08B               |
+| ENT-B02 | Eine Prüfstelle im Hub, Standard verweigert, Rollenmatrix; `ADMIN` in AIPfad ohne Rechte       | AUTORISIERUNG     | `VERIFIZIERT`   | E09A (E09B/C entfallen) |
+| ENT-B03 | Aufbewahrungslöschung wird kontrolliert ausgeführt                                             | DATEN             | `VERIFIZIERT`   | E04A                    |
+| ENT-B04 | Datenauskunft als Selbstexport                                                                 | DATEN             | `VERIFIZIERT`   | E04B                    |
+| ENT-B05 | Kontolöschung auf Wunsch, hinter Schalter bis zu belegten Sicherungen                          | DATEN             | `IMPLEMENTIERT` | E04C                    |
+| ENT-B06 | Auditgrundlage vorhanden; fachliche Erzeuger folgen je Punkt                                   | DATEN             | `DOKUMENTIERT`  | E07                     |
+| ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                                     | SICHERHEIT        | `VERIFIZIERT`   | E03                     |
+| ENT-B08 | CSRF-Verfahren entfernt (E05C); Skripte nur mit Nonce (E05D); Spalte `csrfSecret` folgt (E05E) | SICHERHEIT        | `VERIFIZIERT`   | E05C, E05D, E05E        |
+| ENT-B09 | Leerlauf-Ablauf nach 7 Tagen; „Überall abmelden“ im Profil                                     | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05A                    |
+| ENT-B10 | Passwort-Wiederherstellung beim Konto; Konto-Ereignisse beenden App-Sitzungen (E05B)           | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05B                    |
+| ENT-B11 | Keine belegte Wiederherstellung aus einer Sicherung                                            | BETRIEB           | `FEHLT`         | E10                     |
+| ENT-B12 | Keine Runbooks, keine Migrations-Rücknahmestrategie                                            | BETRIEB           | `FEHLT`         | E10                     |
+| ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt                | BETRIEB           | `VERIFIZIERT`   | E02                     |
+| ENT-B14 | Anfrage-Kennung auf allen Serverpfaden; jede Server Action protokolliert (E06)                 | BEOBACHTBARKEIT   | `VERIFIZIERT`   | E06                     |
+| ENT-B15 | Sieben von sieben Lab-Arten unter kanonischem Konfigurationsvertrag                            | INHALTE           | `VERIFIZIERT`   | E01B                    |
 
 Vier Zeilen bündeln zwei Befunde derselben Domäne (`ENT-B08`, `ENT-B09`,
 `ENT-B12`, `ENT-B13`). Das ist Absicht und die Konvention lautet: **eine Zeile je

@@ -676,6 +676,20 @@ es zu seinem Zeitpunkt noch nicht gibt.
 **TESTS** Migration auf einer Kopie mit Bestandsdaten; niemand verliert
 Zugang.
 
+**STAND** Neu zugeschnitten und erfüllt, im Hub statt in AIPfad. Am
+25.11.2026 fiel die Entscheidung, Organisationen zentral auf der Plattform zu
+führen (`docs/E5-PLAN.md`). Eine Person lernt privat und ist zugleich in
+einer oder mehreren Firmen Mitglied, über alle drei Pfade hinweg. Eigene
+Tabellen je App hätten das in drei Kopien zerlegt, und ZITADEL erlaubt nur
+eine Organisation je Person. Seit E5.1 (#110, live seit 25.11.2026) hat der
+Hub `Organization` und `Membership` mit der eigenen Aufzählung `OrgRole`
+(`ADMIN`, `TEACHER`, `LEARNER`) statt nur `ORG_ADMIN`. Die Mitgliedschaft
+hängt am `sub` des gemeinsamen Kontos, nicht an einer Zeile in AIPfad. Wer
+keiner Organisation angehört, lernt wie bisher. Die Lerntabellen der Apps
+tragen keine Organisation, der NICHT-UMFANG gilt weiter. PythonPfad und SQLPfad
+hatten eigene Organisationstabellen; sie sind seit E5.6 stillgelegt (#154).
+AIPfad bekommt keine.
+
 ### E08B — Organisation und Mitglieder verwalten · `ENT-B01` (Teil 2)
 
 **WARUM** E08 legt zwei Tabellen an und sonst nichts. Ohne eine Stelle, an
@@ -722,6 +736,47 @@ Lernendenantwort noch ein Geheimnis.
 **TESTS (Zugang)** E2E je Rolle; Isolationssuite, die aus einer Organisation
 heraus jede Ressource einer fremden zu lesen versucht.
 
+**STAND** Erfüllt im Hub: E5.1 (#110), E5.2 (#111, #112) und E5.4 (#121),
+alle live. Organisation anlegen (nur mit zweitem Faktor), umbenennen,
+Mitglieder per Einladung oder über eine bestätigte Domain aufnehmen,
+entfernen, Rolle setzen, Mitgliederliste; dazu Teams und Lernpläne. Jeder
+verändernde Vorgang schreibt seinen Eintrag ins Prüfprotokoll der
+Organisation (`audit_entries` im Hub): `organization.created`,
+`organization.renamed`, `invitation.accepted` und `member.joined_by_domain`
+(Mitglied hinzugefügt), `membership.removed`, `membership.left` und
+`membership.role-changed`, dazu Einladungen, Teams, Lernpläne, Domains und
+Abrechnung. Die Zugehörigkeit kommt immer aus der Mitgliedschaft der
+angemeldeten Person (`kontext(db, sub, kuerzel)`), nie aus dem Formular. Jede
+Kennung aus einem Formular wird zusammen mit der Organisation gesucht. Die
+Apps beantworten Teamfragen über die Team-Quelle nur mit dem Diensttoken der
+Plattform. Welche Personen gefragt werden, entscheidet der Hub.
+
+Prüfungen:
+
+- Isolationssuite `lernpfade/src/server/organisation/mandanten.integration.test.ts`
+  (10.12.2026): zwei Organisationen mit allem, was sich angreifen lässt. Die
+  Admin-Person von A, mit zweitem Faktor und allen Rechten, greift mit den
+  Kennungen von B 18 schreibende Wege an: Einladung, Rolle, Mitglied, Team,
+  Teamzugehörigkeit, Lernplan, Eintrag, Domain, Einwilligung. Jeder wird
+  abgewiesen, B ist danach Zeile für Zeile unverändert, A ebenso. Teamseite,
+  Lernplan und Teamstand eines fremden Teams finden nichts, und für ein
+  fremdes Team wird keine App gefragt. 13 lesende Wege von A enthalten keine
+  Kennung und keinen Namen aus B, auch nicht die Anfragen an die Apps. Ohne
+  Mitgliedschaft gibt es keinen Kontext. Wer in B Admin ist und in A lernt,
+  hat in A nur die Rechte einer Lernenden.
+- Gegenprobe: Drei eingebaute Lücken machen je einen Test rot (Einladung,
+  Teamliste und Teamstand ohne Organisationsfilter).
+- Vorgang und Protokolleintrag prüfen die Integrationstests von `dienst`,
+  `teams`, `lernplan` und `domains`. Einladungslinks liegen nur als Hash in
+  der Datenbank.
+- E2E gegen echten ZITADEL (`lernpfade/e2e-konto/hub-organisation.spec.ts`,
+  `hub-domain.spec.ts`): Admin und Lernende im Browser; Nichtmitglieder sehen
+  eine fremde Organisation nicht.
+
+Offen: Eine Browser-Strecke mit der Rolle Lehrkraft fehlt; auf Dienstebene
+deckt sie die Rollenmatrix aus E09A. Das Prüfprotokoll des Hubs ist älter als
+E07 und hat noch keine Frist. Es lebt so lange wie die Organisation.
+
 ### E09A — Prüfstelle und Standardverweigerung · `ENT-B02` (Teil 1)
 
 **UMFANG** **Eine** zentrale Autorisierungsprüfung; Standard verweigert;
@@ -748,6 +803,32 @@ entsteht mit E11C, wo sie Verhalten bekommt.
 **SICHERHEIT** Organisationszugehörigkeit nie aus der Eingabe.
 **SCHEMA** keins. **RÜCKNAHME** vollständig.
 **TESTS** Tabellengetriebene Matrix über alle heutigen Rollen und Ressourcen.
+
+**STAND** Erfüllt im Hub, mit dem Neuschnitt aus E08. Die eine Prüfstelle ist
+`verlange(kontext, person, recht)` in
+`lernpfade/src/server/organisation/dienst.ts` mit der Rechtetabelle `darf()`
+in `src/domain/organisation/regeln.ts`. Organisation und Rolle kommen aus der
+Mitgliedschaft (`kontext`), nie aus der Eingabe. Rechte über Lernende hinaus
+verlangen den zweiten Faktor. Standard verweigert: Lernende haben in der
+Tabelle kein Recht. Seit 10.12.2026 hat auch eine Rolle, die nicht in der
+Tabelle steht, keins; vorher brach `darf()` dann mit einem Laufzeitfehler ab
+(Unit-Test in `regeln.test.ts`). Die Plattformrolle am `User` trägt in AIPfad
+nichts: `ADMIN` verlangt dort nur den zweiten Faktor bei der Anmeldung
+(`src/app/auth/rueckkehr/route.ts`) und öffnet keinen Bereich.
+`requireAdmin()` hat weiter keinen Aufrufer, weil es keinen Adminbereich gibt.
+
+Prüfung: `lernpfade/src/server/organisation/rechte.integration.test.ts`, die
+tabellengetriebene Matrix. 33 Zeilen, also jede Funktion mit
+Organisationskontext aus Mitgliedern, Teams, Lernplänen, Teamstand, Domains
+und Abrechnung, laufen gegen Admin, Lehrkraft und Lernende, je mit und ohne
+zweiten Faktor: 198 Fälle gegen echtes Postgres. Die erlaubten Rollen stehen
+ausdrücklich in der Prüfung und werden nicht aus der Rechtetabelle
+abgeleitet. Zwei weitere Tests lesen Module und Ordner. Jede Funktion steht in
+der Matrix oder mit Grund in einer Liste ohne Rollenprüfung (eigene Daten,
+Einlösen eines Tokens, Systemläufe, Stripe-Ereignis). Jede Datei unter
+`organisation/` und `abrechnung/` ist eingeordnet. Gegenprobe: Eine entfernte
+Prüfung, ein zusätzliches Recht für Lehrkräfte, eine neue Funktion ohne
+Einordnung und eine neue Datei machen je einen Test rot.
 
 ### E09B — Rollen erweitern und Daten wandern · `ENT-B02` (Teil 2)
 
@@ -778,6 +859,13 @@ Auditzeilen bleiben stehen und verfallen allein über die Frist aus E07.
 **TESTS** Migration gegen eine **befüllte** Kopie; jede bisherige
 `ADMIN`-Zeile ist danach `PLATFORM_ADMIN`.
 
+**STAND** Entfällt mit dem Neuschnitt aus E08. Die Rollen einer Organisation
+stehen seit E5.1 an der Mitgliedschaft im Hub. `User.role` gibt in AIPfad
+keine Rechte (siehe E09A). `PLATFORM_ADMIN` einzuführen hieße, eine Rolle
+ohne Verhalten auszuliefern, genau den Zustand, den dieser Punkt selbst
+ablehnt. Kommt eine Plattformverwaltung, entsteht ihre Rolle dort, wo sie
+Verhalten bekommt, mit eigener Änderung.
+
 ### E09C — Alten Rollenwert entfernen · `ENT-B02` (Teil 3)
 
 **UMFANG** `ADMIN` aus der Aufzählung entfernen, nachdem E09B in Produktion
@@ -789,6 +877,12 @@ auslieferbares, rücknehmbares Stück. Die vorige Fassung führte sie als eine
 Änderung und widersprach damit der eigenen Regel im Vorspann.
 **TESTS** Kein Datensatz trägt mehr den alten Wert; Isolationssuite, die
 fremden Zugriff in jeder Rollenkombination versucht.
+
+**STAND** Entfällt mit E09B. `ADMIN` bleibt in der Aufzählung von AIPfad, denn
+sein einziger Zweck, der zweite Faktor bei der Anmeldung, ist eine
+Verschärfung. Den Wert zu entfernen wäre unumkehrbar und brächte nichts. Die
+Isolationssuite, die dieser Punkt verlangt, steht in E08B, die Rollenmatrix in
+E09A.
 
 ### E10 — Sicherung, Wiederherstellung, Runbooks · `ENT-B11`, `ENT-B12`
 
