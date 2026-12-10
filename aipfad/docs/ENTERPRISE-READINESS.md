@@ -67,7 +67,7 @@ es gibt keine Mehrfachzählung.
 | ENT-B09 | Leerlauf-Ablauf nach 7 Tagen; „Überall abmelden“ im Profil                                     | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05A                    |
 | ENT-B10 | Passwort-Wiederherstellung beim Konto; Konto-Ereignisse beenden App-Sitzungen (E05B)           | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05B                    |
 | ENT-B11 | Keine belegte Wiederherstellung; Sicherungsplan und Probe beschrieben, Sicherungen ab 17.12.   | BETRIEB           | `GEPLANT`       | E10                     |
-| ENT-B12 | Runbooks R1–R5; Rücknahmegrenzen je Migration, in CI erzwungen; noch keine geübte Rücknahme    | BETRIEB           | `DOKUMENTIERT`  | E10                     |
+| ENT-B12 | Runbooks R1–R5; Rücknahmegrenzen je Migration, in CI erzwungen; Rücknahme geübt (10.12.)       | BETRIEB           | `VERIFIZIERT`   | E10                     |
 | ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt                | BETRIEB           | `VERIFIZIERT`   | E02                     |
 | ENT-B14 | Anfrage-Kennung auf allen Serverpfaden; jede Server Action protokolliert (E06)                 | BEOBACHTBARKEIT   | `VERIFIZIERT`   | E06                     |
 | ENT-B15 | Sieben von sieben Lab-Arten unter kanonischem Konfigurationsvertrag                            | INHALTE           | `VERIFIZIERT`   | E01B                    |
