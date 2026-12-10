@@ -121,6 +121,8 @@ model Invitation {
 }
 
 /// Wer wann was verwaltet hat. Ausdrücklich kein Beobachtungswerkzeug.
+/// Gelöscht 365 Tage nach Entstehung, stündlich im Server
+/// (`src/server/organisation/protokollfrist.ts`), früher nur mit der Organisation.
 model AuditEntry {
   id             String   @id @default(cuid())
   organizationId String
@@ -138,6 +140,8 @@ model AuditEntry {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
+  /// Für das Löschen nach Alter über alle Organisationen.
+  @@index([createdAt])
   @@map("audit_entries")
 }
 

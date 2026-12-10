@@ -773,9 +773,23 @@ Prüfungen:
   `hub-domain.spec.ts`): Admin und Lernende im Browser; Nichtmitglieder sehen
   eine fremde Organisation nicht.
 
+Frist des Prüfprotokolls (10.12.2026): Ein Eintrag in `audit_entries` bleibt
+365 Tage und fällt dann weg, auch wenn die Organisation weiterbesteht. Wie in
+E07 wird allein nach Alter gelöscht, nie nach Inhalt und nie einzeln. Die Frist
+steht fest im Code (`lernpfade/src/server/organisation/protokollfrist.ts`),
+nicht in einer Variablen, und gleich lautend in Datenschutzhinweisen, AVV und
+auf der Organisationsseite. Der Hub löscht stündlich im Server wie bei den
+Sperrvermerken aus E05B; ein Index auf `createdAt` trägt das Löschen über alle
+Organisationen. Belege: `protokollfrist.integration.test.ts` (Grenze auf die
+Millisekunde, zwei Organisationen, nichts sonst gelöscht, Lauf wiederholbar)
+und `protokollfrist.test.ts` (Fehler nur als Zeile ohne Inhalt; die drei Texte
+nennen dieselbe Frist). Gegenprobe: `lte` statt `lt`, Stunden statt Tage und
+Löschen ohne Bedingung machen je einen Test rot. Die ersten Einträge stammen
+aus E5.1 (25.11.2026); gelöscht wird also frühestens Ende November 2027, lange
+nach dem Beginn der Sicherungen.
+
 Offen: Eine Browser-Strecke mit der Rolle Lehrkraft fehlt; auf Dienstebene
-deckt sie die Rollenmatrix aus E09A. Das Prüfprotokoll des Hubs ist älter als
-E07 und hat noch keine Frist. Es lebt so lange wie die Organisation.
+deckt sie die Rollenmatrix aus E09A.
 
 ### E09A — Prüfstelle und Standardverweigerung · `ENT-B02` (Teil 1)
 

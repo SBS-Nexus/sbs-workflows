@@ -3,7 +3,8 @@
  * Fehlerbericht (docs/learning-fehlerbericht/). E7.3b: Beim Start beginnt
  * der stündliche Blick auf die Testphasen (src/server/abrechnung/zeitplan.ts).
  * E05B: dazu das stündliche Löschen abgelaufener Sperrvermerke
- * (src/server/konto/vermerk-zeitplan.ts).
+ * (src/server/konto/vermerk-zeitplan.ts). Dazu das stündliche Löschen von
+ * Einträgen im Prüfprotokoll nach 365 Tagen (src/server/organisation/protokollfrist.ts).
  */
 export { onRequestError } from '@/server/fehlerbericht/anfragefehler';
 
@@ -13,4 +14,6 @@ export async function register(): Promise<void> {
   starteTestphaseLauf();
   const { starteVermerkLauf } = await import('@/server/konto/vermerk-zeitplan');
   starteVermerkLauf();
+  const { starteProtokollLauf } = await import('@/server/organisation/protokollfrist');
+  starteProtokollLauf();
 }

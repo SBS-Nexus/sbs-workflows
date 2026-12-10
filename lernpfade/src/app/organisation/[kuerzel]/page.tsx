@@ -392,7 +392,9 @@ export default async function OrganisationSeite({
       {eintraege ? (
         <section className="los-section" aria-labelledby="org-protokoll">
           <h2 id="org-protokoll">Prüfprotokoll</h2>
-          <p className="org-text">Wer wann was verwaltet hat. Was jemand gelernt hat, steht hier nie.</p>
+          <p className="org-text">
+            Wer wann was verwaltet hat, jeweils 365 Tage lang. Was jemand gelernt hat, steht hier nie.
+          </p>
           <ol className="org-protokoll">
             {eintraege.map((e, i) => (
               <li key={i}>
