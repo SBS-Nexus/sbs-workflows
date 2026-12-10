@@ -291,7 +291,9 @@ jobs:
 
   build:
     name: Typecheck, tests and build
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: Im Runner-Image ubuntu26/20261207.23 fehlen die Ubuntu-Paketquellen,
+    # `playwright install --with-deps` findet dort die Schriftpakete nicht (10.12.2026).
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: lernpfade
