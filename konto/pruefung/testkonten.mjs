@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Legt Testkonten in einer TESTINSTANZ an (CI-Strecke, docs/E4-2-BAUPLAN.md,
-// Schritt 4): eines mit bestätigter, eines mit unbestätigter Adresse und
-// (E5.1) eines mit Authenticator-App als zweitem Faktor. Passwörter und der
+// Schritt 4): eines mit bestätigter, eines mit unbestätigter Adresse,
+// (E5.1) eines mit Authenticator-App als zweitem Faktor und (E08B) ein
+// zweites solches für die Rolle Lehrkraft im Hub. Passwörter und die
 // TOTP-Schlüssel entstehen hier zufällig und landen nur in --ausgabe (600).
 //
 // Nie gegen konto.lernpfade.net: Das Skript bricht ab, wenn --basis nicht
@@ -101,6 +102,7 @@ const ergebnis = {
   bestaetigt: await konto('e2e', true),
   unbestaetigt: await konto('e2e-offen', false),
   zweiFaktoren: await mitZweitemFaktor(await konto('e2e-2fa', true, 'Zweifaktor')),
+  lehrkraft: await mitZweitemFaktor(await konto('e2e-lehrkraft', true, 'Lehrkraft')),
 };
 writeFileSync(arg.ausgabe, JSON.stringify(ergebnis), { mode: 0o600 });
 console.log('DATEI  Testkonten geschrieben');
