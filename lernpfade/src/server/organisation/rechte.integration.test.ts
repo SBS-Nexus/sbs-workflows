@@ -315,6 +315,7 @@ const OHNE_ORGANISATIONSDATEN: Readonly<Record<string, string>> = {
   'organisation/datenbank.ts': 'Verbindung zur Datenbank',
   'organisation/dienstkonto.ts': 'Diensttoken der Plattform',
   'organisation/dns.ts': 'DNS-Abfrage',
+  'organisation/pruefpflicht.ts': 'Verzeichnis der prüfpflichtigen Vorgänge, nur Konstanten',
   'organisation/zugang.ts': 'Sitzung und Datenbank für Seiten und Aktionen',
   'abrechnung/konfig.ts': 'Einstellungen der Abrechnung',
   'abrechnung/stripe-dienst.ts': 'Anbindung an Stripe',

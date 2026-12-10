@@ -61,7 +61,7 @@ es gibt keine Mehrfachzählung.
 | ENT-B03 | Aufbewahrungslöschung wird kontrolliert ausgeführt                                             | DATEN             | `VERIFIZIERT`   | E04A                    |
 | ENT-B04 | Datenauskunft als Selbstexport                                                                 | DATEN             | `VERIFIZIERT`   | E04B                    |
 | ENT-B05 | Kontolöschung auf Wunsch, hinter Schalter bis zu belegten Sicherungen                          | DATEN             | `IMPLEMENTIERT` | E04C                    |
-| ENT-B06 | Auditgrundlage vorhanden; fachliche Erzeuger folgen je Punkt                                   | DATEN             | `DOKUMENTIERT`  | E07                     |
+| ENT-B06 | Verzeichnis geschlossen: Auskunft, Löschung (AIPfad), Organisation (Hub), je geprüft           | DATEN             | `VERIFIZIERT`   | E07, E07b               |
 | ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                                     | SICHERHEIT        | `VERIFIZIERT`   | E03                     |
 | ENT-B08 | CSRF-Verfahren entfernt (E05C); Skripte nur mit Nonce (E05D); Spalte `csrfSecret` folgt (E05E) | SICHERHEIT        | `VERIFIZIERT`   | E05C, E05D, E05E        |
 | ENT-B09 | Leerlauf-Ablauf nach 7 Tagen; „Überall abmelden“ im Profil                                     | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05A                    |
@@ -347,18 +347,31 @@ Datenbankrecht: Wer auf der Datenbank schreiben darf, kann Zeilen ändern. Die
 genaue Abgrenzung steht in `ENTERPRISE-ROADMAP.md` unter E07.
 
 Mit E07 gibt es dieses eigene Modell: `AuditEvent`, mit einem Dienst, der
-ausschließlich anfügt und liest, einem kanonischen Verzeichnis von siebzehn
+ausschließlich anfügt und liest, einem kanonischen Verzeichnis von sechzehn
 Vorgangsbezeichnungen samt Eigentümerpunkt, einer rekursiven
 Schwärzungsregel für Metadaten und einer eigenen Aufbewahrungsfrist
 (`AUDIT_RETENTION_DAYS`), die im Rahmen aus E04A mitläuft.
 
-**Was damit NICHT gilt:** dass Unternehmensvorgänge protokolliert werden.
-E07 lieferte die Grundlage, nicht die Ereignisse. Seither sind zwei
-Erzeuger dazugekommen: Datenauskunft (`PERSONAL_DATA_EXPORTED`, E04B) und
-Kontolöschung (`ACCOUNT_DELETED`, E04C). Rollenwechsel,
-Organisationseinstellungen und SSO-Konfiguration existieren als Vorgänge
-noch gar nicht; jeder von ihnen bringt seinen Erzeuger mit, wenn sein Punkt
-geliefert wird (E08B, E09B, E11A, E11B, E12, E13A, E13B).
+**Stand E07b (10.12.2026): Das Verzeichnis für das Fundament ist
+geschlossen.** Geschrieben wird dort, wo der Vorgang entsteht. AIPfad
+schreibt Datenauskunft (`PERSONAL_DATA_EXPORTED`, E04B) und Kontolöschung
+(`ACCOUNT_DELETED`, E04C) in `audit_events`, geprüft in
+`tests/integration/konto-daten.test.ts`. Die fünf Organisationsvorgänge
+schreibt der Hub in das Prüfprotokoll der Organisation, weil Organisationen
+seit E5.1 dort leben: anlegen, umbenennen, Mitglied per Einladung oder
+Domain aufnehmen, Mitglied entfernen oder austreten, Rolle ändern.
+`lernpfade/src/server/organisation/pruefpflicht.integration.test.ts` führt
+jeden dieser sieben Wege aus und verlangt genau einen Eintrag mit
+Organisation, handelnder Person und Ziel; abgewiesene Vorgänge schreiben
+nichts. `tests/unit/audit-actions.test.ts` verlangt, dass jeder
+Fundamentvorgang einen Ort hat und die Liste des Hubs genau die
+Organisationsvorgänge nennt. `PLATFORM_ROLE_MIGRATED` ist mit E09B
+entfallen. Die Vorgänge des bezahlten Einsatzes (E11A bis E13B) bringen
+ihren Erzeuger mit, wenn ihr Punkt geliefert wird.
+
+**Was damit NICHT gilt:** PythonPfad und SQLPfad bieten Datenauskunft und
+Kontolöschung ebenfalls an, schreiben dafür aber kein Prüfereignis. Das
+Verzeichnis umfasst AIPfad und den Hub.
 
 **Datenauskunft und Kontolöschung (E04B, E04C).** Beide stehen im Profil
 und sind in `tests/integration/konto-daten.test.ts` gegen eine echte
