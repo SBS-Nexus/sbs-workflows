@@ -10,7 +10,7 @@ import { siteUrl } from '@/server/site';
  * ist für niemanden ein Treffer.
  *
  * Das `Disallow` ist dabei **keine Zugangssicherung**. Es ist eine Bitte an
- * höfliche Programme. Der eigentliche Schutz liegt in `requireUser()` und
+ * höfliche Programme. Der eigentliche Schutz liegt in `requirePageUser()` und
  * `requireAdmin()`; hier geht es nur darum, keine nutzlosen Treffer zu
  * erzeugen.
  */

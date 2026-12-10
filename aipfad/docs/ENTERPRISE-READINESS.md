@@ -42,8 +42,8 @@ Schicht.
 Von den drei am ursprünglichen Stichtag unwirksamen Maßnahmen sind zwei
 inzwischen technisch geschlossen und verifiziert: die instanzübergreifende
 Ratenbegrenzung mit E03 und die Aufbewahrungslöschung mit E04A. Das
-vorbereitete Double-Submit-CSRF-Verfahren bleibt dagegen ohne Aufrufer und
-zählt weiterhin nicht als wirksame Maßnahme.
+vorbereitete Double-Submit-CSRF-Verfahren, die dritte, ist mit E05C ersatzlos
+entfernt: Es hatte nie einen Aufrufer und täuschte Schutz nur vor.
 
 ## Blockerregister
 
@@ -54,23 +54,23 @@ es gibt keine Mehrfachzählung.
 
 ### Fundament (AIPFAD_ENTERPRISE_FOUNDATION_V1)
 
-| ID      | Titel                                                                                  | Hauptdomäne       | Zustand                         | Änderung         |
-| ------- | -------------------------------------------------------------------------------------- | ----------------- | ------------------------------- | ---------------- |
-| ENT-B01 | Kein `Organization`/`OrganizationMembership`, keine Verwaltung dafür                   | MANDANTEN         | `FEHLT`                         | E08, E08B        |
-| ENT-B02 | Keine Organisationsautorisierung; `ADMIN` ohne Durchsetzung                            | AUTORISIERUNG     | `FEHLT`                         | E09A–C           |
-| ENT-B03 | Aufbewahrungslöschung wird kontrolliert ausgeführt                                     | DATEN             | `VERIFIZIERT`                   | E04A             |
-| ENT-B04 | Keine Datenauskunft (Selbstexport)                                                     | DATEN             | `FEHLT`                         | E04B             |
-| ENT-B05 | Keine Löschung auf Betroffenenwunsch                                                   | DATEN             | `FEHLT`                         | E04C             |
-| ENT-B06 | Kein Auditlog für Unternehmensvorgänge                                                 | DATEN             | `FEHLT`                         | E07              |
-| ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                             | SICHERHEIT        | `VERIFIZIERT`                   | E03              |
-| ENT-B08 | Ungenutztes CSRF-Verfahren (`DOKUMENTIERT`); `unsafe-inline` in der CSP (`AKZEPTIERT`) | SICHERHEIT        | gemischt                        | E05C, E05D, E05E |
-| ENT-B09 | Kein Leerlauf-Ablauf; Sitzungsentzug ohne Aufrufer                                     | AUTHENTIFIZIERUNG | `DOKUMENTIERT`                  | E05A             |
-| ENT-B10 | Keine Passwort-Wiederherstellung                                                       | AUTHENTIFIZIERUNG | `FEHLT`                         | E05B             |
-| ENT-B11 | Keine belegte Wiederherstellung aus einer Sicherung                                    | BETRIEB           | `FEHLT`                         | E10              |
-| ENT-B12 | Keine Runbooks, keine Migrations-Rücknahmestrategie                                    | BETRIEB           | `FEHLT`                         | E10              |
-| ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt        | BETRIEB           | `VERIFIZIERT`                   | E02              |
-| ENT-B14 | Logger wird punktuell genutzt; flächige Betriebsbeobachtbarkeit fehlt                  | BEOBACHTBARKEIT   | `IMPLEMENTIERT` (unvollständig) | E06              |
-| ENT-B15 | Sieben von sieben Lab-Arten unter kanonischem Konfigurationsvertrag                    | INHALTE           | `VERIFIZIERT`                   | E01B             |
+| ID      | Titel                                                                                          | Hauptdomäne       | Zustand         | Änderung                |
+| ------- | ---------------------------------------------------------------------------------------------- | ----------------- | --------------- | ----------------------- |
+| ENT-B01 | Organisationen und Mitgliedschaften zentral im Hub (E5), mit Verwaltung und Isolationssuite    | MANDANTEN         | `VERIFIZIERT`   | E08, E08B               |
+| ENT-B02 | Eine Prüfstelle im Hub, Standard verweigert, Rollenmatrix; `ADMIN` in AIPfad ohne Rechte       | AUTORISIERUNG     | `VERIFIZIERT`   | E09A (E09B/C entfallen) |
+| ENT-B03 | Aufbewahrungslöschung wird kontrolliert ausgeführt                                             | DATEN             | `VERIFIZIERT`   | E04A                    |
+| ENT-B04 | Datenauskunft als Selbstexport                                                                 | DATEN             | `VERIFIZIERT`   | E04B                    |
+| ENT-B05 | Kontolöschung auf Wunsch, hinter Schalter bis zu belegten Sicherungen                          | DATEN             | `IMPLEMENTIERT` | E04C                    |
+| ENT-B06 | Auditgrundlage vorhanden; fachliche Erzeuger folgen je Punkt                                   | DATEN             | `DOKUMENTIERT`  | E07                     |
+| ENT-B07 | Gemeinsame Ratenbegrenzung über PostgreSQL                                                     | SICHERHEIT        | `VERIFIZIERT`   | E03                     |
+| ENT-B08 | CSRF-Verfahren entfernt (E05C); Skripte nur mit Nonce (E05D); Spalte `csrfSecret` folgt (E05E) | SICHERHEIT        | `VERIFIZIERT`   | E05C, E05D, E05E        |
+| ENT-B09 | Leerlauf-Ablauf nach 7 Tagen; „Überall abmelden“ im Profil                                     | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05A                    |
+| ENT-B10 | Passwort-Wiederherstellung beim Konto; Konto-Ereignisse beenden App-Sitzungen (E05B)           | AUTHENTIFIZIERUNG | `VERIFIZIERT`   | E05B                    |
+| ENT-B11 | Keine belegte Wiederherstellung; Sicherungsplan und Probe beschrieben, Sicherungen ab 17.12.   | BETRIEB           | `GEPLANT`       | E10                     |
+| ENT-B12 | Runbooks R1–R5; Rücknahmegrenzen je Migration, in CI erzwungen; Rücknahme geübt (10.12.)       | BETRIEB           | `VERIFIZIERT`   | E10                     |
+| ENT-B13 | Konfiguration wird beim Serverstart geprüft; ungenutztes `AUTH_SECRET` entfernt                | BETRIEB           | `VERIFIZIERT`   | E02                     |
+| ENT-B14 | Anfrage-Kennung auf allen Serverpfaden; jede Server Action protokolliert (E06)                 | BEOBACHTBARKEIT   | `VERIFIZIERT`   | E06                     |
+| ENT-B15 | Sieben von sieben Lab-Arten unter kanonischem Konfigurationsvertrag                            | INHALTE           | `VERIFIZIERT`   | E01B                    |
 
 Vier Zeilen bündeln zwei Befunde derselben Domäne (`ENT-B08`, `ENT-B09`,
 `ENT-B12`, `ENT-B13`). Das ist Absicht und die Konvention lautet: **eine Zeile je
@@ -155,8 +155,8 @@ Mandantenmodell aufsetzen kann, aber es ist nicht dasselbe.
 | Sitzungstoken             | `IMPLEMENTIERT` | 32 Byte opak, nur SHA-256 — keine Prüfung deckt die Speicherform: die Hash-Funktion durch die Identität zu ersetzen ließe jede Suite grün                                                                                                                                                                                                                                                           |
 | Cookie-Flags              | `IMPLEMENTIERT` | `httpOnly`, `SameSite=Lax`, `Secure` bei `https`                                                                                                                                                                                                                                                                                                                                                    |
 | Absolute Gültigkeit       | `IMPLEMENTIERT` | 30 Tage (`SESSION_TTL_DAYS`)                                                                                                                                                                                                                                                                                                                                                                        |
-| **Leerlauf-Gültigkeit**   | **`FEHLT`**     | `lastSeenAt` wird geführt, läuft aber nichts ab                                                                                                                                                                                                                                                                                                                                                     |
-| **Sitzungsentzug (alle)** | `DOKUMENTIERT`  | `destroyAllSessions()` — **kein Aufrufer**                                                                                                                                                                                                                                                                                                                                                          |
+| Leerlauf-Gültigkeit       | `VERIFIZIERT`   | 7 Tage ohne Nutzung (`SESSION_IDLE_DAYS`, gemessen an `lastSeenAt`); `getCurrentUser()` verwirft, `pruneExpiredSessions()` räumt ab; `tests/integration/sitzungen.test.ts`                                                                                                                                                                                                                          |
+| Sitzungsentzug (alle)     | `VERIFIZIERT`   | „Überall abmelden“ im Profil (`ueberallAbmeldenAction` → `destroyAllSessions()`), dazu die Übersicht der angemeldeten Geräte; Integration und E2E mit zwei Browsern                                                                                                                                                                                                                                 |
 | Ratenbegrenzung Anmeldung | `VERIFIZIERT`   | PostgreSQL-gestützt, instanzübergreifend und fail closed, siehe G                                                                                                                                                                                                                                                                                                                                   |
 | **Passwortrichtlinie**    | `IMPLEMENTIERT` | Mindestlänge 10, Höchstlänge 200, Sperrliste häufiger Passwörter (13 Einträge), Prüfung, ob der lokale Teil der E-Mail-Adresse (ab drei Zeichen) im Passwort enthalten ist, Ablehnung eines einzelnen wiederholten Zeichens — `auth/password.ts:94`, aufgerufen bei jeder Registrierung (`auth-actions.ts:133`). Kein Abgleich gegen bekannte Leaks. **Keine Prüfung deckt eine dieser Regeln ab.** |
 | **Passwort zurücksetzen** | **`FEHLT`**     | kein Modell, keine Route, kein Mailversand                                                                                                                                                                                                                                                                                                                                                          |
@@ -191,7 +191,7 @@ ihn prüft.
 | Punkt                               | Zustand           | Beleg                                                                                     |
 | ----------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
 | Trennung Lerndaten / Produktanalyse | `IMPLEMENTIERT`   | `AnalyticsEvent` ohne Fremdschlüssel, Datum tagesgenau                                    |
-| Kaskadenlöschung                    | `IMPLEMENTIERT`   | jeder Fremdschlüssel auf `User` mit `onDelete: Cascade`                                   |
+| Kaskadenlöschung                    | `IMPLEMENTIERT`   | jeder Fremdschlüssel auf `User` mit `onDelete: Cascade` — `AuditEvent` hat bewusst keinen |
 | **Aufbewahrungslöschung**           | **`VERIFIZIERT`** | Regelrahmen `src/server/retention/`, Cron `/api/cron/retention` täglich, `RETENTION_MODE` |
 | **Auskunft / Datenexport**          | **`FEHLT`**       | keine Route, keine Oberfläche                                                             |
 | **Löschung auf Betroffenenwunsch**  | **`FEHLT`**       | kein `prisma.user.delete()` im Anwendungscode                                             |
@@ -200,11 +200,15 @@ ihn prüft.
 | **Sicherung / Wiederherstellung**   | **`FEHLT`**       | `docs/DEPLOYMENT.md` hat keinen Abschnitt dazu                                            |
 
 Die Aufbewahrungslöschung ist mit E04A technisch angebunden: Die produktive
-Regelliste unter `src/server/retention/` enthält derzeit
-`ATTEMPT_RETENTION`; `GET /api/cron/retention` ist über
-`Authorization: Bearer <CRON_SECRET>` geschützt, und `vercel.json` ruft die
-Route täglich um 03:00 UTC auf. `RETENTION_MODE=dry-run` zählt nur,
-`execute` löscht nach `createdAt < cutoff`; Frist 0 schaltet die Regel ab.
+Regelliste unter `src/server/retention/` enthält seit E07 zwei Regeln,
+`ATTEMPT_RETENTION` und `AUDIT_RETENTION`; `GET /api/cron/retention` ist über
+`Authorization: Bearer <CRON_SECRET>` geschützt, und ein Zeitplan ruft die
+Route täglich um 03:00 UTC auf (auf Railway der Cron-Service
+`aipfad-retention`, bis zum 18.11.2026 `vercel.json`). `RETENTION_MODE=dry-run`
+zählt nur, `execute` löscht nach der Grenze der jeweiligen Regel — `Attempt`
+nach `createdAt < cutoff`, `AuditEvent` nach `occurredAt < cutoff`. Frist 0
+schaltet eine Regel ab; für `AUDIT_RETENTION_DAYS` ist 0 ausgeschlossen, weil
+die Aufbewahrung dort der einzige Löschweg ist.
 Unit-, Integrations- und Routentests decken Trockenlauf, Ernstfall,
 Idempotenz, überlappende Läufe und Teilfehler ab. Eine reale
 Produktionsbereitstellung wurde in E04A ausdrücklich nicht durchgeführt.
@@ -219,15 +223,16 @@ Redirect, Lockfile integritätsgesichert, `npm audit --omit=dev` **0 Funde**
 
 Nicht wirksam oder eingeschränkt:
 
-| Punkt                              | Zustand                         | Nachgeprüft                                                                                            |
-| ---------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Double-Submit-CSRF                 | `DOKUMENTIERT`                  | `assertCsrf`/`getCsrfToken` — **0 Aufrufer**                                                           |
-| CSRF wirksam über                  | `IMPLEMENTIERT` (eingeschränkt) | `SameSite=Lax` + Next-Server-Actions; Herkunftsprüfung greift nur bei gesetztem `Origin` (siehe unten) |
-| `script-src 'unsafe-inline'`       | `AKZEPTIERT`                    | Themenflacker-Skript; Nonce vorgemerkt                                                                 |
-| Ratenbegrenzung                    | `VERIFIZIERT`                   | PostgreSQL-Zähler, atomar und instanzübergreifend; Fail-closed bei DB-Ausfall, siehe G                 |
-| E-Mail-Enumeration (Registrierung) | `AKZEPTIERT`                    | bewusst, mit Begründung                                                                                |
-| Actions auf Haupt-Tags gepinnt     | `AKZEPTIERT`                    | `@v4`, nicht Commit-Hash; Lauf trägt keine Geheimnisse                                                 |
-| Dev-Abhängigkeiten                 | `AKZEPTIERT`                    | heute 4 hoch / 2 mittel, nur Werkzeugkette                                                             |
+| Punkt                              | Zustand                         | Nachgeprüft                                                                                              |
+| ---------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Double-Submit-CSRF                 | `VERIFIZIERT` (entfernt, E05C)  | kein Baustein, kein Leser von `csrfSecret`; `tests/unit/csrf-entscheidung.test.ts`                       |
+| CSRF wirksam über                  | `IMPLEMENTIERT` (eingeschränkt) | `SameSite=Lax` + Next-Server-Actions; Herkunftsprüfung greift nur bei gesetztem `Origin` (siehe unten)   |
+| `script-src 'unsafe-inline'`       | `VERIFIZIERT` (entfernt, E05D)  | Nonce je Anfrage aus `src/proxy.ts`; `tests/unit/csp.test.ts`, `e2e/csp.spec.ts`                         |
+| `style-src 'unsafe-inline'`        | `AKZEPTIERT`                    | React setzt `style`-Attribute; Attribute lassen sich nicht per Nonce freigeben, Code läuft darüber nicht |
+| Ratenbegrenzung                    | `VERIFIZIERT`                   | PostgreSQL-Zähler, atomar und instanzübergreifend; Fail-closed bei DB-Ausfall, siehe G                   |
+| E-Mail-Enumeration (Registrierung) | `AKZEPTIERT`                    | bewusst, mit Begründung                                                                                  |
+| Actions auf Haupt-Tags gepinnt     | `AKZEPTIERT`                    | `@v4`, nicht Commit-Hash; Lauf trägt keine Geheimnisse                                                   |
+| Dev-Abhängigkeiten                 | `AKZEPTIERT`                    | heute 4 hoch / 2 mittel, nur Werkzeugkette                                                               |
 
 **Zur Herkunftsprüfung, weil eine Empfehlung darauf ruht.** `src/proxy.ts:43`
 prüft `if (origin && host)`. Fehlt die Kopfzeile `Origin`, wird der Vergleich
@@ -239,7 +244,10 @@ die verbliebene CSRF-Schicht zu entfernen, und diese Empfehlung sich auf die
 Stärke genau dieser Prüfung stützt. Tragend sind dort `SameSite=Lax` und die
 Server-Actions-Prüfung von Next.js; die Herkunftsprüfung kommt hinzu, wenn
 eine Herkunft da ist. Die Empfehlung bleibt vertretbar — ihre Begründung
-steht jetzt richtig da.
+steht jetzt richtig da. **Umgesetzt mit E05C:** Kein Route Handler ändert mit
+dem Sitzungscookie etwas (die drei POST-Routen sind Rückkanal-Abmeldung,
+Fehlerbericht und Team-Quelle, alle ohne Sitzung); alle Schreibzugriffe mit
+Sitzung laufen über Server Actions.
 
 Der dedizierte `claude-security`-Workflow ist nie gelaufen. `docs/SECURITY.md`
 sagt das ausdrücklich. Ersatzprüfungen sind kein Ersatz für einen bestandenen
@@ -280,7 +288,7 @@ Grundmechanismus nicht, bleiben aber Betriebsarbeit für spätere Punkte.
 | Migrationen                     | `IMPLEMENTIERT`     | 4 Migrationen, `prisma migrate deploy`                        |
 | Konfigurationsvertrag           | `VERIFIZIERT`       | `server/env.ts` + Starttests                                  |
 | **Start bricht früh ab**        | **`VERIFIZIERT`**   | `instrumentation.ts` ruft `getEnv()` vor Node-Anfragen auf    |
-| Strukturierte Logs              | `IMPLEMENTIERT`     | `observability/logger.ts` mit Anfrage-Kennung                 |
+| Strukturierte Logs              | `IMPLEMENTIERT`     | `observability/logger.ts`, Anfrage-Kennung Pflicht (E06)      |
 | **Logs tatsächlich genutzt**    | **`IMPLEMENTIERT`** | punktuell in `api/ready`, Ratenbegrenzung und Retention-Route |
 | **Fehlerberichte**              | **`FEHLT`**         | keine Anbindung                                               |
 | **Metriken / Alarme / SLOs**    | **`FEHLT`**         | —                                                             |
@@ -319,11 +327,14 @@ Zweier-Rennen.
 
 ## J — Beobachtbarkeit
 
-Der Baukasten ist da und wird punktuell benutzt. `logger.ts` bietet Stufen,
-Anfrage-Kennung und gekürzte Nutzerkennung; Aufrufer existieren unter anderem
-in `api/ready`, der gemeinsamen Ratenbegrenzung und der E04A-Retention-Route.
-Eine flächige Instrumentierung von Server Actions, Diensten und Fehlerpfaden
-fehlt weiterhin; ebenso Metriken und Alarme. E06 bleibt deshalb offen.
+Seit E06 trägt jede Protokollzeile die Anfrage-Kennung, die der Proxy je
+Anfrage vergibt und als `X-Request-Id` zurückgibt; der Typ von `logger.ts`
+verlangt sie. Jede Server Action schreibt über `protokolliereAktion` genau
+eine Zeile mit Ausgang und Dauer, Fehlerpfade nennen nur die Fehlerart, und
+jede Zeile trägt Bereitstellung und Commit. `tests/unit/beobachtbarkeit.test.ts`
+wird rot, sobald ein Serverpfad ohne Kennung protokolliert. Einzelheiten in
+`SECURITY.md`, Abschnitt „Beobachtbarkeit (E06)“. Offen: Metriken, und der
+Fehlerbericht trägt die Kennung noch nicht.
 
 ## K — Nachvollziehbarkeit
 
@@ -335,9 +346,27 @@ Trennung aufheben, die der Datenschutzabschnitt trägt.
 Datenbankrecht: Wer auf der Datenbank schreiben darf, kann Zeilen ändern. Die
 genaue Abgrenzung steht in `ENTERPRISE-ROADMAP.md` unter E07.
 
-Ein Auditlog für Unternehmensvorgänge (Rollenwechsel, Organisationseinstellungen,
-Veröffentlichung, Export, Löschung, SSO-Konfiguration) **fehlt** und braucht
-ein eigenes, nur anfügbares Modell.
+Mit E07 gibt es dieses eigene Modell: `AuditEvent`, mit einem Dienst, der
+ausschließlich anfügt und liest, einem kanonischen Verzeichnis von siebzehn
+Vorgangsbezeichnungen samt Eigentümerpunkt, einer rekursiven
+Schwärzungsregel für Metadaten und einer eigenen Aufbewahrungsfrist
+(`AUDIT_RETENTION_DAYS`), die im Rahmen aus E04A mitläuft.
+
+**Was damit NICHT gilt:** dass Unternehmensvorgänge protokolliert werden.
+E07 lieferte die Grundlage, nicht die Ereignisse. Seither sind zwei
+Erzeuger dazugekommen: Datenauskunft (`PERSONAL_DATA_EXPORTED`, E04B) und
+Kontolöschung (`ACCOUNT_DELETED`, E04C). Rollenwechsel,
+Organisationseinstellungen und SSO-Konfiguration existieren als Vorgänge
+noch gar nicht; jeder von ihnen bringt seinen Erzeuger mit, wenn sein Punkt
+geliefert wird (E08B, E09B, E11A, E11B, E12, E13A, E13B).
+
+**Datenauskunft und Kontolöschung (E04B, E04C).** Beide stehen im Profil
+und sind in `tests/integration/konto-daten.test.ts` gegen eine echte
+Datenbank geprüft, dazu im Browser in `e2e/profil.spec.ts`. Die Auskunft ist
+`VERIFIZIERT` und darf live gehen. Die Löschung ist `IMPLEMENTIERT`, aber
+hinter `FEATURE_KONTO_LOESCHEN` (Vorgabe `aus`): Sie ist nicht rücknehmbar,
+und eine belegte Wiederherstellung aus einer Sicherung fehlt noch (ENT-B11,
+E10). Einzelheiten in `docs/SECURITY.md`.
 
 ## L — Inhaltsführung
 

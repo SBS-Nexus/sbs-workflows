@@ -55,16 +55,41 @@ Browser-Tab beschäftigen, und dagegen wirkt das Zeitlimit.
 - In der Datenbank liegt nur der SHA-256-Hash. Ein Datenbankleck gibt damit
   keine übernehmbaren Sitzungen preis.
 - Cookie: `httpOnly`, `SameSite=Lax`, in Produktion `secure`, Laufzeit 30 Tage.
-- Abgelaufene Sitzungen werden bei jeder Anmeldung entfernt.
+- Leerlauf-Ablauf: Eine Sitzung, die sieben Tage nicht benutzt wurde, endet,
+  auch wenn die 30 Tage noch nicht um sind (`sitzungAbgelaufen`, gemessen an
+  `lastSeenAt`, auf 15 Minuten genau).
+- Abgelaufene und ruhende Sitzungen werden bei jeder Anmeldung entfernt.
+- Im Profil stehen unter „Angemeldete Geräte“ die gültigen Sitzungen mit
+  Browser und System. „Überall abmelden“ beendet jede Sitzung der Person,
+  auch die aktuelle, und meldet mit dem gemeinsamen Konto auch dort ab.
+  Geprüft in `tests/integration/sitzungen.test.ts` und
+  `e2e/lernablauf.spec.ts` (zwei Browser).
+- Seiten prüfen die Anmeldung mit `requirePageUser()`: Ohne gültige Sitzung
+  geht es zur Anmeldung, statt dass die Seite wirft. Ein Cookie kann seine
+  Sitzung überleben; ein Wurf landete sonst bei jeder Rückkehr nach dem
+  Leerlauf im Fehlerbericht. Server Actions werfen weiter (`requireUser()`).
 - Beim Löschen des Kontos verschwinden alle Sitzungen (`onDelete: Cascade`).
+- Löschen verlangt neben dem Wort `LÖSCHEN` das Passwort, mit dem gemeinsamen
+  Konto stattdessen eine dort höchstens zehn Minuten alte Anmeldung
+  (`zentralFrischBestaetigt`, wie in SQLPfad und AIPfad).
 
 ### 2.4 CSRF
 
 Drei sich ergänzende Schichten:
 
-1. Next.js prüft bei Server Actions den Origin gegen den Host.
-2. `src/proxy.ts` lehnt jede schreibende Anfrage mit fremdem Origin ab.
-3. Ein Double-Submit-Token (`assertCsrf`) steht für Route Handler bereit.
+1. `SameSite=Lax` auf dem Sitzungscookie: Bei einer seitenfremden
+   POST-Anfrage schickt der Browser die Sitzung gar nicht mit.
+2. Next.js prüft bei Server Actions den Origin gegen den Host.
+3. `src/proxy.ts` lehnt schreibende Anfragen mit fremdem Origin ab, sofern
+   die Anfrage einen Origin mitschickt.
+
+Ein Double-Submit-Token gibt es bewusst nicht. Alle Schreibzugriffe mit
+Sitzung laufen über Server Actions; die vier POST-Routen (Rückkanal-Abmeldung,
+Konto-Ereignisse, Fehlerbericht, Team-Quelle) arbeiten ohne Sitzung. Das früher vorbereitete,
+nie angebundene Verfahren ist entfernt (wie AIPfad E05C), weil ungenutzter
+Sicherheitscode Schutz nur vortäuscht. Die Spalte `AuthSession.csrfSecret`
+wird noch geschrieben, aber nirgends gelesen; das prüft
+`tests/unit/csrf-entscheidung.test.ts`.
 
 ### 2.5 Zugriffsschutz
 
@@ -78,13 +103,24 @@ Zweistufig und bewusst nicht allein auf die vorgelagerte Prüfung verlassend:
 
 ### 2.6 Content Security Policy
 
+Seit E05D (Dezember 2026) laufen Skripte nur mit dem Nonce der jeweiligen
+Anfrage; `'unsafe-inline'` gibt es in `script-src` nicht mehr. Es gibt zwei
+Richtlinien, beide in `src/server/security/csp.ts` beschrieben:
+
+**Seiten** (alles, was durch `src/proxy.ts` läuft). Der Proxy erzeugt pro
+Anfrage einen neuen Nonce (128 Bit) und setzt die Richtlinie auf Anfrage und
+Antwort. Next.js versieht seine eigenen Skripte damit, das Themen-Skript im
+Layout liest ihn aus der Kopfzeile `x-nonce`:
+
 ```
 default-src 'self';
-script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline';
+script-src 'self' 'nonce-…' 'strict-dynamic' 'wasm-unsafe-eval';
 style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob:;
+font-src 'self' data:;
 connect-src 'self';
 worker-src 'self' blob:;
+child-src 'self' blob:;
 object-src 'none';
 base-uri 'self';
 form-action 'self';
@@ -92,9 +128,51 @@ frame-ancestors 'none';
 upgrade-insecure-requests
 ```
 
+**Python-Worker, Service Worker und statische Dateien** (`/_next/static`,
+`/_next/image`, `/favicon.ico`, `/pyodide`, `/sw.js`). Diese Pfade laufen
+nicht durch den Proxy.
+`next.config.ts` setzt für sie dieselbe Richtlinie, nur ohne Nonce und ohne
+`'strict-dynamic'`, also `script-src 'self' 'wasm-unsafe-eval'`. Das ist
+nötig, weil ein Worker der CSP seiner eigenen Skriptantwort gehorcht, nicht
+der der Seite. Sie leistet dreierlei:
+
+- `connect-src 'self'`: Python-Code, den Lernende ausführen, kann keine Daten
+  an fremde Server schicken.
+- Der Service Worker braucht keinen Nonce, und mit `'strict-dynamic'` ohne
+  Nonce könnte er nichts nachladen. Solange `sw.js` die Nonce-Richtlinie trug,
+  stürzte zudem chrome-headless-shell (Linux) im CI-Anmeldetest gegen ZITADEL
+  zweimal an derselben Stelle ab.
+- Python startet nur mit ihr. Turbopack startet den Worker als klassischen
+  Worker; Pyodide prüft das mit `importScripts("data:…")` und bricht ab, wenn
+  der Aufruf gelingt („Classic web workers are not supported“). Die
+  Richtlinie verbietet `data:`-Skripte, der Versuch scheitert, und Pyodide
+  lädt seine Bausteine per `import()`. `script-src` darf hier deshalb nie
+  `data:` enthalten.
+
 `'wasm-unsafe-eval'` ist für Pyodide notwendig. Klassisches `'unsafe-eval'`
-ist **nicht** erlaubt. Weil die Python-Laufzeit selbst gehostet wird, bleibt
-`script-src 'self'` – es muss kein CDN freigeschaltet werden.
+ist in Produktion **nicht** erlaubt (nur in der Entwicklung, für den
+Dev-Overlay). Weil die Python-Laufzeit selbst gehostet wird, muss kein CDN
+freigeschaltet werden.
+
+`style-src` behält `'unsafe-inline'` (akzeptiert): React setzt
+`style`-Attribute, und die lassen sich nicht per Nonce freigeben. Darüber
+lässt sich nur Darstellung ändern, kein Code ausführen.
+
+Geprüft wird das an drei Stellen: `tests/unit/csp.test.ts` (Aufbau beider
+Richtlinien, Weitergabe im Proxy, beide Fassungen gleich, `next.config.ts`
+deckt genau die Pfade ohne Proxy ab), `e2e/csp.spec.ts` gegen den
+Produktionsbuild (keine Verstöße auf öffentlichen und angemeldeten Seiten,
+jedes Skript im HTML mit Nonce, Python läuft im Labor, der Worker erreicht
+keinen fremden Server) und beim Ausrollen von Hand: Kopfzeilen und Seiten
+der Live-Adresse ohne Verstoß.
+
+Hinweis zum Service Worker: Er hält `/offline` und die statischen Dateien im
+Browser-Speicher, samt der Kopfzeilen vom Zeitpunkt des Speicherns. Bei
+bestehenden Installationen behalten diese Einträge die alte Richtlinie mit
+`'unsafe-inline'`. Das ist hingenommen: `/offline` enthält keine Eingaben
+und keine Daten, und in Worker- und Bündeldateien hat `'unsafe-inline'`
+keine Wirkung. Die Speicherversion dafür zu erhöhen, hieße für alle rund
+13 MB Python-Laufzeit neu zu laden.
 
 Zusätzlich gesetzt: `X-Content-Type-Options: nosniff`,
 `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
@@ -110,6 +188,7 @@ Zusätzlich gesetzt: `X-Content-Type-Options: nosniff`,
 | Aufgabenabgabe | 240 je Stunde                         |
 | Tutor-Anfrage  | 30 je Stunde (konfigurierbar)         |
 | Datenexport    | 5 je Stunde                           |
+| Kontolöschung  | 10 Versuche je 15 Minuten und Konto   |
 
 Gleitendes Fenster, Schlüssel aus IP-Adresse und Kennung.
 
@@ -137,6 +216,30 @@ technischen Einzelheiten; im Fehlerfall wird nur eine Kennung angezeigt, die
 sich im Server-Log wiederfinden lässt.
 
 ---
+
+### 2.11 Anmeldung über das gemeinsame Konto (E4.4)
+
+Seit E4.4 kann die App über das gemeinsame Konto (konto.lernpfade.net,
+ZITADEL) anmelden, gesteuert über `FEATURE_ZENTRALE_ANMELDUNG` (Vorgabe `aus`,
+Werte in `.env.example`).
+
+- Der Code kommt aus dem Vertrag `docs/learning-auth/` im
+  Repository-Wurzelverzeichnis, bytegleich mit AIPfad und der jeweils
+  anderen App.
+- Die Sicherheitsbegründung steht in `aipfad/docs/SECURITY.md`, Abschnitt
+  „Anmeldung über das gemeinsame Konto“:
+  - PKCE, `state`, `nonce` und signierter Zustand.
+  - Nur relative Rücksprungziele.
+  - Verknüpfung nur mit bestätigter Adresse; Admins nur mit zweitem Faktor.
+  - Abmelden über `end_session`, dazu die Rückkanal-Abmeldung.
+  - Passworttausch, Sperre, Deaktivierung oder Löschung beim Konto beenden
+    die Sitzungen hier ebenfalls (E05B, `POST /auth/konto-ereignis`, signiert,
+    mit `AUTH_EREIGNIS_SCHLUESSEL`; ohne Schlüssel aus).
+- Mit Schalter `an` leiten `/anmelden` und `/registrieren` weiter. Die eigenen
+  Formulare nehmen auch bei direktem Aufruf nichts mehr an.
+- Organisationen (seit E5.6): `/einladung` und `/organisation` leiten im
+  Proxy zum Hub weiter, nur bei GET und HEAD und nur mit konfigurierter
+  Hub-Adresse. Seiten und Server Actions des früheren Bereichs sind entfernt.
 
 ## 3. Bewusste Grenzen dieser Version
 
@@ -212,6 +315,10 @@ Nachstellung und die vermutete Auswirkung.
 
 ## Nachtrag: Organisationen, Einladungen und Betrieb
 
+> **Organisationen und Einladungen stillgelegt seit E5.6 (02.12.2026):** Sie
+> liegen auf der Lernplattform. Die Abschnitte dazu beschreiben den früheren
+> Stand; „Zwischenspeicher im Browser“ und „Protokolle“ gelten weiter.
+
 ### Einladungen
 
 - Token aus 32 zufälligen Bytes, in der Datenbank ausschließlich als
@@ -244,7 +351,7 @@ anderen Person setzen.
 ### Zwischenspeicher im Browser
 
 Der Service Worker legt keine einzige HTML-Seite des angemeldeten Bereichs ab.
-Diese Seiten enthalten Lernstand, Namen und Kohortenzugehörigkeit; im
+Diese Seiten enthalten Lernstand und Namen; im
 Browser-Cache blieben sie auch nach dem Abmelden und auf geteilten Geräten
 liegen. Ebenfalls nicht zwischengespeichert wird alles außer GET.
 
@@ -307,7 +414,7 @@ Cookie`, Route `force-dynamic`. Personenbezogene Antworten landen in keinem
 - **Same-Site-Voraussetzung:** Das Sitzungscookie bleibt unverändert
   host-only, `httpOnly`, `SameSite=Lax`. Der Browser schickt es nur mit, wenn
   Hub und App same-site sind (gemeinsame registrierbare Domain). Unter
-  `*.vercel.app` ist das nicht der Fall; dort antwortet die Route dem Hub mit 401. Die Cookie-Attribute werden dafür ausdrücklich nicht gelockert.
+  Plattform-Adressen wie `*.up.railway.app` oder `*.vercel.app` (Public Suffix) ist das nicht der Fall; dort antwortet die Route dem Hub mit 401. Die Cookie-Attribute werden dafür ausdrücklich nicht gelockert.
 - **Restrisiko:** Eine XSS-Lücke in der freigegebenen Hub-Origin könnte über
   diese Route die Wiederholungsdaten der angemeldeten Person lesen — nur
   lesen, nur diese Route. Deshalb genau eine Origin und Vorgabe aus.

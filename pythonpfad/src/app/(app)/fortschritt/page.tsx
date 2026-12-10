@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { getDashboardData } from '@/server/services/progress-service';
 import { getMotivationSummary } from '@/server/services/motivation-service';
 import { getKnowledgeMap } from '@/server/services/knowledge-service';
@@ -37,7 +37,7 @@ const BAND_TONE = {
 } as const;
 
 export default async function ProgressPage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
   // Ist die Landkarte abgeschaltet, wird sie gar nicht erst berechnet. Ein
   // Schalter, der nur die Anzeige unterdrückt, spart nichts.
   const landkarteAn = isEnabled('WISSENSLANDKARTE');

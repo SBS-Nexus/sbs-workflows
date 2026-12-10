@@ -80,10 +80,9 @@ Aufgabe braucht auffällig viele Hinweise? Nicht beantwortbar ist: Wer war das?
 
 ## 3. Cookies
 
-| Cookie               | Inhalt              | Eigenschaften                                              | Zweck                                |
-| -------------------- | ------------------- | ---------------------------------------------------------- | ------------------------------------ |
-| `pythonpfad_session` | opakes Zufallstoken | `httpOnly`, `SameSite=Lax`, `secure` (Produktion), 30 Tage | Anmeldung                            |
-| `pythonpfad_csrf`    | Zufallswert         | für JavaScript lesbar, sonst wie oben                      | Schutz vor Anfragen fremder Herkunft |
+| Cookie               | Inhalt              | Eigenschaften                                              | Zweck     |
+| -------------------- | ------------------- | ---------------------------------------------------------- | --------- |
+| `pythonpfad_session` | opakes Zufallstoken | `httpOnly`, `SameSite=Lax`, `secure` (Produktion), 30 Tage | Anmeldung |
 
 Zusätzlich liegt im `localStorage` die Farbschema-Auswahl. Beides ist technisch
 notwendig; es gibt keine Analyse- oder Werbe-Cookies.
@@ -116,7 +115,12 @@ Datei wird im Browser erzeugt und nirgends zwischengespeichert.
 ### Konto löschen
 
 **Profil → Konto löschen**, mit Bestätigung durch Eingabe des Wortes
-`LÖSCHEN`. Die Löschung wirkt sofort und vollständig: Alle nutzerbezogenen
+`LÖSCHEN` und zusätzlich durch das Passwort. Wer sich über das gemeinsame
+Lernpfade-Konto anmeldet, bestätigt stattdessen mit einer frischen Anmeldung
+dort; sie darf höchstens zehn Minuten zurückliegen (`auth_time` im ID-Token).
+So reicht eine offene Sitzung an einem fremden Gerät nicht zum Löschen.
+Gelöscht werden die Daten in PythonPfad, das Lernpfade-Konto selbst bleibt.
+Die Löschung wirkt sofort und vollständig: Alle nutzerbezogenen
 Beziehungen sind `onDelete: Cascade`, sodass ein einziger Aufruf sämtliche
 Daten entfernt – Abgaben, Kompetenzstand, Lektionsfortschritt, Wiederholungen,
 Projekte, Lernsitzungen, Tutor-Antworten, Lernpfade und Sitzungen.
@@ -124,6 +128,8 @@ Projekte, Lernsitzungen, Tutor-Antworten, Lernpfade und Sitzungen.
 Ein Integrationstest prüft nach der Löschung jede dieser Tabellen einzeln auf
 null verbleibende Einträge, ein End-to-End-Test den gesamten Ablauf
 einschließlich der anschließend fehlschlagenden Anmeldung.
+`tests/integration/konto-loeschen.test.ts` prüft die Bestätigung: Wort,
+Passwort, die Frische der zentralen Anmeldung und die Ratenbegrenzung.
 
 Die anonymen Analyseereignisse bleiben bestehen. Sie enthalten keinen
 Personenbezug und lassen sich der gelöschten Person nicht zuordnen.
@@ -170,6 +176,12 @@ erfährt, wer die Anwendung nutzt.
 ---
 
 ## Nachtrag: Sichtbarkeit in Kohorten
+
+> **Stillgelegt seit E5.6 (02.12.2026).** Organisationen und Kohorten gibt es
+> nur noch auf der Lernplattform; dort gelten dieselben Stufen (Summen erst ab
+> drei Personen, namentlich nur mit Einwilligung). In PythonPfad werden keine
+> Kohortendaten mehr erhoben. Die Tabellen waren bei der Zählung leer. Der
+> folgende Abschnitt beschreibt den früheren Stand.
 
 Mit dem Organisationsbereich kommt eine Frage hinzu, die es vorher nicht gab:
 Wer darf den Lernstand einer Person sehen?

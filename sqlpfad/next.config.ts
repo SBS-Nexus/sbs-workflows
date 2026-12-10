@@ -3,33 +3,18 @@ import type { NextConfig } from 'next';
 /**
  * Sicherheits-Header.
  *
- * Die CSP ist strenger als bei PythonPfad, und zwar aus einem inhaltlichen
+ * Die Content Security Policy steht NICHT hier: Sie trägt einen Nonce, der
+ * für jede Anfrage neu ist, und wird deshalb in `src/proxy.ts` gesetzt
+ * (E05D, Aufbau in `src/server/security/csp.ts`). Browser wenden mehrere
+ * CSP-Kopfzeilen gemeinsam an: Eine zweite ohne den Nonce würde hier die
+ * Inline-Skripte blockieren.
+ *
+ * Sie ist strenger als bei PythonPfad, und zwar aus einem inhaltlichen
  * Grund: Dort läuft eine WebAssembly-Laufzeit im Browser, deshalb braucht sie
  * `'wasm-unsafe-eval'` und einen Worker aus einem Blob. SQLPfad führt nichts im
  * Browser aus – T-SQL läuft auf dem Server. Beide Ausnahmen entfallen damit
- * ersatzlos.
- *
- * Es wird kein CDN kontaktiert. Schriften liegen selbst gehostet unter
- * `font-src 'self'`, damit bei keinem Seitenaufruf die IP-Adresse der
- * Lernenden an Dritte gemeldet wird.
+ * ersatzlos. Es wird kein CDN kontaktiert; Schriften liegen selbst gehostet.
  */
-const isDev = process.env.NODE_ENV !== 'production';
-
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  // In der Entwicklung benötigt der Next.js-Dev-Overlay 'unsafe-eval'.
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  `connect-src 'self'${isDev ? ' ws: http://localhost:*' : ''}`,
-  "worker-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  'upgrade-insecure-requests',
-].join('; ');
 
 /*
  * Hinweis zu `Strict-Transport-Security`: Diese Kopfzeile steht bewusst NICHT
@@ -39,7 +24,6 @@ const contentSecurityPolicy = [
  * das soll sie nicht.
  */
 const securityHeaders = [
-  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

@@ -26,7 +26,9 @@ defaults:
 jobs:
   pruefen:
     name: Typecheck, Lint, Tests, Build
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: Im Runner-Image ubuntu26/20261207.23 fehlen die Ubuntu-Paketquellen,
+    # `playwright install --with-deps` findet dort die Schriftpakete nicht (10.12.2026).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     services:
@@ -88,6 +90,13 @@ jobs:
 
       - name: Unit- und Integrationstests
         run: npm run test
+
+      # Dieselbe Python-Version wie Pyodide im Browser (package.json: pyodide 314.x),
+      # statt der zufälligen des Runner-Images.
+      - name: Python wie im Browser
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
 
       - name: Musterlösungen prüfen
         run: |

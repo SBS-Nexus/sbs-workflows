@@ -27,8 +27,11 @@ import {
 
 const FRAGEN = placementQuestions.map((f) => placementQuestionSchema.parse(f));
 
+// Ziel mit ganzem Kurs: So prüfen die Tests hier weiterhin, dass die
+// Einstufung nichts kürzt. Den Zuschnitt nach Lernziel prüft
+// tests/integration/lernziel-pfad.test.ts.
 const EINSTELLUNGEN: OnboardingInput = {
-  learningGoal: 'GENERAL',
+  learningGoal: 'DEVELOPER',
   experience: 'NONE',
   dailyTimeBudget: 20,
   pace: 'STEADY',
@@ -88,7 +91,9 @@ describe('Onboarding mit Einstufung', () => {
     // Der Ausdruck in tests/unit/placement.test.ts bewacht die FUNKTION;
     // diese Spalte bewachte niemand. Nachgestellt: angehängt blieben alle
     // Tore grün.
-    expect(pfad.rationale).toBe(pfadBegruendung(bandZuPunktzahl(user.placementScore!)));
+    expect(pfad.rationale).toBe(
+      pfadBegruendung(bandZuPunktzahl(user.placementScore!), EINSTELLUNGEN.learningGoal),
+    );
   });
 
   it('lässt kein Zwischenergebnis zurück: entweder alles oder nichts', async () => {
@@ -172,7 +177,7 @@ describe('Onboarding mit Einstufung', () => {
     });
     expect(pfad.lessonSlugs.length).toBe(imKurs);
     // Ohne Einstufung steht die neutrale Begründung — bisher ungeprüft.
-    expect(pfad.rationale).toBe(pfadBegruendung(null));
+    expect(pfad.rationale).toBe(pfadBegruendung(null, EINSTELLUNGEN.learningGoal));
   });
 
   it('weist einen zweiten Durchlauf ab, statt die Einstufung zu überschreiben', async () => {

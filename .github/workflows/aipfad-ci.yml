@@ -30,7 +30,9 @@ defaults:
 jobs:
   pruefen:
     name: Format, Lint, Typecheck, Tests, Build
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: Im Runner-Image ubuntu26/20261207.23 fehlen die Ubuntu-Paketquellen,
+    # `playwright install --with-deps` findet dort die Schriftpakete nicht (10.12.2026).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     services:
@@ -57,6 +59,11 @@ jobs:
       # Server samt Konfigurationsprüfung.
       CRON_SECRET: 'ci-testgeheimnis-kein-echtes-geheimnis'
       RETENTION_MODE: 'dry-run'
+      # E07: Pflichtvariable ohne Vorgabewert. Testwert, kein Geheimnis.
+      AUDIT_RETENTION_DAYS: '365'
+      # E04C: Die E2E-Tests löschen ein Konto. In Bereitstellungen bleibt der
+      # Schalter aus, bis Sicherungen belegt sind (docs/DEPLOYMENT.md).
+      FEATURE_KONTO_LOESCHEN: 'an'
       SEED_DEMO_USERS: 'false'
 
     steps:

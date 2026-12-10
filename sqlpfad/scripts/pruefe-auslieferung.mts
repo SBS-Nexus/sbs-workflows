@@ -143,6 +143,14 @@ async function main(): Promise<void> {
   for (const name of pflicht) {
     if (!kopf.get(name)) melde('Kopfzeilen', `${name} fehlt.`);
   }
+  // Seit E05D laufen Skripte nur mit dem Nonce der Anfrage.
+  const skripte =
+    (kopf.get('content-security-policy') ?? '')
+      .split('; ')
+      .find((teil) => teil.startsWith('script-src ')) ?? '';
+  if (!/'nonce-[^']+'/.test(skripte) || skripte.includes("'unsafe-inline'")) {
+    melde('Kopfzeilen', `script-src ohne Nonce oder mit 'unsafe-inline': ${skripte || 'fehlt'}`);
+  }
   notiz('✓ Sicherheitskopfzeilen geprüft');
 
   // --- 6. Manifest und die darin genannten Symbole -------------------------

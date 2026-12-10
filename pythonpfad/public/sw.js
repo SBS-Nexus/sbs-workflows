@@ -10,7 +10,7 @@
  *       benutzen und muss beim nächsten Besuch nicht wieder warten.
  *
  *   NEIN: jede HTML-Seite des angemeldeten Bereichs. Diese Seiten enthalten
- *       den persönlichen Lernstand, Namen und Kohortenzugehörigkeit. Sie im
+ *       den persönlichen Lernstand und den Namen. Sie im
  *       Browser-Cache abzulegen hieße, personenbezogene Daten dort zu
  *       hinterlassen, wo sie nach dem Abmelden und auf geteilten Geräten
  *       nichts zu suchen haben. Der Zugewinn – Lektionen offline lesen –

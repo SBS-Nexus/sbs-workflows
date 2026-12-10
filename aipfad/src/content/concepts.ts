@@ -490,4 +490,42 @@ export const concepts: ConceptDraft[] = [
     difficulty: 4,
     prerequisiteSlugs: ['tool-berechtigung', 'belegte-antwort'],
   },
+
+  // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
+  {
+    slug: 'vertrauliche-eingaben',
+    name: 'Vertrauliche Eingaben',
+    description:
+      'Was in einen Prompt gehört und was nicht: Personenbezogene Daten (Art. 4 Nr. 1 DSGVO), besonders schutzwürdige Daten wie Gesundheitsangaben (Art. 9 DSGVO), Zugangsdaten und Geschäftsgeheimnisse gehören nur in Werkzeuge, die die Organisation dafür freigegeben und vertraglich abgesichert hat, oder werden vorher entfernt. Pseudonymisierte Daten bleiben personenbezogen.',
+    difficulty: 2,
+    prerequisiteSlugs: ['prompt-ziel-und-kontext'],
+  },
+  {
+    slug: 'menschliche-verantwortung',
+    name: 'Ergebnisse prüfen und verantworten',
+    description:
+      'Ein KI-Ergebnis ist ein Entwurf. Wie gründlich er geprüft wird, richtet sich nach den Folgen eines Fehlers; Zahlen, Fristen, Zitate und Rechtsaussagen werden an der Quelle geprüft. Die Verantwortung trägt, wer das Ergebnis verwendet, und Entscheidungen über Menschen trifft ein Mensch.',
+    difficulty: 2,
+    prerequisiteSlugs: ['halluzination'],
+  },
+  {
+    slug: 'ki-verordnung-risikostufen',
+    name: 'Rollen und Risikostufen der KI-Verordnung',
+    description:
+      'Die KI-Verordnung (EU) 2024/1689 unterscheidet Anbieter, die ein KI-System entwickeln und unter eigenem Namen anbieten, und Betreiber, die es in eigener Verantwortung beruflich einsetzen. Sie regelt nach Risiko: verbotene Praktiken (Art. 5), Hochrisiko-Bereiche (Anhang III), Transparenzpflichten (Art. 50) und alle übrigen Systeme, für die vor allem die KI-Kompetenz gilt.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ki-faehigkeiten-und-grenzen'],
+  },
+  {
+    slug: 'ki-kompetenz',
+    name: 'KI-Kompetenz nach Art. 4',
+    description:
+      'Anbieter und Betreiber ergreifen Maßnahmen, um die KI-Kompetenz ihres Personals zu fördern, zugeschnitten auf Vorwissen, Erfahrung, Einsatzkontext und betroffene Personen (Art. 4 in der Fassung der Verordnung (EU) 2026/1744). Wirksam sind rollenbezogene Schulung, klare Freigaben für Werkzeuge und Daten sowie regelmäßige Auffrischung.',
+    difficulty: 3,
+    prerequisiteSlugs: [
+      'ki-verordnung-risikostufen',
+      'vertrauliche-eingaben',
+      'menschliche-verantwortung',
+    ],
+  },
 ];

@@ -5,6 +5,7 @@ import { completeOnboarding, freshAccount, register } from './helpers';
 import {
   beschriftungen,
   erwarteKeineSchwerenAxeBefunde,
+  erwarteAnderePfade,
   erwartePlattformleiste,
   erwarteSichtbarenFokus,
   erwarteWirklichSichtbar,
@@ -14,6 +15,7 @@ import {
   sichtbareHauptnavigation,
   stil,
   tabBis,
+  uebergaengeAbwarten,
 } from './shell-pruefung';
 
 /**
@@ -28,13 +30,7 @@ import {
 
 const LANGER_NAME = 'Maximiliane-Alexandra von Testhausen-Langenberg';
 const VERTRAG = ['Überblick', 'Lernen', 'Üben', 'Projekte', 'Wiederholen', 'Profil'];
-const MENUE = [
-  'Profil und Einstellungen',
-  'Code-Labor',
-  'Organisationen',
-  'Tastaturkürzel',
-  'Abmelden',
-];
+const MENUE = ['Profil und Einstellungen', 'Code-Labor', 'Tastaturkürzel', 'Abmelden'];
 const BREITEN = [375, 639, 640, 700, 900, 1279, 1280];
 const SHOTS = 'test-results/screenshots';
 
@@ -85,6 +81,7 @@ test('Vertrag auf jeder Breite: gleiche Bereiche, gleiche Reihenfolge, alles err
       );
 
       await erwartePlattformleiste(page);
+      await erwarteAnderePfade(page, 'python');
 
       // Sitzung und Zusatzziele: über das Menü, im Bild, nicht abgeschnitten.
       const knopf = menueKnopf(page);
@@ -278,8 +275,15 @@ test('Theme, Bewegung und Fokusfarbe der Shell; axe ohne schwere Befunde', async
       await schalter.click();
     }
     await expect(page.locator('html')).toHaveAttribute('data-theme', thema);
-    const flaeche = await stil(kopf, 'background-color');
-    expect(flaeche).toBe(thema === 'dark' ? 'rgb(21, 26, 36)' : 'rgb(255, 255, 255)');
+    /*
+     * Das Attribut steht sofort, die Farben folgen unter „Bewegung reduzieren"
+     * erst nach einem 0,01-ms-Übergang (siehe `uebergaengeAbwarten`). Deshalb
+     * die Kopffläche wartend prüfen und erst danach die Kontraste messen.
+     */
+    // Learning-OS-Tinte und -Papier aus dem Token-Vertrag (--los-ton-900, --los-surface).
+    const flaeche = thema === 'dark' ? 'rgb(21, 27, 25)' : 'rgb(251, 251, 246)';
+    await expect(kopf, `${thema}: Kopffläche`).toHaveCSS('background-color', flaeche);
+    await uebergaengeAbwarten(page);
     expect(
       kontrast(await stil(ruhig, 'color'), flaeche),
       `${thema}: ruhiger Eintrag`,

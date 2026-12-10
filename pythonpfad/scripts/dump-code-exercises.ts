@@ -3,12 +3,18 @@
  *
  * Damit lassen sich die Musterlösungen gegen ihre eigenen Testfälle prüfen,
  * bevor Inhalte veröffentlicht werden (siehe scripts/verify_solutions.py).
+ *
+ * Zusätzlich werden die Beispielprogramme der Lektionen und die Aufgaben
+ * „Ausgabe vorhersagen“ exportiert: Ihre hinterlegte Ausgabe muss genau der
+ * entsprechen, die Python wirklich erzeugt. Eine falsche Vorhersage würde
+ * richtige Antworten als falsch werten. Programme mit input() bleiben außen
+ * vor, weil ihre Ausgabe von den Eingaben abhängt.
  */
 import { rawCourse, projects } from '../src/content';
 
 interface DumpEntry {
   slug: string;
-  kind: 'exercise' | 'project';
+  kind: 'exercise' | 'project' | 'example';
   solution: string;
   sourceChecks: Array<{ id: string; mustMatch?: string; mustNotMatch?: string; message: string }>;
   tests: Array<{
@@ -55,6 +61,31 @@ for (const project of projects) {
     sourceChecks: [],
     tests: project.tests,
   });
+}
+
+function ausgabe(slug: string, code: string, erwartet: string): void {
+  if (/\binput\(/.test(code)) return;
+  entries.push({
+    slug,
+    kind: 'example',
+    solution: code,
+    sourceChecks: [],
+    tests: [{ id: 'ausgabe', name: 'Hinterlegte Ausgabe', expectedStdout: erwartet }],
+  });
+}
+
+for (const mod of rawCourse.modules) {
+  for (const lesson of mod.lessons) {
+    ausgabe(`beispiel:${lesson.slug}`, lesson.workedExample.code, lesson.workedExample.output);
+    for (const exercise of lesson.exercises) {
+      if (exercise.payload.kind !== 'predictOutput') continue;
+      ausgabe(
+        `vorhersage:${exercise.slug}`,
+        exercise.payload.code,
+        exercise.payload.expectedOutput,
+      );
+    }
+  }
 }
 
 process.stdout.write(JSON.stringify(entries, null, 2));

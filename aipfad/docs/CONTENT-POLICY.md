@@ -33,10 +33,13 @@ illustratives Beispiel gekennzeichnet, nicht als aktuelle Tatsachenbehauptung
 
 ## Keine Rechtsberatung
 
-Governance-/Rechtsinhalte (EU AI Act, DSGVO usw.) sind nicht Teil dieser
-Ausbaustufe. Sollten sie in einer späteren Ausbaustufe ergänzt werden, gilt
-ab dann durchgehend: "Informations- und Lerninhalt, keine individuelle
-Rechtsberatung."
+Seit LP-12 („KI verantwortungsvoll einsetzen“) enthält AIPfad erste
+Governance- und Rechtsinhalte (KI-Verordnung, DSGVO). Dafür gilt
+durchgehend: "Informations- und Lerninhalt, keine individuelle
+Rechtsberatung." Jede solche Einheit nennt den Stand der Rechtslage, stützt
+sich auf Primärquellen (EUR-Lex) und steht mit Abrufdatum und nächstem
+Prüftermin in `docs/QUELLEN.md`. Die Einstufung ist `EVOLVING`; Fristen und
+Fassungen werden mit Datum genannt, nicht als zeitlose Tatsache.
 
 ## Keine Platzhalter als "fertig"
 

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { completeOnboarding, freshAccount, login, register, waitForPythonReady } from './helpers';
+import { erwarteKeineSchwerenAxeBefunde } from './feedback-pruefung';
 
 /**
  * Der geforderte Ende-zu-Ende-Ablauf in einem zusammenhängenden Test:
@@ -149,7 +150,7 @@ test('führt eine Code-Aufgabe aus und bewertet sie automatisch', async ({ page 
   await expect(editor).toBeVisible({ timeout: 30_000 });
 
   await editor.click();
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type(
     'grundgebuehr = 40\nstundenpreis = 12\nstunden = 5\ngesamt = grundgebuehr + stundenpreis * stunden\nprint(gesamt)',
   );
@@ -218,7 +219,7 @@ test('stoppt eine Endlosschleife über den Stopp-Knopf', async ({ page }) => {
   await waitForPythonReady(page);
 
   await editor.click();
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('print("los")\nwhile True:\n    pass\n');
 
   await page.getByRole('button', { name: /Ausführen/ }).click();
@@ -248,6 +249,39 @@ test('schützt angemeldete Bereiche und meldet ab', async ({ page }) => {
   await expect(page).toHaveURL(/\/anmelden/);
 });
 
+test('überall abmelden beendet die Sitzungen auf allen Geräten', async ({ page, browser }) => {
+  // Wer im Profil ein fremdes Gerät sieht, muss es loswerden können, ohne das
+  // Passwort zu ändern. Geprüft wird deshalb das andere Gerät, nicht nur dieses.
+  const account = freshAccount();
+  await register(page, account);
+  await completeOnboarding(page);
+
+  const zweitesGeraet = await browser.newContext({ locale: 'de-DE' });
+  const zweiteSeite = await zweitesGeraet.newPage();
+  await login(zweiteSeite, account);
+  await zweiteSeite.waitForURL(/\/(fortschritt|lernen)/);
+
+  await test.step('das Profil zeigt beide Geräte, dieses markiert', async () => {
+    await page.goto('/profil');
+    const geraete = page.getByRole('list', { name: 'Angemeldete Geräte' }).getByRole('listitem');
+    await expect(geraete).toHaveCount(2);
+    await expect(geraete.filter({ hasText: '(dieses Gerät)' })).toHaveCount(1);
+    await erwarteKeineSchwerenAxeBefunde(page, 'Profil mit Geräten');
+  });
+
+  await test.step('nach „Überall abmelden“ ist auch das andere Gerät abgemeldet', async () => {
+    await page.getByRole('button', { name: 'Überall abmelden' }).click();
+    await page.waitForURL('/');
+    await page.goto('/profil');
+    await expect(page).toHaveURL(/\/anmelden/);
+
+    await zweiteSeite.goto('/profil');
+    await expect(zweiteSeite).toHaveURL(/\/anmelden/);
+  });
+
+  await zweitesGeraet.close();
+});
+
 test('erlaubt Datenexport und Kontolöschung', async ({ page }) => {
   const account = freshAccount();
   await register(page, account);
@@ -261,7 +295,16 @@ test('erlaubt Datenexport und Kontolöschung', async ({ page }) => {
   const datei = await download;
   expect(datei.suggestedFilename()).toMatch(/^pythonpfad-daten-\d{4}-\d{2}-\d{2}\.json$/);
 
+  // Das Wort allein reicht nicht: Ohne das richtige Passwort bleibt das Konto.
   await page.getByRole('button', { name: /Löschung vorbereiten/ }).click();
+  await page.getByLabel('Dein Passwort').fill('falsches-passwort-123');
+  await page.getByLabel('Bestätigung').fill('LÖSCHEN');
+  await page.getByRole('button', { name: /Konto endgültig löschen/ }).click();
+  await expect(
+    page.getByText('Das Passwort stimmt nicht. Es wurde nichts gelöscht.'),
+  ).toBeVisible();
+
+  await page.getByLabel('Dein Passwort').fill(account.password);
   await page.getByLabel('Bestätigung').fill('LÖSCHEN');
   await page.getByRole('button', { name: /Konto endgültig löschen/ }).click();
 

@@ -83,7 +83,7 @@ describe('PythonPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
 
     const stand = await readPlatformProgressSource(anna, { now: NOW });
     expect(stand).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       source: 'python',
       generatedAt: NOW.toISOString(),
       participation: { hasActivity: false },
@@ -92,7 +92,11 @@ describe('PythonPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
       concepts: { observed: 0, ready: 0, criterion: 'prerequisite-ready' },
       activity: { lastActiveAt: null },
       projects: { kind: 'accepted', done: 0, total: projekte },
+      modules: expect.any(Array),
     });
+    // E5.7: Stand je Modul teilt dieselben Lektionen auf.
+    expect(stand.modules.reduce((summe, m) => summe + m.total, 0)).toBe(stand.lessons.total);
+    expect(stand.modules.every((m) => m.completed === 0)).toBe(true);
   });
 
   it('zählt nur eigene Belege — Lektionen, Wiederholungen, Konzepte, Projekte, letzte Aktivität', async () => {
@@ -187,6 +191,9 @@ describe('PythonPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
     const stand = await readPlatformProgressSource(anna, { now: NOW });
     expect(stand.participation).toEqual({ hasActivity: true });
     expect(stand.lessons).toEqual({ completed: 2, total: lektionen.length });
+    expect(stand.modules.reduce((summe, m) => summe + m.completed, 0)).toBe(
+      stand.lessons.completed,
+    );
     expect(stand.reviews).toEqual({ due: 2 });
     expect(stand.concepts).toEqual({ observed: 3, ready: 2, criterion: 'prerequisite-ready' });
     expect(stand.projects).toEqual({

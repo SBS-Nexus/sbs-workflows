@@ -10,15 +10,21 @@ ergänzt um die für AIPfad relevanten Unterschiede dieser Ausbaustufe.
 - Sitzungen: opake 32-Byte-Token, in der Datenbank liegt nur der
   SHA-256-Hash. Cookie `httpOnly`, `SameSite=Lax`, `Secure` sobald `APP_URL`
   auf `https` zeigt. Siehe `src/server/auth/session.ts`.
+- Sitzungslebenszyklus (E05A): feste Laufzeit 30 Tage, dazu Leerlauf-Ablauf
+  nach sieben Tagen ohne Nutzung (`lastSeenAt`, höchstens alle 15 Minuten
+  fortgeschrieben). Im Profil stehen die angemeldeten Geräte, beschrieben aus
+  der Browserkennung, die bei der Anmeldung gespeichert wurde; „Überall
+  abmelden“ beendet jede Sitzung der Person, auch die aktuelle.
 - CSRF: Origin-Prüfung in `src/proxy.ts` samt der eingebauten Herkunftsprüfung
   von Next.js für Server Actions, dazu `SameSite=Lax` auf dem Sitzungscookie —
   Letzteres verhindert, dass bei einer seitenfremden POST-Anfrage überhaupt
-  eine Sitzung mitgeschickt wird. Das in `src/server/auth/session.ts`
-  vorbereitete Double-Submit-Verfahren (`assertCsrf`, `AuthSession.csrfSecret`)
-  ist derzeit NICHT aktiv: es wird von keiner Server Action aufgerufen. Es ist
-  für eine spätere Ausbaustufe angelegt und darf bis dahin nicht als
-  wirksame Maßnahme gezählt werden (Sicherheitsprüfung zu PR #29).
-  und der eingebauten Server-Actions-Origin-Prüfung von Next.js.
+  eine Sitzung mitgeschickt wird. Ein Double-Submit-Token gibt es bewusst
+  nicht (E05C): Alle Schreibzugriffe mit Sitzung laufen über Server Actions,
+  kein Route Handler ändert mit dem Sitzungscookie etwas. Das früher
+  vorbereitete, nie angebundene Verfahren ist entfernt, weil ungenutzter
+  Sicherheitscode Schutz nur vortäuscht. Die Spalte `AuthSession.csrfSecret`
+  wird bis E05E noch geschrieben, aber nirgends gelesen; das prüft
+  `tests/unit/csrf-entscheidung.test.ts`.
 - Ratenbegrenzung: gleitendes Fenster in PostgreSQL
   (`src/server/security/rate-limit.ts`, Tabelle `rate_limit_buckets`) für
   Login, Registrierung, Aufgaben-Abgabe und Lab-Interaktionen. Der Zähler ist
@@ -49,6 +55,83 @@ ergänzt um die für AIPfad relevanten Unterschiede dieser Ausbaustufe.
   bei unbekannter Adresse, und meldet in beiden Fällen dieselbe neutrale
   Meldung ("E-Mail-Adresse oder Passwort stimmen nicht") — dort ist die
   Zeit- und Antwortgleichheit bewusst vollständig durchgehalten.
+
+## Anmeldung über das gemeinsame Konto (E4.2)
+
+Plan und Begründung: `docs/E4-2-BAUPLAN.md` im Repository-Wurzelverzeichnis.
+Das gemeinsame Konto (konto.lernpfade.net, ZITADEL) bestätigt, wer jemand
+ist. Sitzung, Rollen und Lernstand bleiben in AIPfad; nach der Rückkehr gilt
+das Sitzungsverfahren oben unverändert.
+
+- **Schalter:** `FEATURE_ZENTRALE_ANMELDUNG` (`aus` als Vorgabe). Ohne die
+  vier `AUTH_*`-Werte antworten `/auth/*` mit 404. Eine halbe Konfiguration
+  verhindert den Start (`src/server/env.ts`). Mit `an` leiten `/anmelden` und
+  `/registrieren` weiter, und `loginAction()` und `registerAction()` nehmen
+  auch bei direktem Aufruf nichts mehr an.
+- **Ablauf:** OpenID Connect, Code-Flow mit PKCE (S256), `state`, `nonce` und
+  Client-Secret (`client_secret_basic`), über `openid-client`
+  (`src/server/auth/zentral.ts`). Das ID-Token wird auf Signatur (RS256),
+  Aussteller, Zielgruppe, Ablauf und `nonce` geprüft.
+- **Zustand:** `state`, `nonce`, PKCE-Verifier und Ziel liegen in einem
+  HMAC-SHA256-signierten Cookie (`src/server/auth/zentral-zustand.ts`),
+  dreißig Minuten gültig und nur einmal verwendbar. Es ist `httpOnly` und
+  `SameSite=Lax`, unter https mit `__Host-`-Präfix. Dreißig statt zehn
+  Minuten, weil eine Registrierung mit Bestätigungsmail im ersten Rundgang
+  13 Minuten dauerte.
+- **Verlorener Zustand:** Kommt die Rückkehr mit Code, aber ohne gültigen
+  Zustand an, startet AIPfad die Anmeldung genau einmal neu
+  (`nachVerlorenemZustand()`). Der mitgebrachte Code wird nie eingelöst,
+  eine untergeschobene Anmeldung (Login-CSRF) bleibt ausgeschlossen. Der
+  zweite Versuch trägt ein Kennzeichen im `state`; scheitert auch er, etwa
+  bei gesperrten Cookies, erscheint die Hinweisseite statt einer Schleife.
+- **Rücksprungziele:** nur relative Pfade derselben App (`sicheresZiel()`),
+  nie in `/auth`, `/anmelden`, `/registrieren` oder `/api`. Damit gibt es
+  keinen offenen Redirect.
+- **Kontoregeln** (`src/server/auth/zentral-konto.ts`): Treffer über `sub`.
+  Ohne Treffer zählt nur eine **bestätigte** Adresse (`email_verified`). Ein
+  vorhandenes Konto wird nur verbunden, solange es noch mit keinem anderen
+  `sub` verbunden ist. Eine unbestätigte Adresse verbindet und erzeugt nie
+  etwas. So kann niemand über eine fremde Adresse ein Konto übernehmen oder
+  eine Adresse für die echte Person blockieren.
+- **Verwaltungsrechte** nur mit zweitem Faktor (`amr` enthält `mfa`).
+- **Abmelden:** Endet die Sitzung in AIPfad, geht es zum `end_session_endpoint`
+  des Kontos (`id_token_hint`, `post_logout_redirect_uri` auf die
+  Startseite). Das ID-Token liegt dafür an der Sitzung
+  (`AuthSession.oidcIdToken`); es enthält nur, was ohnehin im Konto steht.
+- **Rückkanal-Abmeldung:** `POST /auth/abmelden-rueckkanal` nach OpenID
+  Connect Back-Channel Logout 1.0, Abschnitt 2.6: Signatur gegen die JWKS des
+  Kontos, Aussteller, Zielgruppe, `iat` höchstens fünf Minuten alt, `jti`,
+  das Logout-Ereignis, `sid` oder `sub`, kein `nonce`. Beendet werden nur
+  Sitzungen, die über das gemeinsame Konto entstanden sind.
+- **Konto-Ereignisse (E05B):** Die Rückkanal-Abmeldung meldet nur das
+  Abmelden. Für Passworttausch (`user.human.password.changed`), Sperre
+  (`user.locked`), Deaktivierung (`user.deactivated`) und Löschung
+  (`user.removed`) schickt ZITADEL das Ereignis über eine Ausführung
+  (Actions v2) an `POST /auth/konto-ereignis`. Die Route beendet dann alle
+  Sitzungen der Person, die vor dem Ereignis entstanden sind. Das gilt auch
+  für eigene Sitzungen aus der Zeit vor der Verbindung.
+  - Die Signatur `ZITADEL-Signature` ist HMAC-SHA256 über `<t>.<Inhalt>`
+    mit einem eigenen Schlüssel je App (`AUTH_EREIGNIS_SCHLUESSEL`, ZITADEL
+    erzeugt ihn), Vergleich in konstanter Zeit, `t` höchstens 300 s
+    entfernt.
+  - Ohne Schlüssel gibt es die Route nicht (404). Falsche Signatur ergibt
+    401 und beendet nichts.
+  - Der Hub (www.lernpfade.net) nimmt dieselben Ereignisse an. Seine
+    Sitzung liegt nur verschlüsselt im Cookie. Darum vermerkt er `sub` mit
+    dem Zeitpunkt in seiner Datenbank, und jede Hub-Sitzung, die vorher
+    begann, gilt nicht mehr. Ist die Datenbank nicht erreichbar, gilt die
+    Sitzung für diese Anfrage nicht. Der Hub löscht den Vermerk 31 Tage
+    nach dem letzten Ereignis; ein Lauf im Server räumt stündlich auf.
+  - Ein Ereignis zweimal schadet nicht: Wer sich nach dem Ereignis angemeldet
+    hat, behält die Sitzung, auch wenn das Ereignis später ankommt oder
+    wieder eingespielt wird.
+  - Beim Passworttausch steht im Inhalt der Hash des neuen Passworts
+    (`event_payload`). Die Route liest dieses Feld nicht und protokolliert
+    den Inhalt nie.
+  - Protokolliert werden nur Art, Anzahl der beendeten Sitzungen und
+    Verzögerung, ohne `sub`.
+- **Protokolle** enthalten weder Adresse noch Name noch Token, nur gekürzte
+  Konto-IDs und Gründe.
 
 ## Kein Live-KI-Aufruf in dieser Ausbaustufe
 
@@ -85,8 +168,13 @@ Formulardaten werden nie ungeprüft in eine Datenbankabfrage oder Antwort
 
 ## Sicherheits-Header
 
-Strikte Content-Security-Policy ohne `unsafe-eval` in Produktion (siehe
-`next.config.ts`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+Strikte Content-Security-Policy mit Nonce (E05D): `src/proxy.ts` erzeugt
+für jede Anfrage einen neuen Nonce und setzt die Richtlinie aus
+`src/server/security/csp.ts`. Skripte laufen nur mit diesem Nonce
+(`'strict-dynamic'` für nachgeladene Seitenbündel), ohne `unsafe-inline` und
+in Produktion ohne `unsafe-eval`. `style-src` behält `unsafe-inline`, weil
+React `style`-Attribute setzt. Die übrigen Kopfzeilen setzt
+`next.config.ts`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: strict-origin-when-cross-origin`, eingeschränkte
 `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`. HSTS wird
 in `src/proxy.ts` nur gesetzt, wenn `APP_URL` tatsächlich auf `https` zeigt.
@@ -97,7 +185,22 @@ in `src/proxy.ts` nur gesetzt, wenn `APP_URL` tatsächlich auf `https` zeigt.
   usw.) und anonyme Produktanalyse (`AnalyticsEvent`) sind strikt getrennt;
   `AnalyticsEvent` hat keinen Fremdschlüssel auf `User`.
 - Jeder Fremdschlüssel auf `User` hat `onDelete: Cascade` – ein einziges
-  `prisma.user.delete()` entfernt sämtliche personenbezogenen Daten.
+  `prisma.user.delete()` entfernt die **nutzereigenen** Zeilen.
+- **Seit E07 heißt das nicht mehr „sämtliche personenbezogenen Daten".**
+  `AuditEvent` ist plattformeigen und trägt absichtlich keinen
+  Fremdschlüssel auf `User`: Sein Akteursabdruck (`actorUserId`, eine
+  Kennung, kein Name und keine Adresse) überdauert die Kontolöschung. Ohne
+  diese Eigenschaft löschte eine Kontolöschung die Spur ihrer selbst.
+  Solche Zeilen verschwinden allein über die Auditfrist
+  (`AUDIT_RETENTION_DAYS`); einen fachlichen Löschpfad für eine einzelne
+  Zeile gibt es nicht. Wer also nach einer Kontolöschung fragt, bekommt die
+  genaue Antwort: nutzereigene Daten sind weg, der minimale Akteursabdruck
+  bleibt bis zum Ablauf seiner Frist. Dieses Dokument trifft dazu keine
+  rechtliche Einordnung.
+- Personenbezug und Lebenszyklus sind **zwei Achsen**. `AuditEvent` ist
+  zugleich plattformeigen (Lebenszyklus) und personenbezogen, sobald der
+  Abdruck eine Person benennt. `AnalyticsEvent` bleibt anonym und wird
+  **nicht** mit Personen in Beziehung gesetzt.
 - Aufbewahrungsfristen werden seit E04A von einem geplanten Lauf ausgeführt,
   nicht mehr nur beschrieben. Einzelheiten unten unter "Geplante
   Aufbewahrung".
@@ -110,17 +213,25 @@ Funktion ist entfernt; ihre Löschbedingung lebt unverändert als Regel im
 Aufbewahrungsrahmen weiter (`src/server/retention/`), und ein Zeitplan ruft
 sie auf.
 
-**Was läuft.** `vercel.json` trägt genau einen Eintrag:
-`/api/cron/retention`, täglich `0 3 * * *`. Vercel-Zeitpläne laufen nach UTC.
-Der genaue Zeitpunkt ist nicht zugesichert — die Plattform startet den Lauf
-innerhalb des Zeitfensters, nicht auf die Sekunde.
+**Was läuft.** Genau ein Zeitplan ruft `/api/cron/retention` auf, täglich
+`0 3 * * *` nach UTC: auf Railway der Cron-Service `aipfad-retention`
+(docs/DEPLOYMENT.md). Bis zum 18.11.2026 war es der einzige Eintrag in
+`vercel.json`. Der genaue Zeitpunkt ist nicht zugesichert — die Plattform
+startet den Lauf um einige Minuten versetzt, nicht auf die Sekunde.
 
-**Was aufgeräumt wird.** Heute eine Datenart: `Attempt`, Frist aus
-`ATTEMPT_RETENTION_DAYS` (Vorgabe 365). Gelöscht wird, was `createdAt <
-jetzt − Frist` erfüllt; auf der Grenze bleibt eine Zeile stehen. **Frist 0
-schaltet die Regel ab** — es heißt ausdrücklich nicht "alles löschen, was
-älter als jetzt ist". Das Protokoll unterscheidet beides:
-`skipped-disabled` ist etwas anderes als "gelaufen, nichts gefunden".
+**Was aufgeräumt wird.** Seit E07 laufen zwei Datenarten mit getrennten
+Fristen. Für `Attempt` kommt die Frist aus `ATTEMPT_RETENTION_DAYS`
+(Vorgabe 365); gelöscht wird, was `createdAt < jetzt − Frist` erfüllt.
+**Frist 0 schaltet nur diese Attempt-Regel ab** — es heißt ausdrücklich
+nicht "alles löschen, was älter als jetzt ist". Für `AuditEvent` kommt die
+Frist aus dem verpflichtenden `AUDIT_RETENTION_DAYS` (ohne Vorgabewert,
+größer als 0); gelöscht wird, was `occurredAt < jetzt − Frist` erfüllt.
+Auf der jeweiligen Grenze bleibt eine Zeile stehen. Für Auditzeilen bedeutet
+`0` ausdrücklich **nicht** "aus": Der Konfigurationsvertrag lehnt den Wert
+ab und die Anwendung startet damit nicht. In `RETENTION_MODE=execute`
+können beide Regeln ihre abgelaufenen Zeilen unwiderruflich löschen. Das
+Protokoll unterscheidet bei der Attempt-Regel `skipped-disabled` von
+"gelaufen, nichts gefunden".
 
 Die Liste der Regeln steht an genau einer Stelle
 (`src/server/retention/rules.ts`). Eine weitere Datenart meldet dort ihre
@@ -133,9 +244,17 @@ die den Modus vergisst, zählt nur. Beide Modi rechnen dieselbe Grenze — der
 Trockenlauf zeigt also, was der Ernstfall täte, und nicht etwas Ähnliches.
 Der Weg von Trockenlauf zu Ernstfall steht in docs/DEPLOYMENT.md.
 
+**Sicherheitsbremse (E6.5).** Eine falsch gesetzte Frist ist eine gültige
+Zahl und käme durch jede Prüfung beim Start. Deshalb hält der Ernstlauf an,
+wenn eine Regel mehr als 10 % ihrer Datenart und mehr als 50 Zeilen löschen
+würde: Die Regel meldet `failed` mit `RetentionLimitExceededError`, gelöscht
+wird nichts, die übrigen Regeln laufen weiter. Der Trockenlauf kündigt das mit
+`confirmationRequired: true` an. `RETENTION_CONFIRM` gibt eine Menge frei,
+gebunden an Regel, Frist und Höchstzahl (`src/server/retention/limit.ts`).
+
 **Zugang.** Die Route ist nur mit dem Kopfzeilenwert
-`Authorization: Bearer <CRON_SECRET>` benutzbar; so ruft Vercel geplante
-Läufe auf. Geprüft wird VOR jedem Datenbankzugriff. Fehlt die Kopfzeile, ist
+`Authorization: Bearer <CRON_SECRET>` benutzbar; so ruft der Cron-Service
+geplante Läufe auf, wie zuvor Vercel. Geprüft wird VOR jedem Datenbankzugriff. Fehlt die Kopfzeile, ist
 sie falsch, oder ist gar kein Geheimnis gesetzt, antwortet die Route mit 401
 und rührt nichts an. `CRON_SECRET` ist seit E04A Teil der beim Start
 geprüften Konfiguration (mindestens 16 Zeichen): Eine Instanz, die ohne
@@ -154,9 +273,10 @@ Transaktion über alle Regeln: Die Fristen verschiedener Datenarten haben
 nichts miteinander zu tun, und eine kaputte Regel dürfte nicht dafür sorgen,
 dass auf Dauer gar nichts mehr aufgeräumt wird. Der Lauf meldet dann
 `partial-failure`, und die Route antwortet mit 500 — sonst zeigte die
-Aufrufübersicht ein grünes Häkchen. Vercel wiederholt einen
-fehlgeschlagenen geplanten Aufruf nicht automatisch; die Wiederholung ist
-der nächste planmäßige Lauf, der die liegengebliebenen Daten mit erfasst.
+Aufrufübersicht ein grünes Häkchen; auf Railway endet der Cron-Service dann
+mit einem Fehler. Er wiederholt nur kurz (`curl --retry`, gedacht für den
+Aufwachvorgang); danach ist die Wiederholung der nächste planmäßige Lauf, der
+die liegengebliebenen Daten mit erfasst.
 
 **Was protokolliert wird.** Zahlen, keine Inhalte: Lauf-Kennung, Modus,
 Regel-Kennung, Frist, Kandidaten- und Löschzahl, Dauer, Status, im
@@ -168,10 +288,238 @@ gilt für die Antwort der Route: Sie nennt Zahlen, nicht wessen Daten
 betroffen waren.
 
 **Grenze dieser Ausbaustufe.** Das hier ist ein technischer
-Aufbewahrungsmechanismus für eine Datenart. Datenauskunft (E04B) und
-Kontolöschung auf Verlangen (E04C) fehlen weiterhin; ENT-B04, ENT-B05 und
-ENT-B06 sind offen. Aus E04A folgt keine Aussage über rechtliche
-Anforderungen.
+Aufbewahrungsmechanismus. Seit E07 laufen darin **zwei** Datenarten:
+`ATTEMPT_RETENTION` und `AUDIT_RETENTION`. Datenauskunft und Kontolöschung
+auf Verlangen stehen im eigenen Abschnitt unten (E04B, E04C). Aus E04A folgt
+keine Aussage über rechtliche Anforderungen.
+
+## Datenauskunft und Kontolöschung (E04B, E04C)
+
+Beide stehen im Profil (`/profil`) und wirken nur auf das angemeldete Konto.
+Die Kennung kommt aus der Sitzung, nie aus einer Eingabe.
+
+**Datenauskunft.** Eine JSON-Datei mit festem Aufbau
+(`format: aipfad-datenauskunft`, `version: 1`). Welche Daten hineingehören,
+legt `src/server/konto/datenverzeichnis.ts` fest, und zwar auf zwei Ebenen:
+Jedes Modell ist als `PERSONENBEZOGEN`, `ANONYM` oder
+`BETRIEBLICH_OHNE_PERSONENBEZUG` eingeordnet, und für jedes personenbezogene
+Modell ist jede Spalte entschieden, entweder mit ihrem Namen in der Datei
+oder mit `null`. Beides ist über die generierten Prisma-Typen vollständig:
+Ein neues Modell oder eine neue Spalte ohne Entscheidung scheitert beim
+Typecheck. Nicht in der Datei stehen Geheimnisse (`passwordHash`,
+`tokenHash`, `csrfSecret`, `oidcIdToken`), interne Zeilenkennungen und
+Verweise, die stattdessen mit Titel erscheinen. `AuditEvent` gehört hinein,
+soweit die Person als Akteur genannt ist, obwohl es keinen Fremdschlüssel auf
+`User` hat. `AnalyticsEvent` gehört nicht hinein. Die Datei entsteht im
+Browser und wird auf dem Server nicht gespeichert. Jede Auskunft schreibt
+`PERSONAL_DATA_EXPORTED`; scheitert dieser Eintrag, gibt es keine Datei.
+Grenze: zehn Auskünfte je Konto und Stunde.
+
+**Kontolöschung.** Verlangt das getippte Wort „löschen“ und eine erneute
+Anmeldung: mit dem gemeinsamen Konto eine höchstens zehn Minuten alte
+(`auth_time` im ID-Token, `zentralFrischBestaetigt()`), sonst das Passwort.
+Grenze: zehn Versuche je Konto in 15 Minuten, damit eine fremde Sitzung das
+Passwort nicht durchprobieren kann. Gelöscht wird in einer Transaktion:
+zuerst `ACCOUNT_DELETED` angefügt, dann die Nutzerzeile entfernt; die
+Löschregeln im Datenmodell nehmen jedes nutzereigene Modell mit. Bestehen
+bleiben die Auditzeilen der Person mit ihrer Kennung, ohne Name und Adresse,
+bis `AUDIT_RETENTION_DAYS` abläuft. Die Seite sagt das so; sie behauptet
+nicht, alle personenbezogenen Daten seien fort. Das Lernpfade-Konto und die
+anderen Lernpfade sind nicht betroffen.
+
+Die Löschung ist im Betrieb nicht rücknehmbar. Deshalb steht sie hinter
+`FEATURE_KONTO_LOESCHEN` (Vorgabe `aus`); solange der Schalter aus ist,
+verweist das Profil auf die Adresse in den Datenschutzhinweisen. Wann er
+eingeschaltet werden darf, steht in `docs/DEPLOYMENT.md`.
+
+## Auditgrundlage (E07)
+
+Seit E07 gibt es `AuditEvent`. E07 liefert ausdrücklich nur die
+**Grundlage**: Modell, Dienst, Verzeichnis der Vorgangsbezeichnungen,
+Schwärzungsregel, Aufbewahrung. Jeder prüfpflichtige Vorgang bringt seinen
+Erzeuger in derselben Änderung mit, in der er selbst entsteht. Bei der
+Auslieferung von E07 gab es deshalb keinen. Heute gibt es zwei:
+`PERSONAL_DATA_EXPORTED` (E04B) und `ACCOUNT_DELETED` (E04C). Die übrigen
+Vorgänge des Verzeichnisses existieren noch nicht und werden deshalb auch
+nicht protokolliert.
+
+**Nur Anfügen und Lesen — auf Ebene der Anwendungsschnittstelle.**
+`src/server/audit/service.ts` bietet der Anwendung genau zwei Fähigkeiten:
+Anfügen und Lesen. Es gibt kein Ändern, kein Löschen und kein
+Prisma-Delegate nach außen. Das ist eine Eigenschaft der **Schnittstelle**.
+
+Anfügen gibt es in zwei Formen über **denselben** Schreibweg — dieselbe
+Prüfung der Vorgangsbezeichnung, dieselbe Schwärzung, dieselben
+Größengrenzen, derselbe serverseitige Zeitpunkt:
+
+- `appendAuditEvent(eingabe)` schreibt über den globalen Client.
+- `appendAuditEventInTransaction(tx, eingabe)` schreibt über die Transaktion
+  des Aufrufers und öffnet selbst keine. Ein fachlicher Vorgang, dessen Spur
+  nicht ohne ihn bestehen darf — E04C löscht ein Konto und schreibt
+  `ACCOUNT_DELETED` —, übergibt sein `tx` aus `prisma.$transaction`; Vorgang
+  und Spur werden dann gemeinsam festgeschrieben oder gemeinsam verworfen.
+  Der Parameter ist bewusst schmal (`AuditAppendTransaction`: als
+  Schreibfähigkeit nur `auditEvent.create`). Der globale Prisma-Client ist
+  zusätzlich negativ ausgeschlossen: Er besitzt `$connect`, ein
+  interaktiver `Prisma.TransactionClient` nicht. Das hält den falschen
+  Client beim Typecheck ab — aber **nur, wenn `prisma` direkt übergeben
+  wird**. Eine Hilfsfunktion mit `db: Prisma.TransactionClient` (das übliche
+  Muster hier) nimmt den globalen Client typkorrekt an, weil jener Typ
+  `$connect` gar nicht kennt; die Information geht beim Aufrufer verloren.
+  Deshalb wird dieselbe Eigenschaft zur Laufzeit geprüft — auch gegen einen
+  Cast, ein fehlendes oder ein falsches `tx` (etwa eine Kennung oder der
+  Kontext des Aufrufers statt seines `tx` — verlangt wird ein
+  `auditEvent.create`). Die
+  Laufzeitprüfung schlägt laut fehl, kann aber fachliche Schreibvorgänge nicht
+  zurücknehmen, die vorher außerhalb einer Transaktion liefen. **Empfehlung
+  für Erzeuger:** im Transaktionsrumpf zuerst anfügen, dann ändern. Beides wird
+  ohnehin gemeinsam festgeschrieben; ein falscher Client scheitert dann aber,
+  bevor irgendein fachlicher Schreibvorgang stattfand. Zur Laufzeit wird außerdem eine Hülle um
+  das Delegate des globalen Clients (`{ auditEvent: prisma.auditEvent }`)
+  abgewiesen — sie hat kein `$connect` und erfüllt den Typ ohne Cast.
+  **Diese Grenze fängt Versehen, keinen Vorsatz.** Eine eigens gebaute
+  Weiterleitung (`{ auditEvent: { create: (a) => prisma.auditEvent.create(a) } }`)
+  oder das Delegate eines zweiten, eigens erzeugten `PrismaClient` kommt
+  durch; das lässt sich zur Laufzeit nicht allgemein erkennen. Es ist aber
+  auch keine neue Fähigkeit: Wer so baut, könnte ebenso direkt
+  `prisma.auditEvent.create` aufrufen — dieselbe Grenze wie „nur anfügbar"
+  oben, eine Eigenschaft der Schnittstelle, keine Durchsetzung. Scheitert die
+  Prüfung der Auditeingabe, rollt das auch den fachlichen Vorgang zurück.
+
+Beim Lesen gilt: **Ein Filter fehlt, oder er ist gültig.** Ein gesetzter
+Akteurs- oder Organisationsfilter muss eine Zeichenkette sein; eine leere
+Zeichenkette ist gültig und findet nichts. Ein gesetzter Vorgangsfilter muss
+eine **bekannte** Vorgangsbezeichnung sein: Ein falsch geschriebener
+(`ACCOUNT_DELETE`) fände sonst nichts, und ein leeres Ergebnis hieße für die
+prüfende Person „kein solcher Vorgang" — ein falsches Negativ. Ein gesetzter Schlüssel mit
+anderem Wert — `undefined` aus `session?.userId`, ein Prisma-Operator wie
+`{ not: 'x' }` aus einem Anfragekörper — wirft einen `TypeError`, statt als
+„kein Filter" zu gelten und die Abfrage auf fremde Zeilen auszuweiten. Die
+Abfrage muss ein **einfaches Objekt** sein: Bei einer Klasseninstanz lägen
+Getter auf dem Prototyp, wo keine Schlüsselprüfung sie sieht, und ein falsch
+geschriebener (`actorId`) fiele still weg — typkorrekt. Jeder eigene Schlüssel,
+auch ein nicht aufzählbarer, muss auf der Positivliste stehen; ein unbekannter
+(`actorId`, `targetId`) wird abgewiesen. Eine gesetzte Zeitgrenze muss ein
+gültiges `Date` zwischen den Jahren 1 und 9999 sein, und ein Fenster aus beiden
+Grenzen darf nicht leer oder vertauscht sein — es fände nichts, und „nichts"
+hieße „kein Vorgang im Zeitraum"; gelesen wird ihr innerer
+Zeitwert, nicht ein überschreibbares `getTime`. Ein Kennungsfilter darf kein
+Zeichen enthalten, das PostgreSQL nicht speichern kann (Nullzeichen, einzelnes
+Ersatzzeichen) — ein `%00` aus einer Adresse ließe sonst Prisma mit absolutem
+Quellpfad scheitern — und ist wie beim Schreiben höchstens 200 Zeichen lang;
+ein längerer kann nichts finden und wäre nur Last. Jeder Wert wird genau einmal gelesen, damit ein
+Getter nicht beim zweiten Zugriff etwas anderes liefert als geprüft, und über
+„vorhanden" entscheidet die geprüfte Schlüsselliste, nicht eine zweite Frage an
+das Objekt. Die Form wird geprüft, bevor irgendein Wert gelesen wird. Die Meldung nennt
+nur das Feld, nie den Wert; ein fremder Wert, der keine Zeichenkette ist,
+erscheint nur als seine Art (`(object)`), nie über `String()` — ebenso ein
+Symbolschlüssel, dessen Beschreibung fremder Text ist. Fremder Text in einer
+Meldung — auch die Kennung einer an der Anwendung vorbei geschriebenen Zeile —
+ist gekürzt, einzeilig (C0- und C1-Steuerzeichen sowie U+2028/U+2029 ersetzt;
+ein Umbruch täuschte sonst eine eigene Logzeile vor) und speicherbar (kein beim
+Kürzen halbiertes Ersatzpaar). Die Abfrage
+selbst ist **Pflicht**: `readAuditEvents(undefined)` — etwa
+`readAuditEvents(bauAbfrage(sitzung))` ohne Sitzung — wird abgewiesen, statt
+über einen Vorgabewert zu einer Abfrage über alle Akteure zu werden. Wer
+ungefiltert lesen will, schreibt `{}` ausdrücklich; ein solcher Aufruf liest
+über Akteure hinweg, und diese Grenze zieht die spätere Route.
+
+Dieselbe Regel gilt beim **Anfügen**: `actorUserId`, `organizationId` und
+`targetId` fehlen, oder sie sind gültige Zeichenketten. Ein gesetztes
+`undefined` — `actorUserId: session?.userId` nach einer gescheiterten
+Sitzungssuche — wird abgewiesen, statt still als „kein Akteur" geschrieben zu
+werden; sonst verlöre gerade die Spur einer Kontolöschung ihre Zuordnung. Auch
+die Eingabe muss ein einfaches Objekt mit bekannten Feldern sein: Ein
+unbekanntes (`actorId` statt `actorUserId`, etwa aus einem Spread, den
+TypeScript nicht meldet) wird abgewiesen, statt still zu entfallen und dieselbe
+Zuordnung zu kosten. Über „vorhanden" entscheidet auch hier die geprüfte
+Schlüsselliste, nie ein geerbter Wert; eine fehlende Vorgangsbezeichnung heißt
+„fehlt". Die Vorgangsbezeichnung wird genau einmal gelesen: Geprüft und
+geschrieben wird derselbe Wert. Fehlt `metadata`, ist es `{}`; ist es gesetzt,
+muss es ein **einfaches** Objekt sein — `metadata: diff ?? null` wird
+abgewiesen, statt still als leere Tatsachen geschrieben zu werden, ebenso ein
+nicht aufzählbarer oder Symbolschlüssel, den die Schwärzung nicht sähe, und ebenso
+eine `Map` oder Klasseninstanz, die die Schwärzung auf `{}` reduzierte. Diese
+Formregel gilt **rekursiv**: Auch verschachtelte Objekte und Objekte in Arrays
+müssen einfache Objekte mit ausschließlich aufzählbaren Zeichenkettenschlüsseln
+sein. `Date`, `Map`, Klasseninstanzen sowie unsichtbare oder Symbolschlüssel
+werden dort fail-closed abgewiesen, statt als `{}` oder verkürzte Tatsachen in
+der Auditspur zu landen. Zahlen müssen endlich sein; `NaN` und
+`±Infinity` werden abgewiesen, bevor JSON sie zu `null` umdeuten kann.
+Auch `-0` wird abgewiesen, weil JSON daraus `0` machen würde
+(`Object.is(-0, 0)` ist falsch). Arrays müssen dichte Standard-Arrays ohne Löcher, Unterklassen oder zusätzliche
+eigene Eigenschaften sein; sonst würden JSON und `Array.map` akzeptierte
+Informationen verlieren. Weder Kennungsfelder noch Metadaten (Schlüssel wie Werte, auch verschachtelt) dürfen
+Zeichen enthalten, die PostgreSQL nicht speichern kann; der Dienst meldet das
+Feld selbst, statt die Datenbank mit Quellpfad scheitern und im
+Transaktionspfad den fachlichen Vorgang ohne Begründung zurückrollen zu lassen.
+
+Beim Lesen gespeicherter Zeilen fällt nicht nur eine unbekannte
+Vorgangsbezeichnung auf, sondern auch Metadaten, die kein Objekt sind — beides
+kann nur an der Anwendung vorbei entstehen.
+
+Daneben gibt es `appendAuditEventMitZeitpunktFuerTests`, das ausdrücklich
+benannte Anfügen mit gewähltem Zeitpunkt. Es existiert nur für die
+Aufbewahrungsprüfungen und hat im Anwendungscode nichts zu suchen.
+
+**Ausdrücklich nicht zugesichert: Manipulationssicherheit auf
+Datenbankebene.** Es gibt keine eigene Datenbankrolle, kein `REVOKE`, keinen
+Anfügeauslöser und keinen manipulationsgeschützten Speicher. Wer
+Schreibrechte auf der Datenbank hat, kann Auditzeilen ändern oder löschen.
+Wer „nur anfügbar" liest, muss „in der Anwendung" mitlesen.
+
+**Abbildsemantik.** `actorUserId` und `organizationId` sind Kennungen ohne
+Fremdschlüssel. Sie überdauern eine Kontolöschung beziehungsweise eine
+künftige Organisationslöschung — genau dafür gibt es sie. Gespeichert wird
+**nur** die Kennung: kein Name, keine Adresse, kein lesbares Etikett. Für
+die belegten Zwecke (E04B ordnet Zeilen der angemeldeten Person zu, E04C und
+E13B überdauern eine Löschung) genügt die Kennung; ein lesbares Etikett wäre
+zusätzlicher Personenbezug ohne gezeigten Bedarf.
+
+**Metadaten.** Ein Objekt mit knappen betrieblichen Tatsachen — etwa
+`previousRole`, `newRole`, `reasonCode`, `source`. Ausdrücklich **kein**
+Dokumentenspeicher, keine Anfrageinhalte, keine Lernendenantworten, keine
+Profilabbilder, keine Geheimnisse. Vor dem Schreiben läuft eine feste,
+**rekursive** Schwärzungsregel (`src/server/audit/redaction.ts`) über die
+Felder `email`, `name`, `password`, `passwordHash`, `token`, `tokenHash`,
+`csrfSecret`, `authorization`, `cookie`, `secret`, `apiKey`,
+`submittedAnswer`, `solutionNotes` sowie die deutsche Schreibweise
+`passwort` — vierzehn Namen, ohne Rücksicht auf Groß- und Kleinschreibung,
+auch in verschachtelten Objekten und in Objekten innerhalb von Arrays.
+
+**Verglichen wird der ganze Feldname, nicht ein Namensbestandteil.**
+`userEmail`, `accessToken`, `emailAddress`, `user_email` und `api_key` werden
+deshalb **nicht** geschwärzt. Das ist Absicht: Eine Teilstringsuche träfe auch
+harmlose Namen — `name` steckt in `hostname`, `filename`, `courseName` — und
+gäbe eine Sicherheit vor, die sie nicht hat. Wer einen Ereigniserzeuger
+schreibt, kann sich also nicht darauf verlassen, dass eine ungünstig benannte
+Kopie abgefangen wird. Der Wert wird durch `[entfernt]` ersetzt; der ursprüngliche Wert
+wird weder zurückgegeben noch protokolliert noch in eine Fehlermeldung
+aufgenommen. Die Regel ist die zweite Verteidigungslinie: `metadata: {
+...requestBody }` bleibt falsch, auch wenn sie darin etwas schwärzt.
+
+Sie ist bewusst **nicht** die Regel des Loggers. Der Logger schwärzt nur die
+oberste Ebene, was für flache Logfelder genügt; Metadaten sind JSON und
+dürfen verschachtelt sein.
+
+**Aufbewahrung.** `AUDIT_RETENTION_DAYS` ist **Pflicht**, ohne Vorgabewert
+und strikt größer als 0. Für Auditzeilen ist die altersbasierte Aufbewahrung
+der **einzige** Löschweg; eine 0 hieße im Rahmen „abgeschaltet" und damit
+„nie löschen" — eine Aufbewahrungsentscheidung, die niemand getroffen hätte.
+Der Wert in `.env.example` ist ein technischer Beispielwert und **keine**
+rechtliche Empfehlung. Die Regel läuft im Rahmen aus E04A mit, über
+denselben Cron und denselben Lauf; ein zweiter Zeitplan entsteht nicht.
+
+**Die Frist allein löscht noch nichts.** Sie ist notwendig, nicht
+hinreichend: Der Rahmen löscht nur bei `RETENTION_MODE=execute`, und die
+Vorgabe ist `dry-run`. Eine Bereitstellung, die den Modus nie umstellt,
+zählt Auditzeilen dauerhaft nur — sie behält sie also, obwohl eine Frist
+gesetzt ist. Das ist für eine unwiderrufliche Löschung die richtige Vorgabe,
+aber wer die Frist für wirksam hält, ohne den Modus zu prüfen, irrt.
+
+**Kein Ersatz für Logs.** Auditzeilen sind nicht der Logstrom und umgekehrt.
+Es wird nichts automatisch aus dem Logger in `AuditEvent` gespiegelt: andere
+Zwecke, andere Aufbewahrung.
 
 ## Gemeinsame Ratenbegrenzung (E03)
 
@@ -392,7 +740,7 @@ Cookie`, Route `force-dynamic`. Personenbezogene Antworten landen in keinem
 - **Same-Site-Voraussetzung:** Das Sitzungscookie bleibt unverändert
   host-only, `httpOnly`, `SameSite=Lax`. Der Browser schickt es nur mit, wenn
   Hub und App same-site sind (gemeinsame registrierbare Domain). Unter
-  `*.vercel.app` ist das nicht der Fall; dort antwortet die Route dem Hub mit 401. Die Cookie-Attribute werden dafür ausdrücklich nicht gelockert.
+  Plattform-Adressen wie `*.up.railway.app` oder `*.vercel.app` (Public Suffix) ist das nicht der Fall; dort antwortet die Route dem Hub mit 401. Die Cookie-Attribute werden dafür ausdrücklich nicht gelockert.
 - **Restrisiko:** Eine XSS-Lücke in der freigegebenen Hub-Origin könnte über
   diese Route die Wiederholungsdaten der angemeldeten Person lesen — nur
   lesen, nur diese Route. Deshalb genau eine Origin und Vorgabe aus.
@@ -428,6 +776,54 @@ Quelle für `/fortschritt` im Lernpfade-Hub. Architektur und Vertrag:
 - `src/server/platform/progress-source-http.ts` ist in PythonPfad, SQLPfad und
   AIPfad wortgleich.
 
+## Beobachtbarkeit (E06)
+
+**Anfrage-Kennung.** `src/proxy.ts` vergibt jeder Anfrage eine neue Kennung:
+16 Hexadezimalzeichen aus einer zufälligen UUID, ohne Bezug zur Person. Der
+Server liest sie aus `x-request-id`, die Antwort trägt sie als
+`X-Request-Id`, auch bei Umleitung und Abweisung. Was der Client unter
+diesem Namen schickt, überschreibt der Proxy; sonst ließen sich Zeilen unter
+einer fremden Kennung einschleusen. Wer einen Fehler meldet, kann die
+Kennung nennen, und der Betrieb findet damit alle Zeilen dieser Anfrage.
+
+**Jede Zeile trägt sie.** `LogFields.requestId` ist Pflicht, eine Zeile ohne
+Kennung kompiliert nicht. Server Actions, Routen und Dienste lesen sie über
+`anfrageKennung()` oder `anfrageKennungAus(request.headers)`
+(`src/server/observability/`). Außerhalb einer Anfrage, etwa im Kindprozess
+des Ratengrenzen-Tests, entsteht eine eigene. Die Anmeldung über das
+gemeinsame Konto übernimmt sie ebenfalls (`neueAnfrageId(request.headers)`).
+
+**Jede Server Action protokolliert.** `protokolliereAktion` schreibt genau
+eine Zeile je Aufruf: `action_completed` mit `outcome` (`ok`, `rejected` bei
+`ok: false`, `redirect` bei einer Weiterleitung von Next.js) oder
+`action_failed` mit `errorType`. Darin stehen Aktionsname, Kennung und Dauer,
+nichts weiter: keine Eingaben, keine Antworten, keine Konto-Kennung. Der
+Fehler selbst geht unverändert weiter, an die Fehlerseite und an den
+Fehlerbericht.
+
+**Fehlerart statt Fehlertext.** `fehlerArt()` nennt den Namen, bei Datenbank-
+und Systemfehlern dazu den Code (`PrismaClientKnownRequestError:P2002`,
+`Error:ECONNREFUSED`). Name und Code zählen nur, wenn sie wie solche
+aussehen. Meldungen von Datenbank und Bibliotheken kommen nie hinein; sie
+können Eingaben, Adressen oder Verbindungsdaten enthalten.
+
+**Bereitstellung.** Jede Zeile trägt `deployment` und `version`, die ersten
+acht Zeichen von `RAILWAY_DEPLOYMENT_ID` und die ersten sieben von
+`RAILWAY_GIT_COMMIT_SHA`. So bleibt eine Zeile nach einer Rücknahme ihrer
+Auslieferung zuordenbar.
+
+**Geprüft** in `tests/unit/beobachtbarkeit.test.ts`. Die Datei liest den
+Quelltext und wird rot, wenn ein Aufruf von `logger.*` oder `protokoll.*`
+ohne `requestId` steht, wenn eine exportierte Server Action nicht eingehüllt
+ist oder wenn ein Serverpfad mit `console.*` am Logger vorbei schreibt.
+Dazu kommen Laufzeittests für Kennung, Logger, Hülle und Proxy und
+`e2e/beobachtbarkeit.spec.ts`.
+
+**Grenzen.** Der Fehlerbericht (E6.3) trägt die Kennung noch nicht als
+Merkmal. Railway führt in seinen HTTP-Protokollen eine eigene Kennung.
+Seiten schreiben beim Rendern keine eigenen Zeilen; ihre Fehler meldet der
+Fehlerbericht.
+
 ## Bekannte, akzeptierte Restrisiken dieser Ausbaustufe
 
 - **`deepmerge-ts` (transitive Abhängigkeit von `prisma`/`@prisma/config`,
@@ -440,6 +836,22 @@ Quelle für `/fortschritt` im Lernpfade-Hub. Architektur und Vertrag:
   PythonPfad/SQLPfad (Prisma 7.9.1) widerspräche. `npm audit --omit=dev`
   meldet für die tatsächlich ausgelieferten Abhängigkeiten **keine**
   Funde.
+
+- **Konto-Ereignisse kommen höchstens einmal an (E05B).** ZITADEL stellt
+  jedes Ereignis einmal zu und wiederholt nicht, auch nicht nach einem Fehler
+  (`internal/execution/worker.go` in v4.20.5: abgebrochen statt
+  wiederholt). Ist eine App in dem Moment nicht erreichbar, bleiben ihre
+  Sitzungen bis zum Ablauf (7 Tage Leerlauf, höchstens 30 Tage) bestehen,
+  im Hub höchstens 30 Tage ab der Anmeldung.
+  - Je Ziel 2 s Zeitlimit, damit alle vier Ziele (drei Apps und Hub) in die
+    10 s einer Ausführung passen.
+  - Ein Fehler bei einer App hält die übrigen nicht auf.
+  - ZITADEL protokolliert `error calling target`, die App
+    `Konto-Ereignis nicht verarbeitet`.
+  - Abhilfe im Einzelfall: das Konto in der Konsole sperren und wieder
+    entsperren. Das schickt `user.locked` erneut.
+  - Der Hub (www.lernpfade.net) ist nicht angebunden; seine Sitzung liegt
+    ohne Datenbank im Cookie.
 
 Ein Eintrag stand hier und ist mit E03 erledigt: Die Ratenbegrenzung lag im
 Prozessspeicher und war bei horizontaler Skalierung wirkungslos. Sie liegt
@@ -476,13 +888,13 @@ vollständig integritätsgesichert.
 
 ### Einstufung der mittleren Funde
 
-| Fund                                                                                       | Einstufung                                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ratengrenzen über ein client-gesetztes `x-forwarded-for` umgehbar                          | **BEHOBEN** — zuerst die Plattform-Kopfzeile, sonst der rechte Eintrag der Kette.                                                                                                                                                                              |
-| Anmeldegrenze nur je (IP, E-Mail), ein Konto über viele Herkünften beliebig oft angreifbar | **BEHOBEN** — zusätzliche kontobezogene Grenze ohne IP-Anteil.                                                                                                                                                                                                 |
-| Rechenaufwand von scrypt vor der Authentifizierung als Verstärkungsfläche                  | **BEHOBEN** — die Grenzen greifen davor, auf der Zielplattform ist die Herkunft nicht fälschbar, und seit E03 zählt der gemeinsame Zähler über alle Instanzen hinweg. Damit ist der Aufwand je Herkunft und Konto tatsächlich gedeckelt, nicht nur je Instanz. |
-| Ratenbegrenzung im Prozessspeicher, hält nicht über Instanzen                              | **BEHOBEN** (E03) — der Zähler liegt in PostgreSQL (`rate_limit_buckets`), Prüfen und Zählen bilden eine Transaktion mit Zeilensperre. Nachgewiesen über zwei getrennte Serverprozesse in `tests/integration/rate-limit.test.ts`.                              |
-| `script-src` erlaubt `'unsafe-inline'`                                                     | **AKZEPTIERT MIT BEGRÜNDUNG** — Kompromiss des App Routers für das Skript gegen das Themen-Flackern. Es existiert keine Injektionsstelle: genau ein `dangerouslySetInnerHTML`, und das mit einer Konstanten. Umstellung auf ein Nonce ist vorgemerkt.          |
+| Fund                                                                                       | Einstufung                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ratengrenzen über ein client-gesetztes `x-forwarded-for` umgehbar                          | **BEHOBEN** — zuerst `x-real-ip` vom Railway-Edge, sonst der rechte Eintrag der Kette (`server/security/client-ip.ts`).                                                                                                                                                                                   |
+| Anmeldegrenze nur je (IP, E-Mail), ein Konto über viele Herkünften beliebig oft angreifbar | **BEHOBEN** — zusätzliche kontobezogene Grenze ohne IP-Anteil.                                                                                                                                                                                                                                            |
+| Rechenaufwand von scrypt vor der Authentifizierung als Verstärkungsfläche                  | **BEHOBEN** — die Grenzen greifen davor, auf der Zielplattform setzt der Edge die Herkunft selbst (nach dem Ausrollen von außen zu prüfen), und seit E03 zählt der gemeinsame Zähler über alle Instanzen hinweg. Damit ist der Aufwand je Herkunft und Konto tatsächlich gedeckelt, nicht nur je Instanz. |
+| Ratenbegrenzung im Prozessspeicher, hält nicht über Instanzen                              | **BEHOBEN** (E03) — der Zähler liegt in PostgreSQL (`rate_limit_buckets`), Prüfen und Zählen bilden eine Transaktion mit Zeilensperre. Nachgewiesen über zwei getrennte Serverprozesse in `tests/integration/rate-limit.test.ts`.                                                                         |
+| `script-src` erlaubt `'unsafe-inline'`                                                     | **BEHOBEN** (E05D) — Skripte laufen nur mit dem Nonce der Anfrage; das Themen-Skript trägt ihn, `unsafe-inline` ist aus `script-src` entfernt. Belegt in `tests/unit/csp.test.ts` und `e2e/csp.spec.ts`.                                                                                                  |
 
 Es bleibt kein mittlerer Fund ohne Einstufung.
 

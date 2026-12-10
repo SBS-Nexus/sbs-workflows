@@ -8,6 +8,7 @@ import {
   type SettingsState,
 } from '@/server/actions/account-actions';
 import { Button, Callout, Card, Field, inputClass } from '@/components/ui/primitives';
+import { buttonAttributes } from '@/lib/learning-components';
 
 const initialState: SettingsState = { ok: false };
 
@@ -20,8 +21,21 @@ function DeleteButton(): React.ReactElement {
   );
 }
 
-export function DataControls(): React.ReactElement {
+/**
+ * Daten herunterladen und Konto löschen.
+ *
+ * Löschen kostet neben dem getippten Wort das Passwort. Mit dem gemeinsamen
+ * Konto (`zentral`) tritt an dessen Stelle eine frische Anmeldung beim
+ * Lernpfade-Konto, höchstens zehn Minuten alt (`zentral.bestaetigt`). So
+ * reicht eine offene Sitzung an einem fremden Gerät nicht zum Löschen.
+ */
+export function DataControls({
+  zentral,
+}: {
+  zentral: { bestaetigt: boolean } | null;
+}): React.ReactElement {
   const [state, formAction] = useActionState(deleteAccountAction, initialState);
+  const bestaetigenKnopf = buttonAttributes('danger-secondary');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -78,7 +92,7 @@ export function DataControls(): React.ReactElement {
         ) : null}
       </Card>
 
-      <Card emphasis="danger">
+      <Card emphasis="danger" id="loeschen">
         <h3 className="font-semibold">Konto löschen</h3>
         <p className="mt-1 text-[0.95rem] text-[var(--text-muted)]">
           Damit werden dein Konto und sämtliche Lerndaten sofort und vollständig entfernt. Das lässt
@@ -94,7 +108,24 @@ export function DataControls(): React.ReactElement {
           </div>
         ) : null}
 
-        {!confirmOpen ? (
+        {zentral && !zentral.bestaetigt ? (
+          <div className="mt-3 space-y-3">
+            <p className="text-sm text-[var(--text-muted)]">
+              Zum Schutz vor einem Fehlgriff an einem fremden oder unbeaufsichtigten Gerät meldest
+              du dich vorher einmal neu bei deinem Lernpfade-Konto an. Danach hast du zehn Minuten
+              Zeit.
+            </p>
+            {/* Absichtlich <a>: Das Ziel leitet zu einem anderen Host weiter. */}
+            <a
+              href="/auth/anmelden?bestaetigen=1&ziel=%2Fprofil%23loeschen"
+              className={bestaetigenKnopf.className}
+              data-lp-variant={bestaetigenKnopf['data-lp-variant']}
+              data-lp-size={bestaetigenKnopf['data-lp-size']}
+            >
+              Mit Lernpfade-Konto bestätigen
+            </a>
+          </div>
+        ) : !confirmOpen ? (
           <div className="mt-3">
             <Button type="button" variant="danger-secondary" onClick={() => setConfirmOpen(true)}>
               Löschung vorbereiten
@@ -102,6 +133,18 @@ export function DataControls(): React.ReactElement {
           </div>
         ) : (
           <form action={formAction} className="mt-4 space-y-3">
+            {zentral ? null : (
+              <Field label="Dein Passwort" htmlFor="loesch-passwort">
+                <input
+                  id="loesch-passwort"
+                  name="passwort"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  className={inputClass}
+                />
+              </Field>
+            )}
             <Field
               label="Bestätigung"
               htmlFor="confirmation"

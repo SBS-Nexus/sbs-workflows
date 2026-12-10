@@ -51,12 +51,40 @@ export async function beschriftungen(nav: Locator): Promise<string[]> {
   );
 }
 
+/**
+ * Wartet, bis alle laufenden, endlichen Übergänge und Animationen der Seite
+ * beendet sind. Danach liefert `getComputedStyle` den Endstand.
+ *
+ * Nötig unter „Bewegung reduzieren": Die Apps setzen dann jede Übergangsdauer
+ * auf 0,01 ms. Weil `transition-property` standardmäßig `all` ist, wird damit
+ * jede Farb- oder Lageänderung zum Übergang, auch an Elementen ohne eigenen
+ * (Kopf beim Wechsel des Farbschemas, Skip-Link beim Fokus). Bis der Browser
+ * ihn in einem Bildaufbau startet, liefert `getComputedStyle` noch den alten
+ * Wert. Direkt nach einem Seitenaufruf dauert das mitunter länger als zwei
+ * Bildaufbauten. Endlose Animationen zählen nicht mit, sie enden nie.
+ */
+export async function uebergaengeAbwarten(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.playState === 'running' &&
+            Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
+        )
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 /** Das fokussierte Element hat einen sichtbaren Rahmen und liegt sichtbar im Bild. */
 export async function erwarteSichtbarenFokus(page: Page, label: string): Promise<void> {
   /*
-   * Zwei Bildaufbauten abwarten: Unter „Bewegung reduzieren" setzen die Apps
-   * jede Übergangsdauer auf 0,01 ms — auch für den Fokusrahmen, der dann für
-   * diesen Augenblick bei 0 px beginnt. Gemessen wird der dargestellte Stand.
+   * Zwei Bildaufbauten und danach die noch laufenden Übergänge abwarten: Unter
+   * „Bewegung reduzieren" beginnt der Fokusrahmen für einen Augenblick bei
+   * 0 px, der Skip-Link noch außerhalb des Bildes. Gemessen wird der
+   * dargestellte Endstand.
    */
   await page.evaluate(
     () =>
@@ -64,6 +92,7 @@ export async function erwarteSichtbarenFokus(page: Page, label: string): Promise
         requestAnimationFrame(() => requestAnimationFrame(() => fertig())),
       ),
   );
+  await uebergaengeAbwarten(page);
   const fokus = await page.evaluate(() => {
     const element = document.activeElement as HTMLElement | null;
     if (!element || element === document.body) return null;
@@ -155,6 +184,43 @@ export function erwarteteHubZiele(): { home: string; review: string; progress: s
   if (!roh) return null;
   const basis = roh.replace(/\/+$/, '');
   return { home: basis, review: `${basis}/wiederholen`, progress: `${basis}/fortschritt` };
+}
+
+/**
+ * Erwartete „Andere Lernpfade" — wie im Vertrag aus der Umgebung abgeleitet:
+ * die beiden anderen Apps, nur mit gesetzter Adresse, ohne Schrägstrich am Ende.
+ */
+export function erwarteteAnderePfade(
+  app: 'python' | 'sql' | 'ai',
+): { name: string; href: string }[] {
+  const quellen = [
+    ['python', 'PythonPfad', process.env.NEXT_PUBLIC_PYTHONPFAD_URL],
+    ['sql', 'SQLPfad', process.env.NEXT_PUBLIC_SQLPFAD_URL],
+    ['ai', 'AIPfad', process.env.NEXT_PUBLIC_AIPFAD_URL],
+  ] as const;
+  return quellen
+    .filter(([id, , roh]) => id !== app && roh?.trim())
+    .map(([, name, roh]) => ({ name, href: roh!.trim().replace(/\/+$/, '') }));
+}
+
+export async function erwarteAnderePfade(page: Page, app: 'python' | 'sql' | 'ai'): Promise<void> {
+  const erwartet = erwarteteAnderePfade(app);
+  const andere = page.getByRole('navigation', { name: 'Andere Lernpfade' });
+  if (erwartet.length === 0) {
+    await expect(andere, 'ohne App-Adressen keine Verweise auf andere Pfade').toHaveCount(0);
+    return;
+  }
+  const breite = page.viewportSize()?.width ?? 0;
+  if (breite < 640) {
+    // Unter 640 px führt „Alle Pfade" zum Hub; die Leiste bleibt einzeilig.
+    await expect(andere).toHaveCount(0);
+    return;
+  }
+  const links = andere.getByRole('link');
+  await expect(links).toHaveText(erwartet.map((pfad) => pfad.name));
+  expect(await links.evaluateAll((a) => a.map((link) => link.getAttribute('href')))).toEqual(
+    erwartet.map((pfad) => pfad.href),
+  );
 }
 
 export async function erwartePlattformleiste(page: Page): Promise<void> {
