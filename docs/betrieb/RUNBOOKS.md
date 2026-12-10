@@ -1,0 +1,270 @@
+# Runbooks für den Betrieb
+
+Stand: 10. Dezember 2026 · Teil von E10 (`ENT-B12`)
+
+Diese Seite ist für den Moment geschrieben, in dem etwas nicht stimmt. Jedes
+Runbook beginnt mit dem, was sofort zu tun ist; Hintergründe stehen in den
+verlinkten Dokumenten. Jeder Eingriff in den Betrieb bekommt eine Zeile im
+[Betriebsprotokoll](PROTOKOLL.md).
+
+| Runbook                                                         | Wann                                                  |
+| --------------------------------------------------------------- | ----------------------------------------------------- |
+| [R1 Ausrollen](#r1-ausrollen)                                   | ein gemergter Stand soll live gehen                   |
+| [R2 Zurücknehmen](#r2-zurücknehmen)                             | ein ausgerollter Stand macht Probleme                 |
+| [R3 Störung](#r3-störung)                                       | Alarm von Better Stack oder Sentry, Meldung von außen |
+| [R4 Datenbank wiederherstellen](#r4-datenbank-wiederherstellen) | Daten sind verloren oder beschädigt                   |
+| [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                 | ein Schlüssel ist bekannt geworden oder läuft ab      |
+
+## Die Landschaft
+
+Alles läuft im Railway-Projekt `sbs-lernpfade-staging`, Umgebung `staging`.
+Der Name ist historisch: Diese Umgebung bedient die öffentlichen Domains.
+
+| Dienst                            | Aufgabe                                 | Prüfadresse                  | Daten                                     |
+| --------------------------------- | --------------------------------------- | ---------------------------- | ----------------------------------------- |
+| `lernpfade-hub`                   | www.lernpfade.net                       | `/api/status` (alle Dienste) | `lernpfade-db`                            |
+| `aipfad`                          | www.aipfad.de                           | `/api/health`, `/api/ready`  | `aipfad-db`                               |
+| `pythonpfad`                      | pythonpfad.de                           | `/api/health`, `/api/ready`  | `pythonpfad-db`                           |
+| `sqlpfad`                         | sqlpfad.de                              | `/api/health`, `/api/ready`  | `sqlpfad-db`                              |
+| `sqlpfad-runner`, `sqlpfad-mssql` | Übungsdatenbanken für SQLPfad           | über SQLPfad                 | keine dauerhaften (bewusst ohne Laufwerk) |
+| `konto-proxy`                     | konto.lernpfade.net                     | `/healthz`                   | –                                         |
+| `konto`                           | ZITADEL, das gemeinsame Konto           | `/debug/ready` (privat)      | `konto-db`; braucht den Masterkey         |
+| `konto-login`                     | Anmeldeseiten                           | `/ui/v2/login/healthy`       | –                                         |
+| `konto-login-probe`               | Probebühne für neue Anmeldeseiten       | `/ui/v2/login/healthy`       | –                                         |
+| `konto-mail`                      | Mails des Kontos über Scaleway          | `/healthz`                   | –                                         |
+| `aipfad-retention`                | täglicher Aufbewahrungslauf (03:00 UTC) | Laufbericht im Log           | –                                         |
+
+Überwachung: Better Stack prüft Hub, die drei Apps und das Konto alle drei
+Minuten und meldet per Mail. Sentry meldet neue Fehler mit hoher Priorität per
+Mail. Die Statusseite www.lernpfade.net/status zeigt alle Dienste auf einen
+Blick.
+
+## Grundsätze
+
+1. **Ausgerollt wird ein Commit, kein Zweig.** Die Dienste haben keinen
+   Branch-Trigger.
+2. **Variablen nur mit `skipDeploys: true`, danach den Commit gezielt
+   ausrollen.** Ohne `skipDeploys` baut Railway den alten Stand von `main`
+   (23.11.2026) und rollt ihn aus.
+3. **Geheimnisse nur als Datei** an die Railway-API, nie über die
+   Kommandozeile oder ein Protokoll. Die Datei danach löschen.
+4. **Erst zurück, dann suchen.** Ist ein Ausrollen der letzten Stunden der
+   wahrscheinliche Auslöser, zuerst R2, Ursache danach.
+5. **Endgültiges nur mit Freigabe:** Ernstlauf der Aufbewahrung,
+   Kontolöschung, Wiederherstellung einer Datenbank, zerstörende Migrationen.
+
+## R1 Ausrollen
+
+**Vorher**
+
+1. Der PR ist gemergt, CI war auf seinem letzten Commit grün.
+2. Migrationen im Stand? In [`MIGRATIONEN.md`](MIGRATIONEN.md) nachsehen.
+   Ist eine nicht nur `ADDITIV`: zuerst eine Sicherung von Hand
+   ([`SICHERUNG.md`](SICHERUNG.md), ab Railway Pro).
+3. Ändert sich ein Vertrag zwischen Hub und Apps, zuerst die Seite ausrollen,
+   die alten und neuen Stand versteht.
+4. Bei `aipfad`: `DEPLOYMENT_ID` auf den vollen Hash setzen (mit
+   `skipDeploys`). Ohne Wert startet AIPfad nicht.
+
+**Ausrollen**
+
+```bash
+railway api 'mutation { serviceInstanceDeployV2(serviceId: "<dienst>", environmentId: "<umgebung>", commitSha: "<voller-hash>") }'
+```
+
+Variablen setzen (Datei `variablen.json` mit
+`{"input": {"projectId": "…", "environmentId": "…", "serviceId": "…", "variables": {"NAME": "wert"}, "skipDeploys": true}}`):
+
+```bash
+railway api 'mutation($input: VariableCollectionUpsertInput!) { variableCollectionUpsert(input: $input) }' --variables @variablen.json
+```
+
+**Danach**
+
+1. Bereitstellung steht auf `SUCCESS`. Bei Apps und Hub lief vorher das
+   Pre-Deploy (`prisma migrate deploy`); scheitert es, bleibt die bisherige
+   Bereitstellung aktiv (siehe R2, Fall „Pre-Deploy gescheitert").
+2. Prüfadresse antwortet mit 200, www.lernpfade.net/status zeigt überall
+   „betrieb".
+3. Bei sichtbaren Änderungen die Seite **im Browser** öffnen, nicht nur mit
+   `curl`: Fehler beim Rendern zeigen sich erst dort (Störung 22.11.2026).
+   Neue Anmeldeseiten zuerst auf `konto-login-probe`.
+4. Sentry: keine neuen Fehler zum neuen Release.
+5. Zeile im Betriebsprotokoll: Dienst, Commit, Uhrzeit, Ergebnis.
+
+**ZITADEL selbst aktualisieren** (`konto`, Image mit Digest) ist kein normales
+Ausrollen: ZITADEL baut beim Start seine Datenbank um, ein Zurück auf das alte
+Image ist danach nicht sicher. Nur mit frischer Sicherung von `konto-db`,
+vorher die Versionshinweise lesen, Masterkey bereithalten.
+
+## R2 Zurücknehmen
+
+**Erst prüfen, ob ein Schalter reicht.** Das ist schneller und lässt den Code
+in Ruhe:
+
+| Schalter                                    | Wirkung                                      |
+| ------------------------------------------- | -------------------------------------------- |
+| `FEATURE_ZENTRALE_ANMELDUNG=aus` (Apps)     | Apps melden wieder mit eigenen Formularen an |
+| `FEATURE_KONTO_LOESCHEN=aus` (Apps)         | Löschen des Kontos nicht mehr möglich        |
+| `RETENTION_MODE=dry-run` (AIPfad)           | Aufbewahrungslauf zählt nur noch             |
+| Cron-Zeitplan von `aipfad-retention` leeren | Lauf findet gar nicht mehr statt             |
+
+Schalter setzen wie in R1 (mit `skipDeploys`), dann den **aktuellen** Commit
+ausrollen.
+
+**Code zurück**
+
+1. Migrationen zwischen Ziel und aktuellem Stand ansehen:
+
+   ```bash
+   git diff --name-only <ziel-hash> <aktueller-hash> -- '*/prisma/migrations/*/migration.sql'
+   ```
+
+   Steht in [`MIGRATIONEN.md`](MIGRATIONEN.md) bei einer davon „nein", nicht
+   zurückrollen, sondern vorwärts beheben. Bei „bedingt" die Folge bewusst
+   tragen und ins Protokoll schreiben.
+
+2. Schnellster Weg ist Railways Rollback auf die vorige erfolgreiche
+   Bereitstellung. Er stellt Image **und** Variablen wieder her, baut also
+   nichts neu (bei AIPfad kommt die alte `DEPLOYMENT_ID` mit):
+
+   ```bash
+   railway api 'query { deployments(first: 5, input: { serviceId: "<dienst>", environmentId: "<umgebung>" }) { edges { node { id status createdAt meta } } } }'
+   railway api 'mutation { deploymentRollback(id: "<bereitstellung>") }'
+   ```
+
+   Ist die gewünschte Bereitstellung nicht mehr in der Liste, den vorigen
+   Commit nach R1 ausrollen.
+
+3. Das ältere Pre-Deploy findet keine neue Migration; die schon eingespielten
+   bleiben. In den Apps läuft dabei auch der ältere Seed: Inhalte stehen
+   danach auf dem älteren Stand, neu hinzugekommene bleiben in der Datenbank.
+
+**Pre-Deploy gescheitert**
+
+Nichts zurücknehmen: Die bisherige Bereitstellung läuft weiter. Scheiterte
+eine Migration mittendrin, markiert Prisma sie als fehlgeschlagen und spielt
+keine weitere ein. Dann:
+
+1. Mit der Datenbank verbunden `npx prisma migrate status` ausführen und
+   nachsehen, welche Teile angekommen sind.
+2. Den Rest von Hand vervollständigen oder entfernen – nur mit Sicherung davor.
+3. `npx prisma migrate resolve --applied <name>` oder `--rolled-back <name>`,
+   dann erneut ausrollen.
+
+## R3 Störung
+
+**In den ersten fünf Minuten**
+
+1. www.lernpfade.net/status öffnen: Welcher Dienst ist gestört?
+2. status.railway.com: Hat Railway eine Störung? Dann ist unser Teil
+   Beobachten und Mitteilen.
+3. Gab es in den letzten Stunden ein Ausrollen oder eine Variablenänderung?
+   Dann R2.
+4. Zeile im Betriebsprotokoll anlegen: Beginn, Dienst, erster Eindruck.
+
+**Dann je nach Dienst**
+
+| Befund                                          | Wahrscheinlich               | Tun                                                                                                                               |
+| ----------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Keine Anmeldung möglich, überall                | Konto gestört                | Reihenfolge prüfen: `konto-db` → `konto` (`/debug/ready`) → `konto-login` → `konto-proxy`. Neustart in dieser Reihenfolge.        |
+| Registrierung oder Passwort-Mail kommt nicht an | `konto-mail` oder Scaleway   | Log von `konto-mail`; Scaleway-Konsole, Transaktionsmails.                                                                        |
+| Eine App antwortet nicht                        | Absturz oder Datenbank       | `/api/health` (Prozess) gegen `/api/ready` (Datenbank) halten; Log nach `level=error`, Fehler per `@requestId` verfolgen.         |
+| Datenbank voll                                  | Laufwerk (5 GB je Datenbank) | Belegung in Railway ansehen, Laufwerk vergrößern. Nichts löschen, um Platz zu schaffen.                                           |
+| SQLPfad-Übungen leer nach Neustart              | gewollt                      | Nichts: Übungsdatenbanken baut der Runner beim nächsten Zugriff neu auf.                                                          |
+| Zahlungen kommen nicht an                       | Stripe-Webhooks scheitern    | Hub-Log, dann Stripe-Dashboard → Webhooks. Stripe wiederholt drei Tage lang; nach der Behebung prüfen, dass alle zugestellt sind. |
+| Fehlerflut in Sentry ohne Ausfall               | Fehler in einem Pfad         | Release und erste Meldung vergleichen, bei Bezug zum letzten Ausrollen R2.                                                        |
+
+Logs: in Railway beim Dienst oder über die Railway-API; jede Anfrage trägt
+eine `requestId`, die im Log und im Fehlerbericht steht.
+
+**Mitteilen**
+
+- Dauert eine Störung länger als 30 Minuten oder betrifft sie Daten:
+  Admins der betroffenen Organisationen per Mail informieren (ihre Adressen
+  stehen in `lernpfade-db`, Tabelle `memberships`, Spalte `email`).
+- **Verdacht auf eine Datenpanne** (Daten gelangten an Unbefugte, gingen
+  verloren oder wurden verfälscht): Firmenkunden sind nach AVV §6
+  unverzüglich zu informieren. Als Verantwortliche für eigene Kundendaten
+  melden wir nach Art. 33 DSGVO binnen 72 Stunden ab Kenntnis an die LfDI
+  Baden-Württemberg, außer es besteht voraussichtlich kein Risiko. Die
+  Entscheidung samt Begründung gehört ins Protokoll – auch die, nicht zu
+  melden.
+
+**Nachbereiten**
+
+Im Protokoll: Ende, Ursache, Wirkung (wer, wie lange), was es behoben hat,
+was verhindert, dass es wieder passiert. Eine Folgeaufgabe bekommt einen PR
+oder einen Eintrag in der Roadmap.
+
+## R4 Datenbank wiederherstellen
+
+**Nur mit Freigabe.** Eine Wiederherstellung setzt eine Datenbank auf einen
+älteren Stand; alles danach Geschriebene fehlt im laufenden Betrieb. Wie
+Sicherungen entstehen und wie die Wiederherstellung geprobt wird, steht in
+[`SICHERUNG.md`](SICHERUNG.md).
+
+**Entscheiden**
+
+1. Ist es wirklich nötig? Ein Fehler in Code oder Daten, den eine
+   Vorwärts-Korrektur behebt, braucht keine Wiederherstellung.
+2. Welcher Zeitpunkt? Der letzte Stand **vor** dem Schaden. Mit Point-in-Time
+   Recovery sekundengenau, sonst die letzte tägliche Sicherung davor.
+3. Was geht verloren? Die Tabelle unten je Datenbank lesen und die Folgen
+   ausdrücklich freigeben lassen.
+
+**Ausführen**
+
+1. Betroffene App per Schalter oder Wartungshinweis vom Schreiben abhalten,
+   wenn möglich.
+2. In Railway beim Datenbankdienst die Sicherung wiederherstellen. Railway
+   legt dafür ein **neues** Laufwerk an und bereitet den Tausch vor; das alte
+   Laufwerk bleibt ungemountet im Projekt und ist der Weg zurück.
+3. Den vorbereiteten Tausch ausrollen. Erst dann gilt der ältere Stand.
+4. Zählen: Zeilen je Tabelle mit der Zählung aus dem Sicherungszeitpunkt
+   vergleichen (Abfrage in `SICHERUNG.md`).
+5. Die Folgeschritte der Tabelle unten ausführen.
+6. App wieder freigeben, Protokoll schreiben, Kunden nach R3 informieren.
+
+**Folgen je Datenbank**
+
+| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen.          |
+| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen.              |
+| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter. |
+
+Der Ausgang zählt als Datenpanne im Sinne von R3, wenn Daten von Kunden
+verloren sind.
+
+## R5 Geheimnis tauschen
+
+**Wann:** Ein Wert ist bekannt geworden (in einem Log, einem Chat, einem
+Commit), eine Person mit Zugriff ist gegangen, oder eine Frist läuft ab.
+
+**Wie, für jedes Geheimnis gleich**
+
+1. Neuen Wert lokal erzeugen und nur in eine Datei schreiben
+   (`openssl rand -base64 48 > wert.txt`).
+2. Variablendatei bauen und mit `skipDeploys` setzen (R1), Datei löschen.
+3. Den aktuellen Commit ausrollen, Prüfadresse und Funktion prüfen.
+4. Beim Anbieter den alten Schlüssel widerrufen, wo es einen gibt.
+5. Protokoll: welches Geheimnis, warum, wann – nie der Wert.
+
+| Geheimnis                                       | Wo              | Wirkung des Tauschs                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HUB_SESSION_SECRET`                            | `lernpfade-hub` | alle Hub-Sitzungen enden, Anmeldung über das Konto läuft danach ohne Passwort weiter                                                                                                                                                                                                          |
+| `CRON_SECRET`                                   | `aipfad`        | `aipfad-retention` liest ihn per Referenz: danach auch diesen Dienst neu bereitstellen, sonst scheitert der nächste Lauf                                                                                                                                                                      |
+| Stripe-Schlüssel, Webhook-Geheimnis             | `lernpfade-hub` | neuen Schlüssel in Stripe anlegen, setzen, alten in Stripe löschen                                                                                                                                                                                                                            |
+| `SENTRY_DSN`                                    | jeder Dienst    | Schlüssel im Sentry-Projekt neu erzeugen; nur Meldungen, keine Daten betroffen                                                                                                                                                                                                                |
+| `SCW_SECRET_KEY`                                | `konto-mail`    | in Scaleway neuen Schlüssel der IAM-Anwendung erzeugen, alten löschen; der Hub liest ihn per Referenz und wird danach neu ausgerollt                                                                                                                                                          |
+| `AUTH_CLIENT_SECRET`, `PLATTFORM_CLIENT_SECRET` | Hub und Apps    | im Konto beim jeweiligen Client neu erzeugen; bis zum Ausrollen scheitern Anmeldungen dieses Dienstes                                                                                                                                                                                         |
+| `AUTH_EREIGNIS_SCHLUESSEL`                      | Hub und Apps    | `konto/einrichtung/einrichten.mjs --ereignisse --ereignis-schluessel-erneuern <app>`. Gilt sofort: Bis der neue Wert ausgerollt ist, lehnt der Dienst Konto-Ereignisse ab, und ZITADEL wiederholt sie nicht. Zügig setzen und ausrollen; im Zweifel danach die Sitzungen des Dienstes beenden |
+| `AUTH_STATE_SECRET`                             | Apps            | Anmeldungen, die gerade laufen, scheitern einmal und beginnen neu                                                                                                                                                                                                                             |
+| Token der Anmelde-App                           | `konto-login`   | Skript `konto/einrichtung` mit `--login-token-erneuern` (läuft November 2028 ab)                                                                                                                                                                                                              |
+| Datenbank-Passwort                              | `*-db`          | über Railway zurücksetzen; die Dienste lesen es per Referenz, also danach neu ausrollen                                                                                                                                                                                                       |
+| Masterkey von ZITADEL                           | `konto`         | **nicht tauschen**: Er verschlüsselt Daten in `konto-db`. Bekannt geworden heißt: Vorfall nach R3.                                                                                                                                                                                            |
+
+Anmeldedaten bei Railway, GitHub, Stripe, Sentry, Scaleway, Better Stack und
+Strato gehören zu Personen, nicht zu Diensten: Zweiter Faktor überall, und
+bei Weggang einer Person entziehen.

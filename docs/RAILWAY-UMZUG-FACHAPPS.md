@@ -351,13 +351,15 @@ Gelöschte Zeilen kommen durch keine Rücknahme zurück. Deshalb stehen vor Schr
 
 ## 8. Rücknahme
 
+Seit E10 gelten die Runbooks in `docs/betrieb/RUNBOOKS.md` und die Rücknahmegrenzen je Migration in `docs/betrieb/MIGRATIONEN.md`. Diese Tabelle bleibt als Stand des Umzugs stehen.
+
 | Was | Rücknahme |
 |---|---|
 | R1 (Code) | Revert-PR auf die Integrationslinie |
 | erste Bereitstellung einer App | Service und Datenbank entfernen. Es gibt noch keine Nutzerdaten. |
 | spätere Bereitstellung | den vorigen Commit gezielt erneut ausrollen. Migrationen bleiben eingespielt. Sie sind nur vorwärts gedacht und müssen zum vorigen Code passen. |
 | fehlgeschlagenes Pre-Deploy | nichts tun. Die bisherige Bereitstellung läuft weiter. |
-| Variablen | den alten Wert setzen. Railway rollt neu aus. |
+| Variablen | den alten Wert mit `skipDeploys` setzen, dann den laufenden Commit gezielt ausrollen (seit E10: `docs/betrieb/RUNBOOKS.md`, R1). Ohne `skipDeploys` baut Railway den alten Stand von `main`. |
 | Domain (Phase 4) | DNS-Einträge entfernen und die `NEXT_PUBLIC_*`-Werte im Hub leeren, dann neu ausrollen. Der Hub zeigt wieder „Noch nicht verbunden". |
 | Aufbewahrungslauf | `RETENTION_MODE=dry-run`, oder sofort: den Cron-Zeitplan leeren |
 
