@@ -63,6 +63,10 @@ on:
       - '*/src/lib/fehlerbericht-browser.ts'
       - '*/src/instrumentation.ts'
       - '*/src/instrumentation-client.ts'
+      # E10: Rücknahmegrenzen jeder Migration der vier Datenbanken.
+      - '*/prisma/migrations/**'
+      - 'docs/betrieb/MIGRATIONEN.md'
+      - 'scripts/check-migrationsgrenzen*.mjs'
   push:
     branches:
       - main
@@ -127,6 +131,10 @@ on:
       - '*/src/lib/fehlerbericht-browser.ts'
       - '*/src/instrumentation.ts'
       - '*/src/instrumentation-client.ts'
+      # E10: Rücknahmegrenzen jeder Migration der vier Datenbanken.
+      - '*/prisma/migrations/**'
+      - 'docs/betrieb/MIGRATIONEN.md'
+      - 'scripts/check-migrationsgrenzen*.mjs'
 
 permissions:
   contents: read
@@ -262,6 +270,24 @@ jobs:
 
       - name: Plattformquellen prüfen
         run: node scripts/check-platform-sources.mjs
+
+  migrationsgrenzen:
+    name: Migrationen (Rücknahmegrenzen)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Node einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Jede Migration eingeordnet
+        run: node scripts/check-migrationsgrenzen.mjs
+
+      - name: Gegenproben des Checks
+        run: node --test scripts/check-migrationsgrenzen.test.mjs
 
   build:
     name: Typecheck, tests and build

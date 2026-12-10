@@ -913,6 +913,34 @@ Wegwerfdatenbank; Rücknahmegrenzen für Migrationen; Runbooks.
 **FERTIG** Ein Wiederherstellungsprotokoll mit Datum liegt vor. Ohne Nachweis
 bleibt das Tor offen.
 
+**Stand 10.12.2026 (E10a).** Alles, was ohne Sicherungen geht, liegt unter
+`docs/betrieb/` im Wurzelverzeichnis:
+
+- **Runbooks** R1 Ausrollen, R2 Zurücknehmen, R3 Störung (mit Meldepflichten
+  nach AVV und Art. 33 DSGVO), R4 Datenbank wiederherstellen (Folgen je
+  Datenbank), R5 Geheimnis tauschen (`RUNBOOKS.md`), dazu ein
+  Betriebsprotokoll (`PROTOKOLL.md`).
+- **Rücknahmegrenzen** aller 30 Migrationen der vier Datenbanken
+  (`MIGRATIONEN.md`). Die Klassen leitet `scripts/check-migrationsgrenzen.mjs`
+  aus dem SQL ab; eine Migration ohne Zeile oder mit falscher Klasse lässt CI
+  scheitern (Job „Migrationen (Rücknahmegrenzen)", Gegenproben in
+  `scripts/check-migrationsgrenzen.test.mjs`). Ergebnis: In den drei Apps ist
+  `zentrale_anmeldung` die harte Grenze für ein Zurückrollen; dahinter bricht
+  älterer Code an Konten ohne Passwort.
+- **Sicherungsplan und Probe** (`SICHERUNG.md`): Ist-Zustand über die
+  Railway-API geprüft – fünf Datenbanken, keine Sicherung, kein Zeitplan,
+  kein Point-in-Time Recovery (Hobby-Tarif). Ziele, die Einstellungen für den
+  17.12.2026 und eine Probe an einer Wegwerfkopie mit genauer Zählung und
+  Prüfsumme je Tabelle (`zaehlung.sql`).
+
+`ENT-B12` steht damit auf `DOKUMENTIERT`, `ENT-B11` auf `GEPLANT`.
+
+**Offen (E10b, ab 17.12.2026):** Zeitpläne und Point-in-Time Recovery
+einschalten, Probe ausführen und protokollieren (schließt `ENT-B11`), eine
+Rücknahme üben (hebt `ENT-B12` auf `VERIFIZIERT`), danach die Probe für
+`konto-db` mit Wegwerf-ZITADEL. Zu entscheiden: eine verschlüsselte Kopie
+außerhalb von Railway.
+
 ### ERC-F — Abschluss des Fundaments
 
 **WARUM** Mehrere Fundamenttore verlangen **erzeugte Belege**, nicht nur
