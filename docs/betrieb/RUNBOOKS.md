@@ -129,16 +129,51 @@ ausrollen.
    nichts neu (bei AIPfad kommt die alte `DEPLOYMENT_ID` mit):
 
    ```bash
-   railway api 'query { deployments(first: 5, input: { serviceId: "<dienst>", environmentId: "<umgebung>" }) { edges { node { id status createdAt meta } } } }'
+   railway api 'query { deployments(first: 5, input: { serviceId: "<dienst>", environmentId: "<umgebung>" }) { edges { node { id status createdAt canRollback meta } } } }'
    railway api 'mutation { deploymentRollback(id: "<bereitstellung>") }'
    ```
 
-   Ist die gewünschte Bereitstellung nicht mehr in der Liste, den vorigen
-   Commit nach R1 ausrollen.
+   Nur Bereitstellungen mit `canRollback: true` gehen so zurück. Railway hält
+   die Images nicht unbegrenzt: Am 10.12.2026 ließ sich eine drei Tage alte
+   Bereitstellung noch zurücknehmen, eine acht Tage alte nicht mehr. Fehlt
+   die gewünschte, den vorigen Commit nach R1 ausrollen.
+
+   Laut Railway kommen dabei die Variablen der Ziel-Bereitstellung mit.
+   Haben sie sich seither geändert, vorher entscheiden, ob das gewollt ist
+   (Vergleich siehe unten).
 
 3. Das ältere Pre-Deploy findet keine neue Migration; die schon eingespielten
    bleiben. In den Apps läuft dabei auch der ältere Seed: Inhalte stehen
    danach auf dem älteren Stand, neu hinzugekommene bleiben in der Datenbank.
+
+**Wieder vorwärts**
+
+Denselben Rollback auf die neuere Bereitstellung auslösen. Sie steht danach
+als `REMOVED` in der Liste, behält aber `canRollback: true`. So wird nichts
+gebaut, und Railway greift nicht auf den alten Stand von `main` zurück.
+
+**Prüfen, vorher und nachher**
+
+- Variablen je Name als Hash vergleichen, nie die Werte ausgeben:
+
+  ```bash
+  railway api 'query { variables(projectId: "<projekt>", environmentId: "<umgebung>", serviceId: "<dienst>", unrendered: true) }' \
+    | python3 -c 'import sys,json,hashlib; v=json.load(sys.stdin)["data"]["variables"]; [print(k, hashlib.sha256(str(v[k]).encode()).hexdigest()[:10]) for k in sorted(v)]'
+  ```
+
+- Während der Umschaltung alle zwei Sekunden `/api/status` und eine Seite
+  abfragen, auf der sich alter und neuer Stand unterscheiden (etwa der Stand
+  der Datenschutzerklärung). So sieht man, wann welche Version antwortet und
+  ob eine Anfrage scheitert.
+- Danach die HTTP-Logs des Dienstes für das Zeitfenster auf Status ≥ 500
+  durchsehen.
+
+**Geübt am 10.12.2026 am Hub:** zurück von `eef9e32` auf `f968935`, nach
+49 Sekunden wieder vorwärts. Je rund 20 Sekunden vom Auslösen bis zur
+Antwort der anderen Version, keine gescheiterte Anfrage, Variablen
+unverändert. Das ältere Pre-Deploy meldete trotz der neueren, schon
+eingespielten Migration nur „No pending migrations to apply". Einzelheiten im
+[Betriebsprotokoll](PROTOKOLL.md).
 
 **Pre-Deploy gescheitert**
 

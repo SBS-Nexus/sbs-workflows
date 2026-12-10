@@ -935,11 +935,16 @@ bleibt das Tor offen.
 
 `ENT-B12` steht damit auf `DOKUMENTIERT`, `ENT-B11` auf `GEPLANT`.
 
+**Rücknahme geübt (10.12.2026):** Der Hub ging per Railway-Rollback von
+`eef9e32` auf `f968935` zurück und 49 Sekunden später wieder vorwärts. Je rund
+20 Sekunden bis zur anderen Version, keine gescheiterte Anfrage, Variablen
+unverändert (`PROTOKOLL.md`, Erfahrungen in R2). `ENT-B12` steht damit auf
+`VERIFIZIERT`.
+
 **Offen (E10b, ab 17.12.2026):** Zeitpläne und Point-in-Time Recovery
-einschalten, Probe ausführen und protokollieren (schließt `ENT-B11`), eine
-Rücknahme üben (hebt `ENT-B12` auf `VERIFIZIERT`), danach die Probe für
-`konto-db` mit Wegwerf-ZITADEL. Zu entscheiden: eine verschlüsselte Kopie
-außerhalb von Railway.
+einschalten, Probe ausführen und protokollieren (schließt `ENT-B11`), danach
+die Probe für `konto-db` mit Wegwerf-ZITADEL. Zu entscheiden: eine
+verschlüsselte Kopie außerhalb von Railway.
 
 ### ERC-F — Abschluss des Fundaments
 
