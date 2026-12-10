@@ -632,14 +632,17 @@ export async function benenneUm(db: Db, k: OrgKontext, person: Person, eingabe: 
   const geprueft = pruefeName(eingabe);
   if (!geprueft.ok) return { ok: false, meldung: geprueft.grund };
   if (geprueft.name === k.name) return { ok: true };
-  await db.organization.update({ where: { id: k.organisationId }, data: { name: geprueft.name } });
-  await protokolliere(db, {
-    organisationId: k.organisationId,
-    person,
-    aktion: 'organization.renamed',
-    zielTyp: 'organization',
-    zielId: k.organisationId,
-    satz: `${person.name} hat die Organisation von „${k.name}“ in „${geprueft.name}“ umbenannt.`,
+  // Name und Protokolleintrag gemeinsam oder gar nicht (E07b, ENT-B06).
+  await db.$transaction(async (tx) => {
+    await tx.organization.update({ where: { id: k.organisationId }, data: { name: geprueft.name } });
+    await protokolliere(tx, {
+      organisationId: k.organisationId,
+      person,
+      aktion: 'organization.renamed',
+      zielTyp: 'organization',
+      zielId: k.organisationId,
+      satz: `${person.name} hat die Organisation von „${k.name}“ in „${geprueft.name}“ umbenannt.`,
+    });
   });
   return { ok: true };
 }

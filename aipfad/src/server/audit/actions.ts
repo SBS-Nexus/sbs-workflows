@@ -17,6 +17,16 @@
  * Grundlage entsteht hier, die Ereignisse entstehen dort, wo der jeweilige
  * Vorgang entsteht. Wer einen prüfpflichtigen Vorgang einführt, liefert
  * seinen Erzeuger in derselben Änderung mit.
+ *
+ * WO GESCHRIEBEN WIRD (E07b, 10.12.2026). Das Verzeichnis gilt für die
+ * Plattform, geschrieben wird dort, wo der Vorgang entsteht. AIPfad schreibt
+ * in `audit_events`, was die eigene Person betrifft: `PERSONAL_DATA_EXPORTED`
+ * und `ACCOUNT_DELETED`. Organisationen leben seit E5.1 im Hub; ihre fünf
+ * Vorgänge (`IM_HUB_GESCHRIEBEN`) schreibt der Hub in das Prüfprotokoll der
+ * Organisation, Zuordnung und Prüfung je Weg in
+ * `lernpfade/src/server/organisation/pruefpflicht.ts`. Für den bezahlten
+ * Einsatz legt der jeweilige Punkt den Ort fest. `PLATFORM_ROLE_MIGRATED`
+ * ist entfallen, mit E09B (die Rollen leben im Hub, nichts wandert).
  */
 
 export const AUDIT_ACTION_OWNERS = {
@@ -28,7 +38,6 @@ export const AUDIT_ACTION_OWNERS = {
   ORGANIZATION_MEMBER_ADDED: 'E08B',
   ORGANIZATION_MEMBER_REMOVED: 'E08B',
   ORGANIZATION_MEMBER_ROLE_CHANGED: 'E08B',
-  PLATFORM_ROLE_MIGRATED: 'E09B',
 
   // --- Bezahlter Einsatz ---
   COHORT_CREATED: 'E11A',
@@ -47,6 +56,19 @@ export type AuditAction = keyof typeof AUDIT_ACTION_OWNERS;
 
 /** Der Punkt, der den Erzeuger dieses Vorgangs mitbringt. */
 export type AuditActionOwner = (typeof AUDIT_ACTION_OWNERS)[AuditAction];
+
+/**
+ * Die Fundamentvorgänge, die der Hub in sein Prüfprotokoll schreibt, nicht
+ * AIPfad. Muss genau die Schlüssel von `PRUEFPFLICHTIGE_VORGAENGE` im Hub
+ * nennen; `tests/unit/audit-actions.test.ts` vergleicht beide.
+ */
+export const IM_HUB_GESCHRIEBEN: ReadonlySet<AuditAction> = new Set<AuditAction>([
+  'ORGANIZATION_CREATED',
+  'ORGANIZATION_UPDATED',
+  'ORGANIZATION_MEMBER_ADDED',
+  'ORGANIZATION_MEMBER_REMOVED',
+  'ORGANIZATION_MEMBER_ROLE_CHANGED',
+]);
 
 /** Alle Bezeichnungen, in der Reihenfolge des Verzeichnisses. */
 export const AUDIT_ACTIONS = Object.keys(AUDIT_ACTION_OWNERS) as AuditAction[];

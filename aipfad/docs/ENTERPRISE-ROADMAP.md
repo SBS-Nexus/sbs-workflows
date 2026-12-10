@@ -578,16 +578,16 @@ die Umsetzung darf sie schärfen, ohne die Zusage zu ändern.
 
 Fundament:
 
-| Vorgang                            | Eigentümer |
-| ---------------------------------- | ---------- |
-| `PERSONAL_DATA_EXPORTED`           | E04B       |
-| `ACCOUNT_DELETED`                  | E04C       |
-| `ORGANIZATION_CREATED`             | E08B       |
-| `ORGANIZATION_UPDATED`             | E08B       |
-| `ORGANIZATION_MEMBER_ADDED`        | E08B       |
-| `ORGANIZATION_MEMBER_REMOVED`      | E08B       |
-| `ORGANIZATION_MEMBER_ROLE_CHANGED` | E08B       |
-| `PLATFORM_ROLE_MIGRATED`           | E09B       |
+| Vorgang                            | Eigentümer | Geschrieben (seit E07b)                                     |
+| ---------------------------------- | ---------- | ----------------------------------------------------------- |
+| `PERSONAL_DATA_EXPORTED`           | E04B       | AIPfad, `audit_events`                                      |
+| `ACCOUNT_DELETED`                  | E04C       | AIPfad, `audit_events`                                      |
+| `ORGANIZATION_CREATED`             | E08B       | Hub, `organization.created`                                 |
+| `ORGANIZATION_UPDATED`             | E08B       | Hub, `organization.renamed`                                 |
+| `ORGANIZATION_MEMBER_ADDED`        | E08B       | Hub, `invitation.accepted`, `member.joined_by_domain`       |
+| `ORGANIZATION_MEMBER_REMOVED`      | E08B       | Hub, `membership.removed`, `membership.left`                |
+| `ORGANIZATION_MEMBER_ROLE_CHANGED` | E08B       | Hub, `membership.role-changed`                              |
+| ~~`PLATFORM_ROLE_MIGRATED`~~       | ~~E09B~~   | entfallen mit E09B: Die Rollen leben im Hub, nichts wandert |
 
 Bezahlter Einsatz:
 
@@ -659,6 +659,36 @@ auf Datenbankebene. Wer Schreibrechte auf der Datenbank hat, kann Zeilen
 ändern. Unveränderlichkeit im Datenbankrecht (eigene Rolle, `REVOKE`,
 Anfügeauslöser) ist eine **spätere** Entwurfsentscheidung und in V1 nicht
 enthalten.
+
+**STAND E07b (10.12.2026): Verzeichnis für das Fundament geschlossen,
+`ENT-B06` `VERIFIZIERT`.** Geschrieben wird dort, wo der Vorgang entsteht:
+Auskunft und Löschung betreffen die eigene Person und landen in AIPfads
+`audit_events`; die Organisationsvorgänge entstehen seit dem Neuschnitt (E08)
+im Hub und landen im Prüfprotokoll der Organisation (`audit_entries`), mit
+dem Namen, unter dem der Hub sie führt (Tabelle oben).
+
+- `lernpfade/src/server/organisation/pruefpflicht.ts` ordnet jedem der fünf
+  Organisationsvorgänge seine Aktionen im Hub zu.
+  `pruefpflicht.integration.test.ts` daneben führt jeden der sieben Wege
+  gegen echtes Postgres aus und verlangt genau einen neuen Eintrag mit
+  Organisation, handelnder Person (Kennung und Name) und Ziel. Abgewiesene
+  Vorgänge (letzte Admin-Person herabsetzen, leerer Name) und solche ohne
+  Änderung schreiben nichts. Ein Weg ohne Prüfung oder eine Prüfung ohne Weg
+  lässt den Test scheitern.
+- `aipfad/src/server/audit/actions.ts` führt das Verzeichnis der Plattform
+  weiter und nennt in `IM_HUB_GESCHRIEBEN`, was der Hub schreibt.
+  `tests/unit/audit-actions.test.ts` verlangt einen Ort für jeden
+  Fundamentvorgang und vergleicht die Liste mit den Schlüsseln im Hub; die
+  AIPfad-Prüfkette läuft deshalb auch bei Änderungen an dieser Datei des Hubs.
+- Umbenennen schreibt Namen und Eintrag jetzt in einer Transaktion; vorher
+  waren es zwei Schritte nacheinander.
+- Gegenprobe: Austritt ohne Eintrag, Rollenwechsel mit falschem Ziel, eine
+  neue Aktion im Verzeichnis ohne Weg und ein umbenannter Schlüssel im Hub
+  machen je einen Test rot.
+
+Nicht abgedeckt: PythonPfad und SQLPfad bieten Auskunft und Löschung
+ebenfalls an, schreiben dafür aber kein Prüfereignis. Das Verzeichnis umfasst
+AIPfad und den Hub.
 
 ### E08 — Organisationen · `ENT-B01`
 
