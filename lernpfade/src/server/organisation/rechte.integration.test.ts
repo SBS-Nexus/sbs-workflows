@@ -13,6 +13,7 @@ import type { UstPruefung } from '../abrechnung/vies.ts';
 import * as dienst from './dienst.ts';
 import * as domains from './domains.ts';
 import * as lernplan from './lernplan.ts';
+import * as protokollfrist from './protokollfrist.ts';
 import * as teams from './teams.ts';
 import * as teamstand from './teamstand.ts';
 import * as teamstandZugang from './teamstand-zugang.ts';
@@ -288,6 +289,10 @@ const OHNE_ROLLENPRUEFUNG: ReadonlyMap<unknown, string> = new Map<unknown, strin
   [abos.verarbeiteEreignis, 'Stripe-Ereignis, nur mit gültiger Signatur'],
   [steuerpruefung.pruefeUmsatzsteuer, 'Hilfsfunktion nach der Prüfung in starteBestellung und fordereAngebotAn'],
   [erinnerungen.testphaseLauf, 'geplanter Lauf ohne Person'],
+  [protokollfrist.protokollGrenze, 'Rechnung ohne Daten'],
+  [protokollfrist.abgelaufeneProtokolleintraegeLoeschen, 'geplanter Lauf ohne Person; löscht allein nach Alter'],
+  [protokollfrist.protokollLauf, 'geplanter Lauf ohne Person'],
+  [protokollfrist.starteProtokollLauf, 'startet den geplanten Lauf'],
 ]);
 
 /** Module mit Organisationsdaten; jede ihrer Funktionen steht in der Matrix oder oben. */
@@ -298,6 +303,7 @@ const MODULE: Readonly<Record<string, Record<string, unknown>>> = {
   'organisation/domains.ts': domains,
   'organisation/teamstand.ts': teamstand,
   'organisation/teamstand-zugang.ts': teamstandZugang,
+  'organisation/protokollfrist.ts': protokollfrist,
   'abrechnung/abos.ts': abos,
   'abrechnung/angebote.ts': angebote,
   'abrechnung/steuerpruefung.ts': steuerpruefung,
