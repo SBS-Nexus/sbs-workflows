@@ -8,10 +8,13 @@ import {
   kuerzelAus,
   platzstand,
   pruefeName,
+  ROLLEN,
   rollenwechselErlaubt,
   urteileUeberEinloesung,
   type EinladungsLage,
   type Person,
+  type Recht,
+  type Rolle,
 } from './regeln.ts';
 
 const JETZT = new Date('2026-11-25T12:00:00Z');
@@ -47,6 +50,16 @@ test('Rechte je Rolle wie in docs/E5-PLAN.md, Abschnitt 6', () => {
   assert.equal(darfEinladenAls('TEACHER', 'ADMIN'), false);
   assert.equal(darfEinladenAls('ADMIN', 'ADMIN'), true);
   assert.equal(darfEinladenAls('LEARNER', 'LEARNER'), false);
+});
+
+test('Standard verweigert: unbekannte Rolle oder unbekanntes Recht ergibt kein Recht', () => {
+  for (const rolle of ['GAST', '', 'admin', 'constructor', '__proto__', 'toString'] as unknown as Rolle[]) {
+    assert.equal(darf(rolle, 'mitglieder.sehen'), false, rolle);
+    assert.equal(darfEinladenAls(rolle, 'LEARNER'), false, rolle);
+  }
+  for (const rolle of ROLLEN) {
+    assert.equal(darf(rolle, 'alles' as Recht), false, rolle);
+  }
 });
 
 test('zweiter Faktor für Admin und Lehrkraft, Platz nur für Lernende', () => {
