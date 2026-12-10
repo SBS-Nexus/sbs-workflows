@@ -15,14 +15,22 @@ export interface KontoMitZweitemFaktor {
   totpGeheimnis: string;
 }
 
-export function kontoMitZweitemFaktor(): KontoMitZweitemFaktor {
+/**
+ * `zweiFaktoren` verwaltet in den Strecken als Admin; `lehrkraft` (E08B) ist
+ * ein zweites Konto mit Authenticator-App für die Rolle Lehrkraft, denn auch
+ * Lehrkräfte brauchen den zweiten Faktor.
+ */
+export function kontoMitZweitemFaktor(
+  welches: 'zweiFaktoren' | 'lehrkraft' = 'zweiFaktoren',
+): KontoMitZweitemFaktor {
   const dir = process.env.KONTO_E2E_DIR;
   if (!dir) throw new Error('KONTO_E2E_DIR fehlt.');
-  const konten = JSON.parse(readFileSync(path.join(dir, 'testkonten.json'), 'utf8')) as {
-    zweiFaktoren?: KontoMitZweitemFaktor;
-  };
-  if (!konten.zweiFaktoren) throw new Error('testkonten.json ohne Konto mit zweitem Faktor (starte.sh neu ausführen).');
-  return konten.zweiFaktoren;
+  const konten = JSON.parse(readFileSync(path.join(dir, 'testkonten.json'), 'utf8')) as Partial<
+    Record<'zweiFaktoren' | 'lehrkraft', KontoMitZweitemFaktor>
+  >;
+  const konto = konten[welches];
+  if (!konto) throw new Error(`testkonten.json ohne Konto „${welches}“ (starte.sh neu ausführen).`);
+  return konto;
 }
 
 function base32(text: string): Buffer {

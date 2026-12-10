@@ -772,6 +772,15 @@ Prüfungen:
 - E2E gegen echten ZITADEL (`lernpfade/e2e-konto/hub-organisation.spec.ts`,
   `hub-domain.spec.ts`): Admin und Lernende im Browser; Nichtmitglieder sehen
   eine fremde Organisation nicht.
+- Rolle Lehrkraft im Browser (`hub-lehrkraft.spec.ts`, 10.12.2026), mit einem
+  eigenen Testkonto mit Authenticator-App. Eine Lehrkraft tritt über einen
+  Link als Lehrkraft bei, mit zweitem Faktor. Sie lädt nur als Lernend ein,
+  legt ein Team und einen Lernplan an und sieht die Person im Team ohne
+  Einwilligung nur in Summen. Prüfprotokoll, Einstellungen, Domains, Abo und
+  die Verwaltung der Mitglieder bekommt sie nicht zu sehen; der Admin sieht
+  diese Bereiche in derselben Strecke. Ein manipuliertes Formular, das eine
+  Einladung als Admin verlangt, weist der Server ab, und im Protokoll steht
+  davon nichts.
 
 Frist des Prüfprotokolls (10.12.2026): Ein Eintrag in `audit_entries` bleibt
 365 Tage und fällt dann weg, auch wenn die Organisation weiterbesteht. Wie in
@@ -787,9 +796,6 @@ nennen dieselbe Frist). Gegenprobe: `lte` statt `lt`, Stunden statt Tage und
 Löschen ohne Bedingung machen je einen Test rot. Die ersten Einträge stammen
 aus E5.1 (25.11.2026); gelöscht wird also frühestens Ende November 2027, lange
 nach dem Beginn der Sicherungen.
-
-Offen: Eine Browser-Strecke mit der Rolle Lehrkraft fehlt; auf Dienstebene
-deckt sie die Rollenmatrix aus E09A.
 
 ### E09A — Prüfstelle und Standardverweigerung · `ENT-B02` (Teil 1)
 
