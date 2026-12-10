@@ -32,7 +32,9 @@ permissions:
 jobs:
   e2e:
     name: Anmeldung gegen echten ZITADEL (${{ matrix.app }})
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: Im Runner-Image ubuntu26/20261207.23 fehlen die Ubuntu-Paketquellen,
+    # `playwright install --with-deps` findet dort die Schriftpakete nicht (10.12.2026).
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -124,7 +126,9 @@ jobs:
 
   hub:
     name: Anmeldung im Hub gegen echten ZITADEL
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: Im Runner-Image ubuntu26/20261207.23 fehlen die Ubuntu-Paketquellen,
+    # `playwright install --with-deps` findet dort die Schriftpakete nicht (10.12.2026).
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
 
     # AIPfad läuft mit, damit /fortschritt im Hub echte Daten zeigen kann (Tor E4.5).

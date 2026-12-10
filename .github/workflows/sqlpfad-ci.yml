@@ -23,7 +23,9 @@ defaults:
 jobs:
   pruefen:
     name: Format, Lint, Typecheck, Tests, Build
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: Im Runner-Image ubuntu26/20261207.23 fehlen die Ubuntu-Paketquellen,
+    # `playwright install --with-deps` findet dort die Schriftpakete nicht (10.12.2026).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     services:
@@ -113,7 +115,9 @@ jobs:
   # Server würden diese Tests übersprungen statt bestanden; hier ist einer da.
   sql-motor:
     name: SQL Server – Motor, Musterlösungen, Ende zu Ende
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: Im Runner-Image ubuntu26/20261207.23 fehlen die Ubuntu-Paketquellen,
+    # `playwright install --with-deps` findet dort die Schriftpakete nicht (10.12.2026).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     services:
