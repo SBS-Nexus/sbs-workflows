@@ -114,6 +114,10 @@ gibt es die Seiten nicht, und alles bleibt wie bisher.
     zurückgezogen oder abgelaufen ist, die ganze Einladung 30 Tage nach ihrem
     Ablauf. Das erledigt ein stündlicher Lauf im Server
     (`src/server/organisation/einladungsfrist.ts`).
+  - Eine offene Einladung endet mit der Person, die sie erstellt hat: wenn
+    diese austritt, entfernt wird, ihr Konto löscht oder eine Rolle bekommt,
+    mit der sie so nicht mehr einladen dürfte (`erstellerDarfNoch` in
+    `src/domain/organisation/regeln.ts`).
   - Beitritte sperren die Organisation in der Transaktion, damit Plätze nie
     überbucht werden.
 - **Teams (E5.2):** `/organisation/[kuerzel]/teams/[team]` für Admin und

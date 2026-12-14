@@ -229,7 +229,8 @@ export function MitgliedVerwalten({
         action={entfernenAktion}
         className="org-inline"
         onSubmit={(e) => {
-          if (!window.confirm(`${name} aus der Organisation entfernen? Der Lernstand bleibt bei der Person.`)) {
+          const einladungen = rolle === 'LEARNER' ? '' : ' Offene Einladungen, die sie erstellt hat, gelten dann nicht mehr.';
+          if (!window.confirm(`${name} aus der Organisation entfernen? Der Lernstand bleibt bei der Person.${einladungen}`)) {
             e.preventDefault();
           }
         }}
@@ -261,14 +262,24 @@ export function UmbenennenFormular({ kuerzel, name }: { kuerzel: string; name: s
   );
 }
 
-export function VerlassenKnopf({ kuerzel, name }: { kuerzel: string; name: string }): React.ReactElement {
+export function VerlassenKnopf({
+  kuerzel,
+  name,
+  laedtEin = false,
+}: {
+  kuerzel: string;
+  name: string;
+  /** Wer einladen darf, erfährt, dass seine offenen Einladungen mit dem Austritt enden. */
+  laedtEin?: boolean;
+}): React.ReactElement {
   const [antwort, aktion, laeuft] = useActionState(verlasseAktion.bind(null, kuerzel), LEER);
   return (
     <form
       action={aktion}
       className="org-inline"
       onSubmit={(e) => {
-        if (!window.confirm(`„${name}“ verlassen? Dein Lernstand bleibt bei dir.`)) e.preventDefault();
+        const einladungen = laedtEin ? ' Offene Einladungen, die du erstellt hast, gelten dann nicht mehr.' : '';
+        if (!window.confirm(`„${name}“ verlassen? Dein Lernstand bleibt bei dir.${einladungen}`)) e.preventDefault();
       }}
     >
       <Button type="submit" variant="secondary" disabled={laeuft}>

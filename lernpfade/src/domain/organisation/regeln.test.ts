@@ -6,6 +6,7 @@ import {
   darf,
   darfEinladenAls,
   einladungsende,
+  erstellerDarfNoch,
   kuerzelAus,
   platzstand,
   pruefeName,
@@ -51,6 +52,15 @@ test('Rechte je Rolle wie in docs/E5-PLAN.md, Abschnitt 6', () => {
   assert.equal(darfEinladenAls('TEACHER', 'ADMIN'), false);
   assert.equal(darfEinladenAls('ADMIN', 'ADMIN'), true);
   assert.equal(darfEinladenAls('LEARNER', 'LEARNER'), false);
+});
+
+test('eine Einladung gilt, solange die Person dahinter noch so einladen dürfte', () => {
+  for (const rolle of ROLLEN) {
+    assert.equal(erstellerDarfNoch('ADMIN', rolle), true, rolle);
+    assert.equal(erstellerDarfNoch('TEACHER', rolle), rolle === 'LEARNER', rolle);
+    assert.equal(erstellerDarfNoch('LEARNER', rolle), false, rolle);
+    assert.equal(erstellerDarfNoch(null, rolle), false, rolle);
+  }
 });
 
 test('Standard verweigert: unbekannte Rolle oder unbekanntes Recht ergibt kein Recht', () => {

@@ -113,7 +113,9 @@ Browser ── www.lernpfade.net (Hub) ── /organisation, /team, /lernplan
 - **Einladung:**
   - Organisation, optional Team, Rolle;
   - Token-Hash (SHA-256), optional gebundene Adresse;
-  - gültig bis (14 Tage), eingelöst von und am.
+  - gültig bis (14 Tage), eingelöst von und am;
+  - endet vorher, wenn die Person, die sie erstellt hat, nicht mehr so
+    einladen dürfte (Austritt, Entfernen, Konto gelöscht, andere Rolle).
 - **Lernplan:** Team, Name. Dazu Planeinträge mit Reihenfolge, Pfad
   (`python`, `sql`, `ai`), Ziel (Lektionen: Anzahl oder „alle“) und
   Fälligkeit.

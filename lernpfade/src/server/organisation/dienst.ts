@@ -7,6 +7,7 @@ import {
   EINLADUNG_GUELTIG_TAGE,
   EINLADUNG_MAX_NUTZUNGEN,
   einladungsende,
+  erstellerDarfNoch,
   kuerzelAus,
   platzstand,
   pruefeName,
@@ -128,6 +129,46 @@ export async function sperre(tx: Tx, organisationId: string): Promise<void> {
 
 async function belegtePlaetze(db: Tx | Db, organisationId: string): Promise<number> {
   return db.membership.count({ where: { organizationId: organisationId, role: 'LEARNER' } });
+}
+
+/** Die heutige Rolle einer Person in der Organisation; `null`, wenn sie kein Mitglied ist. */
+async function rolleVon(db: Tx | Db, organisationId: string, sub: string): Promise<Rolle | null> {
+  const m = await db.membership.findUnique({
+    where: { organizationId_sub: { organizationId: organisationId, sub } },
+    select: { role: true },
+  });
+  return m?.role ?? null;
+}
+
+/**
+ * Zieht die offenen Einladungen zurück, die diese Person erstellt hat und mit
+ * `rolle` nicht mehr erstellen dürfte; `null` heißt, ihre Mitgliedschaft endet,
+ * dann sind es alle. Gehört in dieselbe Transaktion wie die Änderung, unter der
+ * Sperre der Organisation: `ladeEin` wartet darauf und prüft danach neu.
+ * Gibt den Satz für das Prüfprotokoll zurück, leer, wenn keine offen war.
+ */
+async function beendeEinladungenVon(
+  tx: Tx,
+  organisationId: string,
+  sub: string,
+  rolle: Rolle | null,
+  jetzt = new Date(),
+): Promise<string> {
+  const { count } = await tx.invitation.updateMany({
+    where: {
+      organizationId: organisationId,
+      createdBySub: sub,
+      role: { in: ROLLEN.filter((r) => !erstellerDarfNoch(rolle, r)) },
+      revokedAt: null,
+      expiresAt: { gt: jetzt },
+      uses: { lt: tx.invitation.fields.maxUses },
+    },
+    data: { revokedAt: jetzt },
+  });
+  if (count === 0) return '';
+  return count === 1
+    ? ' Damit endet eine offene Einladung dieser Person.'
+    : ` Damit enden ${count} offene Einladungen dieser Person.`;
 }
 
 /** Wirft, wenn die Person das Recht nicht hat oder ihr der zweite Faktor fehlt. */
@@ -330,19 +371,21 @@ export async function uebersicht(db: Db, k: OrgKontext, person: Person, jetzt = 
         uses: true,
         maxUses: true,
         expiresAt: true,
+        createdBySub: true,
         team: { select: { name: true } },
       },
       orderBy: { createdAt: 'desc' },
     }),
   ]);
   const reihenfolge = (r: Rolle) => ROLLEN.indexOf(r);
+  const rollen = new Map(mitglieder.map((m) => [m.sub, m.role]));
   return {
     plaetze: platzstand(mitglieder.filter((m) => m.role === 'LEARNER').length, org.seats),
     mitglieder: mitglieder
       .map((m) => ({ id: m.id, name: m.displayName, rolle: m.role, seit: m.joinedAt, selbst: m.sub === person.sub }))
       .sort((a, b) => reihenfolge(a.rolle) - reihenfolge(b.rolle) || a.name.localeCompare(b.name, 'de')),
     einladungen: einladungen
-      .filter((e) => e.uses < e.maxUses)
+      .filter((e) => e.uses < e.maxUses && erstellerDarfNoch(rollen.get(e.createdBySub) ?? null, e.role))
       .map((e) => ({
         id: e.id,
         rolle: e.role,
@@ -396,29 +439,37 @@ export async function ladeEin(
   }
 
   const token = neuerToken();
-  const einladung = await db.invitation.create({
-    data: {
-      organizationId: k.organisationId,
-      role: rolle,
-      tokenHash: hashToken(token),
-      email: email || null,
-      maxUses: maxNutzungen,
-      expiresAt: new Date(jetzt.getTime() + EINLADUNG_GUELTIG_TAGE * 24 * 60 * 60 * 1000),
-      createdBySub: person.sub,
-      teamId: team?.id ?? null,
-    },
-  });
-  await protokolliere(db, {
-    organisationId: k.organisationId,
-    person,
-    aktion: 'invitation.created',
-    zielTyp: 'invitation',
-    zielId: einladung.id,
-    satz:
-      (email
-        ? `${person.name} hat ${email} als ${ROLLEN_NAME[rolle]} eingeladen`
-        : `${person.name} hat einen Einladungslink für bis zu ${maxNutzungen} ${maxNutzungen === 1 ? 'Person' : 'Personen'} als ${ROLLEN_NAME[rolle]} erstellt`) +
-      (team ? ` (Team „${team.name}“).` : '.'),
+  await db.$transaction(async (tx) => {
+    // Unter der Sperre neu prüfen: Wurde die Person gerade entfernt oder
+    // herabgestuft, sind ihre Einladungen schon beendet; diese käme danach.
+    await sperre(tx, k.organisationId);
+    if (!erstellerDarfNoch(await rolleVon(tx, k.organisationId, person.sub), rolle)) {
+      throw new OrganisationsFehler('verboten', 'Mit dieser Rolle darfst du nicht einladen.');
+    }
+    const einladung = await tx.invitation.create({
+      data: {
+        organizationId: k.organisationId,
+        role: rolle,
+        tokenHash: hashToken(token),
+        email: email || null,
+        maxUses: maxNutzungen,
+        expiresAt: new Date(jetzt.getTime() + EINLADUNG_GUELTIG_TAGE * 24 * 60 * 60 * 1000),
+        createdBySub: person.sub,
+        teamId: team?.id ?? null,
+      },
+    });
+    await protokolliere(tx, {
+      organisationId: k.organisationId,
+      person,
+      aktion: 'invitation.created',
+      zielTyp: 'invitation',
+      zielId: einladung.id,
+      satz:
+        (email
+          ? `${person.name} hat ${email} als ${ROLLEN_NAME[rolle]} eingeladen`
+          : `${person.name} hat einen Einladungslink für bis zu ${maxNutzungen} ${maxNutzungen === 1 ? 'Person' : 'Personen'} als ${ROLLEN_NAME[rolle]} erstellt`) +
+        (team ? ` (Team „${team.name}“).` : '.'),
+    });
   });
   return { ok: true, token };
 }
@@ -467,18 +518,20 @@ export async function einladungVorschau(
       maxUses: true,
       expiresAt: true,
       revokedAt: true,
-      organization: { select: { name: true } },
+      createdBySub: true,
+      organization: { select: { id: true, name: true } },
       team: { select: { name: true, archivedAt: true } },
     },
   });
   if (!e) return null;
+  const gedeckt = erstellerDarfNoch(await rolleVon(db, e.organization.id, e.createdBySub), e.role);
   return {
     organisation: e.organization.name,
     rolle: e.role,
     gebunden: e.email !== null,
     team: e.team && !e.team.archivedAt ? e.team.name : null,
     ende: einladungsende(
-      { widerrufen: e.revokedAt !== null, gueltigBis: e.expiresAt, nutzungen: e.uses, maxNutzungen: e.maxUses },
+      { widerrufen: e.revokedAt !== null || !gedeckt, gueltigBis: e.expiresAt, nutzungen: e.uses, maxNutzungen: e.maxUses },
       jetzt,
     ),
   };
@@ -504,13 +557,15 @@ export async function loeseEin(db: Db, person: Person, token: string, jetzt = ne
         maxUses: true,
         expiresAt: true,
         revokedAt: true,
+        createdBySub: true,
         organization: { select: { id: true, slug: true, name: true, seats: true, status: true, trialEndsAt: true } },
         team: { select: { id: true, organizationId: true, archivedAt: true } },
       },
     });
     // Während des Wartens auf die Sperre kann der stündliche Lauf eine alte Einladung gelöscht haben.
     if (!e) return { ok: false, grund: 'ungueltig' } as const;
-    const [schonMitglied, belegt] = await Promise.all([
+    const [rolleDesErstellers, schonMitglied, belegt] = await Promise.all([
+      rolleVon(tx, e.organization.id, e.createdBySub),
       tx.membership.findUnique({
         where: { organizationId_sub: { organizationId: e.organization.id, sub: person.sub } },
         select: { id: true },
@@ -524,7 +579,8 @@ export async function loeseEin(db: Db, person: Person, token: string, jetzt = ne
         maxNutzungen: e.maxUses,
         nutzungen: e.uses,
         gueltigBis: e.expiresAt,
-        widerrufen: e.revokedAt !== null,
+        // Beide Wege: `revokedAt` steht, sobald die Person geht; die Rolle zählt auch ohne diesen Vermerk.
+        widerrufen: e.revokedAt !== null || !erstellerDarfNoch(rolleDesErstellers, e.role),
         organisationGesperrt: istGesperrt(e.organization.status, e.organization.trialEndsAt, jetzt),
         schonMitglied: schonMitglied !== null,
         plaetze: platzstand(belegt, e.organization.seats),
@@ -574,7 +630,7 @@ export async function aendereRolle(
     await sperre(tx, k.organisationId);
     const m = await tx.membership.findFirst({
       where: { id: mitgliedId, organizationId: k.organisationId },
-      select: { id: true, role: true, displayName: true },
+      select: { id: true, role: true, displayName: true, sub: true },
     });
     if (!m) return { ok: false, meldung: 'Dieses Mitglied gibt es nicht (mehr).' } as const;
     if (m.role === neu) return { ok: true } as const;
@@ -590,13 +646,14 @@ export async function aendereRolle(
     }
     // Die Adresse gehört nur zur Admin-Rolle (Vertragsmitteilungen); ohne sie wird sie gelöscht.
     await tx.membership.update({ where: { id: m.id }, data: { role: neu, ...(neu === 'ADMIN' ? {} : { email: null }) } });
+    const einladungen = await beendeEinladungenVon(tx, k.organisationId, m.sub, neu);
     await protokolliere(tx, {
       organisationId: k.organisationId,
       person,
       aktion: 'membership.role-changed',
       zielTyp: 'membership',
       zielId: m.id,
-      satz: `${person.name} hat ${m.displayName} von ${ROLLEN_NAME[m.role]} zu ${ROLLEN_NAME[neu]} gemacht.`,
+      satz: `${person.name} hat ${m.displayName} von ${ROLLEN_NAME[m.role]} zu ${ROLLEN_NAME[neu]} gemacht.${einladungen}`,
     });
     return { ok: true } as const;
   });
@@ -616,6 +673,7 @@ export async function entferne(db: Db, k: OrgKontext, person: Person, mitgliedId
       if (admins <= 1) return { ok: false, meldung: 'Eine Organisation braucht immer mindestens einen Admin.' } as const;
     }
     await tx.membership.delete({ where: { id: m.id } });
+    const einladungen = await beendeEinladungenVon(tx, k.organisationId, m.sub, null);
     await protokolliere(tx, {
       organisationId: k.organisationId,
       person,
@@ -623,9 +681,9 @@ export async function entferne(db: Db, k: OrgKontext, person: Person, mitgliedId
       zielTyp: 'membership',
       zielId: m.id,
       satz:
-        m.sub === person.sub
+        (m.sub === person.sub
           ? `${person.name} hat die Organisation verlassen.`
-          : `${person.name} hat ${m.displayName} aus der Organisation entfernt.`,
+          : `${person.name} hat ${m.displayName} aus der Organisation entfernt.`) + einladungen,
     });
     return { ok: true } as const;
   });
@@ -651,13 +709,14 @@ export async function verlasse(db: Db, person: Person, kuerzel: string): Promise
       }
     }
     await tx.membership.delete({ where: { id: m.id } });
+    const einladungen = await beendeEinladungenVon(tx, k.organisationId, person.sub, null);
     await protokolliere(tx, {
       organisationId: k.organisationId,
       person,
       aktion: 'membership.left',
       zielTyp: 'membership',
       zielId: m.id,
-      satz: `${person.name} hat die Organisation verlassen.`,
+      satz: `${person.name} hat die Organisation verlassen.${einladungen}`,
     });
     return { ok: true } as const;
   });
@@ -675,9 +734,10 @@ export type BeendeteMitgliedschaften = {
 /**
  * Das Konto der Person ist gelöscht: alle ihre Mitgliedschaften enden, und mit
  * ihnen Anzeigename, Admin-Adresse, Teamzugehörigkeiten und Einwilligungen
- * (Fremdschlüssel mit CASCADE). Nur für das signierte Ereignis des
- * gemeinsamen Kontos (`../konto/konto-ereignis.ts`) und für den Abgleich, der
- * verpasste Ereignisse nachholt (`../konto/konto-abgleich.ts`).
+ * (Fremdschlüssel mit CASCADE), dazu ihre offenen Einladungen. Nur für das
+ * signierte Ereignis des gemeinsamen Kontos (`../konto/konto-ereignis.ts`) und
+ * für den Abgleich, der verpasste Ereignisse nachholt
+ * (`../konto/konto-abgleich.ts`).
  *
  * Anders als beim Austreten hält die letzte Admin-Person das nicht auf: Das
  * Konto gibt es schon nicht mehr, niemand könnte sich damit noch anmelden. Die
@@ -707,6 +767,7 @@ export async function beendeMitgliedschaften(db: Db, sub: string): Promise<Beend
         });
         if (!m) return null;
         await tx.membership.delete({ where: { id: m.id } });
+        const einladungen = await beendeEinladungenVon(tx, organisationId, sub, null);
         const ohneAdmin =
           m.role === 'ADMIN' &&
           (await tx.membership.count({ where: { organizationId: organisationId, role: 'ADMIN' } })) === 0;
@@ -717,7 +778,7 @@ export async function beendeMitgliedschaften(db: Db, sub: string): Promise<Beend
           zielTyp: 'membership',
           zielId: m.id,
           satz:
-            `Das Lernpfade-Konto eines Mitglieds (${ROLLEN_NAME[m.role]}) wurde gelöscht. Die Mitgliedschaft ist beendet.` +
+            `Das Lernpfade-Konto eines Mitglieds (${ROLLEN_NAME[m.role]}) wurde gelöscht. Die Mitgliedschaft ist beendet.${einladungen}` +
             (ohneAdmin ? ' Die Organisation hat seitdem keinen Admin.' : ''),
         });
         return { ohneAdmin };
