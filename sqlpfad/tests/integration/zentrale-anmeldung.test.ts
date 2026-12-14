@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './setup';
 import { prisma } from '@/server/db/prisma';
 import { hashPassword } from '@/server/auth/password';
 import { destroyKontoSitzungen, destroyZentraleSitzungen } from '@/server/auth/session';
 import { kontoFuerIdentitaet } from '@/server/auth/zentral-konto';
+import { kontoVormerken, loeschlaufTrocken } from '@/server/auth/zentral-loeschung';
 import type { ZentraleIdentitaet } from '@/server/auth/zentral-identitaet';
 
 /**
@@ -45,6 +46,14 @@ async function sitzung(
     },
   });
 }
+
+async function neuesKonto(teil: Partial<ZentraleIdentitaet> = {}): Promise<string> {
+  const ergebnis = await kontoFuerIdentitaet(identitaet(teil));
+  if (!ergebnis.ok) throw new Error('Konto erwartet');
+  return ergebnis.userId;
+}
+
+const TAG_MS = 24 * 60 * 60 * 1000;
 
 describe('Anmeldung über das gemeinsame Konto (Integration)', () => {
   beforeEach(async () => {
@@ -193,5 +202,112 @@ describe('Anmeldung über das gemeinsame Konto (Integration)', () => {
     // Unbekannte Person: nichts zu tun. Zweimal dasselbe Ereignis: nichts mehr.
     expect(await destroyKontoSitzungen('sub-unbekannt', ereignis)).toBe(0);
     expect(await destroyKontoSitzungen('sub-ada', ereignis)).toBe(0);
+  });
+});
+
+describe('Gelöschtes gemeinsames Konto (Integration)', () => {
+  beforeEach(async () => {
+    await prisma.user.deleteMany({ where: { email: { endsWith: DOMAIN } } });
+    await prisma.user.deleteMany({ where: { authSubject: { startsWith: 'sub-' } } });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('beendet alle Sitzungen, ersetzt Name und Adresse und behält den Lernstand', async () => {
+    const ada = await neuesKonto();
+    const bert = await neuesKonto({ sub: 'sub-bert', email: `bert${DOMAIN}` });
+    await sitzung(ada, 'sid-1', 'k');
+    // Auch eine Sitzung, die jünger ist als das Ereignis: Das Konto ist weg.
+    await sitzung(ada, 'sid-2', 'l', new Date(Date.now() + 60_000));
+    await sitzung(bert, 'sid-bert', 'm');
+    await prisma.learningSession.create({ data: { userId: ada } });
+
+    const um = new Date();
+    expect(await kontoVormerken('sub-ada', um)).toEqual({ sitzungen: 2, vorgemerkt: true });
+
+    const konto = await prisma.user.findUniqueOrThrow({ where: { id: ada } });
+    expect(konto.kontoEntferntAm).toEqual(um);
+    expect(`${konto.name} ${konto.email}`).not.toMatch(/ada|lovelace/i);
+    expect(konto.email).toMatch(/@konto\.invalid$/);
+    expect(await prisma.learningSession.count({ where: { userId: ada } })).toBe(1);
+
+    // Niemand sonst ist betroffen.
+    expect(await prisma.authSession.count({ where: { userId: bert } })).toBe(1);
+    const unberuehrt = await prisma.user.findUniqueOrThrow({ where: { id: bert } });
+    expect(unberuehrt).toMatchObject({ email: `bert${DOMAIN}`, kontoEntferntAm: null });
+  });
+
+  it('lässt die Frist beim zweiten Ereignis stehen und übergeht Unbekannte', async () => {
+    const ada = await neuesKonto();
+    const erstes = new Date(Date.now() - TAG_MS);
+    await kontoVormerken('sub-ada', erstes);
+    expect(await kontoVormerken('sub-ada')).toEqual({ sitzungen: 0, vorgemerkt: false });
+    const konto = await prisma.user.findUniqueOrThrow({ where: { id: ada } });
+    expect(konto.kontoEntferntAm).toEqual(erstes);
+
+    expect(await kontoVormerken('sub-unbekannt')).toEqual({ sitzungen: 0, vorgemerkt: false });
+  });
+
+  it('gibt die Adresse frei: Wer sich neu registriert, bekommt ein neues Konto', async () => {
+    const alt = await neuesKonto();
+    const neu = identitaet({ sub: 'sub-ada-neu' });
+    expect(await kontoFuerIdentitaet(neu)).toEqual({ ok: false, grund: 'adresse-vergeben' });
+
+    await kontoVormerken('sub-ada');
+    const ergebnis = await kontoFuerIdentitaet(neu);
+    expect(ergebnis).toMatchObject({ ok: true, art: 'neu' });
+    expect(ergebnis.ok && ergebnis.userId).not.toBe(alt);
+    // Der alte Lernstand bleibt vorgemerkt und geht nicht auf das neue Konto über.
+    const vorgemerkt = await prisma.user.findUniqueOrThrow({ where: { id: alt } });
+    expect(vorgemerkt.kontoEntferntAm).not.toBeNull();
+  });
+
+  it('nimmt die Vormerkung zurück, wenn sich dieselbe Kennung wieder anmeldet', async () => {
+    const ada = await neuesKonto();
+    await kontoVormerken('sub-ada');
+
+    expect(await kontoFuerIdentitaet(identitaet())).toMatchObject({
+      ok: true,
+      art: 'zurueckgenommen',
+      userId: ada,
+    });
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: ada } })).toMatchObject({
+      name: 'Ada Lovelace',
+      email: `ada${DOMAIN}`,
+      kontoEntferntAm: null,
+    });
+    expect(await kontoFuerIdentitaet(identitaet())).toMatchObject({ art: 'bekannt' });
+  });
+
+  it('zählt im Trockenlauf erst nach 14 Tagen als fällig und löscht nichts', async () => {
+    const jetzt = new Date();
+    const ada = await neuesKonto();
+    const bert = await neuesKonto({ sub: 'sub-bert', email: `bert${DOMAIN}` });
+    await neuesKonto({ sub: 'sub-cleo', email: `cleo${DOMAIN}` });
+    await kontoVormerken('sub-ada', new Date(jetzt.getTime() - 14 * TAG_MS - 1));
+    await kontoVormerken('sub-bert', new Date(jetzt.getTime() - 14 * TAG_MS));
+
+    const zeilen: string[] = [];
+    vi.spyOn(console, 'info').mockImplementation((zeile: string) => void zeilen.push(zeile));
+    expect(await loeschlaufTrocken('a1b2c3d4e5f60718', jetzt)).toBe(true);
+    expect(JSON.parse(zeilen[0] ?? '{}')).toMatchObject({
+      message: 'Gelöschte Konten, Trockenlauf',
+      requestId: 'a1b2c3d4e5f60718',
+      vorgemerkt: 2,
+      faellig: 1,
+      fristTage: 14,
+    });
+    expect(await prisma.user.count({ where: { id: { in: [ada, bert] } } })).toBe(2);
+  });
+
+  it('meldet einen gescheiterten Trockenlauf, statt ihn als Erfolg auszugeben', async () => {
+    vi.spyOn(prisma.user, 'count').mockRejectedValue(new TypeError('verbindung weg') as never);
+    const zeilen: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((zeile: string) => void zeilen.push(zeile));
+    expect(await loeschlaufTrocken()).toBe(false);
+    expect(zeilen.join('\n')).toContain('Gelöschte Konten nicht gezählt');
+    expect(zeilen.join('\n')).not.toContain('verbindung weg');
   });
 });

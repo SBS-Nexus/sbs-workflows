@@ -136,6 +136,33 @@ describe('Geplanter Aufbewahrungslauf (Route)', () => {
     expect(bericht.totalDeletedCount).toBe(0);
   });
 
+  it('löscht auch im Ernstfall kein vorgemerktes Konto (E05B)', async () => {
+    const nutzer = await prisma.user.create({
+      data: {
+        email: `vorgemerkt-${PRAEFIX}`,
+        name: 'Gelöschtes Konto',
+        authSubject: 'sub-routentest-vorgemerkt',
+        kontoEntferntAm: new Date(Date.now() - 3000 * TAG),
+      },
+    });
+
+    const antwort = await routeAufrufen(`Bearer ${GEHEIMNIS}`, 'execute');
+
+    expect(antwort.status).toBe(200);
+    expect(await prisma.user.findUnique({ where: { id: nutzer.id } })).not.toBeNull();
+  });
+
+  it('antwortet mit 500, wenn gelöschte Konten nicht gezählt werden konnten', async () => {
+    vi.doMock('@/server/auth/zentral-loeschung', () => ({
+      loeschlaufTrocken: () => Promise.resolve(false),
+    }));
+    try {
+      expect((await routeAufrufen(`Bearer ${GEHEIMNIS}`, 'dry-run')).status).toBe(500);
+    } finally {
+      vi.doUnmock('@/server/auth/zentral-loeschung');
+    }
+  });
+
   it('antwortet mit 500, wenn eine Regel scheitert, und führt die übrigen aus', async () => {
     // Die Route nimmt die produktive Liste. Für diesen Fall wird sie ersetzt:
     // Eine kaputte Datenart soll die anderen nicht aufhalten, aber der

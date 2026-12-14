@@ -150,6 +150,10 @@ model User {
   authSubject  String?   @unique
   /// Wann das Konto mit dem gemeinsamen Konto verbunden wurde.
   authLinkedAt DateTime?
+  /// Wann das gemeinsame Konto gelöscht wurde (E05B). Gesetzt heißt: Name und
+  /// Adresse sind durch Platzhalter ersetzt, der Lernstand ist zum Löschen
+  /// vorgemerkt. Meldet sich die Person wieder an, wird der Wert leer.
+  kontoEntferntAm DateTime?
   name         String
   role         Role   @default(LEARNER)
   locale       String @default("de-DE")

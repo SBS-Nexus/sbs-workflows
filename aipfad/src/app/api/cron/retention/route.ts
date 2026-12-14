@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { loeschlaufTrocken } from '@/server/auth/zentral-loeschung';
 import { getEnv } from '@/server/env';
 import { anfrageKennungAus } from '@/server/observability/anfrage-kennung';
 import { logger } from '@/server/observability/logger';
@@ -110,9 +111,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     durationMs: report.durationMs,
   });
 
+  // E05B: Gelöschte Konten zählt derselbe nächtliche Aufruf. Bewusst keine
+  // Regel in `PRODUKTIVE_REGELN`: `RETENTION_MODE=execute` darf die Löschung
+  // ganzer Konten nicht nebenbei mit einschalten.
+  const kontenGezaehlt = await loeschlaufTrocken(requestId);
+
   // Ein Teilfehler darf nicht als Erfolg durchgehen: Sonst sieht der Betrieb
   // in der Aufrufübersicht ein grünes Häkchen, während eine Datenart seit
   // Wochen nicht mehr aufgeräumt wird.
-  const httpStatus = report.status === 'success' ? 200 : 500;
+  const httpStatus = report.status === 'success' && kontenGezaehlt ? 200 : 500;
   return NextResponse.json(report, { status: httpStatus, headers: KEINE_ZWISCHENSPEICHERUNG });
 }

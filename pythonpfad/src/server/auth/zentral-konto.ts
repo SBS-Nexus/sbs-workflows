@@ -17,6 +17,10 @@ import type { ZentraleIdentitaet } from '@/server/auth/zentral-identitaet';
  *     oder die Adresse für die echte Person blockieren.
  *  3. Ist das Konto mit der Adresse schon mit einem anderen `sub` verbunden,
  *     wird nichts zusammengelegt.
+ *
+ * War die Person zum Löschen vorgemerkt (`zentral-loeschung.ts`), nimmt ihre
+ * Anmeldung das zurück: Wer sich mit dieser Kennung anmelden kann, dessen
+ * Konto gibt es noch.
  */
 
 export type KontoZuordnung =
@@ -25,11 +29,17 @@ export type KontoZuordnung =
       userId: string;
       role: 'LEARNER' | 'ADMIN';
       onboardingCompleted: boolean;
-      art: 'bekannt' | 'verbunden' | 'neu';
+      art: 'bekannt' | 'zurueckgenommen' | 'verbunden' | 'neu';
     }
   | { ok: false; grund: 'adresse-unbestaetigt' | 'adresse-vergeben' };
 
-const AUSWAHL = { id: true, role: true, onboardingCompleted: true, email: true } as const;
+const AUSWAHL = {
+  id: true,
+  role: true,
+  onboardingCompleted: true,
+  email: true,
+  kontoEntferntAm: true,
+} as const;
 
 function istEindeutigkeitsFehler(fehler: unknown): boolean {
   return fehler instanceof Prisma.PrismaClientKnownRequestError && fehler.code === 'P2002';
@@ -45,8 +55,15 @@ export async function kontoFuerIdentitaet(
   });
 
   if (bekannt) {
+    if (bekannt.kontoEntferntAm) {
+      await prisma.user.update({
+        where: { id: bekannt.id },
+        data: { kontoEntferntAm: null, name: identitaet.name },
+      });
+    }
     // Hat sich die bestätigte Adresse beim gemeinsamen Konto geändert, zieht
     // die App nach, solange sie hier frei ist. Sonst bleibt die alte stehen.
+    // Das ersetzt auch den Platzhalter nach einer zurückgenommenen Vormerkung.
     if (identitaet.emailBestaetigt && bekannt.email !== identitaet.email) {
       await prisma.user
         .update({ where: { id: bekannt.id }, data: { email: identitaet.email } })
@@ -59,7 +76,7 @@ export async function kontoFuerIdentitaet(
       userId: bekannt.id,
       role: bekannt.role,
       onboardingCompleted: bekannt.onboardingCompleted,
-      art: 'bekannt',
+      art: bekannt.kontoEntferntAm ? 'zurueckgenommen' : 'bekannt',
     };
   }
 

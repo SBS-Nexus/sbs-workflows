@@ -110,6 +110,10 @@ das Sitzungsverfahren oben unverändert.
   (Actions v2) an `POST /auth/konto-ereignis`. Die Route beendet dann alle
   Sitzungen der Person, die vor dem Ereignis entstanden sind. Das gilt auch
   für eigene Sitzungen aus der Zeit vor der Verbindung.
+  - Bei `user.removed` enden alle Sitzungen, und die App ersetzt in derselben
+    Transaktion Name und Adresse durch Platzhalter (`zentral-loeschung.ts`).
+    Der Lernstand ist danach zum Löschen vorgemerkt; gelöscht wird er noch
+    nicht (ENTERPRISE-ROADMAP, E05B).
   - Die Signatur `ZITADEL-Signature` ist HMAC-SHA256 über `<t>.<Inhalt>`
     mit einem eigenen Schlüssel je App (`AUTH_EREIGNIS_SCHLUESSEL`, ZITADEL
     erzeugt ihn), Vergleich in konstanter Zeit, `t` höchstens 300 s
@@ -862,8 +866,11 @@ Fehlerbericht.
   - Ein Fehler bei einer App hält die übrigen nicht auf.
   - ZITADEL protokolliert `error calling target`, die App
     `Konto-Ereignis nicht verarbeitet`.
+    Die App meldet das auch an Sentry (`KontoEreignis`).
   - Abhilfe im Einzelfall: das Konto in der Konsole sperren und wieder
-    entsperren. Das schickt `user.locked` erneut.
+    entsperren. Das schickt `user.locked` erneut. Nach einer Löschung hilft
+    das nicht, weil es das Konto nicht mehr gibt. Bis zum Abgleich
+    (ENTERPRISE-ROADMAP, E05B, Schritt 2) bleibt nur die Vormerkung von Hand.
   - Der Hub (www.lernpfade.net) ist nicht angebunden; seine Sitzung liegt
     ohne Datenbank im Cookie.
 

@@ -14,6 +14,7 @@
  *  7. Die Plattformquellen nehmen das Zugriffstoken des Hubs an (E4.5).
  *  8. `session.ts` beendet Sitzungen nach Konto-Ereignissen (E05B), und das
  *     Einrichtungsskript meldet genau die Ereignisse des Vertrags.
+ *     Der Lauf über gelöschte Konten ist in jeder App eingeplant.
  *  9. Der Hub prüft Konto-Ereignisse mit derselben Datei (`zentral-ereignis.ts`)
  *     und liest jede Sitzung gegen seinen Sperrvermerk (E05B).
  *
@@ -27,7 +28,12 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const canonicalDir = path.join(root, 'docs', 'learning-auth');
 
-/** Kanonische Datei → Ziel in jeder App (relativ zur App-Wurzel). */
+const APPS = ['pythonpfad', 'sqlpfad', 'aipfad'];
+
+/**
+ * Kanonische Datei → Ziel in jeder App (relativ zur App-Wurzel). Ein dritter
+ * Eintrag beschränkt die Datei auf die genannten Apps.
+ */
 const SHARED = [
   ['zentral-zustand.ts', 'src/server/auth/zentral-zustand.ts'],
   ['zentral-identitaet.ts', 'src/server/auth/zentral-identitaet.ts'],
@@ -39,6 +45,12 @@ const SHARED = [
   ['zentral-hinweise.ts', 'src/server/auth/zentral-hinweise.ts'],
   ['zentral-zugriff.ts', 'src/server/auth/zentral-zugriff.ts'],
   ['zentral-ereignis.ts', 'src/server/auth/zentral-ereignis.ts'],
+  ['zentral-loeschung.ts', 'src/server/auth/zentral-loeschung.ts'],
+  [
+    'zentral-loeschzeitplan.ts',
+    'src/server/auth/zentral-loeschzeitplan.ts',
+    ['pythonpfad', 'sqlpfad'],
+  ],
   ['route-anmelden.ts', 'src/app/auth/anmelden/route.ts'],
   ['route-rueckkehr.ts', 'src/app/auth/rueckkehr/route.ts'],
   ['route-abmelden-rueckkanal.ts', 'src/app/auth/abmelden-rueckkanal/route.ts'],
@@ -47,12 +59,16 @@ const SHARED = [
   ['zentral-identitaet.test.ts', 'tests/unit/zentral-identitaet.test.ts'],
   ['zentral-konfiguration.test.ts', 'tests/unit/zentral-konfiguration.test.ts'],
   ['zentral-ereignis.test.ts', 'tests/unit/zentral-ereignis.test.ts'],
+  [
+    'zentral-loeschzeitplan.test.ts',
+    'tests/unit/zentral-loeschzeitplan.test.ts',
+    ['pythonpfad', 'sqlpfad'],
+  ],
   ['zentrale-anmeldung.integration.test.ts', 'tests/integration/zentrale-anmeldung.test.ts'],
   ['e2e-konto.ts', 'e2e-konto/konto.ts'],
   ['e2e-zentrale-anmeldung.spec.ts', 'e2e-konto/zentrale-anmeldung.spec.ts'],
 ];
 
-const APPS = ['pythonpfad', 'sqlpfad', 'aipfad'];
 const PAKETE = ['openid-client', 'jose'];
 
 const failures = [];
@@ -61,14 +77,14 @@ const rel = (file) => path.relative(root, file);
 const read = (file) => (existsSync(file) ? readFileSync(file) : null);
 const text = (file) => read(file)?.toString('utf8') ?? null;
 
-for (const [canonical, target] of SHARED) {
+for (const [canonical, target, apps = APPS] of SHARED) {
   const canonicalFile = path.join(canonicalDir, canonical);
   const soll = read(canonicalFile);
   if (soll === null) {
     fail(`kanonische Datei fehlt: ${rel(canonicalFile)}`);
     continue;
   }
-  for (const app of APPS) {
+  for (const app of apps) {
     const file = path.join(root, app, target);
     const ist = read(file);
     if (ist === null) fail(`${app}: Kopie fehlt: ${rel(file)}`);
@@ -164,12 +180,23 @@ for (const app of APPS) {
     fail(`${app}: session.ts ohne destroyKontoSitzungen(sub, vor)`);
   }
 
+  // E05B: Der Lauf über gelöschte Konten hängt an einem Zeitplan der App, in
+  // AIPfad am Aufbewahrungslauf, sonst am Start des Servers.
+  const [plan, aufruf] =
+    app === 'aipfad'
+      ? ['src/app/api/cron/retention/route.ts', 'await loeschlaufTrocken(requestId)']
+      : ['src/instrumentation.ts', 'starteLoeschlauf()'];
+  if (!(text(path.join(root, app, plan)) ?? '').includes(aufruf)) {
+    fail(`${app}: ${plan} startet den Lauf über gelöschte Konten nicht (${aufruf})`);
+  }
+
   const schema = text(path.join(root, app, 'prisma/schema.prisma')) ?? '';
   for (const feld of [
     'authSubject  String?   @unique',
     'authLinkedAt DateTime?',
     'oidcSid',
     'oidcIdToken',
+    'kontoEntferntAm DateTime?',
   ]) {
     if (!schema.includes(feld)) fail(`${app}: Schema ohne ${feld.split(' ')[0]}`);
   }

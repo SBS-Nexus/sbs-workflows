@@ -16,11 +16,18 @@ import {
 
 const mocks = vi.hoisted(() => ({
   destroyKontoSitzungen: vi.fn<(sub: string, vor: Date) => Promise<number>>(),
+  kontoVormerken: vi.fn<(sub: string) => Promise<{ sitzungen: number; vorgemerkt: boolean }>>(),
+  sendeFehler: vi.fn<(angaben: Record<string, unknown>) => Promise<boolean>>(),
   zentralerZugang: vi.fn<() => { ereignisSchluessel: string } | null>(),
 }));
 vi.mock('@/server/auth/session', () => ({
   destroyKontoSitzungen: mocks.destroyKontoSitzungen,
 }));
+vi.mock('@/server/auth/zentral-loeschung', () => ({
+  KONTO_GELOESCHT: 'user.removed',
+  kontoVormerken: mocks.kontoVormerken,
+}));
+vi.mock('@/server/fehlerbericht/fehlerbericht-server', () => ({ sendeFehler: mocks.sendeFehler }));
 vi.mock('@/server/auth/zentral', () => ({ zentralerZugang: mocks.zentralerZugang }));
 
 /** Testwert, kein echtes Geheimnis. */
@@ -150,6 +157,8 @@ describe('Route /auth/konto-ereignis', () => {
     vi.useFakeTimers({ now: JETZT, toFake: ['Date'] });
     mocks.zentralerZugang.mockReturnValue({ ereignisSchluessel: SCHLUESSEL });
     mocks.destroyKontoSitzungen.mockResolvedValue(2);
+    mocks.kontoVormerken.mockResolvedValue({ sitzungen: 3, vorgemerkt: true });
+    mocks.sendeFehler.mockResolvedValue(true);
     for (const stufe of ['info', 'warn', 'error'] as const) {
       vi.spyOn(console, stufe).mockImplementation((zeile: string) => {
         zeilen.push(zeile);
@@ -161,6 +170,8 @@ describe('Route /auth/konto-ereignis', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     mocks.destroyKontoSitzungen.mockReset();
+    mocks.kontoVormerken.mockReset();
+    mocks.sendeFehler.mockReset();
     mocks.zentralerZugang.mockReset();
     zeilen.length = 0;
   });
@@ -196,6 +207,26 @@ describe('Route /auth/konto-ereignis', () => {
       verzoegerungMs: 1877,
     });
     expect(zeilen.join('\n')).not.toMatch(/312345678901234567|argon2id/);
+  });
+
+  it('merkt nur bei einem gelöschten Konto vor', async () => {
+    for (const art of SITZUNGEN_BEENDEN.filter((a) => a !== 'user.removed')) {
+      expect((await senden(ereignis({ event_type: art }))).status).toBe(200);
+    }
+    expect(mocks.kontoVormerken).not.toHaveBeenCalled();
+    mocks.destroyKontoSitzungen.mockClear();
+    zeilen.length = 0;
+
+    expect((await senden(ereignis({ event_type: 'user.removed' }))).status).toBe(200);
+    expect(mocks.kontoVormerken).toHaveBeenCalledExactlyOnceWith('312345678901234567');
+    expect(mocks.destroyKontoSitzungen).not.toHaveBeenCalled();
+    expect(JSON.parse(zeilen[0] ?? '{}')).toMatchObject({
+      message: 'Konto-Ereignis',
+      art: 'user.removed',
+      sitzungen: 3,
+      vorgemerkt: true,
+    });
+    expect(zeilen.join('\n')).not.toContain('312345678901234567');
   });
 
   it('ist ohne Schlüssel nicht vorhanden', async () => {
@@ -239,10 +270,14 @@ describe('Route /auth/konto-ereignis', () => {
     });
   });
 
-  it('meldet 503, wenn die Datenbank nicht mitspielt', async () => {
-    mocks.destroyKontoSitzungen.mockRejectedValue(new TypeError('verbindung weg'));
-    const antwort = await senden(ereignis());
+  it('meldet 503 und einen Fehlerbericht, wenn die Datenbank nicht mitspielt', async () => {
+    mocks.kontoVormerken.mockRejectedValue(new TypeError('verbindung weg'));
+    const antwort = await senden(ereignis({ event_type: 'user.removed' }));
     expect(antwort.status).toBe(503);
+    expect(mocks.sendeFehler).toHaveBeenCalledOnce();
+    const bericht = JSON.stringify(mocks.sendeFehler.mock.calls);
+    expect(bericht).toContain('Konto-Ereignis nicht verarbeitet: user.removed');
+    expect(bericht).not.toMatch(/312345678901234567|verbindung weg/);
     expect(JSON.parse(zeilen[0] ?? '{}')).toMatchObject({
       level: 'error',
       message: 'Konto-Ereignis nicht verarbeitet',

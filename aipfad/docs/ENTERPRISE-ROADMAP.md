@@ -353,12 +353,12 @@ signiertes `user.locked` für eine unbekannte Person 200 mit null beendeten
 Sitzungen. Echte Konten wurden dabei nicht berührt.
 
 **Lernstand nach einer Kontolöschung in den Apps (14.12.2026): Befund und
-Entscheidung, noch nichts gebaut.** Nach `user.removed` enden in AIPfad,
+Entscheidung, Schritt 1 gebaut und noch nicht ausgerollt.** Nach `user.removed` enden in AIPfad,
 PythonPfad und SQLPfad nur die Sitzungen. Name, Adresse und Lernstand bleiben,
 und kein anderer Weg entfernt sie. Die Datenschutzerklärung (Abschnitt 5)
 verspricht dagegen, dass der Lernstand zusammen mit dem Konto gelöscht wird.
 Entschieden ist: vormerken und nach 14 Tagen löschen, scharf geschaltet erst
-nach E10b.
+nach E10b. Der Befund beschreibt den Stand vor Schritt 1.
 
 _Befund 1: Was bleibt._ `destroyKontoSitzungen` löscht nur Zeilen aus
 `auth_sessions`. Nachgestellt am 14.12.2026 mit den Migrationen jeder App in
@@ -440,10 +440,12 @@ _Vorschlag B im Einzelnen._
 2. **Täglicher Lauf:** Er löscht Zeilen, deren `kontoEntferntAm` älter als
    14 Tage ist, je Person in einer eigenen Transaktion. Die Frist steht auch in
    der Löschbedingung, damit eine gleichzeitig zurückgenommene Vormerkung gilt.
-   Mehr als zehn Konten auf einmal löscht er nicht, sondern meldet sie. In
-   AIPfad wird das eine dritte Regel im vorhandenen Lauf, in PythonPfad und
-   SQLPfad ein Zeitplan im Server wie `vermerk-zeitplan.ts` im Hub. Vorgabe ist
-   überall der Trockenlauf.
+   Mehr als zehn Konten auf einmal löscht er nicht, sondern meldet sie. Wer
+   eine laufende Sitzung hat, wird nie gelöscht. Der Lauf ist eine gemeinsame
+   Funktion im Anmeldevertrag. In AIPfad hängt er am nächtlichen
+   Aufbewahrungslauf, aber nicht als dritte Regel: Sonst schaltete
+   `RETENTION_MODE=execute` die Löschung ganzer Konten nebenbei mit ein. In
+   PythonPfad und SQLPfad startet ihn vorerst ein Zeitplan im Server.
 3. **Abgleich, einmal am Tag:** Er merkt Kennungen vor, die das Konto eindeutig
    nicht mehr kennt. Fehler, Zeitüberschreitung, fehlendes Recht oder
    auffällig viele Treffer merken nichts vor und werden gemeldet. Vorschlag:
@@ -486,11 +488,17 @@ _Nicht abgedeckt._
 
 _Schritte, je ein PR._
 
-1. Spalte (Migration `ADDITIV`), Vormerken und Freigabe der Adresse im
-   Anmeldevertrag für alle drei Apps, dazu der Trockenlauf.
+1. Gebaut am 14.12.2026, nicht ausgerollt: Spalte `kontoEntferntAm` (Migration
+   `ADDITIV`), Vormerken, Freigabe der Adresse und Rücknahme im Anmeldevertrag
+   für alle drei Apps, Fehlerbericht bei verlorenem Ereignis und der Lauf, der
+   nur zählt. Code zum Löschen des Lernstands gibt es noch nicht.
 2. Abgleich nach dem Muster, das für den Hub entsteht, Runbook und R4.
-3. Nach E10b und Freigabe: Lauf scharf schalten, im selben Ausrollen die
-   Datenschutzerklärung anpassen (Frist, Sicherungen, Prüfprotokoll).
+3. Nach E10b und Freigabe: Löschen bauen und scharf schalten, im selben
+   Ausrollen die Datenschutzerklärung anpassen (Frist, Sicherungen,
+   Prüfprotokoll). Vorher brauchen PythonPfad und SQLPfad einen Anstoß von
+   außen wie `aipfad-retention`: Bei beiden ist der Schlafmodus an, und der
+   Zeitplan im Server läuft nur, solange Better Stack sie mit seinen Anfragen
+   wach hält.
 
 Bis dahin gilt für jede Löschung auf Wunsch: Kennung vor dem Löschen des Kontos
 notieren und die drei App-Datenbanken mit Freigabe von Hand bereinigen.
