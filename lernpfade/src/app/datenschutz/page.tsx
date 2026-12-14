@@ -186,10 +186,13 @@ export default function DatenschutzSeite(): React.ReactElement {
       <p>
         Damit eine Löschung auch dann überall ankommt, wenn eine solche Meldung verloren geht, gleicht die Plattform
         mehrmals täglich ab, ob die Lernpfade-Konten aus den Pfaden und Organisationen noch bestehen. Die Pfade nennen ihr
-        dafür nur die Kontokennungen. Aus der Antwort des Lernpfade-Kontos nutzt sie nur, ob es gelöscht wurde, und
-        speichert die Kennungen aus den Pfaden nicht. Wurde ein Konto gelöscht, meldet sie das den Pfaden, die es
-        betrifft; diese entfernen dann Namen und E-Mail-Adresse. Grundlage ist Art. 6 Abs. 1 Buchst. f DSGVO; unser
-        berechtigtes Interesse ist, Löschungen vollständig umzusetzen.
+        dafür nur die Kontokennungen. Mit jeder Kennung fragt sie beim Lernpfade-Konto nach und wertet von der Antwort nur
+        aus, ob und wann das Konto gelöscht wurde. Die Kennungen aus den Pfaden legt sie nicht in ihrer Datenbank ab; sie
+        stehen aber wie jede angeforderte Adresse in den Protokollen der Infrastruktur (Abschnitt 3), höchstens 30 Tage.
+        Wurde ein Konto gelöscht, beendet die Plattform dessen Mitgliedschaften, mit demselben Vermerk wie oben, und
+        meldet die Löschung den betroffenen Pfaden. Diese entfernen dann Namen und E-Mail-Adresse und beenden die
+        Anmeldungen dort. Grundlage ist Art. 6 Abs. 1 Buchst. f DSGVO; unser berechtigtes Interesse ist, Löschungen
+        vollständig umzusetzen.
       </p>
       <p>
         Ihre Vokabeldecks im VokabelPfad und der Stand des Demo-Decks bleiben ausschließlich in Ihrem Browser und werden
