@@ -712,6 +712,9 @@ pruefe(
 // --- 4. Neuaufbau der Projektionen ------------------------------------------------------------------
 
 abschnitt('ZITADEL baut seine Tabellen aus den Ereignissen neu auf');
+// Erst zur Ruhe kommen lassen: Verpasst eine Projektion ein Ereignis, holt ZITADEL es
+// im nächsten Takt nach (60 s). Sonst kann der Zeilenvergleich unten danebenliegen.
+await new Promise((weiter) => setTimeout(weiter, 65_000));
 await compose('stop', 'konto');
 // Nur Projektionen mit eigener Tabelle. Die übrigen verschicken Mails und
 // Meldungen; die setzt auch im Ernstfall niemand zurück.
@@ -739,12 +742,30 @@ const zeilenVon = async () => {
 };
 const zeilenVorher = await zeilenVon();
 const [{ jetzt: beginn }] = await sql('SELECT now()::text AS jetzt');
+// Leere Tabellen allein füllt ZITADEL nicht: Es projiziert nur für Instanzen, die
+// schon eine Anfrage beantwortet haben, und findet ohne Tabellen keine Instanz.
+// Vollständig baut es eine Projektion beim Start, wenn ihr Aufbau noch aussteht oder
+// gescheitert ist, so auch nach einem Update mit neuer Tabelle. Darum bekommt jede
+// geleerte Projektion den Vermerk, den ZITADEL selbst nach einem Fehlschlag schreibt.
+//
 // DELETE statt TRUNCATE: In v4.20.5 fehlt dem TRUNCATE-Trigger von ZITADEL
 // (projections.delete_table_counts) das RETURN, er bricht immer ab.
 await aendere(`
   BEGIN;
   ${tabellen.map((name) => `DELETE FROM ${name};`).join('\n  ')}
   DELETE FROM projections.current_states WHERE projection_name = ANY(${namen});
+  INSERT INTO eventstore.events2 (instance_id, aggregate_type, aggregate_id, event_type, sequence,
+      revision, created_at, payload, creator, owner, position, in_tx_order)
+    SELECT instance_id, aggregate_type, aggregate_id, 'system.migration.failed',
+           (SELECT max(m.sequence) FROM eventstore.events2 m WHERE m.instance_id = e.instance_id
+               AND m.aggregate_type = e.aggregate_type AND m.aggregate_id = e.aggregate_id)
+             + row_number() OVER (ORDER BY sequence),
+           revision, now(), payload, creator, owner, extract(epoch FROM clock_timestamp()),
+           row_number() OVER (ORDER BY sequence)
+      FROM eventstore.events2 e
+     WHERE event_type = 'system.migration.done' AND payload->>'name' = ANY(${namen});
+  DELETE FROM eventstore.unique_constraints
+   WHERE unique_type IN ('migration_started', 'migration_done') AND unique_field = ANY(${namen});
   COMMIT;`);
 console.log(`${projektionen.length} Projektionen, ${tabellen.length} Tabellen geleert`);
 await compose('start', 'konto');
