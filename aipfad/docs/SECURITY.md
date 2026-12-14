@@ -882,8 +882,6 @@ Fehlerbericht.
     das nicht, weil es das Konto nicht mehr gibt; dann holt der Abgleich des
     Hubs die Löschung nach, sobald er ausgerollt ist (ENTERPRISE-ROADMAP, E05B,
     Schritt 2). Von Hand geht es nach R7 in `docs/betrieb/RUNBOOKS.md`.
-  - Der Hub (www.lernpfade.net) ist nicht angebunden; seine Sitzung liegt
-    ohne Datenbank im Cookie.
 
 Ein Eintrag stand hier und ist mit E03 erledigt: Die Ratenbegrenzung lag im
 Prozessspeicher und war bei horizontaler Skalierung wirkungslos. Sie liegt
