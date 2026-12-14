@@ -71,10 +71,18 @@ test('der zweite Besuch kennt das Konto, und die Rückkanal-Abmeldung beendet di
     .not.toBe(200);
 });
 
-/** Geprüft wird, bis die App die Sitzung nicht mehr kennt (Zustellung im Hintergrund). */
-async function sitzungEndet(page: Page): Promise<void> {
+/** Ohne Weiterleitung abgerufen: 200 heißt, die App kennt die Sitzung. */
+async function statusVon(page: Page, seite: string): Promise<number> {
+  return (await page.request.get(seite, { maxRedirects: 0 })).status();
+}
+
+/**
+ * Geprüft wird, bis die App die Sitzung nicht mehr kennt (Zustellung im
+ * Hintergrund). `seite` muss vorher mit 200 antworten, sonst wartet das nicht.
+ */
+async function sitzungEndet(page: Page, seite = STARTSEITE): Promise<void> {
   await expect
-    .poll(async () => (await page.request.get(STARTSEITE, { maxRedirects: 0 })).status(), {
+    .poll(() => statusVon(page, seite), {
       timeout: 30_000,
       intervals: [500, 1000, 2000],
     })
@@ -145,8 +153,12 @@ test('nach einer Kontolöschung kann sich dieselbe Adresse neu anmelden (E05B)',
   await anmeldenBeimKonto(page, erstes);
   await expect(page).toHaveURL('/onboarding');
 
+  // Vor dem Onboarding leitet die Startseite auch angemeldet weiter; nur
+  // /onboarding zeigt, ob die Sitzung noch gilt. Sie endet zusammen mit der
+  // Freigabe der Adresse, in einer Transaktion (zentral-loeschung.ts).
+  expect(await statusVon(page, '/onboarding')).toBe(200);
   await kontoApi('DELETE', `/v2/users/${erstes.userId}`);
-  await sitzungEndet(page);
+  await sitzungEndet(page, '/onboarding');
 
   // Dieselbe Adresse, aber eine neue Kennung. Hielte die App die alte Adresse
   // fest, ginge es hier nach /auth/fehler?grund=adresse-vergeben.
