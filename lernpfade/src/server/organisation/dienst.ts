@@ -72,6 +72,19 @@ export const ABRECHNUNG: Person = {
   zweiFaktoren: false,
 };
 
+/**
+ * Systemkonto für Einträge, die ein Ereignis des gemeinsamen Kontos auslöst.
+ * Wer ein Konto gelöscht hat (die Person selbst oder der Betrieb), wertet der
+ * Hub nicht aus; darum steht hier das Konto als Auslöser.
+ */
+export const LERNPFADE_KONTO: Person = {
+  sub: 'lernpfade-konto',
+  name: 'Lernpfade-Konto',
+  email: null,
+  emailBestaetigt: false,
+  zweiFaktoren: false,
+};
+
 const langesDatum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' });
 
 export function hashToken(token: string): string {
@@ -625,6 +638,73 @@ export async function verlasse(db: Db, person: Person, kuerzel: string): Promise
     });
     return { ok: true } as const;
   });
+}
+
+export type BeendeteMitgliedschaften = {
+  /** So viele Mitgliedschaften sind beendet. */
+  beendet: number;
+  /** Organisationen, die seitdem keinen Admin mehr haben. */
+  ohneAdmin: string[];
+  /** Was je Organisation schiefging; dort besteht die Mitgliedschaft weiter. */
+  fehler: unknown[];
+};
+
+/**
+ * Das Konto der Person ist gelöscht: alle ihre Mitgliedschaften enden, und mit
+ * ihnen Anzeigename, Admin-Adresse, Teamzugehörigkeiten und Einwilligungen
+ * (Fremdschlüssel mit CASCADE). Nur für das signierte Ereignis des
+ * gemeinsamen Kontos (`../konto/konto-ereignis.ts`).
+ *
+ * Anders als beim Austreten hält die letzte Admin-Person das nicht auf: Das
+ * Konto gibt es schon nicht mehr, niemand könnte sich damit noch anmelden. Die
+ * Organisation bleibt dann ohne Admin bestehen. Niemand rückt von selbst nach,
+ * denn Admins sehen das Prüfprotokoll und entscheiden über Abo und Mitglieder;
+ * das vergibt der Betrieb auf Anfrage (docs/betrieb/RUNBOOKS.md, R6).
+ *
+ * Der Eintrag im Prüfprotokoll nennt Rolle und Kennung der Mitgliedschaft, nicht
+ * den Namen: Sonst stünde er nach der Löschung noch einmal 365 Tage neu da.
+ *
+ * Je Organisation eine Transaktion mit Sperre. ZITADEL wiederholt das Ereignis
+ * nicht; scheitert eine Organisation, enden die übrigen trotzdem. Ein zweiter
+ * Aufruf findet nichts mehr und schreibt nichts.
+ */
+export async function beendeMitgliedschaften(db: Db, sub: string): Promise<BeendeteMitgliedschaften> {
+  const ergebnis: BeendeteMitgliedschaften = { beendet: 0, ohneAdmin: [], fehler: [] };
+  const betroffen = await db.membership.findMany({ where: { sub }, select: { organizationId: true } });
+  for (const { organizationId: organisationId } of betroffen) {
+    try {
+      const ende = await db.$transaction(async (tx) => {
+        await sperre(tx, organisationId);
+        // Erst unter der Sperre lesen: Inzwischen kann jemand die Person entfernt haben.
+        const m = await tx.membership.findUnique({
+          where: { organizationId_sub: { organizationId: organisationId, sub } },
+          select: { id: true, role: true },
+        });
+        if (!m) return null;
+        await tx.membership.delete({ where: { id: m.id } });
+        const ohneAdmin =
+          m.role === 'ADMIN' &&
+          (await tx.membership.count({ where: { organizationId: organisationId, role: 'ADMIN' } })) === 0;
+        await protokolliere(tx, {
+          organisationId,
+          person: LERNPFADE_KONTO,
+          aktion: 'membership.account-deleted',
+          zielTyp: 'membership',
+          zielId: m.id,
+          satz:
+            `Das Lernpfade-Konto eines Mitglieds (${ROLLEN_NAME[m.role]}) wurde gelöscht. Die Mitgliedschaft ist beendet.` +
+            (ohneAdmin ? ' Die Organisation hat seitdem keinen Admin.' : ''),
+        });
+        return { ohneAdmin };
+      });
+      if (!ende) continue;
+      ergebnis.beendet += 1;
+      if (ende.ohneAdmin) ergebnis.ohneAdmin.push(organisationId);
+    } catch (fehler) {
+      ergebnis.fehler.push(fehler);
+    }
+  }
+  return ergebnis;
 }
 
 export async function benenneUm(db: Db, k: OrgKontext, person: Person, eingabe: unknown): Promise<Ergebnis<object>> {

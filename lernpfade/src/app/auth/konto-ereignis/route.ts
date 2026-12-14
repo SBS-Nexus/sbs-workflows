@@ -5,13 +5,15 @@ import { protokoll } from '@/server/konto/protokoll';
 import { sperreEintragen } from '@/server/konto/sperrliste';
 import { SIGNATUR_KOPF } from '@/server/konto/zentral-ereignis';
 import { datenbank } from '@/server/organisation/datenbank';
+import { beendeMitgliedschaften } from '@/server/organisation/dienst';
 
 /**
  * Ereignisse des gemeinsamen Kontos im Hub (E05B): Ändert jemand das
  * Passwort, wird jemand gesperrt, deaktiviert oder gelöscht, schickt ZITADEL
  * das Ereignis signiert hierher. Der Hub vermerkt die Person mit dem
  * Zeitpunkt; jede Hub-Sitzung, die vorher begann, gilt danach nicht mehr
- * (`src/server/konto/sperrliste.ts`).
+ * (`src/server/konto/sperrliste.ts`). Ist das Konto gelöscht, enden dazu alle
+ * Mitgliedschaften der Person (`beendeMitgliedschaften`).
  *
  * Ohne Anmeldung im Hub oder ohne `AUTH_EREIGNIS_SCHLUESSEL` gibt es die
  * Route nicht (404). Ohne Datenbank lässt sich nichts vermerken (503).
@@ -37,7 +39,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       inhalt: await request.text(),
     },
     schluessel,
-    (sub, vor) => sperreEintragen(db, sub, vor),
+    {
+      sperren: (sub, vor) => sperreEintragen(db, sub, vor),
+      mitgliedschaftenBeenden: (sub) => beendeMitgliedschaften(db, sub),
+    },
   );
   return 'error' in antwort
     ? NextResponse.json({ error: antwort.error }, { status: antwort.status, headers: KOPF })

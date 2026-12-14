@@ -1,21 +1,26 @@
 import 'server-only';
+import type { BeendeteMitgliedschaften } from '../organisation/dienst.ts';
 import { protokoll } from './protokoll.ts';
 import {
   leseKontoEreignis,
   pruefeEreignisSignatur,
   UngueltigesEreignis,
+  type KontoEreignisArt,
 } from './zentral-ereignis.ts';
 
 /**
  * Konto-Ereignisse im Hub (E05B): was `POST /auth/konto-ereignis` mit einer
- * Zustellung des gemeinsamen Kontos tut. Ohne Next und ohne Datenbank (den
- * Sperrvermerk reicht die Route herein), damit es sich mit `node --test`
+ * Zustellung des gemeinsamen Kontos tut. Ohne Next und ohne Datenbank (die
+ * Wirkung reicht die Route herein), damit es sich mit `node --test`
  * prüfen lässt. Gleiche Prüfungen und Antworten wie in den Apps
  * (`docs/learning-auth/route-konto-ereignis.ts`); statt Sitzungszeilen zu
- * löschen, trägt der Hub einen Sperrvermerk ein (`sperrliste.ts`).
+ * löschen, trägt der Hub einen Sperrvermerk ein (`sperrliste.ts`). Ist das
+ * Konto gelöscht, enden dazu alle Mitgliedschaften der Person
+ * (`beendeMitgliedschaften` in `../organisation/dienst.ts`).
  *
  * ZITADEL stellt jedes Ereignis einmal zu und wiederholt nicht. Darum hängt
- * die Antwort nur an der Datenbank. Dasselbe Ereignis zweimal schadet nicht.
+ * die Antwort nur an der Datenbank, und ein gescheiterter Schritt hält den
+ * anderen nicht auf. Dasselbe Ereignis zweimal schadet nicht.
  * Das Protokoll nennt nie die Person (`sub`).
  */
 
@@ -28,6 +33,17 @@ export interface Zustellung {
   inhalt: string;
 }
 
+/** Das Ereignis, nach dem es die Person beim gemeinsamen Konto nicht mehr gibt. */
+const KONTO_GELOESCHT: KontoEreignisArt = 'user.removed';
+
+/** Was ein Ereignis in der Datenbank des Hubs bewirkt. */
+export interface EreignisWirkung {
+  /** Sitzungen der Person, die vor `vor` begannen, gelten nicht mehr. */
+  sperren: (sub: string, vor: Date) => Promise<void>;
+  /** Alle Mitgliedschaften der Person enden. */
+  mitgliedschaftenBeenden: (sub: string) => Promise<BeendeteMitgliedschaften>;
+}
+
 export type EreignisAntwort = { status: 200 } | { status: 400 | 401 | 503; error: string };
 
 const log = (stufe: 'info' | 'warn' | 'error', meldung: string, felder?: Record<string, unknown>) =>
@@ -36,7 +52,7 @@ const log = (stufe: 'info' | 'warn' | 'error', meldung: string, felder?: Record<
 export async function verarbeiteKontoEreignis(
   zustellung: Zustellung,
   schluessel: string,
-  sperren: (sub: string, vor: Date) => Promise<void>,
+  wirkung: EreignisWirkung,
   jetzt: number = Date.now(),
 ): Promise<EreignisAntwort> {
   if (!(zustellung.contentType ?? '').startsWith('application/json')) {
@@ -63,17 +79,40 @@ export async function verarbeiteKontoEreignis(
     return { status: 200 };
   }
 
-  try {
-    await sperren(ereignis.sub, ereignis.zeitpunkt);
-  } catch (fehler) {
+  let gescheitert = false;
+  const melde = (schritt: 'Sperrvermerk' | 'Mitgliedschaften', fehler: unknown) => {
+    gescheitert = true;
     log('error', 'Konto-Ereignis nicht verarbeitet', {
       art: ereignis.art,
+      schritt,
       errorType: fehler instanceof Error ? fehler.name : 'unbekannt',
     });
-    return { status: 503, error: 'temporarily_unavailable' };
+  };
+
+  try {
+    await wirkung.sperren(ereignis.sub, ereignis.zeitpunkt);
+  } catch (fehler) {
+    melde('Sperrvermerk', fehler);
   }
+
+  let beendet: number | undefined;
+  if (ereignis.art === KONTO_GELOESCHT) {
+    try {
+      const ende = await wirkung.mitgliedschaftenBeenden(ereignis.sub);
+      beendet = ende.beendet;
+      for (const organisationId of ende.ohneAdmin) {
+        log('warn', 'Organisation ohne Admin', { grund: 'Konto gelöscht', organisationId });
+      }
+      for (const fehler of ende.fehler) melde('Mitgliedschaften', fehler);
+    } catch (fehler) {
+      melde('Mitgliedschaften', fehler);
+    }
+  }
+
+  if (gescheitert) return { status: 503, error: 'temporarily_unavailable' };
   log('info', 'Konto-Ereignis', {
     art: ereignis.art,
+    ...(beendet === undefined ? {} : { mitgliedschaften: beendet }),
     verzoegerungMs: Math.max(0, jetzt - ereignis.zeitpunkt.getTime()),
   });
   return { status: 200 };

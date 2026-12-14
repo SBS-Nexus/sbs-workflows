@@ -5,12 +5,14 @@ import { PrismaClient } from '../../generated/prisma/client.ts';
 import type { Person } from '../../domain/organisation/regeln.ts';
 import {
   aendereRolle,
+  beendeMitgliedschaften,
   benenneUm,
   entferne,
   hashToken,
   kontext,
   ladeEin,
   legeAn,
+  LERNPFADE_KONTO,
   loeseEin,
   verlasse,
   type OrgKontext,
@@ -150,6 +152,15 @@ const WEGE: Record<
       const id = await mitgliedschaft(k, LENA);
       assert.deepEqual(await verlasse(db, LENA, k.kuerzel), { ok: true });
       return { organisationId: k.organisationId, akteur: LENA, zielTyp: 'membership', zielId: id };
+    },
+  },
+  'membership.account-deleted': {
+    vorbereiten: mitLena,
+    ausfuehren: async (v) => {
+      const { k } = v!;
+      const id = await mitgliedschaft(k, LENA);
+      assert.deepEqual(await beendeMitgliedschaften(db, LENA.sub), { beendet: 1, ohneAdmin: [], fehler: [] });
+      return { organisationId: k.organisationId, akteur: LERNPFADE_KONTO, zielTyp: 'membership', zielId: id };
     },
   },
   'membership.role-changed': {

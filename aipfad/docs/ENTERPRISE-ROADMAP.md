@@ -428,6 +428,36 @@ von selbst. Der stündliche Aufräumlauf lief eine Minute nach dem Start
 („Abgelaufene Sperrvermerke gelöscht“, Anzahl 0). Echte Konten wurden nicht
 berührt.
 
+**Mitgliedschaften gelöschter Konten (14.12.2026, noch nicht ausgerollt).**
+Bisher beendete `user.removed` im Hub nur die Sitzungen. Die Mitgliedschaften
+blieben stehen, mit `sub`, Anzeigename, Teams und bei Admins der Adresse.
+Jetzt enden sie mit dem Konto (`beendeMitgliedschaften` in
+`lernpfade/src/server/organisation/dienst.ts`):
+
+- **Je Organisation eine Transaktion:** Mitgliedschaft löschen (Teams und
+  Einwilligungen folgen über den Fremdschlüssel) und Eintrag
+  `membership.account-deleted` schreiben. Scheitert eine Organisation, enden
+  die übrigen trotzdem; der Hub antwortet 503 und protokolliert den Schritt.
+- **Handelnde Person ist das „Lernpfade-Konto“**, nicht die gelöschte Person:
+  Wer gelöscht hat, wertet der Hub nicht aus.
+- **Ohne Namen:** Der Eintrag nennt Rolle und Kennung der Mitgliedschaft. Mit
+  Namen stünde dieser nach der Löschung noch einmal 365 Tage neu da. Frühere
+  Einträge bleiben bis zum Ende ihrer Frist.
+- **Letzter Admin:** Die Organisation bleibt bestehen, ohne Admin. Lehrkräfte
+  und Lernende arbeiten weiter. Niemand rückt von selbst nach, weil Admins das
+  Prüfprotokoll sehen und über Abo und Mitglieder entscheiden. Der Hub warnt im
+  Protokoll („Organisation ohne Admin“), der Betrieb bestimmt auf Anfrage einen
+  neuen (`docs/betrieb/RUNBOOKS.md`, R6).
+
+Prüfungen: `konto-geloescht.integration.test.ts` und
+`pruefpflicht.integration.test.ts` gegen Postgres, `konto-ereignis.test.ts`,
+dazu ein echtes gelöschtes Konto in `e2e-konto/hub-konto-ereignis.spec.ts`.
+
+**Nicht abgedeckt:** ZITADEL stellt jedes Ereignis nur einmal zu. Geht eines
+verloren, bleibt die Mitgliedschaft, bis der Betrieb sie nach R6 beendet. Die
+Apps beenden bei `user.removed` weiterhin nur Sitzungen. Eingelöste und
+abgelaufene Einladungen behalten ihre gebundene Adresse.
+
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)
 
 **UMFANG** Das vorbereitete Double-Submit-Verfahren anbinden **oder**
@@ -578,16 +608,16 @@ die Umsetzung darf sie schärfen, ohne die Zusage zu ändern.
 
 Fundament:
 
-| Vorgang                            | Eigentümer | Geschrieben (seit E07b)                                     |
-| ---------------------------------- | ---------- | ----------------------------------------------------------- |
-| `PERSONAL_DATA_EXPORTED`           | E04B       | AIPfad, `audit_events`                                      |
-| `ACCOUNT_DELETED`                  | E04C       | AIPfad, `audit_events`                                      |
-| `ORGANIZATION_CREATED`             | E08B       | Hub, `organization.created`                                 |
-| `ORGANIZATION_UPDATED`             | E08B       | Hub, `organization.renamed`                                 |
-| `ORGANIZATION_MEMBER_ADDED`        | E08B       | Hub, `invitation.accepted`, `member.joined_by_domain`       |
-| `ORGANIZATION_MEMBER_REMOVED`      | E08B       | Hub, `membership.removed`, `membership.left`                |
-| `ORGANIZATION_MEMBER_ROLE_CHANGED` | E08B       | Hub, `membership.role-changed`                              |
-| ~~`PLATFORM_ROLE_MIGRATED`~~       | ~~E09B~~   | entfallen mit E09B: Die Rollen leben im Hub, nichts wandert |
+| Vorgang                            | Eigentümer | Geschrieben (seit E07b)                                                    |
+| ---------------------------------- | ---------- | -------------------------------------------------------------------------- |
+| `PERSONAL_DATA_EXPORTED`           | E04B       | AIPfad, `audit_events`                                                     |
+| `ACCOUNT_DELETED`                  | E04C       | AIPfad, `audit_events`                                                     |
+| `ORGANIZATION_CREATED`             | E08B       | Hub, `organization.created`                                                |
+| `ORGANIZATION_UPDATED`             | E08B       | Hub, `organization.renamed`                                                |
+| `ORGANIZATION_MEMBER_ADDED`        | E08B       | Hub, `invitation.accepted`, `member.joined_by_domain`                      |
+| `ORGANIZATION_MEMBER_REMOVED`      | E08B       | Hub, `membership.removed`, `membership.left`, `membership.account-deleted` |
+| `ORGANIZATION_MEMBER_ROLE_CHANGED` | E08B       | Hub, `membership.role-changed`                                             |
+| ~~`PLATFORM_ROLE_MIGRATED`~~       | ~~E09B~~   | entfallen mit E09B: Die Rollen leben im Hub, nichts wandert                |
 
 Bezahlter Einsatz:
 
@@ -669,7 +699,7 @@ dem Namen, unter dem der Hub sie führt (Tabelle oben).
 
 - `lernpfade/src/server/organisation/pruefpflicht.ts` ordnet jedem der fünf
   Organisationsvorgänge seine Aktionen im Hub zu.
-  `pruefpflicht.integration.test.ts` daneben führt jeden der sieben Wege
+  `pruefpflicht.integration.test.ts` daneben führt jeden Weg
   gegen echtes Postgres aus und verlangt genau einen neuen Eintrag mit
   Organisation, handelnder Person (Kennung und Name) und Ziel. Abgewiesene
   Vorgänge (letzte Admin-Person herabsetzen, leerer Name) und solche ohne
