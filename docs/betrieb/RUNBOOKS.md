@@ -332,9 +332,37 @@ HAVING count(m.id) FILTER (WHERE m.role = 'ADMIN') = 0;
 
 1. Mit Abo: den Vertragspartner über die Rechnungsadresse in Stripe
    anschreiben. Ohne Abo: warten, bis sich jemand meldet.
-2. Prüfen, dass die Anfrage von der Organisation kommt: bei einem Abo vom
-   Vertragspartner, sonst von einer Adresse der bestätigten Domain. Eine
-   Nachricht irgendeines Mitglieds reicht nicht. Im Zweifel nicht vergeben.
+2. Nachweisen lassen, dass die Organisation dahintersteht. Eine Absenderadresse
+   genügt nie: Sie lässt sich fälschen, und eine Adresse der bestätigten Domain
+   hat jede Person im Unternehmen. Für jede Anfrage und jeden Weg einen neuen
+   Zufallswert nehmen (`openssl rand -hex 16`). Im Zweifel nicht vergeben.
+   - **Mit Abo, über die Rechnungsadresse:** Der Wert steht nur in unserer
+     Nachricht aus Schritt 1. Die Antwort muss ihn nennen und sagen, wer Admin
+     wird. Kommt keine, bleibt der Weg über die Domain: Als Rechnungsadresse
+     trägt der Hub die Adresse der Person ein, die gebucht hat, und das kann die
+     gelöschte sein.
+   - **Über die Domain:** Die Organisation zeigt, dass sie ihre bestätigte Domain
+     verwaltet. Der Wert gilt für genau eine Mitgliedschaft. Nur diese Domains
+     zählen:
+
+     ```sql
+     SELECT domain, "verifiedAt" FROM organization_domains
+     WHERE "organizationId" = '<Organisation>' AND "verifiedAt" IS NOT NULL;
+     ```
+
+     Sie setzt im DNS den TXT-Eintrag `_lernpfade-admin.<Domain>` mit dem Wert
+     `lernpfade-admin=<Zufallswert>`. Der Name sagt der IT, was sie freigibt.
+     Erst wenn genau dieser Wert erscheint, weiter mit Schritt 3:
+
+     ```bash
+     dig +short TXT _lernpfade-admin.<Domain> @1.1.1.1
+     ```
+
+     Der alte Eintrag `_lernpfade-verifizierung` zählt nicht: Er steht seit der
+     Bestätigung öffentlich im DNS.
+
+   - **Keiner der beiden Wege möglich**, etwa ohne Abo und ohne bestätigte
+     Domain: Niemand wird Admin. Die Personen legen eine neue Organisation an.
 3. Die Person muss schon Mitglied sein. Rolle und Eintrag zusammen schreiben:
 
    ```sql
