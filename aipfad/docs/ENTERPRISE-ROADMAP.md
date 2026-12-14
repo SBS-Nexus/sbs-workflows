@@ -353,12 +353,12 @@ signiertes `user.locked` für eine unbekannte Person 200 mit null beendeten
 Sitzungen. Echte Konten wurden dabei nicht berührt.
 
 **Lernstand nach einer Kontolöschung in den Apps (14.12.2026): Befund und
-Vorschlag, noch nichts gebaut.** Nach `user.removed` enden in AIPfad,
+Entscheidung, noch nichts gebaut.** Nach `user.removed` enden in AIPfad,
 PythonPfad und SQLPfad nur die Sitzungen. Name, Adresse und Lernstand bleiben,
 und kein anderer Weg entfernt sie. Die Datenschutzerklärung (Abschnitt 5)
 verspricht dagegen, dass der Lernstand zusammen mit dem Konto gelöscht wird.
-Vorschlag: Name und Adresse sofort entfernen, den Rest nach 14 Tagen löschen,
-scharf geschaltet erst nach E10b.
+Entschieden ist: vormerken und nach 14 Tagen löschen, scharf geschaltet erst
+nach E10b.
 
 _Befund 1: Was bleibt._ `destroyKontoSitzungen` löscht nur Zeilen aus
 `auth_sessions`. Nachgestellt am 14.12.2026 mit den Migrationen jeder App in
@@ -418,7 +418,7 @@ Variante, die ihr Versprechen hält, braucht darum einen Abgleich mit dem Konto.
 
 _Varianten._
 
-|                         | A: sofort löschen                                          | B: vormerken, nach Frist löschen (Empfehlung)  | C: von Hand                     |
+|                         | A: sofort löschen                                          | B: vormerken, nach Frist löschen (gewählt)     | C: von Hand                     |
 | ----------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ------------------------------- |
 | Nach dem Ereignis       | alles weg                                                  | Name und Adresse weg, Lernstand nach 14 Tagen  | nichts, bis der Betrieb handelt |
 | Falsches Konto gelöscht | Lernstand in drei Apps verloren, Rettung nur per Sicherung | 14 Tage lang umkehrbar                         | Lernstand bleibt erhalten       |
@@ -495,14 +495,16 @@ _Schritte, je ein PR._
 Bis dahin gilt für jede Löschung auf Wunsch: Kennung vor dem Löschen des Kontos
 notieren und die drei App-Datenbanken mit Freigabe von Hand bereinigen.
 
-_Zu entscheiden._
+_Entschieden am 14.12.2026:_ Variante B mit 14 Tagen Frist. Mit der Bearbeitung
+einer Mail bleibt das unter dem Monat aus Abschnitt 11 der
+Datenschutzerklärung. Rechtlich ist die Frist ungeprüft.
 
-| Frage                                          | Empfehlung                                                                                                                        |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Variante A, B oder C?                          | B                                                                                                                                 |
-| Welche Frist?                                  | 14 Tage. Mit der Bearbeitung einer Mail bleibt das unter dem Monat aus Abschnitt 11 der Datenschutzerklärung. Rechtlich ungeprüft |
-| Name und Adresse sofort entfernen?             | Ja, sonst bleibt die Neuanmeldung 14 Tage blockiert                                                                               |
-| Schritt 1 und 2 vor den Sicherungen ausrollen? | Ja, sie löschen keinen Lernstand                                                                                                  |
+_Noch zu bestätigen, spätestens mit dem Go zum Ausrollen von Schritt 1._
+
+| Frage                                          | Empfehlung                                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Name und Adresse sofort entfernen?             | Ja, sonst bleibt die Neuanmeldung 14 Tage blockiert. Das ist endgültig: Die App kennt beides danach nicht mehr                       |
+| Schritt 1 und 2 vor den Sicherungen ausrollen? | Ja, sie löschen keinen Lernstand. Schritt 1 entfernt aber bei jeder Kontolöschung Name und Adresse, und das vor der ersten Sicherung |
 
 **Hub (www.lernpfade.net), Entscheidung vom 08.12.2026.** Der Hub hat
 seit E5.1 eine Postgres-Datenbank für Organisationen und Abrechnung. Seine
