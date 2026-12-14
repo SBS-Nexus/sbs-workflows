@@ -676,7 +676,8 @@ export type BeendeteMitgliedschaften = {
  * Das Konto der Person ist gelöscht: alle ihre Mitgliedschaften enden, und mit
  * ihnen Anzeigename, Admin-Adresse, Teamzugehörigkeiten und Einwilligungen
  * (Fremdschlüssel mit CASCADE). Nur für das signierte Ereignis des
- * gemeinsamen Kontos (`../konto/konto-ereignis.ts`).
+ * gemeinsamen Kontos (`../konto/konto-ereignis.ts`) und für den Abgleich, der
+ * verpasste Ereignisse nachholt (`../konto/konto-abgleich.ts`).
  *
  * Anders als beim Austreten hält die letzte Admin-Person das nicht auf: Das
  * Konto gibt es schon nicht mehr, niemand könnte sich damit noch anmelden. Die
@@ -688,8 +689,9 @@ export type BeendeteMitgliedschaften = {
  * den Namen: Sonst stünde er nach der Löschung noch einmal 365 Tage neu da.
  *
  * Je Organisation eine Transaktion mit Sperre. ZITADEL wiederholt das Ereignis
- * nicht; scheitert eine Organisation, enden die übrigen trotzdem. Ein zweiter
- * Aufruf findet nichts mehr und schreibt nichts.
+ * nicht; scheitert eine Organisation, enden die übrigen trotzdem, und der
+ * nächste Abgleich versucht sie erneut. Ein zweiter Aufruf findet nichts mehr
+ * und schreibt nichts.
  */
 export async function beendeMitgliedschaften(db: Db, sub: string): Promise<BeendeteMitgliedschaften> {
   const ergebnis: BeendeteMitgliedschaften = { beendet: 0, ohneAdmin: [], fehler: [] };

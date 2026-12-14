@@ -39,11 +39,12 @@ export function vermerkLauf(db: PrismaClient, jetzt: () => Date = () => new Date
 }
 
 /**
- * Plant `lauf` einmal nach {@link ERSTER_LAUF_MS} und danach stündlich. Die
- * Zeitgeber halten den Prozess nicht am Leben (`unref`). Gibt das Anhalten zurück.
+ * Plant `lauf` einmal nach {@link ERSTER_LAUF_MS} und danach alle `abstandMs`.
+ * Die Zeitgeber halten den Prozess nicht am Leben (`unref`). Gibt das Anhalten
+ * zurück.
  */
-export function planeStuendlich(lauf: () => Promise<void>): () => void {
-  const wiederholt = setInterval(() => void lauf(), STUNDE_MS);
+export function planeRegelmaessig(lauf: () => Promise<void>, abstandMs: number): () => void {
+  const wiederholt = setInterval(() => void lauf(), abstandMs);
   wiederholt.unref?.();
   const erster = setTimeout(() => void lauf(), ERSTER_LAUF_MS);
   erster.unref?.();
@@ -51,6 +52,11 @@ export function planeStuendlich(lauf: () => Promise<void>): () => void {
     clearInterval(wiederholt);
     clearTimeout(erster);
   };
+}
+
+/** Wie {@link planeRegelmaessig}, jede Stunde. */
+export function planeStuendlich(lauf: () => Promise<void>): () => void {
+  return planeRegelmaessig(lauf, STUNDE_MS);
 }
 
 /** Startet das Aufräumen einmal je Prozess, nur mit Datenbank. */

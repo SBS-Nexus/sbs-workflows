@@ -525,8 +525,23 @@ if (arg.anwendungen) {
 // per Client Credentials ein JWT; die Apps prüfen dessen sub
 // (AUTH_PLATTFORM_SUB). Ein neues Secret nur beim Anlegen oder mit
 // --plattform-secret-erneuern; dann schreibt es plattform-auth.json.
+//
+// Dazu genau eine Rolle: ORG_OWNER_VIEWER in der Standard-Organisation. Der Hub
+// schlägt damit nach, ob es ein Konto mit Mitgliedschaft noch gibt, und holt
+// verpasste Löschungen nach (lernpfade/src/server/konto/konto-abgleich.ts). Er
+// braucht nur `user.read`; eine Rolle allein dafür hat ZITADEL v4.20.5 nicht.
+// ORG_OWNER_VIEWER ist die kleinste, die auf Ebene der Organisation nur liest.
+// Sie kann aber alle Konten dort lesen (Name, Adresse). Deshalb gehen Tokens
+// mit dieser Wirkung nur ans Konto, nie an eine App (dienstkonto.ts im Hub).
 if (arg.anwendungen) {
   const NAME = 'lernpfade-plattform';
+  const ROLLEN = ['ORG_OWNER_VIEWER'];
+  const ANGABEN = {
+    name: 'Lernpfade-Plattform',
+    description:
+      'Liest die Team-Quellen der Apps (E5.2) und ob es Konten mit Mitgliedschaft noch gibt. Nur lesend, keine Anmeldung.',
+    accessTokenType: 'ACCESS_TOKEN_TYPE_JWT',
+  };
   const gesucht = await schritt(
     'Maschinenkonto der Plattform suchen',
     'POST',
@@ -541,16 +556,38 @@ if (arg.anwendungen) {
       'Maschinenkonto der Plattform anlegen',
       'POST',
       '/management/v1/users/machine',
-      {
-        userName: NAME,
-        name: 'Lernpfade-Plattform',
-        description: 'Liest die Team-Quellen der Apps (E5.2). Keine Rollen, keine Anmeldung.',
-        accessTokenType: 'ACCESS_TOKEN_TYPE_JWT',
-      },
+      { userName: NAME, ...ANGABEN },
       { orgId },
     );
     nutzerId = angelegt.daten?.userId;
     neu = Boolean(nutzerId);
+  } else {
+    await schritt(
+      'Maschinenkonto der Plattform abgleichen',
+      'PUT',
+      `/management/v1/users/${nutzerId}/machine`,
+      ANGABEN,
+      { orgId },
+    );
+  }
+  if (nutzerId) {
+    const rolle = await schritt(
+      `Rolle ${ROLLEN.join(', ')} des Maschinenkontos`,
+      'POST',
+      '/management/v1/orgs/me/members',
+      { userId: nutzerId, roles: ROLLEN },
+      { orgId, erlaubt: [409] },
+    );
+    if (rolle.status === 409) {
+      // Schon Mitglied: genau diese Rolle, keine weitere.
+      await schritt(
+        'Rollen des Maschinenkontos angleichen',
+        'PUT',
+        `/management/v1/orgs/me/members/${nutzerId}`,
+        { roles: ROLLEN },
+        { orgId },
+      );
+    }
   }
   if (nutzerId && (neu || arg['plattform-secret-erneuern'])) {
     const secret = await schritt(

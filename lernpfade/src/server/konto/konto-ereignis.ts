@@ -20,7 +20,8 @@ import {
  *
  * ZITADEL stellt jedes Ereignis einmal zu und wiederholt nicht. Darum hängt
  * die Antwort nur an der Datenbank, und ein gescheiterter Schritt hält den
- * anderen nicht auf. Dasselbe Ereignis zweimal schadet nicht.
+ * anderen nicht auf. Dasselbe Ereignis zweimal schadet nicht. Verpasste
+ * Löschungen holt der Konto-Abgleich nach (`konto-abgleich.ts`).
  * Das Protokoll nennt nie die Person (`sub`).
  */
 

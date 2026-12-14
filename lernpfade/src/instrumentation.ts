@@ -6,6 +6,8 @@
  * (src/server/konto/vermerk-zeitplan.ts). Dazu das stündliche Löschen von
  * Einträgen im Prüfprotokoll nach 365 Tagen (src/server/organisation/protokollfrist.ts)
  * und das Aufräumen erledigter Einladungen (src/server/organisation/einladungsfrist.ts).
+ * Alle sechs Stunden holt der Abgleich mit dem gemeinsamen Konto verpasste
+ * Löschungen nach (src/server/konto/konto-abgleich.ts).
  */
 export { onRequestError } from '@/server/fehlerbericht/anfragefehler';
 
@@ -19,4 +21,7 @@ export async function register(): Promise<void> {
   starteProtokollLauf();
   const { starteEinladungsLauf } = await import('@/server/organisation/einladungsfrist');
   starteEinladungsLauf();
+  const { sendeFehler } = await import('@/server/fehlerbericht/fehlerbericht-server');
+  const { starteKontoAbgleich } = await import('@/server/konto/konto-abgleich');
+  starteKontoAbgleich(sendeFehler);
 }

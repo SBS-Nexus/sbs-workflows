@@ -7,14 +7,14 @@ Runbook beginnt mit dem, was sofort zu tun ist; Hintergründe stehen in den
 verlinkten Dokumenten. Jeder Eingriff in den Betrieb bekommt eine Zeile im
 [Betriebsprotokoll](PROTOKOLL.md).
 
-| Runbook                                                         | Wann                                                                 |
-| --------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [R1 Ausrollen](#r1-ausrollen)                                   | ein gemergter Stand soll live gehen                                  |
-| [R2 Zurücknehmen](#r2-zurücknehmen)                             | ein ausgerollter Stand macht Probleme                                |
-| [R3 Störung](#r3-störung)                                       | Alarm von Better Stack oder Sentry, Meldung von außen                |
-| [R4 Datenbank wiederherstellen](#r4-datenbank-wiederherstellen) | Daten sind verloren oder beschädigt                                  |
-| [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                 | ein Schlüssel ist bekannt geworden oder läuft ab                     |
-| [R6 Gelöschtes Konto im Hub](#r6-gelöschtes-konto-im-hub)       | Organisation ohne Admin, oder eine Mitgliedschaft überlebt ihr Konto |
+| Runbook                                                         | Wann                                                                           |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [R1 Ausrollen](#r1-ausrollen)                                   | ein gemergter Stand soll live gehen                                            |
+| [R2 Zurücknehmen](#r2-zurücknehmen)                             | ein ausgerollter Stand macht Probleme                                          |
+| [R3 Störung](#r3-störung)                                       | Alarm von Better Stack oder Sentry, Meldung von außen                          |
+| [R4 Datenbank wiederherstellen](#r4-datenbank-wiederherstellen) | Daten sind verloren oder beschädigt                                            |
+| [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                 | ein Schlüssel ist bekannt geworden oder läuft ab                               |
+| [R6 Gelöschtes Konto im Hub](#r6-gelöschtes-konto-im-hub)       | Organisation ohne Admin, Abgleich bricht ab, Mitgliedschaft überlebt ihr Konto |
 
 ## Die Landschaft
 
@@ -264,11 +264,11 @@ Sicherungen entstehen und wie die Wiederherstellung geprobt wird, steht in
 
 **Folgen je Datenbank**
 
-| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen.                                                                         |
-| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen. Mitgliedschaften seither gelöschter Konten sind wieder da: nach R6 beenden. |
-| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter.                                                                |
+| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen. Der Konto-Abgleich des Hubs löscht diese nicht, er meldet sie (R6).                                                            |
+| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen. Mitgliedschaften seither gelöschter Konten sind wieder da: Der Konto-Abgleich beendet sie, bei auffällig vielen bricht er ab (R6). |
+| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter.                                                                                                                       |
 
 Der Ausgang zählt als Datenpanne im Sinne von R3, wenn Daten von Kunden
 verloren sind.
@@ -308,7 +308,10 @@ bei Weggang einer Person entziehen.
 ## R6 Gelöschtes Konto im Hub
 
 Wird ein Konto gelöscht, beendet der Hub selbst alle Mitgliedschaften der
-Person und vermerkt es im Prüfprotokoll. Zwei Fälle brauchen den Betrieb.
+Person und vermerkt es im Prüfprotokoll. Erreicht ihn das Ereignis nicht, holt
+der Konto-Abgleich es nach: Eine Minute nach dem Start und dann alle sechs
+Stunden schlägt der Hub jede Person mit Mitgliedschaft beim Konto nach. Drei
+Fälle brauchen den Betrieb.
 
 ### Organisation ohne Admin
 
@@ -335,12 +338,12 @@ HAVING count(m.id) FILTER (WHERE m.role = 'ADMIN') = 0;
    Zufallswert nehmen (`openssl rand -hex 16`). Im Zweifel nicht vergeben.
    - **Mit Abo, über die Rechnungsadresse:** Der Wert steht nur in unserer
      Nachricht aus Schritt 1. Die Antwort muss ihn nennen und sagen, wer Admin
-     wird. Kommt keine, bleibt der Weg über die Domain: Als Rechnungsadresse
-     trägt der Hub die Adresse der Person ein, die gebucht hat, und das kann die
-     gelöschte sein.
+     wird, mit der Adresse des Lernpfade-Kontos. Kommt keine, bleibt der Weg
+     über die Domain: Als Rechnungsadresse trägt der Hub die Adresse der Person
+     ein, die gebucht hat, und das kann die gelöschte sein.
    - **Über die Domain:** Die Organisation zeigt, dass sie ihre bestätigte Domain
-     verwaltet. Der Wert gilt für genau eine Mitgliedschaft. Nur diese Domains
-     zählen:
+     verwaltet. Der Wert gilt für genau eine Mitgliedschaft; sie vor dem
+     Verschicken bestimmen, wie in Schritt 3. Nur diese Domains zählen:
 
      ```sql
      SELECT domain, "verifiedAt" FROM organization_domains
@@ -360,7 +363,25 @@ HAVING count(m.id) FILTER (WHERE m.role = 'ADMIN') = 0;
 
    - **Keiner der beiden Wege möglich**, etwa ohne Abo und ohne bestätigte
      Domain: Niemand wird Admin. Die Personen legen eine neue Organisation an.
-3. Die Person muss schon Mitglied sein. Rolle und Eintrag zusammen schreiben:
+3. Die Person muss schon Mitglied sein. Ihre Mitgliedschaft über die Adresse
+   ihres Kontos bestimmen, nie über den Namen: Den Anzeigenamen wählt jede
+   Person selbst, und er kann mehrfach vorkommen.
+
+   In der Konsole des Kontos das Konto suchen, dessen E-Mail-Adresse genau so
+   lautet und bestätigt ist. Der Anmeldename zählt nicht: Bei der Registrierung
+   lässt sich jede Adresse eintragen, auch eine fremde. Die Benutzer-ID des
+   Kontos ist die Kennung (`sub`):
+
+   ```sql
+   SELECT id, role, "joinedAt" FROM memberships
+   WHERE "organizationId" = '<Organisation>' AND sub = '<Kennung>';
+   ```
+
+   Genau eine Zeile: Ihre `id` ist die Mitgliedschaft. Nicht vergeben, wenn es
+   kein Konto mit dieser Adresse gibt oder mehrere, wenn die Adresse nicht
+   bestätigt ist oder wenn keine Zeile kommt.
+
+   Rolle und Eintrag zusammen schreiben:
 
    ```sql
    WITH neu AS (
@@ -379,18 +400,44 @@ HAVING count(m.id) FILTER (WHERE m.role = 'ADMIN') = 0;
 
 4. Zeile im Betriebsprotokoll, ohne Namen.
 
+### Konto-Abgleich bricht ab
+
+**Woran man es merkt:** Sentry meldet „Konto-Abgleich abgebrochen, nichts
+gelöscht“ mit dem Grund; dieselbe Zeile steht im Log des Hubs (`area`
+`hub-konto-abgleich`). Ein Abbruch ändert nichts, der nächste Lauf versucht es
+nach sechs Stunden neu. Ein gesunder Lauf schreibt „Konto-Abgleich“ mit
+`geprueft`, `geloescht` und `ohneBeleg`. Steht dort „Konto-Abgleich aus“ oder
+„nicht gestartet“, fehlen dem Hub die Werte `PLATTFORM_*` oder die der
+Anmeldung.
+
+| Grund                                                           | Bedeutet                                                                    | Tun                                                                                                                                                    |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Berechtigung`                                                  | `lernpfade-plattform` hat im Konto die Rolle `ORG_OWNER_VIEWER` nicht       | `konto/einrichtung/einrichten.mjs --anwendungen` setzt sie, nur mit Freigabe                                                                           |
+| `Dienstkonto`                                                   | kein Token: `PLATTFORM_CLIENT_SECRET` falsch oder das Konto antwortet nicht | Konto nach R3 prüfen, dann den Wert nach R5                                                                                                            |
+| `nicht erreichbar`, `Zeitüberschreitung`, `unerwartete Antwort` | Konto gestört                                                               | R3. Läuft das Konto wieder, reicht der nächste Lauf                                                                                                    |
+| `Widerspruch`                                                   | Das Konto findet eine Person nicht, kennt aber keine Löschung               | Datenbank des Kontos prüfen (R3). Nichts von Hand löschen                                                                                              |
+| `auffällig viele`                                               | mehr als fünf Konten fehlen oder, ab zweien, mehr als die Hälfte            | Erst die Ursache klären: Wurde eine Datenbank wiederhergestellt (R4)? Wurden wirklich so viele Konten gelöscht? Dann weiter mit dem nächsten Abschnitt |
+
+Ein Neustart des Hubs stößt den Abgleich nach einer Minute neu an.
+
 ### Mitgliedschaft überlebt das Konto
 
-**Woran man es merkt:** Im Log des Hubs steht „Konto-Ereignis nicht
-verarbeitet“ mit `art` `user.removed` und `schritt` `Mitgliedschaften`, oder der
-Hub war gestört, als ein Konto gelöscht wurde. ZITADEL wiederholt das Ereignis
-nicht.
+**Woran man es merkt:** Der Abgleich bricht wegen `auffällig viele` ab, oder er
+meldet „Mitgliedschaft ohne Konto, Löschung nicht belegt“: Das Konto kennt die
+Person nicht, hat aber auch kein Ereignis über ihre Löschung, etwa nach einer
+Wiederherstellung von `konto-db`. Beides löscht der Hub nicht selbst.
+
+„Konto-Ereignis nicht verarbeitet“ mit `art` `user.removed` braucht keinen
+Eingriff. Spätestens nach einem Tag hat der Abgleich die Löschung nachgeholt;
+nur wenn er selbst abbricht, weiter oben beginnen.
 
 **Nur mit Freigabe**, es löscht endgültig:
 
-1. Die Kennung des gelöschten Kontos aus den Ereignissen von ZITADEL nehmen
-   (`user.removed` zur selben Zeit) und prüfen, dass es das Konto nicht mehr
-   gibt.
+1. Die betroffenen Kennungen bestimmen. Alle Personen mit Mitgliedschaft nennt
+   `SELECT DISTINCT sub FROM memberships;`. In der Konsole des Kontos prüfen,
+   welche es dort nicht gibt, und in den Ereignissen von ZITADEL, ob
+   `user.removed` dazu vorliegt. Fehlt dieses Ereignis, erst klären, ob die
+   Person sich neu registriert hat (R4).
 2. Mitgliedschaften beenden und vermerken, in einer Anweisung:
 
    ```sql

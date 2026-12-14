@@ -124,7 +124,16 @@ das Sitzungsverfahren oben unverändert.
     nach dem letzten Ereignis; ein Lauf im Server räumt stündlich auf.
     Bei `user.removed` enden dazu alle Mitgliedschaften der Person in
     Organisationen, samt Teams und Einwilligungen, mit einem Eintrag ohne
-    Namen im Prüfprotokoll.
+    Namen im Prüfprotokoll. Verpasste Löschungen holt der Hub mit einem
+    Abgleich alle sechs Stunden nach. Er löscht nur, wenn das Konto die Person
+    nicht findet und ihr jüngstes Ereignis `user.removed` ist; eine Störung
+    beim Konto löscht nichts.
+  - Für den Abgleich hat das Dienstkonto `lernpfade-plattform` im Konto die
+    Rolle `ORG_OWNER_VIEWER`. Damit kann es alle Konten lesen (Name, Adresse),
+    aber nichts ändern; eine engere Rolle bietet ZITADEL v4.20.5 nicht. Das
+    Token dafür geht nur an das Konto. Das Token, das die Apps für die
+    Team-Quelle bekommen, hat die Zielgruppe des Kontos nicht und wird dort
+    abgewiesen.
   - Ein Ereignis zweimal schadet nicht: Wer sich nach dem Ereignis angemeldet
     hat, behält die Sitzung, auch wenn das Ereignis später ankommt oder
     wieder eingespielt wird.
@@ -845,7 +854,9 @@ Fehlerbericht.
   (`internal/execution/worker.go` in v4.20.5: abgebrochen statt
   wiederholt). Ist eine App in dem Moment nicht erreichbar, bleiben ihre
   Sitzungen bis zum Ablauf (7 Tage Leerlauf, höchstens 30 Tage) bestehen,
-  im Hub höchstens 30 Tage ab der Anmeldung.
+  im Hub höchstens 30 Tage ab der Anmeldung. Verpasste Löschungen holt der Hub
+  selbst nach, samt Ende der Sitzungen; Passworttausch, Sperre und
+  Deaktivierung nicht.
   - Je Ziel 2 s Zeitlimit, damit alle vier Ziele (drei Apps und Hub) in die
     10 s einer Ausführung passen.
   - Ein Fehler bei einer App hält die übrigen nicht auf.
