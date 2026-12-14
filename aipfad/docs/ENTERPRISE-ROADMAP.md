@@ -352,6 +352,158 @@ SQLPfad `9db9cb24`. Live-Probe je App: ohne und mit falscher Signatur 401,
 signiertes `user.locked` für eine unbekannte Person 200 mit null beendeten
 Sitzungen. Echte Konten wurden dabei nicht berührt.
 
+**Lernstand nach einer Kontolöschung in den Apps (14.12.2026): Befund und
+Vorschlag, noch nichts gebaut.** Nach `user.removed` enden in AIPfad,
+PythonPfad und SQLPfad nur die Sitzungen. Name, Adresse und Lernstand bleiben,
+und kein anderer Weg entfernt sie. Die Datenschutzerklärung (Abschnitt 5)
+verspricht dagegen, dass der Lernstand zusammen mit dem Konto gelöscht wird.
+Vorschlag: Name und Adresse sofort entfernen, den Rest nach 14 Tagen löschen,
+scharf geschaltet erst nach E10b.
+
+_Befund 1: Was bleibt._ `destroyKontoSitzungen` löscht nur Zeilen aus
+`auth_sessions`. Nachgestellt am 14.12.2026 mit den Migrationen jeder App in
+einer Wegwerfdatenbank. Es bleiben die Nutzerzeile (`users` mit Name, Adresse,
+`authSubject`, Lernziel, Einstufung) und je App neun Tabellen mit Lernstand:
+
+| In allen drei Apps                                                                                                                                                | Nur hier                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attempts` (mit Antworten, Code, Abfragen), `lesson_progress`, `concept_mastery`, `review_queue_items`, `learning_paths`, `learning_sessions`, `milestone_awards` | AIPfad: `lab_attempts`, `hint_reveals`; PythonPfad: `project_submissions`, `tutor_interactions`; SQLPfad: `project_submissions`, `sandboxes` |
+
+- **Neuanmeldung blockiert:** Die alte Zeile hält die Adresse belegt. Wer sich
+  mit derselben Adresse neu registriert, bekommt beim Konto eine neue Kennung,
+  und jede App, die er genutzt hatte, weist ihn mit `adresse-vergeben` ab
+  (`kontoFuerIdentitaet`). Der Hinweis rät, sich mit dem bisherigen Konto
+  anzumelden. Das gibt es nicht mehr.
+- **Bisher kein Fall seit der Anbindung:** In den Live-Logs der drei Apps steht
+  seit dem 08.12.2026 kein `user.removed`, nur die Proben. Ob vorher Konten
+  gelöscht wurden, ist nicht geprüft.
+
+_Befund 2: Kein anderer Weg._
+
+- **Runbook:** Keines beschreibt die Löschung eines Kontos auf Wunsch. Die
+  Datenschutzerklärung (Abschnitt 4) und das Profil in AIPfad verweisen aber
+  auf eine Mail an den Betrieb. Wer dort nur das Konto in ZITADEL löscht, lässt
+  drei Lernstände zurück.
+- **Aufbewahrungslauf:** Er läuft nur in AIPfad, im Trockenlauf, und erfasst
+  Versuche und Auditzeilen nach Alter. In PythonPfad und SQLPfad ruft niemand
+  `applyRetentionPolicy()` auf.
+- **Selbst löschen beim Konto:** ZITADEL v4.20.5 verlangt dafür
+  `user.self.delete`. `einrichten.mjs` vergibt keine Rolle mit diesem Recht.
+  Löschen kann heute also nur der Betrieb (an der echten Instanz nicht
+  geprüft).
+- **Geplant war es anders:** Nach `docs/E4-KONTO-PLAN.md`, Abschnitt 6, sollte
+  das Ereignis die Löschung in jeder App auslösen. E05B hat davon nur das Ende
+  der Sitzungen gebaut.
+
+_Befund 3: Die Selbstlöschung lässt sich im Kern wiederverwenden._ Ein
+`DELETE` der Nutzerzeile nimmt in jeder App alle neun Tabellen und die
+Sitzungen mit (`ON DELETE CASCADE`, gegen `pg_constraint` geprüft).
+
+| App        | Löschkern                                                                                          | Für das Ereignis nutzbar                                                                           | Schalter                             |
+| ---------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| AIPfad     | `loescheKonto(userId)` in `kontoloeschung.ts`, schreibt `ACCOUNT_DELETED` in derselben Transaktion | Ja. Der Eintrag nennt aber die Person als handelnd; der Auslöser muss ein Parameter werden         | `FEATURE_KONTO_LOESCHEN`, live `aus` |
+| PythonPfad | eine Zeile in `deleteAccountAction`                                                                | Erst als eigene Funktion. Die Action selbst verlangt Sitzung, getipptes Wort und frische Anmeldung | keiner, Löschen ist live             |
+| SQLPfad    | eine Zeile in `loescheKonto` (`konto-actions.ts`)                                                  | wie PythonPfad                                                                                     | keiner, Löschen ist live             |
+
+Den Schalter gibt es nur in AIPfad, auch wenn R2 in `RUNBOOKS.md` „Apps“ sagt.
+PythonPfad und SQLPfad löschen auf Wunsch schon heute endgültig, ohne Sicherung
+und ohne Prüfereignis.
+
+_Befund 4: Ein verlorenes Ereignis fällt nicht auf._ ZITADEL stellt einmal zu
+und verwirft, was älter als fünf Minuten ist (`MaxTtl`). Scheitert die App,
+antwortet sie 503 und schreibt eine Logzeile. Der Fehler ist abgefangen und
+geht deshalb nicht an Sentry. „Sperren und wieder entsperren“ aus
+`SECURITY.md` hilft hier nicht, weil es das Konto nicht mehr gibt. Jede
+Variante, die ihr Versprechen hält, braucht darum einen Abgleich mit dem Konto.
+
+_Varianten._
+
+|                         | A: sofort löschen                                          | B: vormerken, nach Frist löschen (Empfehlung)  | C: von Hand                     |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ------------------------------- |
+| Nach dem Ereignis       | alles weg                                                  | Name und Adresse weg, Lernstand nach 14 Tagen  | nichts, bis der Betrieb handelt |
+| Falsches Konto gelöscht | Lernstand in drei Apps verloren, Rettung nur per Sicherung | 14 Tage lang umkehrbar                         | Lernstand bleibt erhalten       |
+| Verlorenes Ereignis     | Abgleich löscht selbst endgültig                           | Abgleich merkt nur vor                         | bleibt liegen                   |
+| Aufwand                 | Löschkern und Abgleich                                     | dazu eine Spalte je App und ein täglicher Lauf | nur ein Runbook                 |
+
+Für B spricht vor allem der Abgleich. „Dieses Konto gibt es nicht“ kann falsch
+sein: Wird `konto-db` auf einen älteren Stand zurückgesetzt, fehlen dort alle
+seither angelegten Konten. In A löschte der nächste Abgleich deren Lernstand
+endgültig.
+
+_Vorschlag B im Einzelnen._
+
+1. **Ereignis `user.removed`**, in einer Transaktion: alle Sitzungen der Person
+   beenden (ohne Zeitvergleich, die Kennung kommt nie wieder), `name` und
+   `email` durch Platzhalter ersetzen, `kontoEntferntAm` setzen. Damit ist die
+   Adresse sofort wieder frei. Ein zweites Ereignis ändert nichts. Sperre,
+   Deaktivierung und Passworttausch beenden weiterhin nur Sitzungen.
+2. **Täglicher Lauf:** Er löscht Zeilen, deren `kontoEntferntAm` älter als
+   14 Tage ist, je Person in einer eigenen Transaktion. Die Frist steht auch in
+   der Löschbedingung, damit eine gleichzeitig zurückgenommene Vormerkung gilt.
+   Mehr als zehn Konten auf einmal löscht er nicht, sondern meldet sie. In
+   AIPfad wird das eine dritte Regel im vorhandenen Lauf, in PythonPfad und
+   SQLPfad ein Zeitplan im Server wie `vermerk-zeitplan.ts` im Hub. Vorgabe ist
+   überall der Trockenlauf.
+3. **Abgleich, einmal am Tag:** Er merkt Kennungen vor, die das Konto eindeutig
+   nicht mehr kennt. Fehler, Zeitüberschreitung, fehlendes Recht oder
+   auffällig viele Treffer merken nichts vor und werden gemeldet. Vorschlag:
+   Er läuft beim Hub, damit das Leserecht auf alle Konten nur an einer Stelle
+   liegt, und nutzt zu den Apps das vorhandene Diensttoken.
+4. **Rücknahme:** Meldet sich jemand mit einer vorgemerkten Kennung an, gibt es
+   das Konto noch; die Vormerkung fällt weg, Name und Adresse kommen aus der
+   Anmeldung. Wurde das Konto versehentlich gelöscht, registriert sich die
+   Person neu, und der Betrieb hängt den alten Lernstand an die neue Kennung
+   (neues Runbook).
+5. **Prüfereignis:** AIPfad schreibt `ACCOUNT_DELETED` beim endgültigen Löschen,
+   ohne handelnde Person (`actorUserId` leer), mit der internen Kennung als Ziel
+   und dem Auslöser in `metadata`. Das Vormerken steht nur im Log. PythonPfad
+   und SQLPfad haben kein eigenes Prüfprotokoll und schreiben nur eine Logzeile
+   ohne Kennung.
+6. **Fehler:** Scheitert das Vormerken, bleibt es bei 503. Neu ist ein
+   Fehlerbericht an Sentry. Der Abgleich holt den Fall spätestens am nächsten
+   Tag nach.
+
+_Abhängigkeit von Sicherungen (E6.4, E10b)._
+
+- Vormerken und Trockenlauf können vorher live gehen. Endgültig gelöscht wird
+  erst nach der belegten Wiederherstellung und mit Freigabe, zusammen mit
+  `FEATURE_KONTO_LOESCHEN` in AIPfad.
+- Eine zurückgespielte App-Datenbank bringt gelöschte Personen zurück. Der
+  Abgleich merkt sie wieder vor. Vor einer Wiederherstellung von `konto-db`
+  müssen Abgleich und Lauf aus sein. Beides gehört in R4.
+- Monatliche Sicherungen enthalten Gelöschtes bis zu 89 Tage weiter. Das gehört
+  in die Datenschutzerklärung, sobald es Sicherungen gibt.
+
+_Nicht abgedeckt._
+
+- App-Konten ohne `authSubject`: Sie waren nie mit dem gemeinsamen Konto
+  verbunden, weder Ereignis noch Abgleich finden sie. `docs/E4-KONTO-PLAN.md`
+  (Abschnitt 5) schlägt für nie bestätigte Konten eine Löschung nach 12 Monaten
+  vor; gebaut ist sie nicht.
+- SQLPfad: Die Übungsdatenbank auf dem Übungsserver bleibt bis zu dessen
+  nächstem Neustart. Sie enthält Übungsdaten, ihr Name die interne Kennung. Das
+  gilt heute auch für die Selbstlöschung.
+
+_Schritte, je ein PR._
+
+1. Spalte (Migration `ADDITIV`), Vormerken und Freigabe der Adresse im
+   Anmeldevertrag für alle drei Apps, dazu der Trockenlauf.
+2. Abgleich nach dem Muster, das für den Hub entsteht, Runbook und R4.
+3. Nach E10b und Freigabe: Lauf scharf schalten, im selben Ausrollen die
+   Datenschutzerklärung anpassen (Frist, Sicherungen, Prüfprotokoll).
+
+Bis dahin gilt für jede Löschung auf Wunsch: Kennung vor dem Löschen des Kontos
+notieren und die drei App-Datenbanken mit Freigabe von Hand bereinigen.
+
+_Zu entscheiden._
+
+| Frage                                          | Empfehlung                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Variante A, B oder C?                          | B                                                                                                                                 |
+| Welche Frist?                                  | 14 Tage. Mit der Bearbeitung einer Mail bleibt das unter dem Monat aus Abschnitt 11 der Datenschutzerklärung. Rechtlich ungeprüft |
+| Name und Adresse sofort entfernen?             | Ja, sonst bleibt die Neuanmeldung 14 Tage blockiert                                                                               |
+| Schritt 1 und 2 vor den Sicherungen ausrollen? | Ja, sie löschen keinen Lernstand                                                                                                  |
+
 **Hub (www.lernpfade.net), Entscheidung vom 08.12.2026.** Der Hub hat
 seit E5.1 eine Postgres-Datenbank für Organisationen und Abrechnung. Seine
 Sitzung liegt aber nur als verschlüsseltes Cookie (JWE) im Browser. Es gibt
