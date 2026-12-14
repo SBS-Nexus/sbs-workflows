@@ -827,6 +827,21 @@ Löschen ohne Bedingung machen je einen Test rot. Die ersten Einträge stammen
 aus E5.1 (25.11.2026); gelöscht wird also frühestens Ende November 2027, lange
 nach dem Beginn der Sicherungen.
 
+Frist der Einladungen (14.12.2026, noch nicht ausgerollt): Bisher blieb jede
+Einladung so lange wie ihre Organisation, mit der gebundenen E-Mail-Adresse.
+Jetzt fällt die Adresse weg, sobald die Einladung eingelöst, zurückgezogen oder
+abgelaufen ist, und die ganze Einladung 30 Tage nach ihrem Ablauf, also
+spätestens 44 Tage nach dem Erstellen. Bis dahin erklärt die Einladungsseite,
+warum der Link nicht mehr gilt. Offene Einladungen rührt der Lauf nicht an: Ohne
+Adresse könnte sie jeder einlösen, der den Link kennt. Darum gilt „abgelaufen“
+für das Löschen der Adresse erst eine Stunde nach dem Ablauf. Der Lauf ist
+stündlich wie beim Prüfprotokoll
+(`lernpfade/src/server/organisation/einladungsfrist.ts`), ohne Migration.
+Belege: `einladungsfrist.integration.test.ts` und `einladungsfrist.test.ts`;
+zwölf eingebaute Fehler machen je mindestens einen Test rot. Der Eintrag
+`invitation.created` im Prüfprotokoll nennt die Adresse weiterhin, bis er nach
+365 Tagen wegfällt.
+
 ### E09A — Prüfstelle und Standardverweigerung · `ENT-B02` (Teil 1)
 
 **UMFANG** **Eine** zentrale Autorisierungsprüfung; Standard verweigert;

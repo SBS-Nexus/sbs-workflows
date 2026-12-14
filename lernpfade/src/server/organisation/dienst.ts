@@ -6,6 +6,7 @@ import {
   darfEinladenAls,
   EINLADUNG_GUELTIG_TAGE,
   EINLADUNG_MAX_NUTZUNGEN,
+  einladungsende,
   kuerzelAus,
   platzstand,
   pruefeName,
@@ -14,6 +15,7 @@ import {
   rollenwechselErlaubt,
   TESTPHASE_PLAETZE,
   urteileUeberEinloesung,
+  type Einladungsende,
   type EinloesungsUrteil,
   type Person,
   type Platzstand,
@@ -426,17 +428,32 @@ export async function widerrufe(db: Db, k: OrgKontext, person: Person, einladung
   });
 }
 
-/** Was die Einladungsseite vor dem Annehmen zeigt. `null` = unbekannter Token. */
+/**
+ * Was die Einladungsseite vor dem Annehmen zeigt. `null` = unbekannter Token,
+ * auch nach dem Löschen (`einladungsfrist.ts`). `ende` sagt, warum eine
+ * erledigte Einladung nicht mehr gilt; `gebunden` stimmt nur für offene.
+ */
 export async function einladungVorschau(
   db: Db,
   token: string,
-): Promise<{ organisation: string; rolle: Rolle; gebunden: boolean; team: string | null } | null> {
+  jetzt = new Date(),
+): Promise<{
+  organisation: string;
+  rolle: Rolle;
+  gebunden: boolean;
+  team: string | null;
+  ende: Einladungsende | null;
+} | null> {
   if (!token || token.length > 200) return null;
   const e = await db.invitation.findUnique({
     where: { tokenHash: hashToken(token) },
     select: {
       role: true,
       email: true,
+      uses: true,
+      maxUses: true,
+      expiresAt: true,
+      revokedAt: true,
       organization: { select: { name: true } },
       team: { select: { name: true, archivedAt: true } },
     },
@@ -447,6 +464,10 @@ export async function einladungVorschau(
     rolle: e.role,
     gebunden: e.email !== null,
     team: e.team && !e.team.archivedAt ? e.team.name : null,
+    ende: einladungsende(
+      { widerrufen: e.revokedAt !== null, gueltigBis: e.expiresAt, nutzungen: e.uses, maxNutzungen: e.maxUses },
+      jetzt,
+    ),
   };
 }
 
@@ -460,7 +481,7 @@ export async function loeseEin(db: Db, person: Person, token: string, jetzt = ne
     if (!vorab) return { ok: false, grund: 'ungueltig' } as const;
     await sperre(tx, vorab.organizationId);
 
-    const e = await tx.invitation.findUniqueOrThrow({
+    const e = await tx.invitation.findUnique({
       where: { tokenHash },
       select: {
         id: true,
@@ -474,6 +495,8 @@ export async function loeseEin(db: Db, person: Person, token: string, jetzt = ne
         team: { select: { id: true, organizationId: true, archivedAt: true } },
       },
     });
+    // Während des Wartens auf die Sperre kann der stündliche Lauf eine alte Einladung gelöscht haben.
+    if (!e) return { ok: false, grund: 'ungueltig' } as const;
     const [schonMitglied, belegt] = await Promise.all([
       tx.membership.findUnique({
         where: { organizationId_sub: { organizationId: e.organization.id, sub: person.sub } },

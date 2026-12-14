@@ -110,6 +110,10 @@ gibt es die Seiten nicht, und alles bleibt wie bisher.
   - Gespeichert wird nur der SHA-256-Hash des Tokens.
   - Gültig 14 Tage; ein offener Link für bis zu 500 Personen oder, an eine
     bestätigte Adresse gebunden, genau einmal.
+  - Die gebundene Adresse fällt weg, sobald die Einladung eingelöst,
+    zurückgezogen oder abgelaufen ist, die ganze Einladung 30 Tage nach ihrem
+    Ablauf. Das erledigt ein stündlicher Lauf im Server
+    (`src/server/organisation/einladungsfrist.ts`).
   - Beitritte sperren die Organisation in der Transaktion, damit Plätze nie
     überbucht werden.
 - **Teams (E5.2):** `/organisation/[kuerzel]/teams/[team]` für Admin und

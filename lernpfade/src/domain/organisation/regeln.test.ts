@@ -5,6 +5,7 @@ import {
   brauchtZweitenFaktor,
   darf,
   darfEinladenAls,
+  einladungsende,
   kuerzelAus,
   platzstand,
   pruefeName,
@@ -118,6 +119,22 @@ test('Einlösen: gebundene Einladung nur mit bestätigter, gleicher Adresse', ()
     ok: false,
     grund: 'adresse-falsch',
   });
+});
+
+test('Einladungsende: zurückgezogen vor abgelaufen vor aufgebraucht, sonst offen', () => {
+  assert.equal(einladungsende(LAGE, JETZT), null);
+  assert.equal(einladungsende({ ...LAGE, nutzungen: 4 }, JETZT), null);
+  assert.equal(einladungsende({ ...LAGE, nutzungen: 5 }, JETZT), 'aufgebraucht');
+  assert.equal(einladungsende({ ...LAGE, nutzungen: 5, gueltigBis: JETZT }, JETZT), 'abgelaufen');
+  assert.equal(einladungsende({ ...LAGE, nutzungen: 5, gueltigBis: JETZT, widerrufen: true }, JETZT), 'widerrufen');
+});
+
+test('Einlösen: erledigt bleibt erledigt, auch wenn die gebundene Adresse schon gelöscht ist', () => {
+  const ohneAdresse = { ...LAGE, email: null, maxNutzungen: 1 };
+  const fremd = { ...PERSON, email: 'eve@woanders.de' };
+  assert.deepEqual(urteileUeberEinloesung({ ...ohneAdresse, widerrufen: true }, fremd, JETZT), { ok: false, grund: 'widerrufen' });
+  assert.deepEqual(urteileUeberEinloesung({ ...ohneAdresse, gueltigBis: JETZT }, fremd, JETZT), { ok: false, grund: 'abgelaufen' });
+  assert.deepEqual(urteileUeberEinloesung({ ...ohneAdresse, nutzungen: 1 }, fremd, JETZT), { ok: false, grund: 'aufgebraucht' });
 });
 
 test('die letzte Admin-Person bleibt Admin', () => {

@@ -94,6 +94,7 @@ test('Einladung: nur der Hash liegt in der Datenbank; Vorschau und Beitritt', as
     rolle: 'LEARNER',
     gebunden: false,
     team: null,
+    ende: null,
   });
   assert.equal(await einladungVorschau(db, 'falsch'), null);
 

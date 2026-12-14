@@ -12,6 +12,7 @@ import type { Zahlungsdienst } from '../abrechnung/zahlungsdienst.ts';
 import type { UstPruefung } from '../abrechnung/vies.ts';
 import * as dienst from './dienst.ts';
 import * as domains from './domains.ts';
+import * as einladungsfrist from './einladungsfrist.ts';
 import * as lernplan from './lernplan.ts';
 import * as protokollfrist from './protokollfrist.ts';
 import * as teams from './teams.ts';
@@ -293,6 +294,11 @@ const OHNE_ROLLENPRUEFUNG: ReadonlyMap<unknown, string> = new Map<unknown, strin
   [protokollfrist.abgelaufeneProtokolleintraegeLoeschen, 'geplanter Lauf ohne Person; löscht allein nach Alter'],
   [protokollfrist.protokollLauf, 'geplanter Lauf ohne Person'],
   [protokollfrist.starteProtokollLauf, 'startet den geplanten Lauf'],
+  [einladungsfrist.einladungsGrenze, 'Rechnung ohne Daten'],
+  [einladungsfrist.erledigteAdressenLoeschen, 'geplanter Lauf ohne Person; nur erledigte Einladungen'],
+  [einladungsfrist.alteEinladungenLoeschen, 'geplanter Lauf ohne Person; löscht allein nach Ablauf'],
+  [einladungsfrist.einladungsLauf, 'geplanter Lauf ohne Person'],
+  [einladungsfrist.starteEinladungsLauf, 'startet den geplanten Lauf'],
 ]);
 
 /** Module mit Organisationsdaten; jede ihrer Funktionen steht in der Matrix oder oben. */
@@ -304,6 +310,7 @@ const MODULE: Readonly<Record<string, Record<string, unknown>>> = {
   'organisation/teamstand.ts': teamstand,
   'organisation/teamstand-zugang.ts': teamstandZugang,
   'organisation/protokollfrist.ts': protokollfrist,
+  'organisation/einladungsfrist.ts': einladungsfrist,
   'abrechnung/abos.ts': abos,
   'abrechnung/angebote.ts': angebote,
   'abrechnung/steuerpruefung.ts': steuerpruefung,

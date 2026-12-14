@@ -94,7 +94,9 @@ model Membership {
 }
 
 /// Einladung per Link. Gespeichert wird nur der SHA-256-Hash des Tokens; ein
-/// Datenbankleck gibt keine einlösbaren Einladungen preis.
+/// Datenbankleck gibt keine einlösbaren Einladungen preis. Stündlich räumt der
+/// Server auf (`src/server/organisation/einladungsfrist.ts`): die Adresse, sobald
+/// die Einladung erledigt ist, die ganze Zeile 30 Tage nach `expiresAt`.
 model Invitation {
   id             String    @id @default(cuid())
   organizationId String
