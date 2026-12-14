@@ -113,6 +113,7 @@ test('Einladung ins Team: Beitritt landet im Team; archiviert nur in der Organis
     rolle: 'LEARNER',
     gebunden: false,
     team: 'Backend',
+    ende: null,
   });
   await loeseEin(db, person(2), token);
   assert.deepEqual((await team(db, k, ADA, t.kuerzel))!.personen.map((p) => p.name), ['Person 2']);

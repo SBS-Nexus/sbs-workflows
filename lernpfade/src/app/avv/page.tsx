@@ -128,7 +128,8 @@ export default function AvvSeite(): React.ReactElement {
         Nach Vertragsende löscht der Auftragsverarbeiter die Daten der Organisation, sofern keine gesetzliche
         Aufbewahrungspflicht besteht; auf Wunsch stellt er vorher einen Export bereit. Der Lernstand der Personen in den
         Pfaden bleibt davon unberührt. Einträge im Prüfprotokoll löscht der Auftragsverarbeiter schon während der
-        Laufzeit 365 Tage nach ihrer Entstehung.
+        Laufzeit 365 Tage nach ihrer Entstehung, Einladungen 30 Tage nach ihrem Ablauf und die Adresse darin, sobald die
+        Einladung angenommen, zurückgezogen oder abgelaufen ist.
       </p>
 
       <h2 id="nachweise">8. Nachweise und Kontrollen</h2>
