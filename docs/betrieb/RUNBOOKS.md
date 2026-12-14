@@ -7,14 +7,15 @@ Runbook beginnt mit dem, was sofort zu tun ist; Hintergründe stehen in den
 verlinkten Dokumenten. Jeder Eingriff in den Betrieb bekommt eine Zeile im
 [Betriebsprotokoll](PROTOKOLL.md).
 
-| Runbook                                                         | Wann                                                                           |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| [R1 Ausrollen](#r1-ausrollen)                                   | ein gemergter Stand soll live gehen                                            |
-| [R2 Zurücknehmen](#r2-zurücknehmen)                             | ein ausgerollter Stand macht Probleme                                          |
-| [R3 Störung](#r3-störung)                                       | Alarm von Better Stack oder Sentry, Meldung von außen                          |
-| [R4 Datenbank wiederherstellen](#r4-datenbank-wiederherstellen) | Daten sind verloren oder beschädigt                                            |
-| [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                 | ein Schlüssel ist bekannt geworden oder läuft ab                               |
-| [R6 Gelöschtes Konto im Hub](#r6-gelöschtes-konto-im-hub)       | Organisation ohne Admin, Abgleich bricht ab, Mitgliedschaft überlebt ihr Konto |
+| Runbook                                                             | Wann                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [R1 Ausrollen](#r1-ausrollen)                                       | ein gemergter Stand soll live gehen                                            |
+| [R2 Zurücknehmen](#r2-zurücknehmen)                                 | ein ausgerollter Stand macht Probleme                                          |
+| [R3 Störung](#r3-störung)                                           | Alarm von Better Stack oder Sentry, Meldung von außen                          |
+| [R4 Datenbank wiederherstellen](#r4-datenbank-wiederherstellen)     | Daten sind verloren oder beschädigt                                            |
+| [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                     | ein Schlüssel ist bekannt geworden oder läuft ab                               |
+| [R6 Gelöschtes Konto im Hub](#r6-gelöschtes-konto-im-hub)           | Organisation ohne Admin, Abgleich bricht ab, Mitgliedschaft überlebt ihr Konto |
+| [R7 Gelöschtes Konto in den Apps](#r7-gelöschtes-konto-in-den-apps) | App-Abgleich meldet etwas, Konto versehentlich gelöscht                        |
 
 ## Die Landschaft
 
@@ -264,11 +265,11 @@ Sicherungen entstehen und wie die Wiederherstellung geprobt wird, steht in
 
 **Folgen je Datenbank**
 
-| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen. Der Konto-Abgleich des Hubs löscht diese nicht, er meldet sie (R6).                                                            |
-| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen. Mitgliedschaften seither gelöschter Konten sind wieder da: Der Konto-Abgleich beendet sie, bei auffällig vielen bricht er ab (R6). |
-| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter.                                                                                                                       |
+| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen. Der Konto-Abgleich trifft diese nicht, er meldet sie nur (R6, R7). Konten, die danach gelöscht wurden, sind im Konto wieder da und dort erneut zu löschen; ihre Kennungen stehen in den Apps bei den Vormerkungen seit dem Zeitpunkt (`SELECT "authSubject" FROM users WHERE "kontoEntferntAm" >= '<Zeitpunkt>';`). |
+| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen. Mitgliedschaften seither gelöschter Konten sind wieder da: Der Konto-Abgleich beendet sie, bei auffällig vielen bricht er ab (R6).                                                                                                                                                                                      |
+| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter. Seither gelöschte Konten stehen wieder mit Name und Adresse da: Der App-Abgleich merkt sie binnen sechs Stunden vor, bei auffällig vielen bricht er ab (R7).                                                                                                                                               |
 
 Der Ausgang zählt als Datenpanne im Sinne von R3, wenn Daten von Kunden
 verloren sind.
@@ -403,7 +404,7 @@ HAVING count(m.id) FILTER (WHERE m.role = 'ADMIN') = 0;
 ### Konto-Abgleich bricht ab
 
 **Woran man es merkt:** Sentry meldet „Konto-Abgleich abgebrochen, nichts
-gelöscht“ mit dem Grund; dieselbe Zeile steht im Log des Hubs (`area`
+gelöscht“ mit dem Grund; dieselbe Zeile steht im Log des Hubs (`bereich`
 `hub-konto-abgleich`). Ein Abbruch ändert nichts, der nächste Lauf versucht es
 nach sechs Stunden neu. Ein gesunder Lauf schreibt „Konto-Abgleich“ mit
 `geprueft`, `geloescht` und `ohneBeleg`. Steht dort „Konto-Abgleich aus“ oder
@@ -452,3 +453,86 @@ nur wenn er selbst abbricht, weiter oben beginnen.
 
 3. Mit der Abfrage oben prüfen, ob eine Organisation jetzt ohne Admin ist.
 4. Zeile im Betriebsprotokoll, ohne Kennung.
+
+## R7 Gelöschtes Konto in den Apps
+
+Wird ein Konto gelöscht, ersetzen AIPfad, PythonPfad und SQLPfad Name und
+Adresse der Person durch Platzhalter, beenden ihre Sitzungen und merken sie zum
+Löschen vor (`users."kontoEntferntAm"`). Der Lernstand bleibt; nach 14 Tagen ist
+er fällig, gelöscht wird er noch nicht automatisch. Erreicht eine App das
+Ereignis nicht, holt der App-Abgleich es nach: Alle sechs Stunden schlägt der
+Hub die Personen aller drei Apps beim Konto nach und meldet jeder App die
+gelöschten.
+
+### App-Abgleich meldet etwas
+
+**Woran man es merkt:** Sentry meldet eine der Zeilen unten; sie steht auch im
+Log des Hubs (`bereich` `hub-konto-abgleich`). Ein gesunder Lauf schreibt
+„App-Abgleich“ mit `geprueft`, `geloescht`, `ohneBeleg` und `vorgemerkt` je App.
+
+| Meldung                                                   | Bedeutet                                                                                                     | Tun                                                                                                                                                             |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| „App-Abgleich abgebrochen, niemand vorgemerkt“            | Das Konto gab keine klare Auskunft, oder es fehlen auffällig viele Konten (über alle Apps zusammen)          | Nach dem Grund in der Tabelle in R6, „Konto-Abgleich bricht ab“. Bei `auffällig viele` erst die Ursache klären, dann die belegten von Hand vormerken            |
+| „App-Abgleich, App ausgelassen“ mit `app` und `grund`     | Nur diese App hat nicht wie vereinbart geantwortet                                                           | Status 401: `AUTH_PLATTFORM_SUB` der App prüfen. 404: Die App läuft mit einem Stand ohne `/auth/konto-abgleich`. Sonst R3; der nächste Lauf holt es nach        |
+| „App-Konto ohne gemeinsames Konto, Löschung nicht belegt“ | Das Konto kennt die Person nicht, aber auch keine Löschung, etwa nach einer Wiederherstellung von `konto-db` | Klären, ob die Person sich neu registriert hat (R4). Dann die alte Kennung von Hand vormerken und den Lernstand an die neue hängen (unten), sonst stehen lassen |
+
+### Von Hand vormerken
+
+**Nur mit Freigabe.** Name und Adresse der Person sind danach in der App weg; sie
+kommen zurück, wenn sie sich mit derselben Kennung wieder anmeldet. Vorher in der
+Konsole des Kontos prüfen, dass es das Konto nicht gibt und in den Ereignissen
+`user.removed` dazu steht. Fehlt das Ereignis, nur vormerken, wenn geklärt ist,
+dass sich die Person neu registriert hat. Dann in jeder der drei App-Datenbanken:
+
+```sql
+BEGIN;
+DELETE FROM auth_sessions WHERE "userId" IN (SELECT id FROM users WHERE "authSubject" = '<Kennung>');
+UPDATE users
+SET name = 'Gelöschtes Konto', email = 'geloescht-' || id || '@konto.invalid',
+    "kontoEntferntAm" = now(), "updatedAt" = now()
+WHERE "authSubject" = '<Kennung>' AND "kontoEntferntAm" IS NULL;
+COMMIT;
+```
+
+`UPDATE 0` heißt: Die App kennt die Person nicht, oder sie ist schon vorgemerkt.
+Danach eine Zeile im Betriebsprotokoll, ohne Kennung.
+
+### Konto versehentlich gelöscht
+
+Innerhalb von 14 Tagen ist der Lernstand noch da. Die Anweisungen sind gegen eine
+Testdatenbank geprüft, der ganze Weg ist noch nicht geübt. **Nur mit Freigabe:**
+
+1. Die Person registriert sich mit **derselben** E-Mail-Adresse neu und bestätigt
+   sie. Das ist der Nachweis: Nur wer die Adresse besitzt, bekommt den Lernstand.
+   In den Apps meldet sie sich noch nicht an.
+2. Beide Kennungen bestimmen. Die neue ist die Benutzer-ID des Kontos mit dieser
+   bestätigten Adresse. Die alte steht in den Ereignissen von ZITADEL: das
+   `user.removed` aus dem genannten Zeitraum, dessen Person zuletzt genau diese
+   Adresse trug. Passt keine oder passen mehrere, abbrechen.
+3. In jeder der drei App-Datenbanken:
+
+   ```sql
+   BEGIN;
+   -- Was unter der neuen Kennung schon entstanden ist, tritt zurück.
+   DELETE FROM auth_sessions WHERE "userId" IN (SELECT id FROM users WHERE "authSubject" = '<neu>');
+   UPDATE users
+   SET "authSubject" = NULL, name = 'Gelöschtes Konto', email = 'geloescht-' || id || '@konto.invalid',
+       "kontoEntferntAm" = now(), "updatedAt" = now()
+   WHERE "authSubject" = '<neu>' AND EXISTS (
+     SELECT 1 FROM users alt WHERE alt."authSubject" = '<alt>' AND alt."kontoEntferntAm" IS NOT NULL
+   );
+   UPDATE users SET "authSubject" = '<neu>', "kontoEntferntAm" = now(), "updatedAt" = now()
+   WHERE "authSubject" = '<alt>' AND "kontoEntferntAm" IS NOT NULL;
+   COMMIT;
+   ```
+
+   `UPDATE 1` in der letzten Anweisung heißt: erledigt. `UPDATE 0` heißt: Diese
+   App hatte keinen Lernstand der Person; dort ändert sich nichts, nur ihre
+   Sitzungen sind beendet.
+
+4. Die Person meldet sich in den Apps an, binnen 14 Tagen. Das nimmt die
+   Vormerkung zurück und trägt Name und Adresse wieder ein.
+5. Zeile im Betriebsprotokoll, ohne Namen und Kennung.
+
+Mitgliedschaften in Organisationen kommen so nicht zurück. Dafür braucht die
+Person eine neue Einladung.

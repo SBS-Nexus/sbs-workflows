@@ -8,7 +8,8 @@ import { sendeFehler } from '@/server/fehlerbericht/fehlerbericht-server';
  * (E05B, aipfad/docs/ENTERPRISE-ROADMAP.md, entschieden am 14.12.2026):
  *
  *  1. Das Ereignis `user.removed` beendet alle Sitzungen, ersetzt Name und
- *     Adresse und merkt die Person vor (`kontoEntferntAm`).
+ *     Adresse und merkt die Person vor (`kontoEntferntAm`). Kommt es nicht an,
+ *     holt der Abgleich des Hubs es nach (`/auth/konto-abgleich`).
  *  2. Nach 14 Tagen wird sie samt Lernstand gelöscht. Das ist noch NICHT
  *     gebaut: `loeschlaufTrocken` zählt nur. Gelöscht wird erst, wenn eine
  *     Wiederherstellung aus der Sicherung belegt ist (E10b), und nur mit
@@ -22,6 +23,13 @@ import { sendeFehler } from '@/server/fehlerbericht/fehlerbericht-server';
 export const KONTO_GELOESCHT = 'user.removed';
 
 export const LOESCHFRIST_TAGE = 14;
+
+/**
+ * Mehr gelöschte Konten nimmt die App vom Abgleich nicht auf einmal an. Der Hub
+ * hält sich an dieselbe Grenze (`HOECHSTENS_FEHLEND`); die App prüft sie selbst,
+ * damit ein Fehler dort nicht alle Konten hier trifft.
+ */
+export const HOECHSTENS_JE_ABGLEICH = 5;
 
 const PLATZHALTER_NAME = 'Gelöschtes Konto';
 
@@ -57,6 +65,19 @@ export async function kontoVormerken(
     const sitzungen = await tx.authSession.deleteMany({ where: { userId: person.id } });
     return { sitzungen: sitzungen.count, vorgemerkt: vorgemerkt.count === 1 };
   });
+}
+
+/**
+ * Wen der Abgleich beim Konto nachschlägt: alle mit dem gemeinsamen Konto
+ * verbundenen Personen, die noch nicht vorgemerkt sind.
+ */
+export async function verbundeneKennungen(): Promise<string[]> {
+  const personen = await prisma.user.findMany({
+    where: { authSubject: { not: null }, kontoEntferntAm: null },
+    select: { authSubject: true },
+    orderBy: { authSubject: 'asc' },
+  });
+  return personen.flatMap((person) => person.authSubject ?? []);
 }
 
 /**

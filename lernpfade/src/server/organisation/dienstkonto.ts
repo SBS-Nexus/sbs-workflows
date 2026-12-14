@@ -3,7 +3,8 @@ import * as oidc from 'openid-client';
 import { hubKonto } from '../konto/einstellungen.ts';
 
 /**
- * E5.2 — Diensttoken der Plattform für die Team-Quelle der Apps.
+ * E5.2 — Diensttoken der Plattform für die Team-Quelle der Apps und den
+ * Abgleich ihrer Konten (E05B, `../konto/app-abgleich.ts`).
  *
  * Das Maschinenkonto `lernpfade-plattform` im gemeinsamen Konto holt sich per
  * Client Credentials ein JWT; die Apps prüfen dessen `sub`
@@ -11,14 +12,14 @@ import { hubKonto } from '../konto/einstellungen.ts';
  * `PLATTFORM_CLIENT_SECRET`, beide oder keiner; ohne sie gibt es keinen
  * Teamstand. Das Token bleibt im Speicher des Prozesses, bis es bald abläuft.
  *
- * Zwei Token, streng getrennt: Das der Team-Quelle geht an die Apps und öffnet
+ * Zwei Token, streng getrennt: Das erste (`diensttoken`) geht an die Apps und öffnet
  * die Schnittstelle des Kontos nicht, denn ihm fehlt dessen Zielgruppe. Das für
  * das Konto (`kontotoken`) hat sie, geht nur dorthin und braucht dort die Rolle
  * ORG_OWNER_VIEWER (konto/einrichtung/einrichten.mjs). Sonst könnte eine App
  * mit dem Token, das sie bekommt, alle Konten lesen.
  */
 
-const SCOPE_TEAM_QUELLE = 'openid';
+const SCOPE_APPS = 'openid';
 /** Mit der Zielgruppe der ZITADEL-Schnittstelle; ohne sie antwortet das Konto 401. */
 const SCOPE_KONTO = 'openid urn:zitadel:iam:org:project:id:zitadel:aud';
 
@@ -66,9 +67,9 @@ async function tokenFuer(scope: string, jetzt: number): Promise<string | null> {
   return antwort.access_token;
 }
 
-/** Token für die Team-Quelle der Apps oder `null`, wenn das Dienstkonto nicht eingerichtet ist. */
+/** Token für Team-Quelle und Abgleich der Apps oder `null`, wenn das Dienstkonto nicht eingerichtet ist. */
 export function diensttoken(jetzt = Date.now()): Promise<string | null> {
-  return tokenFuer(SCOPE_TEAM_QUELLE, jetzt);
+  return tokenFuer(SCOPE_APPS, jetzt);
 }
 
 /** Token für die Schnittstelle des gemeinsamen Kontos selbst; nie an eine App geben. */
