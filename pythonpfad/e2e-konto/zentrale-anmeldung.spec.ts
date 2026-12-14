@@ -123,6 +123,45 @@ test('eine Sperre beim Konto beendet die Sitzung in der App (E05B)', async ({ pa
   }
 });
 
+test('nach einer Kontolöschung kann sich dieselbe Adresse neu anmelden (E05B)', async ({
+  page,
+}) => {
+  const { org } = (await kontoApi('GET', '/admin/v1/orgs/default')) as { org: { id: string } };
+  const email = `geloescht-${Date.now()}@aipfad.test`;
+  const passwort = `E2e-${Date.now()}-aB3!`;
+  const anlegen = async () => {
+    const { userId } = (await kontoApi('POST', '/v2/users/human', {
+      organization: { orgId: org.id },
+      username: email,
+      profile: { givenName: 'Ada', familyName: 'Gelöscht' },
+      email: { email, isVerified: true },
+      password: { password: passwort, changeRequired: false },
+    })) as { userId: string };
+    return { email, passwort, userId };
+  };
+
+  const erstes = await anlegen();
+  await page.goto('/anmelden');
+  await anmeldenBeimKonto(page, erstes);
+  await expect(page).toHaveURL('/onboarding');
+
+  await kontoApi('DELETE', `/v2/users/${erstes.userId}`);
+  await sitzungEndet(page);
+
+  // Dieselbe Adresse, aber eine neue Kennung. Hielte die App die alte Adresse
+  // fest, ginge es hier nach /auth/fehler?grund=adresse-vergeben.
+  const zweites = await anlegen();
+  try {
+    expect(zweites.userId).not.toBe(erstes.userId);
+    await page.context().clearCookies();
+    await page.goto('/anmelden');
+    await anmeldenBeimKonto(page, zweites);
+    await expect(page).toHaveURL('/onboarding');
+  } finally {
+    await kontoApi('DELETE', `/v2/users/${zweites.userId}`);
+  }
+});
+
 test('geht der Anmeldezustand verloren, startet die App die Anmeldung selbst neu', async ({
   page,
   context,

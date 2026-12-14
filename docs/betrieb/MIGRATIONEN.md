@@ -73,6 +73,7 @@ in einem Zug beim ersten Ausrollen; ein Railway-Stand davor existiert nicht.
 | `aipfad/20261109190000_tool_calling_lab`       | `ENUM`                                 | nein                                                               | Das Lab „JSON & Tool-Calling“ liegt im Seed; voriger Code scheitert an ihm wie oben.                                                                                                                                                                    |
 | `aipfad/20261123120000_zentrale_anmeldung`     | `LOCKERUNG`, `ADDITIV`, `VERSCHÄRFUNG` | nein, seit Konten über das gemeinsame Konto entstehen (23.11.2026) | Diese Konten haben kein eigenes Passwort (`passwordHash` ist leer). Im vorigen Schema ist das Passwort Pflicht; Prisma scheitert beim Laden solcher Konten (Fehler P2032). Rückweg ist der Schalter `FEATURE_ZENTRALE_ANMELDUNG=aus`, nicht alter Code. |
 | `aipfad/20261203190000_audit_events`           | `ADDITIV`                              | bedingt: Lücke im Prüfpfad                                         | Bestehende Prüfereignisse bleiben. Für die Zeit der Rücknahme schreibt niemand welche; die Lücke ist im Betriebsprotokoll zu vermerken.                                                                                                                 |
+| `aipfad/20261214120000_konto_entfernt`         | `ADDITIV`                              | bedingt: Vormerkungen werden nicht zurückgenommen                  | Voriger Code beendet nach einer Kontolöschung wieder nur Sitzungen und lässt Name und Adresse stehen. Wer sich mit vorgemerkter Kennung anmeldet, bleibt vorgemerkt. Solange der Lauf nur zählt, bleibt das ohne Folgen.                                |
 
 ## PythonPfad (`pythonpfad-db`)
 
@@ -85,6 +86,7 @@ Auf Railway seit 18.11.2026, alle Migrationen bis `organisationen` in einem Zug.
 | `pythonpfad/20260804190934_meilensteine`                  | `ADDITIV`                              | ja                                                                 | Vergebene Meilensteine bleiben gespeichert und sind unsichtbar.                                                                                                                  |
 | `pythonpfad/20260804193437_organisationen`                | `ADDITIV`                              | ja                                                                 | Die app-eigenen Organisationstabellen liest kein Code mehr; Organisationen liegen seit E5 im Hub.                                                                                |
 | `pythonpfad/20261124090000_zentrale_anmeldung`            | `LOCKERUNG`, `ADDITIV`, `VERSCHÄRFUNG` | nein, seit Konten über das gemeinsame Konto entstehen (24.11.2026) | Wie bei AIPfad: Konten ohne eigenes Passwort brechen vorigen Code. Rückweg ist `FEATURE_ZENTRALE_ANMELDUNG=aus`.                                                                 |
+| `pythonpfad/20261214120000_konto_entfernt`                | `ADDITIV`                              | bedingt: Vormerkungen werden nicht zurückgenommen                  | Wie bei AIPfad.                                                                                                                                                                  |
 
 ## SQLPfad (`sqlpfad-db`)
 
@@ -97,6 +99,7 @@ Lehrplan neu aufgebaut.
 | `sqlpfad/20260814223107_fundament`                | `FUNDAMENT`                            | nein                                                               | Davor gibt es keine App.                                                                                              |
 | `sqlpfad/20260817185213_wiederholungsplanung_sm2` | `ADDITIV`                              | ja                                                                 | Die Spalte hat die Vorgabe 0. Voriger Code plant Wiederholungen ohne sie; der Zählerstand bleibt für später erhalten. |
 | `sqlpfad/20261124090000_zentrale_anmeldung`       | `LOCKERUNG`, `ADDITIV`, `VERSCHÄRFUNG` | nein, seit Konten über das gemeinsame Konto entstehen (24.11.2026) | Wie bei AIPfad. Rückweg ist `FEATURE_ZENTRALE_ANMELDUNG=aus`.                                                         |
+| `sqlpfad/20261214120000_konto_entfernt`           | `ADDITIV`                              | bedingt: Vormerkungen werden nicht zurückgenommen                  | Wie bei AIPfad.                                                                                                       |
 
 ## Was daraus heute folgt
 

@@ -7,7 +7,9 @@ import {
   SIGNATUR_KOPF,
   UngueltigesEreignis,
 } from '@/server/auth/zentral-ereignis';
+import { KONTO_GELOESCHT, kontoVormerken } from '@/server/auth/zentral-loeschung';
 import { neueAnfrageId, protokoll } from '@/server/auth/zentral-protokoll';
+import { sendeFehler } from '@/server/fehlerbericht/fehlerbericht-server';
 
 /**
  * Ereignisse des gemeinsamen Kontos (E05B): Ändert jemand das Passwort, wird
@@ -16,9 +18,13 @@ import { neueAnfrageId, protokoll } from '@/server/auth/zentral-protokoll';
  * dem Ereignis entstanden sind. Wer sich danach neu anmeldet, behält die
  * neue Sitzung, auch wenn das Ereignis erst später ankommt.
  *
+ * Ist das Konto gelöscht, enden alle Sitzungen, Name und Adresse werden
+ * ersetzt, und die Person ist zum Löschen vorgemerkt (`zentral-loeschung.ts`).
+ *
  * ZITADEL stellt jedes Ereignis genau einmal zu und wiederholt nicht. Darum
- * bleibt die Antwort schnell und hängt nur an der Datenbank. Dasselbe
- * Ereignis zweimal schadet nicht: Es löscht nur, was ohnehin weg sein soll.
+ * bleibt die Antwort schnell und hängt nur an der Datenbank. Scheitert sie,
+ * ist das Ereignis verloren; das geht deshalb auch an den Fehlerbericht.
+ * Dasselbe Ereignis zweimal schadet nicht.
  */
 export const dynamic = 'force-dynamic';
 
@@ -61,21 +67,33 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return antwort(200);
   }
 
-  let sitzungen: number;
+  let ergebnis: { sitzungen: number; vorgemerkt?: boolean };
   try {
-    sitzungen = await destroyKontoSitzungen(ereignis.sub, ereignis.zeitpunkt);
+    ergebnis =
+      ereignis.art === KONTO_GELOESCHT
+        ? await kontoVormerken(ereignis.sub)
+        : { sitzungen: await destroyKontoSitzungen(ereignis.sub, ereignis.zeitpunkt) };
   } catch (fehler) {
     protokoll.error('Konto-Ereignis nicht verarbeitet', {
       requestId,
       art: ereignis.art,
       errorType: fehler instanceof Error ? fehler.name : 'unbekannt',
     });
+    // Ohne Warten: ZITADEL bricht nach 2 s ab.
+    void sendeFehler({
+      quelle: 'server',
+      typ: 'KontoEreignis',
+      meldung: `Konto-Ereignis nicht verarbeitet: ${ereignis.art}`,
+      route: '/auth/konto-ereignis',
+      methode: 'POST',
+      art: 'route',
+    });
     return antwort(503, 'temporarily_unavailable');
   }
   protokoll.info('Konto-Ereignis', {
     requestId,
     art: ereignis.art,
-    sitzungen,
+    ...ergebnis,
     verzoegerungMs: Math.max(0, Date.now() - ereignis.zeitpunkt.getTime()),
   });
   return antwort(200);

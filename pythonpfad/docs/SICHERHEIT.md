@@ -234,7 +234,9 @@ Werte in `.env.example`).
   - Abmelden über `end_session`, dazu die Rückkanal-Abmeldung.
   - Passworttausch, Sperre, Deaktivierung oder Löschung beim Konto beenden
     die Sitzungen hier ebenfalls (E05B, `POST /auth/konto-ereignis`, signiert,
-    mit `AUTH_EREIGNIS_SCHLUESSEL`; ohne Schlüssel aus).
+    mit `AUTH_EREIGNIS_SCHLUESSEL`; ohne Schlüssel aus). Nach einer Löschung
+    ersetzt die App außerdem Name und Adresse und merkt den Lernstand zum
+    Löschen vor; gelöscht wird er noch nicht.
 - Mit Schalter `an` leiten `/anmelden` und `/registrieren` weiter. Die eigenen
   Formulare nehmen auch bei direktem Aufruf nichts mehr an.
 - Organisationen (seit E5.6): `/einladung` und `/organisation` leiten im

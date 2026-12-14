@@ -62,6 +62,7 @@ export const EXPORTFELDER = {
     passwordHash: null, // Geheimnis
     authSubject: 'kennungLernpfadeKonto',
     authLinkedAt: 'mitLernpfadeKontoVerbundenAm',
+    kontoEntferntAm: null, // nur gesetzt, wenn das Konto gelöscht ist; dann kann niemand exportieren
     role: 'rolle',
     locale: 'sprache',
     timezone: 'zeitzone',

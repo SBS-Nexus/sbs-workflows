@@ -155,7 +155,9 @@ planmäßige Läufe; `RETENTION_MODE` bleibt bis dahin `dry-run`.
 8. Den nächsten Lauf prüfen: Status `success`, Löschzahlen plausibel.
 9. Weiter beobachten. Ein Lauf mit `partial-failure` oder `failed` antwortet
    mit 500; der Cron-Service endet dann mit einem Fehler, und Railway zeigt
-   den Lauf als fehlgeschlagen.
+   den Lauf als fehlgeschlagen. 500 kommt auch, wenn derselbe Aufruf die
+   gelöschten Konten nicht zählen konnte (E05B); im Log steht dann
+   `Gelöschte Konten nicht gezählt`.
 
 **Wenn die Sicherheitsbremse anhält.** Meldet ein Ernstlauf
 `RetentionLimitExceededError`, hat er bei dieser Regel nichts gelöscht.

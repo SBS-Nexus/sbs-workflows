@@ -22,6 +22,8 @@ Wie bei Shell, Komponenten und Tokens: kein gemeinsames Paket, sondern
 | `zentral-hinweise.ts`                    | `src/server/auth/zentral-hinweise.ts`          |
 | `zentral-zugriff.ts`                     | `src/server/auth/zentral-zugriff.ts`           |
 | `zentral-ereignis.ts`                    | `src/server/auth/zentral-ereignis.ts`          |
+| `zentral-loeschung.ts`                   | `src/server/auth/zentral-loeschung.ts`         |
+| `zentral-loeschzeitplan.ts`              | `src/server/auth/zentral-loeschzeitplan.ts` ¹  |
 | `route-anmelden.ts`                      | `src/app/auth/anmelden/route.ts`               |
 | `route-rueckkehr.ts`                     | `src/app/auth/rueckkehr/route.ts`              |
 | `route-abmelden-rueckkanal.ts`           | `src/app/auth/abmelden-rueckkanal/route.ts`    |
@@ -30,9 +32,13 @@ Wie bei Shell, Komponenten und Tokens: kein gemeinsames Paket, sondern
 | `zentral-identitaet.test.ts`             | `tests/unit/zentral-identitaet.test.ts`        |
 | `zentral-konfiguration.test.ts`          | `tests/unit/zentral-konfiguration.test.ts`     |
 | `zentral-ereignis.test.ts`               | `tests/unit/zentral-ereignis.test.ts`          |
+| `zentral-loeschzeitplan.test.ts`         | `tests/unit/zentral-loeschzeitplan.test.ts` ¹  |
 | `zentrale-anmeldung.integration.test.ts` | `tests/integration/zentrale-anmeldung.test.ts` |
 | `e2e-konto.ts`                           | `e2e-konto/konto.ts`                           |
 | `e2e-zentrale-anmeldung.spec.ts`         | `e2e-konto/zentrale-anmeldung.spec.ts`         |
+
+¹ Nur PythonPfad und SQLPfad. AIPfad ruft den Lauf im vorhandenen
+Aufbewahrungslauf auf (`/api/cron/retention`).
 
 Geändert wird nur hier. Danach in alle drei Apps kopieren und prüfen:
 
@@ -49,6 +55,7 @@ scheitert, wenn:
 - `/auth/fehler` die Texte nicht nutzt,
 - das Schema ohne die Verknüpfungsfelder ist,
 - `session.ts` ohne `destroyKontoSitzungen(sub, vor)` ist,
+- der Lauf über gelöschte Konten nicht eingeplant ist,
 - oder `openid-client`, `jose` und die Festlegung von `oauth4webapi`
   zwischen den Apps abweichen.
 
@@ -100,6 +107,13 @@ Die Sicherheitsbegründung steht in `aipfad/docs/SECURITY.md`, Abschnitt
   `zentral-ereignis.ts` in `lernpfade/src/server/konto/`. Seine Sitzung
   liegt nur im Cookie; statt Sitzungen zu löschen, vermerkt er die Person
   mit dem Zeitpunkt (`lernpfade/src/server/konto/sperrliste.ts`).
+- Gelöschte Konten (E05B, `zentral-loeschung.ts`): `user.removed` beendet
+  alle Sitzungen der Person, ersetzt Name und Adresse durch Platzhalter und
+  setzt `User.kontoEntferntAm`. Damit ist die Adresse wieder frei. Der
+  Lernstand bleibt; ein täglicher Lauf zählt, bei wem die Frist von 14 Tagen
+  um ist, und löscht noch nichts. Meldet sich dieselbe Kennung wieder an,
+  nimmt `zentral-konto.ts` die Vormerkung zurück. Stand und nächste Schritte:
+  `aipfad/docs/ENTERPRISE-ROADMAP.md`, E05B.
 - Protokollzeilen (`zentral-protokoll.ts`) tragen `requestId`. Das ist die
   Anfrage-Kennung des Proxys (`neueAnfrageId(request.headers)`); fehlt sie,
   entsteht eine eigene.
