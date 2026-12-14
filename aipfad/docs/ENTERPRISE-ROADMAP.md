@@ -353,12 +353,13 @@ signiertes `user.locked` für eine unbekannte Person 200 mit null beendeten
 Sitzungen. Echte Konten wurden dabei nicht berührt.
 
 **Lernstand nach einer Kontolöschung in den Apps (14.12.2026): Befund und
-Entscheidung, Schritt 1 gebaut und noch nicht ausgerollt.** Nach `user.removed` enden in AIPfad,
-PythonPfad und SQLPfad nur die Sitzungen. Name, Adresse und Lernstand bleiben,
-und kein anderer Weg entfernt sie. Die Datenschutzerklärung (Abschnitt 5)
-verspricht dagegen, dass der Lernstand zusammen mit dem Konto gelöscht wird.
-Entschieden ist: vormerken und nach 14 Tagen löschen, scharf geschaltet erst
-nach E10b. Der Befund beschreibt den Stand vor Schritt 1.
+Entscheidung, Schritt 1 live seit 14.12.2026.** Davor endeten nach
+`user.removed` in AIPfad, PythonPfad und SQLPfad nur die Sitzungen. Name,
+Adresse und Lernstand blieben, und kein anderer Weg entfernte sie. Die
+Datenschutzerklärung (Abschnitt 5) verspricht dagegen, dass der Lernstand
+zusammen mit dem Konto gelöscht wird. Entschieden ist: vormerken und nach
+14 Tagen löschen, scharf geschaltet erst nach E10b. Der Befund beschreibt den
+Stand vor Schritt 1.
 
 _Befund 1: Was bleibt._ `destroyKontoSitzungen` löscht nur Zeilen aus
 `auth_sessions`. Nachgestellt am 14.12.2026 mit den Migrationen jeder App in
@@ -488,10 +489,12 @@ _Nicht abgedeckt._
 
 _Schritte, je ein PR._
 
-1. Gebaut am 14.12.2026, nicht ausgerollt: Spalte `kontoEntferntAm` (Migration
-   `ADDITIV`), Vormerken, Freigabe der Adresse und Rücknahme im Anmeldevertrag
-   für alle drei Apps, Fehlerbericht bei verlorenem Ereignis und der Lauf, der
-   nur zählt. Code zum Löschen des Lernstands gibt es noch nicht.
+1. Live seit 14.12.2026 in allen drei Apps (#195, ausgerollt `729e661`):
+   Spalte `kontoEntferntAm` (Migration `ADDITIV`), Vormerken, Freigabe der
+   Adresse und Rücknahme im Anmeldevertrag, Fehlerbericht bei verlorenem
+   Ereignis und der Lauf, der nur zählt. Code zum Löschen des Lernstands gibt
+   es noch nicht. Der erste Lauf in PythonPfad und SQLPfad fand keine
+   Vormerkung; in AIPfad zählt der nächtliche Aufbewahrungslauf.
 2. Abgleich nach dem Muster, das für den Hub entsteht, Runbook und R4.
 3. Nach E10b und Freigabe: Löschen bauen und scharf schalten, im selben
    Ausrollen die Datenschutzerklärung anpassen (Frist, Sicherungen,
@@ -507,12 +510,9 @@ _Entschieden am 14.12.2026:_ Variante B mit 14 Tagen Frist. Mit der Bearbeitung
 einer Mail bleibt das unter dem Monat aus Abschnitt 11 der
 Datenschutzerklärung. Rechtlich ist die Frist ungeprüft.
 
-_Noch zu bestätigen, spätestens mit dem Go zum Ausrollen von Schritt 1._
-
-| Frage                                          | Empfehlung                                                                                                                           |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Name und Adresse sofort entfernen?             | Ja, sonst bleibt die Neuanmeldung 14 Tage blockiert. Das ist endgültig: Die App kennt beides danach nicht mehr                       |
-| Schritt 1 und 2 vor den Sicherungen ausrollen? | Ja, sie löschen keinen Lernstand. Schritt 1 entfernt aber bei jeder Kontolöschung Name und Adresse, und das vor der ersten Sicherung |
+_Bestätigt am 14.12.2026 mit dem Go zum Ausrollen von Schritt 1:_ Name und
+Adresse verschwinden sofort und endgültig, auch vor der ersten Sicherung. Sonst
+bliebe die Neuanmeldung 14 Tage blockiert. Für Schritt 2 steht das Go noch aus.
 
 **Hub (www.lernpfade.net), Entscheidung vom 08.12.2026.** Der Hub hat
 seit E5.1 eine Postgres-Datenbank für Organisationen und Abrechnung. Seine
@@ -637,10 +637,10 @@ Prüfungen: `konto-auskunft.test.ts`, `konto-abgleich.test.ts`,
 `konto-abgleich.integration.test.ts` (acht Störungen, keine kostet eine
 Mitgliedschaft) und `e2e-konto/hub-konto-abgleich.spec.ts` gegen echten ZITADEL.
 
-**Nicht abgedeckt:** Die Apps beenden bei `user.removed` weiterhin nur
-Sitzungen und haben keinen Abgleich. Eine noch offene Einladung an die Adresse
-eines gelöschten Kontos behält sie, bis sie abläuft (höchstens 14 Tage); danach
-greift die Frist der Einladungen.
+**Nicht abgedeckt:** Die Apps merken die Person bei `user.removed` zum Löschen
+vor (siehe oben), haben aber noch keinen Abgleich. Eine noch offene Einladung an
+die Adresse eines gelöschten Kontos behält sie, bis sie abläuft (höchstens
+14 Tage); danach greift die Frist der Einladungen.
 
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)
 
