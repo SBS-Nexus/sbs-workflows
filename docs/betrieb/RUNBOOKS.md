@@ -1,19 +1,20 @@
 # Runbooks für den Betrieb
 
-Stand: 10. Dezember 2026 · Teil von E10 (`ENT-B12`)
+Stand: 14. Dezember 2026 · Teil von E10 (`ENT-B12`)
 
 Diese Seite ist für den Moment geschrieben, in dem etwas nicht stimmt. Jedes
 Runbook beginnt mit dem, was sofort zu tun ist; Hintergründe stehen in den
 verlinkten Dokumenten. Jeder Eingriff in den Betrieb bekommt eine Zeile im
 [Betriebsprotokoll](PROTOKOLL.md).
 
-| Runbook                                                         | Wann                                                  |
-| --------------------------------------------------------------- | ----------------------------------------------------- |
-| [R1 Ausrollen](#r1-ausrollen)                                   | ein gemergter Stand soll live gehen                   |
-| [R2 Zurücknehmen](#r2-zurücknehmen)                             | ein ausgerollter Stand macht Probleme                 |
-| [R3 Störung](#r3-störung)                                       | Alarm von Better Stack oder Sentry, Meldung von außen |
-| [R4 Datenbank wiederherstellen](#r4-datenbank-wiederherstellen) | Daten sind verloren oder beschädigt                   |
-| [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                 | ein Schlüssel ist bekannt geworden oder läuft ab      |
+| Runbook                                                         | Wann                                                                 |
+| --------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [R1 Ausrollen](#r1-ausrollen)                                   | ein gemergter Stand soll live gehen                                  |
+| [R2 Zurücknehmen](#r2-zurücknehmen)                             | ein ausgerollter Stand macht Probleme                                |
+| [R3 Störung](#r3-störung)                                       | Alarm von Better Stack oder Sentry, Meldung von außen                |
+| [R4 Datenbank wiederherstellen](#r4-datenbank-wiederherstellen) | Daten sind verloren oder beschädigt                                  |
+| [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                 | ein Schlüssel ist bekannt geworden oder läuft ab                     |
+| [R6 Gelöschtes Konto im Hub](#r6-gelöschtes-konto-im-hub)       | Organisation ohne Admin, oder eine Mitgliedschaft überlebt ihr Konto |
 
 ## Die Landschaft
 
@@ -263,11 +264,11 @@ Sicherungen entstehen und wie die Wiederherstellung geprobt wird, steht in
 
 **Folgen je Datenbank**
 
-| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                      |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen.          |
-| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen.              |
-| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter. |
+| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen.                                                                         |
+| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen. Mitgliedschaften seither gelöschter Konten sind wieder da: nach R6 beenden. |
+| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter.                                                                |
 
 Der Ausgang zählt als Datenpanne im Sinne von R3, wenn Daten von Kunden
 verloren sind.
@@ -303,3 +304,76 @@ Commit), eine Person mit Zugriff ist gegangen, oder eine Frist läuft ab.
 Anmeldedaten bei Railway, GitHub, Stripe, Sentry, Scaleway, Better Stack und
 Strato gehören zu Personen, nicht zu Diensten: Zweiter Faktor überall, und
 bei Weggang einer Person entziehen.
+
+## R6 Gelöschtes Konto im Hub
+
+Wird ein Konto gelöscht, beendet der Hub selbst alle Mitgliedschaften der
+Person und vermerkt es im Prüfprotokoll. Zwei Fälle brauchen den Betrieb.
+
+### Organisation ohne Admin
+
+**Woran man es merkt:** Im Log des Hubs steht „Organisation ohne Admin“ mit
+`organisationId`, oder jemand aus der Organisation meldet sich. Die
+Organisation läuft weiter: Lernende lernen, Lehrkräfte laden ein und führen
+Teams. Abo, Rollen und Domains verwaltet niemand, und Mitteilungen zum Vertrag
+erreichen niemanden. Alle betroffenen Organisationen:
+
+```sql
+SELECT o.id, o.slug, o.name, o.status, o."stripeCustomerId" IS NOT NULL AS abrechnung, count(m.id) AS mitglieder
+FROM organizations o LEFT JOIN memberships m ON m."organizationId" = o.id
+GROUP BY o.id
+HAVING count(m.id) FILTER (WHERE m.role = 'ADMIN') = 0;
+```
+
+**Neuen Admin bestimmen**
+
+1. Mit Abo: den Vertragspartner über die Rechnungsadresse in Stripe
+   anschreiben. Ohne Abo: warten, bis sich jemand meldet.
+2. Prüfen, dass die Anfrage von der Organisation kommt: bei einem Abo vom
+   Vertragspartner, sonst von einer Adresse der bestätigten Domain. Eine
+   Nachricht irgendeines Mitglieds reicht nicht. Im Zweifel nicht vergeben.
+3. Die Person muss schon Mitglied sein. Rolle und Eintrag zusammen schreiben:
+
+   ```sql
+   WITH neu AS (
+     UPDATE memberships SET role = 'ADMIN'
+     WHERE id = '<Mitgliedschaft>' AND "organizationId" = '<Organisation>' AND role <> 'ADMIN'
+     RETURNING id, "organizationId"
+   )
+   INSERT INTO audit_entries (id, "organizationId", "actorSub", "actorName", action, "targetType", "targetId", summary)
+   SELECT gen_random_uuid()::text, "organizationId", 'betrieb', 'Lernpfade-Betrieb', 'membership.role-changed', 'membership', id,
+          'Der Lernpfade-Betrieb hat auf Anfrage der Organisation ein Mitglied zu Admin gemacht.'
+   FROM neu;
+   ```
+
+   `INSERT 0 1` heißt: erledigt. Verwalten kann die Person, sobald ihr Konto
+   einen zweiten Faktor hat. Ihre Adresse trägt der Hub beim nächsten Besuch ein.
+
+4. Zeile im Betriebsprotokoll, ohne Namen.
+
+### Mitgliedschaft überlebt das Konto
+
+**Woran man es merkt:** Im Log des Hubs steht „Konto-Ereignis nicht
+verarbeitet“ mit `art` `user.removed` und `schritt` `Mitgliedschaften`, oder der
+Hub war gestört, als ein Konto gelöscht wurde. ZITADEL wiederholt das Ereignis
+nicht.
+
+**Nur mit Freigabe**, es löscht endgültig:
+
+1. Die Kennung des gelöschten Kontos aus den Ereignissen von ZITADEL nehmen
+   (`user.removed` zur selben Zeit) und prüfen, dass es das Konto nicht mehr
+   gibt.
+2. Mitgliedschaften beenden und vermerken, in einer Anweisung:
+
+   ```sql
+   WITH weg AS (
+     DELETE FROM memberships WHERE sub = '<Kennung>' RETURNING id, "organizationId"
+   )
+   INSERT INTO audit_entries (id, "organizationId", "actorSub", "actorName", action, "targetType", "targetId", summary)
+   SELECT gen_random_uuid()::text, "organizationId", 'lernpfade-konto', 'Lernpfade-Konto', 'membership.account-deleted', 'membership', id,
+          'Das Lernpfade-Konto eines Mitglieds wurde gelöscht. Die Mitgliedschaft ist beendet.'
+   FROM weg;
+   ```
+
+3. Mit der Abfrage oben prüfen, ob eine Organisation jetzt ohne Admin ist.
+4. Zeile im Betriebsprotokoll, ohne Kennung.

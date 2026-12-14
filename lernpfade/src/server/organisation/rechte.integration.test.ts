@@ -277,6 +277,7 @@ const OHNE_ROLLENPRUEFUNG: ReadonlyMap<unknown, string> = new Map<unknown, strin
   [dienst.einladungVorschau, 'wer den Token kennt; zeigt nur Name, Rolle, Team'],
   [dienst.loeseEin, 'wer den Token kennt; Urteil in urteileUeberEinloesung'],
   [dienst.verlasse, 'eigene Mitgliedschaft'],
+  [dienst.beendeMitgliedschaften, 'Systemvorgang: Konto gelöscht, nur nach dem signierten Ereignis des Kontos'],
   [teams.eigeneTeams, 'eigene Teamzugehörigkeiten'],
   [teams.setzeFreigabe, 'eigene Einwilligung; personengebunden (Isolationssuite)'],
   [lernplan.eigeneLernplaene, 'Lernpläne der eigenen Teams'],

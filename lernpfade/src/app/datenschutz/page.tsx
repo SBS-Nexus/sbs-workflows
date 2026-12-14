@@ -207,9 +207,16 @@ export default function DatenschutzSeite(): React.ReactElement {
       <p>
         Grundlage ist Art. 6 Abs. 1 Buchst. b DSGVO (Teilnahme an der Organisation) und für die namentliche Anzeige Ihre
         Einwilligung nach Art. 6 Abs. 1 Buchst. a DSGVO. Ist die Organisation selbst Verantwortliche, siehe Abschnitt 1.
-        Mitgliedschaft und Teamzugehörigkeit enden, wenn Sie austreten oder entfernt werden; mit der Organisation werden
-        alle zugehörigen Daten gelöscht, nie aber Ihr Lernstand in den Pfaden. Einträge im Prüfprotokoll löschen wir 365
-        Tage nach ihrer Entstehung, auch wenn die Organisation weiterbesteht.
+        Mitgliedschaft und Teamzugehörigkeit enden, wenn Sie austreten, entfernt werden oder Ihr Lernpfade-Konto gelöscht
+        wird; mit der Organisation werden alle zugehörigen Daten gelöscht, nie aber Ihr Lernstand in den Pfaden. Einträge
+        im Prüfprotokoll löschen wir 365 Tage nach ihrer Entstehung, auch wenn die Organisation weiterbesteht.
+      </p>
+      <p>
+        Wird Ihr Lernpfade-Konto gelöscht, löscht die Plattform damit auch Ihren Anzeigenamen, Ihre Rolle, bei Admins die
+        E-Mail-Adresse und Ihre Einwilligungen in allen Organisationen. Das Prüfprotokoll vermerkt nur, dass das Konto
+        eines Mitglieds mit dieser Rolle gelöscht wurde, ohne Ihren Namen. Frühere Einträge, in denen Ihr Name oder
+        Ihre E-Mail-Adresse steht, bleiben bis zum Ende ihrer 365 Tage. Grundlage ist Art. 6 Abs. 1 Buchst. f DSGVO; das
+        berechtigte Interesse ist, dass die Verwaltung der Organisation nachvollziehbar bleibt.
       </p>
       <p>
         Die E-Mail-Adresse von Admins nutzen wir ausschließlich für Mitteilungen zum Vertrag der Organisation, etwa die
