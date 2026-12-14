@@ -739,9 +739,11 @@ const zeilenVon = async () => {
 };
 const zeilenVorher = await zeilenVon();
 const [{ jetzt: beginn }] = await sql('SELECT now()::text AS jetzt');
+// DELETE statt TRUNCATE: In v4.20.5 fehlt dem TRUNCATE-Trigger von ZITADEL
+// (projections.delete_table_counts) das RETURN, er bricht immer ab.
 await aendere(`
   BEGIN;
-  TRUNCATE ${tabellen.join(', ')} CASCADE;
+  ${tabellen.map((name) => `DELETE FROM ${name};`).join('\n  ')}
   DELETE FROM projections.current_states WHERE projection_name = ANY(${namen});
   COMMIT;`);
 console.log(`${projektionen.length} Projektionen, ${tabellen.length} Tabellen geleert`);
