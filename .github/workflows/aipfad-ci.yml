@@ -8,12 +8,22 @@ name: AIPfad
 # Repository-Wurzelverzeichnis (.github/workflows/), nicht unter
 # aipfad/.github/workflows/ — GitHub Actions erkennt Workflow-Dateien
 # ausschließlich dort.
+#
+# Ausnahme: das Verzeichnis der prüfpflichtigen Vorgänge des Hubs. AIPfad
+# führt das Verzeichnis der Plattform, und tests/unit/audit-actions.test.ts
+# vergleicht es mit dieser Datei (E07b).
 on:
   push:
     branches: [main]
-    paths: ['aipfad/**', '.github/workflows/aipfad-ci.yml']
+    paths:
+      - 'aipfad/**'
+      - '.github/workflows/aipfad-ci.yml'
+      - 'lernpfade/src/server/organisation/pruefpflicht.ts'
   pull_request:
-    paths: ['aipfad/**', '.github/workflows/aipfad-ci.yml']
+    paths:
+      - 'aipfad/**'
+      - '.github/workflows/aipfad-ci.yml'
+      - 'lernpfade/src/server/organisation/pruefpflicht.ts'
 
 # Dieser Lauf prüft nur — er schreibt nichts ins Repository. Die Rechte des
 # GITHUB_TOKEN werden deshalb ausdrücklich auf Lesen begrenzt, statt sich auf

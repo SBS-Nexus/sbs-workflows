@@ -142,9 +142,14 @@ Vorgängerfassung übernommen).
 ### Auditgrundlage (E07)
 
 `tests/unit/audit-actions.test.ts` hält das Verzeichnis der prüfpflichtigen
-Vorgänge zusammen: genau siebzehn, jede Bezeichnung nur einmal, zu jeder
+Vorgänge zusammen: genau sechzehn, jede Bezeichnung nur einmal, zu jeder
 genau ein Eigentümerpunkt, und keine Bezeichnung mit Eigentümer „E07" — E07
-liefert die Grundlage, nicht die Ereignisse. Geprüft wird außerdem, dass
+liefert die Grundlage, nicht die Ereignisse. Seit E07b verlangt er zudem,
+dass jeder Fundamentvorgang einen Ort hat, der ihn schreibt (AIPfad oder
+Hub), und dass `IM_HUB_GESCHRIEBEN` genau die Schlüssel aus
+`lernpfade/src/server/organisation/pruefpflicht.ts` nennt; die Datei wird
+dafür als Text gelesen. Deshalb läuft diese Kette auch bei Änderungen an
+genau dieser Datei des Hubs. Geprüft wird außerdem, dass
 geerbte Eigenschaften (`toString`, `constructor`) nicht als gültige Vorgänge
 durchgehen; dafür steht `Object.hasOwn` statt `in`.
 

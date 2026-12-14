@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AUDIT_ACTIONS,
   AUDIT_ACTION_OWNERS,
+  IM_HUB_GESCHRIEBEN,
   istAuditAction,
   type AuditAction,
 } from '@/server/audit/actions';
@@ -16,10 +19,10 @@ import {
  * Vorgang ein Erzeuger ohne Ziel.
  */
 
-const ERWARTETE_ANZAHL = 17;
+const ERWARTETE_ANZAHL = 16;
 
 describe('Auditvorgangsverzeichnis', () => {
-  it('enthält genau die siebzehn geplanten Vorgänge', () => {
+  it('enthält genau die sechzehn geplanten Vorgänge', () => {
     expect(AUDIT_ACTIONS).toHaveLength(ERWARTETE_ANZAHL);
     expect(Object.keys(AUDIT_ACTION_OWNERS)).toHaveLength(ERWARTETE_ANZAHL);
   });
@@ -43,9 +46,44 @@ describe('Auditvorgangsverzeichnis', () => {
     // Stichproben über beide Blöcke: Fundament und bezahlter Einsatz.
     expect(AUDIT_ACTION_OWNERS.PERSONAL_DATA_EXPORTED).toBe('E04B');
     expect(AUDIT_ACTION_OWNERS.ACCOUNT_DELETED).toBe('E04C');
-    expect(AUDIT_ACTION_OWNERS.PLATFORM_ROLE_MIGRATED).toBe('E09B');
     expect(AUDIT_ACTION_OWNERS.OIDC_CONFIGURATION_CHANGED).toBe('E12');
     expect(AUDIT_ACTION_OWNERS.ORGANIZATION_DELETED).toBe('E13B');
+  });
+
+  it('führt die entfallene Rollenwanderung nicht mehr (E09B entfallen)', () => {
+    expect(istAuditAction('PLATFORM_ROLE_MIGRATED')).toBe(false);
+  });
+
+  it('ordnet jeden Fundamentvorgang einem Ort zu, der ihn schreibt', () => {
+    // AIPfad schreibt Auskunft und Löschung selbst (Erzeuger und Integration
+    // in tests/integration/konto-daten.test.ts), alles Übrige aus dem
+    // Fundament schreibt der Hub. Ein neuer Fundamentvorgang ohne Ort fällt
+    // hier auf.
+    // Fundament sind die Punkte E01 bis E10, bezahlter Einsatz ab E11.
+    const fundament = AUDIT_ACTIONS.filter((a) => /^E(0\d|10)/.test(AUDIT_ACTION_OWNERS[a]));
+    const inAipfad = ['PERSONAL_DATA_EXPORTED', 'ACCOUNT_DELETED'];
+    expect([...fundament].sort()).toEqual([...inAipfad, ...IM_HUB_GESCHRIEBEN].sort());
+  });
+
+  it('nennt im Hub genau die Vorgänge, die das Verzeichnis des Hubs führt', () => {
+    // Der Hub führt die Zuordnung Vorgang -> Aktion und prüft jeden Weg
+    // (lernpfade/src/server/organisation/pruefpflicht.integration.test.ts).
+    // Gelesen wird die Quelldatei, nicht importiert: Der Hub ist ein eigenes
+    // Paket mit eigenem Prisma-Client.
+    const quelle = readFileSync(
+      path.resolve(
+        import.meta.dirname,
+        '../../../lernpfade/src/server/organisation/pruefpflicht.ts',
+      ),
+      'utf8',
+    );
+    const block = quelle.slice(
+      quelle.indexOf('PRUEFPFLICHTIGE_VORGAENGE = {'),
+      quelle.indexOf('} as const'),
+    );
+    const imHub = [...block.matchAll(/^\s+([A-Z_]+): \[/gm)].map((m) => m[1]);
+    expect(imHub.length).toBeGreaterThan(0);
+    expect(imHub.sort()).toEqual([...IM_HUB_GESCHRIEBEN].sort());
   });
 
   it('erkennt fremde Bezeichnungen zur Laufzeit als ungültig', () => {
