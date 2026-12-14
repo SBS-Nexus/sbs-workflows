@@ -122,8 +122,28 @@ ins gemeinsame Konto. Plan: `docs/E4-4-BAUPLAN.md`, Abschnitt 4.
   der Schlüssel gelöscht. Der Bericht steht nur im Protokoll des Dienstes,
   als Zahlen.
 
+## Schwärzung gelöschter Konten
+
+`konto/schwaerzung/schwaerzen.mjs` entfernt Namen, Adressen, Passwort-Hashes und
+Geräteangaben von Personen, die seit mindestens 14 Tagen gelöscht sind, aus dem
+Ereignisspeicher von ZITADEL. Wer das wann ausführt, steht in
+`docs/betrieb/RUNBOOKS.md`, R8.
+
+- Ohne Angabe zählt es nur (`SCHWAERZUNG_MODUS=probe`). Zum Schreiben braucht es
+  `schwaerzen` und die Zahl der Personen aus der Probe (`SCHWAERZUNG_ERWARTET`).
+- `regeln.mjs` legt für jede Angabe jeder Ereignisart fest, ob sie bleibt,
+  ersetzt oder entfernt wird. Was dort nicht steht, hält das Werkzeug an. Die
+  Regeln gelten für ZITADEL v4.20.5; vor jedem Update sind sie zu prüfen.
+- Es ändert nur `payload`, nie Zeilen, Ereignisarten, Reihenfolge oder
+  Zeitpunkte. So kann ZITADEL seine Tabellen weiter aus den Ereignissen aufbauen.
+- Der Datenbankzugang muss Superuser sein (bei Railway ist er es), weil auch die
+  Spaltenstatistik von Postgres Werte enthält.
+- Geprobt wird mit `konto/pruefung/schwaerzung-pruefung.mjs` gegen
+  `konto/pruefung/e2e`, Job „Schwärzung gelöschter Konten“ in `konto-e2e.yml`.
+
 ## Fristen
 
+- **Gelöschte Konten:** ab dem 15. Tag nach der Löschung schwärzen, spätestens am 21. (`docs/betrieb/RUNBOOKS.md`, R8).
 - **Token der Anmelde-App:** läuft zwei Jahre nach der Einrichtung ab (Datum
   gibt das Skript aus). Rechtzeitig mit `--login-token-erneuern` ersetzen, den
   alten danach in der Konsole beim Nutzer `login-client` löschen. Läuft er ab,
