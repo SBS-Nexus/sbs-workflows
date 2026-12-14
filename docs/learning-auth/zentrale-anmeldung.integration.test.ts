@@ -4,7 +4,11 @@ import { prisma } from '@/server/db/prisma';
 import { hashPassword } from '@/server/auth/password';
 import { destroyKontoSitzungen, destroyZentraleSitzungen } from '@/server/auth/session';
 import { kontoFuerIdentitaet } from '@/server/auth/zentral-konto';
-import { kontoVormerken, loeschlaufTrocken } from '@/server/auth/zentral-loeschung';
+import {
+  kontoVormerken,
+  loeschlaufTrocken,
+  verbundeneKennungen,
+} from '@/server/auth/zentral-loeschung';
 import type { ZentraleIdentitaet } from '@/server/auth/zentral-identitaet';
 
 /**
@@ -279,6 +283,19 @@ describe('Gelöschtes gemeinsames Konto (Integration)', () => {
       kontoEntferntAm: null,
     });
     expect(await kontoFuerIdentitaet(identitaet())).toMatchObject({ art: 'bekannt' });
+  });
+
+  it('nennt dem Abgleich nur verbundene Personen, die noch nicht vorgemerkt sind', async () => {
+    await neuesKonto();
+    await neuesKonto({ sub: 'sub-bert', email: `bert${DOMAIN}` });
+    await prisma.user.create({ data: { email: `ohne-konto${DOMAIN}`, name: 'Ohne Konto' } });
+    const eigene = async () => (await verbundeneKennungen()).filter((k) => k.startsWith('sub-'));
+    expect(await eigene()).toEqual(['sub-ada', 'sub-bert']);
+
+    await kontoVormerken('sub-ada');
+    expect(await eigene()).toEqual(['sub-bert']);
+    await kontoFuerIdentitaet(identitaet());
+    expect(await eigene()).toEqual(['sub-ada', 'sub-bert']);
   });
 
   it('zählt im Trockenlauf erst nach 14 Tagen als fällig und löscht nichts', async () => {

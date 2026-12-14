@@ -28,10 +28,12 @@ Wie bei Shell, Komponenten und Tokens: kein gemeinsames Paket, sondern
 | `route-rueckkehr.ts`                     | `src/app/auth/rueckkehr/route.ts`              |
 | `route-abmelden-rueckkanal.ts`           | `src/app/auth/abmelden-rueckkanal/route.ts`    |
 | `route-konto-ereignis.ts`                | `src/app/auth/konto-ereignis/route.ts`         |
+| `route-konto-abgleich.ts`                | `src/app/auth/konto-abgleich/route.ts`         |
 | `zentral-zustand.test.ts`                | `tests/unit/zentral-zustand.test.ts`           |
 | `zentral-identitaet.test.ts`             | `tests/unit/zentral-identitaet.test.ts`        |
 | `zentral-konfiguration.test.ts`          | `tests/unit/zentral-konfiguration.test.ts`     |
 | `zentral-ereignis.test.ts`               | `tests/unit/zentral-ereignis.test.ts`          |
+| `zentral-abgleich.test.ts`               | `tests/unit/zentral-abgleich.test.ts`          |
 | `zentral-loeschzeitplan.test.ts`         | `tests/unit/zentral-loeschzeitplan.test.ts` ¹  |
 | `zentrale-anmeldung.integration.test.ts` | `tests/integration/zentrale-anmeldung.test.ts` |
 | `e2e-konto.ts`                           | `e2e-konto/konto.ts`                           |
@@ -56,6 +58,7 @@ scheitert, wenn:
 - das Schema ohne die Verknüpfungsfelder ist,
 - `session.ts` ohne `destroyKontoSitzungen(sub, vor)` ist,
 - der Lauf über gelöschte Konten nicht eingeplant ist,
+- der Hub beim Abgleich mehr gelöschte Konten meldet, als die Apps annehmen,
 - oder `openid-client`, `jose` und die Festlegung von `oauth4webapi`
   zwischen den Apps abweichen.
 
@@ -114,6 +117,13 @@ Die Sicherheitsbegründung steht in `aipfad/docs/SECURITY.md`, Abschnitt
   um ist, und löscht noch nichts. Meldet sich dieselbe Kennung wieder an,
   nimmt `zentral-konto.ts` die Vormerkung zurück. Stand und nächste Schritte:
   `aipfad/docs/ENTERPRISE-ROADMAP.md`, E05B.
+- Konto-Abgleich (E05B, `route-konto-abgleich.ts`): holt verpasste Löschungen
+  nach. `GET /auth/konto-abgleich` nennt dem Hub die Kennungen (`sub`) der
+  verbundenen, noch nicht vorgemerkten Personen. Er schlägt sie beim Konto nach
+  (`lernpfade/src/server/konto/app-abgleich.ts`) und schickt mit `POST`
+  höchstens fünf zurück, deren Löschung das Konto belegt. Die App merkt sie vor;
+  die 14 Tage beginnen dann. Beides nur mit dem Diensttoken der Plattform
+  (`istPlattformDienst()`), ohne `AUTH_PLATTFORM_SUB` ist der Weg aus.
 - Protokollzeilen (`zentral-protokoll.ts`) tragen `requestId`. Das ist die
   Anfrage-Kennung des Proxys (`neueAnfrageId(request.headers)`); fehlt sie,
   entsteht eine eigene.

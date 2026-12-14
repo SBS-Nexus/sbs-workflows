@@ -451,7 +451,9 @@ _Vorschlag B im Einzelnen._
    nicht mehr kennt. Fehler, Zeitüberschreitung, fehlendes Recht oder
    auffällig viele Treffer merken nichts vor und werden gemeldet. Vorschlag:
    Er läuft beim Hub, damit das Leserecht auf alle Konten nur an einer Stelle
-   liegt, und nutzt zu den Apps das vorhandene Diensttoken.
+   liegt, und nutzt zu den Apps das vorhandene Diensttoken. Gebaut ist er so
+   (Schritt 2 unten), aber alle sechs Stunden: Fällt ein Lauf aus, ist die
+   Löschung trotzdem binnen eines Tages nachgeholt.
 4. **Rücknahme:** Meldet sich jemand mit einer vorgemerkten Kennung an, gibt es
    das Konto noch; die Vormerkung fällt weg, Name und Adresse kommen aus der
    Anmeldung. Wurde das Konto versehentlich gelöscht, registriert sich die
@@ -472,8 +474,12 @@ _Abhängigkeit von Sicherungen (E6.4, E10b)._
   erst nach der belegten Wiederherstellung und mit Freigabe, zusammen mit
   `FEATURE_KONTO_LOESCHEN` in AIPfad.
 - Eine zurückgespielte App-Datenbank bringt gelöschte Personen zurück. Der
-  Abgleich merkt sie wieder vor. Vor einer Wiederherstellung von `konto-db`
-  müssen Abgleich und Lauf aus sein. Beides gehört in R4.
+  Abgleich merkt sie wieder vor (R4). Vor einer Wiederherstellung von
+  `konto-db` muss er nicht aus sein: Er verlangt einen Beleg, und für Konten,
+  die mit dem Zurücksetzen verschwinden, hat das Konto keinen.
+- Für Schritt 3: Vor der Wiederherstellung einer App-Datenbank muss der
+  Löschlauf aus sein. Eine alte, längst zurückgenommene Vormerkung gälte dort
+  sonst wieder und wäre gleich fällig.
 - Monatliche Sicherungen enthalten Gelöschtes bis zu 89 Tage weiter. Das gehört
   in die Datenschutzerklärung, sobald es Sicherungen gibt.
 
@@ -495,7 +501,26 @@ _Schritte, je ein PR._
    Ereignis und der Lauf, der nur zählt. Code zum Löschen des Lernstands gibt
    es noch nicht. Der erste Lauf in PythonPfad und SQLPfad fand keine
    Vormerkung; in AIPfad zählt der nächtliche Aufbewahrungslauf.
-2. Abgleich nach dem Muster, das für den Hub entsteht, Runbook und R4.
+2. Gebaut am 14.12.2026, noch nicht ausgerollt: Abgleich nach dem Muster des
+   Hubs, Runbook R7 und R4.
+   - **Ablauf:** Jede App nennt dem Hub unter `/auth/konto-abgleich` die
+     Kennungen ihrer verbundenen, noch nicht vorgemerkten Personen. Der Hub
+     schlägt jede einmal beim Konto nach und meldet der App die belegt
+     gelöschten; sie merkt sie mit `kontoVormerken` vor.
+   - **Grenzen wie beim Hub (unten):** zwei Belege, eine unklare Antwort oder
+     auffällig viele fehlende Konten über alle Apps zusammen brechen ab. Eine
+     App nimmt höchstens fünf auf einmal an. Antwortet eine App nicht, fällt nur
+     sie aus.
+   - **Frist:** Die 14 Tage beginnen mit dem Vormerken, nicht mit der Löschung.
+     Sonst wäre ein spät gefundenes Konto sofort fällig, ohne Zeit für einen
+     Irrtum.
+   - **Reihenfolge beim Ausrollen:** erst die drei Apps, dann der Hub. Dazu
+     braucht `lernpfade-plattform` die Rolle `ORG_OWNER_VIEWER`; bis dahin meldet
+     der Lauf „Berechtigung“ und merkt niemanden vor.
+   - **Prüfungen:** `zentral-abgleich.test.ts` und
+     `zentrale-anmeldung.integration.test.ts` je App, `app-abgleich.test.ts` im
+     Hub, Hub mit AIPfad und echtem ZITADEL in
+     `e2e-konto/hub-konto-abgleich.spec.ts`.
 3. Nach E10b und Freigabe: Löschen bauen und scharf schalten, im selben
    Ausrollen die Datenschutzerklärung anpassen (Frist, Sicherungen,
    Prüfprotokoll). Vorher brauchen PythonPfad und SQLPfad einen Anstoß von
@@ -638,9 +663,9 @@ Prüfungen: `konto-auskunft.test.ts`, `konto-abgleich.test.ts`,
 Mitgliedschaft) und `e2e-konto/hub-konto-abgleich.spec.ts` gegen echten ZITADEL.
 
 **Nicht abgedeckt:** Die Apps merken die Person bei `user.removed` zum Löschen
-vor (siehe oben), haben aber noch keinen Abgleich. Eine noch offene Einladung an
-die Adresse eines gelöschten Kontos behält sie, bis sie abläuft (höchstens
-14 Tage); danach greift die Frist der Einladungen.
+vor; was sie verpassen, holt ein eigener Abgleich nach (siehe oben, Schritt 2).
+Eine noch offene Einladung an die Adresse eines gelöschten Kontos behält sie,
+bis sie abläuft (höchstens 14 Tage); danach greift die Frist der Einladungen.
 
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)
 

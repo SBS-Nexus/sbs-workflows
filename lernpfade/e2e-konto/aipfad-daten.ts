@@ -54,3 +54,34 @@ export async function modulZuruecksetzen(email: string, modul: string): Promise<
     ),
   );
 }
+
+/**
+ * Legt eine Person in AIPfad an, die über das gemeinsame Konto verbunden ist.
+ * Gibt es dort schon jemanden mit dieser Kennung, bleibt der Eintrag, wie er ist.
+ */
+export async function personAnlegen(id: string, sub: string, email: string): Promise<void> {
+  await mitAipfad((client) =>
+    client.query(
+      `INSERT INTO users (id, email, name, "authSubject", "authLinkedAt", "updatedAt")
+       VALUES ($1, $2, 'E2E Abgleich', $3, now(), now())
+       ON CONFLICT DO NOTHING`,
+      [id, email, sub],
+    ),
+  );
+}
+
+/** Adresse und Vormerkung der Person mit dieser Kennung in AIPfad. */
+export async function personLesen(sub: string): Promise<{ email: string; vorgemerkt: boolean } | undefined> {
+  return mitAipfad(async (client) => {
+    const { rows } = await client.query<{ email: string; vorgemerkt: boolean }>(
+      `SELECT email, "kontoEntferntAm" IS NOT NULL AS vorgemerkt FROM users WHERE "authSubject" = $1`,
+      [sub],
+    );
+    return rows[0];
+  });
+}
+
+/** Entfernt Personen, die `personAnlegen` angelegt hat. */
+export async function personenEntfernen(ids: string[]): Promise<void> {
+  await mitAipfad((client) => client.query('DELETE FROM users WHERE id = ANY($1)', [ids]));
+}

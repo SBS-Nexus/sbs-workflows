@@ -27,6 +27,8 @@ import { planeRegelmaessig } from './vermerk-zeitplan.ts';
  *
  * Alles davon steht im Protokoll und geht an den Fehlerbericht, nie mit der
  * Person (`sub`). Mehrere Instanzen stören nicht: Beenden ist idempotent.
+ *
+ * Dasselbe für die Konten in den drei Apps macht `app-abgleich.ts`.
  */
 
 /** Vier Anläufe am Tag: Auch nach einer Störung ist eine verpasste Löschung binnen eines Tages nachgeholt. */
@@ -44,6 +46,9 @@ export function auffaelligViele(fehlend: number, geprueft: number): boolean {
   return fehlend > HOECHSTENS_FEHLEND || (fehlend > 1 && fehlend * 2 > geprueft);
 }
 
+/** Warum ein Lauf nichts geändert hat. */
+export type Abbruch = { grund: KontoUnklar['grund'] | 'auffällig viele'; status?: number };
+
 export type AbgleichErgebnis = {
   /** Konten mit Mitgliedschaft, die eine klare Antwort bekamen. */
   geprueft: number;
@@ -58,7 +63,7 @@ export type AbgleichErgebnis = {
   /** Was beim Beenden schiefging; dort besteht die Mitgliedschaft bis zum nächsten Lauf. */
   fehler: unknown[];
   /** Warum der Lauf nichts geändert hat; `null`, wenn er durchlief. */
-  abbruch: { grund: KontoUnklar['grund'] | 'auffällig viele'; status?: number } | null;
+  abbruch: Abbruch | null;
 };
 
 /** Ein Abgleich: erst alle Konten nachschlagen, dann die belegt gelöschten beenden. */
@@ -88,7 +93,7 @@ export async function kontoAbgleich(
   } catch (fehler) {
     if (!(fehler instanceof KontoUnklar)) throw fehler;
     ergebnis.geloescht = geloescht.length;
-    ergebnis.abbruch = { grund: fehler.grund, ...(fehler.status === undefined ? {} : { status: fehler.status }) };
+    ergebnis.abbruch = { grund: fehler.grund, ...mitStatus(fehler) };
     return ergebnis;
   }
   ergebnis.geloescht = geloescht.length;
@@ -113,21 +118,17 @@ export async function kontoAbgleich(
   return ergebnis;
 }
 
-const fehlerart = (fehler: unknown) => (fehler instanceof Error ? fehler.name : 'unbekannt');
+export const fehlerart = (fehler: unknown) => (fehler instanceof Error ? fehler.name : 'unbekannt');
+
+/** Der HTTP-Status als Feld, wenn es einen gab. */
+export const mitStatus = ({ status }: { status?: number | undefined }) => (status === undefined ? {} : { status });
 
 /** Meldet an den Fehlerbericht (`sendeFehler`). */
 export type Melder = (angaben: Fehlerangaben) => Promise<unknown>;
 
-/**
- * Ein Lauf: gleicht ab, protokolliert das Ergebnis und meldet, was der Betrieb
- * wissen muss. Ein Fehler beendet nur diesen Lauf, nie den Prozess.
- */
-export function abgleichLauf(
-  db: PrismaClient,
-  auskunft: (sub: string) => Promise<KontoBefund>,
-  melden: Melder,
-): () => Promise<void> {
-  const melde = async (stufe: Stufe, meldung: string, felder: Record<string, unknown>, grund?: string) => {
+/** Schreibt eine Zeile ins Protokoll und meldet sie an den Fehlerbericht. */
+export function meldeAbgleich(melden: Melder) {
+  return async (stufe: Stufe, meldung: string, felder: Record<string, unknown>, grund?: string): Promise<void> => {
     protokoll('hub-konto-abgleich', stufe, meldung, felder);
     // Nur feste Texte ohne Person; gleiche Ursachen fasst Sentry zu einer Meldung zusammen.
     await melden({
@@ -138,7 +139,18 @@ export function abgleichLauf(
       art: 'zeitplan',
     }).catch(() => undefined);
   };
+}
 
+/**
+ * Ein Lauf: gleicht ab, protokolliert das Ergebnis und meldet, was der Betrieb
+ * wissen muss. Ein Fehler beendet nur diesen Lauf, nie den Prozess.
+ */
+export function abgleichLauf(
+  db: PrismaClient,
+  auskunft: (sub: string) => Promise<KontoBefund>,
+  melden: Melder,
+): () => Promise<void> {
+  const melde = meldeAbgleich(melden);
   return async () => {
     try {
       const e = await kontoAbgleich(db, auskunft);
@@ -148,7 +160,7 @@ export function abgleichLauf(
         await melde(
           'error',
           'Konto-Abgleich abgebrochen, nichts gelöscht',
-          { grund, ...(status === undefined ? {} : { status }), ...zahlen },
+          { grund, ...mitStatus({ status }), ...zahlen },
           grund,
         );
         return;
@@ -174,6 +186,26 @@ declare global {
 }
 
 /**
+ * Die Auskunft des Kontos mit dem Dienstkonto des Hubs. `null`, wenn es nicht
+ * eingerichtet ist; das steht dann unter `name` im Protokoll.
+ */
+export function auskunftDesHubs(name: string): ((sub: string) => Promise<KontoBefund>) | null {
+  let aussteller: string | undefined;
+  try {
+    aussteller = dienstkontoEingerichtet() ? hubKonto()?.aussteller : undefined;
+  } catch (fehler) {
+    // Eine halbe Konfiguration meldet die Anmeldung; hier darf sie den Start nicht verhindern.
+    protokoll('hub-konto-abgleich', 'error', `${name} nicht gestartet`, { errorType: fehlerart(fehler) });
+    return null;
+  }
+  if (!aussteller) {
+    protokoll('hub-konto-abgleich', 'info', `${name} aus: kein Dienstkonto`);
+    return null;
+  }
+  return kontoAuskunft({ aussteller, token: () => kontotoken(), fetchImpl: (a, init) => fetch(a, init) });
+}
+
+/**
  * Startet den Abgleich einmal je Prozess, nur mit Datenbank und Dienstkonto.
  * Aufgerufen aus `register()` in `src/instrumentation.ts`.
  */
@@ -181,18 +213,7 @@ export function starteKontoAbgleich(melden: Melder): void {
   if (globalThis.lernpfadeKontoAbgleich) return;
   const db = datenbank();
   if (!db) return;
-  let aussteller: string | undefined;
-  try {
-    aussteller = dienstkontoEingerichtet() ? hubKonto()?.aussteller : undefined;
-  } catch (fehler) {
-    // Eine halbe Konfiguration meldet die Anmeldung; hier darf sie den Start nicht verhindern.
-    protokoll('hub-konto-abgleich', 'error', 'Konto-Abgleich nicht gestartet', { errorType: fehlerart(fehler) });
-    return;
-  }
-  if (!aussteller) {
-    protokoll('hub-konto-abgleich', 'info', 'Konto-Abgleich aus: kein Dienstkonto');
-    return;
-  }
-  const auskunft = kontoAuskunft({ aussteller, token: () => kontotoken(), fetchImpl: (a, init) => fetch(a, init) });
+  const auskunft = auskunftDesHubs('Konto-Abgleich');
+  if (!auskunft) return;
   globalThis.lernpfadeKontoAbgleich = planeRegelmaessig(abgleichLauf(db, auskunft, melden), ABGLEICH_ABSTAND_MS);
 }

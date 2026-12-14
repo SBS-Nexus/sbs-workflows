@@ -3,13 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import pg from 'pg';
 import { expect, test } from '@playwright/test';
+import { personAnlegen, personenEntfernen, personLesen } from './aipfad-daten';
 import { kontoApi, testkonten } from './konto';
 
 /**
- * Konto-Abgleich gegen echten ZITADEL und die echte Datenbank des Hubs: Eine
- * Löschung, deren Ereignis den Hub nie erreicht hat, wird nachgeholt. Fehlt
- * dem Dienstkonto die Rolle, antwortet ZITADEL auch für lebende Konten mit
- * 404; das darf keine Mitgliedschaft kosten. Beides hängt an Eigenheiten von
+ * Konto-Abgleich gegen echten ZITADEL, die echte Datenbank des Hubs und ein
+ * laufendes AIPfad: Eine Löschung, deren Ereignis Hub und App nie erreicht hat,
+ * wird nachgeholt. Der Hub beendet die Mitgliedschaft, AIPfad merkt die Person
+ * vor. Fehlt dem Dienstkonto die Rolle, antwortet ZITADEL auch für lebende
+ * Konten mit 404; das darf niemanden treffen. Beides hängt an Eigenheiten von
  * ZITADEL (Fehlerkennung, Ereignisname, Zielgruppe des Tokens), die eine
  * Attrappe nur nachahmt (`src/server/konto/konto-auskunft.ts`).
  */
@@ -28,19 +30,21 @@ type Lauf = {
   ohneBeleg: number;
   abbruch: { grund: string; status?: number } | null;
   fehler: string[];
+  /** Nur beim Abgleich der Apps. */
+  vorgemerkt?: Record<string, number>;
 };
 
 /** Ein Abgleich mit dem Code des Hubs und seinem Dienstkonto, in eigenem Prozess. */
-async function abgleich(): Promise<Lauf> {
+async function abgleich(...art: 'apps'[]): Promise<Lauf> {
   const { stdout } = await promisify(execFile)(
     process.execPath,
-    ['--conditions=react-server', '--experimental-strip-types', 'e2e-konto/abgleich-lauf.ts'],
+    ['--conditions=react-server', '--experimental-strip-types', 'e2e-konto/abgleich-lauf.ts', ...art],
     { env: { ...process.env, DATABASE_URL: DATENBANK }, timeout: 60_000 },
   );
   return JSON.parse(stdout.trim().split('\n').at(-1) ?? '') as Lauf;
 }
 
-test('eine verpasste Löschung wird nachgeholt, ohne Berechtigung löscht der Abgleich nichts', async () => {
+test('eine verpasste Löschung wird in Hub und App nachgeholt, ohne Berechtigung geschieht nichts', async () => {
   test.setTimeout(240_000);
   const { bestaetigt } = testkonten();
   const kennung = randomUUID().slice(0, 8);
@@ -84,6 +88,7 @@ test('eine verpasste Löschung wird nachgeholt, ohne Berechtigung löscht der Ab
     );
   const verpasst = () => anzahl('memberships WHERE sub = $1', userId);
   const lebend = () => anzahl(`memberships WHERE id = 'lebt-' || $1`, kennung);
+  const inAipfad = { lebt: `e2e-lebt-${kennung}`, verpasst: `e2e-verpasst-${kennung}` };
 
   let rolleFehlt = false;
   try {
@@ -92,6 +97,7 @@ test('eine verpasste Löschung wird nachgeholt, ohne Berechtigung löscht der Ab
       [orgId, 'E2E Konto-Abgleich', bestaetigt.userId],
     );
     await mitglied('lebt', bestaetigt.userId, bestaetigt.email, 'ADMIN');
+    await personAnlegen(inAipfad.lebt, bestaetigt.userId, `lebt-${email}`);
 
     // Ohne Rolle: Schon die Frage nach dem lebenden Konto bleibt unklar.
     rolleFehlt = true;
@@ -99,8 +105,11 @@ test('eine verpasste Löschung wird nachgeholt, ohne Berechtigung löscht der Ab
     await expect.poll(async () => (await abgleich()).abbruch?.grund, NACHLAUF).toBe('Berechtigung');
     // Erst jetzt entsteht die verpasste Löschung: eine Mitgliedschaft ohne Konto.
     await mitglied('verpasst', userId, email, 'LEARNER');
+    await personAnlegen(inAipfad.verpasst, userId, email);
     expect((await abgleich()).abbruch?.grund).toBe('Berechtigung');
     expect([await verpasst(), await lebend()]).toEqual([1, 1]);
+    expect(await abgleich('apps')).toMatchObject({ abbruch: { grund: 'Berechtigung' }, vorgemerkt: {}, fehler: [] });
+    expect(await personLesen(userId)).toEqual({ email, vorgemerkt: false });
 
     // Mit Rolle: Das gelöschte Konto verliert seine Mitgliedschaft, das lebende nicht.
     await rolle('Create');
@@ -108,6 +117,14 @@ test('eine verpasste Löschung wird nachgeholt, ohne Berechtigung löscht der Ab
     await expect.poll(async () => (await abgleich()).abbruch, NACHLAUF).toBeNull();
     expect([await verpasst(), await lebend()]).toEqual([0, 1]);
     expect(await anzahl('session_revocations WHERE sub = $1', userId)).toBe(1);
+
+    // AIPfad nennt dem Hub beide, vorgemerkt wird nur das gelöschte Konto.
+    expect(await abgleich('apps')).toMatchObject({ geloescht: 1, vorgemerkt: { ai: 1 }, abbruch: null, fehler: [] });
+    expect(await personLesen(userId)).toEqual({ email: `geloescht-${inAipfad.verpasst}@konto.invalid`, vorgemerkt: true });
+    expect(await personLesen(bestaetigt.userId)).toMatchObject({ vorgemerkt: false });
+    // Vorgemerkte nennt AIPfad nicht mehr; der nächste Lauf hat nichts zu tun.
+    expect(await abgleich('apps')).toMatchObject({ geloescht: 0, vorgemerkt: {}, abbruch: null, fehler: [] });
+
     const { rows } = await db.query<{ action: string; targetId: string; summary: string }>(
       'SELECT action, "targetId", summary FROM audit_entries WHERE "organizationId" = $1',
       [orgId],
@@ -123,5 +140,6 @@ test('eine verpasste Löschung wird nachgeholt, ohne Berechtigung löscht der Ab
     if (rolleFehlt) await rolle('Create');
     await db.query('DELETE FROM organizations WHERE id = $1', [orgId]);
     await db.end();
+    await personenEntfernen(Object.values(inAipfad));
   }
 });

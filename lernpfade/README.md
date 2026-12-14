@@ -151,6 +151,12 @@ gibt es die Seiten nicht, und alles bleibt wie bisher.
   fehlen auffällig viele Konten, ändert der Lauf nichts und meldet es. Braucht
   `PLATTFORM_CLIENT_ID` und `PLATTFORM_CLIENT_SECRET` und im Konto die Rolle
   `ORG_OWNER_VIEWER` für `lernpfade-plattform` (`konto/einrichtung`).
+- **Abgleich der Apps:** Ebenfalls alle sechs Stunden holt der Hub verpasste
+  Löschungen in AIPfad, PythonPfad und SQLPfad nach
+  (`src/server/konto/app-abgleich.ts`). Jede App nennt ihm die Kennungen ihrer
+  Personen (`GET /auth/konto-abgleich`, Diensttoken), er schlägt sie nach und
+  meldet ihr die belegt gelöschten (`POST`). Die App merkt sie zum Löschen vor.
+  Es gelten dieselben Belege und Grenzen; der Hub speichert davon nichts.
 - **Tests:**
   - Einheiten (`npm run test`);
   - Integration gegen Postgres (`TEST_DATABASE_URL=… npm run test:integration`

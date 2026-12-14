@@ -16,7 +16,8 @@
  *     Einrichtungsskript meldet genau die Ereignisse des Vertrags.
  *     Der Lauf über gelöschte Konten ist in jeder App eingeplant.
  *  9. Der Hub prüft Konto-Ereignisse mit derselben Datei (`zentral-ereignis.ts`)
- *     und liest jede Sitzung gegen seinen Sperrvermerk (E05B).
+ *     und liest jede Sitzung gegen seinen Sperrvermerk (E05B). Sein Abgleich
+ *     meldet den Apps höchstens so viele gelöschte Konten, wie sie annehmen.
  *
  * Es wird nichts repariert. Aufruf: `node scripts/check-learning-auth.mjs`.
  * Exit-Code 0 = alles im Vertrag, 1 = Drift (mit Liste der Befunde).
@@ -55,10 +56,12 @@ const SHARED = [
   ['route-rueckkehr.ts', 'src/app/auth/rueckkehr/route.ts'],
   ['route-abmelden-rueckkanal.ts', 'src/app/auth/abmelden-rueckkanal/route.ts'],
   ['route-konto-ereignis.ts', 'src/app/auth/konto-ereignis/route.ts'],
+  ['route-konto-abgleich.ts', 'src/app/auth/konto-abgleich/route.ts'],
   ['zentral-zustand.test.ts', 'tests/unit/zentral-zustand.test.ts'],
   ['zentral-identitaet.test.ts', 'tests/unit/zentral-identitaet.test.ts'],
   ['zentral-konfiguration.test.ts', 'tests/unit/zentral-konfiguration.test.ts'],
   ['zentral-ereignis.test.ts', 'tests/unit/zentral-ereignis.test.ts'],
+  ['zentral-abgleich.test.ts', 'tests/unit/zentral-abgleich.test.ts'],
   [
     'zentral-loeschzeitplan.test.ts',
     'tests/unit/zentral-loeschzeitplan.test.ts',
@@ -139,6 +142,27 @@ for (const [canonical, target, apps = APPS] of SHARED) {
     fail(
       `konto/einrichtung/einrichten.mjs: EREIGNISSE (${einrichtung.join(', ')}) ≠ SITZUNGEN_BEENDEN (${vertrag.join(', ')})`,
     );
+  }
+}
+
+// E05B: Der Hub meldet einer App nie mehr gelöschte Konten auf einmal, als sie
+// annimmt, und ruft die Adresse auf, unter der ihre Route liegt.
+{
+  const grenze = (quelle, name) => quelle?.match(new RegExp(`export const ${name} = (\\d+);`))?.[1];
+  const hub = grenze(
+    text(path.join(root, 'lernpfade/src/server/konto/konto-abgleich.ts')),
+    'HOECHSTENS_FEHLEND',
+  );
+  const vertrag = grenze(
+    text(path.join(canonicalDir, 'zentral-loeschung.ts')),
+    'HOECHSTENS_JE_ABGLEICH',
+  );
+  if (!hub || hub !== vertrag) {
+    fail(`lernpfade: HOECHSTENS_FEHLEND (${hub}) ≠ HOECHSTENS_JE_ABGLEICH (${vertrag}) des Vertrags`);
+  }
+  const abgleich = text(path.join(root, 'lernpfade/src/server/konto/app-abgleich.ts')) ?? '';
+  if (!abgleich.includes("APP_ABGLEICH_PFAD = '/auth/konto-abgleich'")) {
+    fail('lernpfade: app-abgleich.ts ruft /auth/konto-abgleich nicht auf');
   }
 }
 

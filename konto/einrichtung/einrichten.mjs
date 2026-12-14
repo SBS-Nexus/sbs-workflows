@@ -527,9 +527,10 @@ if (arg.anwendungen) {
 // --plattform-secret-erneuern; dann schreibt es plattform-auth.json.
 //
 // Dazu genau eine Rolle: ORG_OWNER_VIEWER in der Standard-Organisation. Der Hub
-// schlägt damit nach, ob es ein Konto mit Mitgliedschaft noch gibt, und holt
-// verpasste Löschungen nach (lernpfade/src/server/konto/konto-abgleich.ts). Er
-// braucht nur `user.read`; eine Rolle allein dafür hat ZITADEL v4.20.5 nicht.
+// schlägt damit nach, ob es die Konten aus Mitgliedschaften und Apps noch gibt,
+// und holt verpasste Löschungen nach (konto-abgleich.ts und app-abgleich.ts in
+// lernpfade/src/server/konto). Er braucht nur `user.read`; eine Rolle allein
+// dafür hat ZITADEL v4.20.5 nicht.
 // ORG_OWNER_VIEWER ist die kleinste, die auf Ebene der Organisation nur liest.
 // Sie kann aber alle Konten dort lesen (Name, Adresse). Deshalb gehen Tokens
 // mit dieser Wirkung nur ans Konto, nie an eine App (dienstkonto.ts im Hub).

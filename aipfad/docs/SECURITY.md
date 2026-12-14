@@ -136,8 +136,18 @@ das Sitzungsverfahren oben unverändert.
     Rolle `ORG_OWNER_VIEWER`. Damit kann es alle Konten lesen (Name, Adresse),
     aber nichts ändern; eine engere Rolle bietet ZITADEL v4.20.5 nicht. Das
     Token dafür geht nur an das Konto. Das Token, das die Apps für die
-    Team-Quelle bekommen, hat die Zielgruppe des Kontos nicht und wird dort
-    abgewiesen.
+    Team-Quelle und den Abgleich bekommen, hat die Zielgruppe des Kontos nicht
+    und wird dort abgewiesen.
+  - Verpasste Löschungen in den Apps holt ebenfalls der Hub nach, alle sechs
+    Stunden über `/auth/konto-abgleich` (Diensttoken der Plattform, sonst 401).
+    `GET` nennt ihm nur die Kennungen der verbundenen Personen. `POST` nimmt
+    höchstens fünf Kennungen an und merkt diese Personen vor wie nach
+    `user.removed`; gelöscht wird dabei nichts. Meldet sich jemand wieder an,
+    fällt die Vormerkung weg.
+  - Alle drei Apps bekommen dasselbe Diensttoken. Eine App in fremder Hand
+    könnte damit bei den anderen Kennungen lesen und Personen vormerken. Darum
+    gibt der Weg keine Namen und Adressen heraus, und jede Vormerkung lässt
+    sich 14 Tage lang zurücknehmen.
   - Ein Ereignis zweimal schadet nicht: Wer sich nach dem Ereignis angemeldet
     hat, behält die Sitzung, auch wenn das Ereignis später ankommt oder
     wieder eingespielt wird.
@@ -869,8 +879,9 @@ Fehlerbericht.
     Die App meldet das auch an Sentry (`KontoEreignis`).
   - Abhilfe im Einzelfall: das Konto in der Konsole sperren und wieder
     entsperren. Das schickt `user.locked` erneut. Nach einer Löschung hilft
-    das nicht, weil es das Konto nicht mehr gibt. Bis zum Abgleich
-    (ENTERPRISE-ROADMAP, E05B, Schritt 2) bleibt nur die Vormerkung von Hand.
+    das nicht, weil es das Konto nicht mehr gibt; dann holt der Abgleich des
+    Hubs die Löschung nach, sobald er ausgerollt ist (ENTERPRISE-ROADMAP, E05B,
+    Schritt 2). Von Hand geht es nach R7 in `docs/betrieb/RUNBOOKS.md`.
   - Der Hub (www.lernpfade.net) ist nicht angebunden; seine Sitzung liegt
     ohne Datenbank im Cookie.
 
