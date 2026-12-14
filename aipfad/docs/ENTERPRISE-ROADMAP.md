@@ -476,8 +476,9 @@ Prüfungen: `konto-auskunft.test.ts`, `konto-abgleich.test.ts`,
 Mitgliedschaft) und `e2e-konto/hub-konto-abgleich.spec.ts` gegen echten ZITADEL.
 
 **Nicht abgedeckt:** Die Apps beenden bei `user.removed` weiterhin nur
-Sitzungen und haben keinen Abgleich. Eingelöste und
-abgelaufene Einladungen behalten ihre gebundene Adresse.
+Sitzungen und haben keinen Abgleich. Eine noch offene Einladung an die Adresse
+eines gelöschten Kontos behält sie, bis sie abläuft (höchstens 14 Tage); danach
+greift die Frist der Einladungen.
 
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)
 

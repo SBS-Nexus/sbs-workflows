@@ -338,12 +338,12 @@ HAVING count(m.id) FILTER (WHERE m.role = 'ADMIN') = 0;
    Zufallswert nehmen (`openssl rand -hex 16`). Im Zweifel nicht vergeben.
    - **Mit Abo, über die Rechnungsadresse:** Der Wert steht nur in unserer
      Nachricht aus Schritt 1. Die Antwort muss ihn nennen und sagen, wer Admin
-     wird. Kommt keine, bleibt der Weg über die Domain: Als Rechnungsadresse
-     trägt der Hub die Adresse der Person ein, die gebucht hat, und das kann die
-     gelöschte sein.
+     wird, mit der Adresse des Lernpfade-Kontos. Kommt keine, bleibt der Weg
+     über die Domain: Als Rechnungsadresse trägt der Hub die Adresse der Person
+     ein, die gebucht hat, und das kann die gelöschte sein.
    - **Über die Domain:** Die Organisation zeigt, dass sie ihre bestätigte Domain
-     verwaltet. Der Wert gilt für genau eine Mitgliedschaft. Nur diese Domains
-     zählen:
+     verwaltet. Der Wert gilt für genau eine Mitgliedschaft; sie vor dem
+     Verschicken bestimmen, wie in Schritt 3. Nur diese Domains zählen:
 
      ```sql
      SELECT domain, "verifiedAt" FROM organization_domains
@@ -363,7 +363,25 @@ HAVING count(m.id) FILTER (WHERE m.role = 'ADMIN') = 0;
 
    - **Keiner der beiden Wege möglich**, etwa ohne Abo und ohne bestätigte
      Domain: Niemand wird Admin. Die Personen legen eine neue Organisation an.
-3. Die Person muss schon Mitglied sein. Rolle und Eintrag zusammen schreiben:
+3. Die Person muss schon Mitglied sein. Ihre Mitgliedschaft über die Adresse
+   ihres Kontos bestimmen, nie über den Namen: Den Anzeigenamen wählt jede
+   Person selbst, und er kann mehrfach vorkommen.
+
+   In der Konsole des Kontos das Konto suchen, dessen E-Mail-Adresse genau so
+   lautet und bestätigt ist. Der Anmeldename zählt nicht: Bei der Registrierung
+   lässt sich jede Adresse eintragen, auch eine fremde. Die Benutzer-ID des
+   Kontos ist die Kennung (`sub`):
+
+   ```sql
+   SELECT id, role, "joinedAt" FROM memberships
+   WHERE "organizationId" = '<Organisation>' AND sub = '<Kennung>';
+   ```
+
+   Genau eine Zeile: Ihre `id` ist die Mitgliedschaft. Nicht vergeben, wenn es
+   kein Konto mit dieser Adresse gibt oder mehrere, wenn die Adresse nicht
+   bestätigt ist oder wenn keine Zeile kommt.
+
+   Rolle und Eintrag zusammen schreiben:
 
    ```sql
    WITH neu AS (
