@@ -174,21 +174,33 @@ test('nach einer Kontolöschung kann sich dieselbe Adresse neu anmelden (E05B)',
   }
 });
 
-test('geht der Anmeldezustand verloren, startet die App die Anmeldung selbst neu', async ({
-  page,
-  context,
-}) => {
-  const { bestaetigt } = testkonten();
+/*
+ * Ohne Service Worker, nur hier: Dieser Test endet, sobald zum ersten Mal eine
+ * Seite der App lädt, also während PythonPfad seinen Service Worker noch
+ * einrichtet. Danach stürzte chrome-headless-shell (Linux, CI) mehrfach mit
+ * SIGSEGV an derselben Stelle ab, und der nächste Test fand keinen Browser mehr.
+ * Dass es an diesem Zusammentreffen liegt, ist naheliegend, aber nicht
+ * nachgestellt. Die übrigen Tests behalten den Service Worker.
+ */
+test.describe('ohne Service Worker', () => {
+  test.use({ serviceWorkers: 'block' });
 
-  await page.goto('/anmelden');
-  await expect(page).toHaveURL(new RegExp(`^${ANMELDUNG}/loginname`));
-  // Wie nach mehr als dreißig Minuten auf der Seite des Kontos.
-  await context.clearCookies({ name: ANMELDE_COOKIE });
+  test('geht der Anmeldezustand verloren, startet die App die Anmeldung selbst neu', async ({
+    page,
+    context,
+  }) => {
+    const { bestaetigt } = testkonten();
 
-  await anmeldenBeimKonto(page, bestaetigt);
-  // Kein Hinweis „zu lange gedauert“: Die App startet neu, das Konto
-  // bestätigt ohne Rückfrage, und es geht weiter.
-  await expect(page).toHaveURL(STARTSEITE);
+    await page.goto('/anmelden');
+    await expect(page).toHaveURL(new RegExp(`^${ANMELDUNG}/loginname`));
+    // Wie nach mehr als dreißig Minuten auf der Seite des Kontos.
+    await context.clearCookies({ name: ANMELDE_COOKIE });
+
+    await anmeldenBeimKonto(page, bestaetigt);
+    // Kein Hinweis „zu lange gedauert“: Die App startet neu, das Konto
+    // bestätigt ohne Rückfrage, und es geht weiter.
+    await expect(page).toHaveURL(STARTSEITE);
+  });
 });
 
 test('das Zugriffstoken des Hubs öffnet die Fortschrittsquelle, sonst nichts', async ({
