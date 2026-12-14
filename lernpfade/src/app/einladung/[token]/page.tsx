@@ -3,14 +3,16 @@ import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
 import { BeitretenKnopf } from '@/components/organisation/formulare';
 import { AnmeldenHinweis } from '@/components/organisation/hinweise';
-import { ROLLEN_NAME } from '@/domain/organisation/regeln';
+import { EINLADUNG_BLEIBT_TAGE, EINLOESUNG_TEXT, ROLLEN_NAME } from '@/domain/organisation/regeln';
 import { einladungVorschau } from '@/server/organisation/dienst';
 import { anmeldeAdresse, orgZugang } from '@/server/organisation/zugang';
 
 /**
- * E5.1 — Einladung annehmen. Die Seite zeigt nur Organisation und Rolle; ob
- * der Link noch gilt, entscheidet erst das Einlösen (gleiche Prüfung, eine
- * Transaktion). Suchmaschinen sollen Einladungen nie sehen.
+ * E5.1 — Einladung annehmen. Die Seite zeigt nur Organisation und Rolle. Eine
+ * erledigte Einladung sagt gleich, warum sie nicht mehr gilt, statt erst zur
+ * Anmeldung zu schicken. Ob die Person beitreten darf, entscheidet erst das
+ * Einlösen (gleiche Prüfung, eine Transaktion). Suchmaschinen sollen
+ * Einladungen nie sehen.
  */
 export const dynamic = 'force-dynamic';
 
@@ -40,25 +42,32 @@ export default async function EinladungSeite({
             {vorschau ? (
               <>
                 <h1>{vorschau.organisation}</h1>
-                <p>
-                  Du bist eingeladen, als <strong>{ROLLEN_NAME[vorschau.rolle]}</strong> beizutreten
-                  {vorschau.team ? (
-                    <>
-                      , direkt ins Team <strong>{vorschau.team}</strong>
-                    </>
-                  ) : null}
-                  . Dein Lernstand bleibt bei dir; deine Organisation sieht Einzelwerte nur mit deiner Einwilligung.
-                </p>
+                {vorschau.ende ? (
+                  <p>{EINLOESUNG_TEXT[vorschau.ende]}</p>
+                ) : (
+                  <p>
+                    Du bist eingeladen, als <strong>{ROLLEN_NAME[vorschau.rolle]}</strong> beizutreten
+                    {vorschau.team ? (
+                      <>
+                        , direkt ins Team <strong>{vorschau.team}</strong>
+                      </>
+                    ) : null}
+                    . Dein Lernstand bleibt bei dir; deine Organisation sieht Einzelwerte nur mit deiner Einwilligung.
+                  </p>
+                )}
               </>
             ) : (
               <>
                 <h1>Diese Einladung gibt es nicht</h1>
-                <p>Prüfe, ob der Link vollständig ist, oder bitte um einen neuen.</p>
+                <p>
+                  Prüfe, ob der Link vollständig ist, oder bitte um einen neuen. Alte Einladungen löschen wir{' '}
+                  {EINLADUNG_BLEIBT_TAGE} Tage nach ihrem Ablauf.
+                </p>
               </>
             )}
           </div>
         </header>
-        {vorschau ? (
+        {vorschau && !vorschau.ende ? (
           <section className="los-section" aria-label="Beitreten">
             {zugang.person ? (
               <BeitretenKnopf token={token} organisation={vorschau.organisation} />

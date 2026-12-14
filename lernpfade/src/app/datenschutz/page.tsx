@@ -197,6 +197,13 @@ export default function DatenschutzSeite(): React.ReactElement {
         Verwaltung (wer wann was angelegt oder geändert hat).
       </p>
       <p>
+        Werden Sie mit Ihrer E-Mail-Adresse eingeladen, speichern wir die Adresse in der Einladung, damit nur Sie sie
+        annehmen können. Eine Einladung gilt 14 Tage. Ist sie angenommen, zurückgezogen oder abgelaufen, löschen wir die
+        Adresse darin innerhalb eines Tages. Die Einladung selbst löschen wir 30 Tage nach ihrem Ablauf; bis dahin kann
+        ein alter Link noch erklären, warum er nicht mehr gilt. Das Prüfprotokoll hält fest, wer Sie eingeladen hat, und
+        nennt dabei Ihre Adresse, bis auch dieser Eintrag nach 365 Tagen gelöscht wird.
+      </p>
+      <p>
         Admins und Lehrkräfte sehen Namen und Rollen der Mitglieder. Den Stand eines Teams sehen sie nur als Summe, und
         das erst ab drei Personen. Ihre Einzelwerte (abgeschlossene Lektionen, fällige Wiederholungen und der Tag Ihrer
         letzten Aktivität) sehen sie nur, wenn Sie es für das jeweilige Team selbst erlauben. Diese Einwilligung können

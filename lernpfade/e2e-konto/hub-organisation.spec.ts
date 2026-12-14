@@ -73,14 +73,11 @@ test('Organisation anlegen, per Link einladen, beitreten, Plätze und Protokoll'
   await expect(lernSeite.getByRole('main').getByRole('status')).toHaveText(/jetzt namentlich sichtbar/);
   await expect(eigeneTeams).toContainText('namentlich sichtbar seit');
 
-  // Der Link ist aufgebraucht.
+  // Der Link ist aufgebraucht: Die Seite sagt es gleich, ohne Anmeldung.
   const nochmal = await (await browser.newContext()).newPage();
   await nochmal.goto(new URL(link).pathname);
-  await nochmal.getByRole('link', { name: 'Mit Lernpfade-Konto anmelden' }).click();
-  await anmeldenMitZweitemFaktor(nochmal, admin);
-  await nochmal.getByRole('button', { name: `${NAME} beitreten` }).click();
-  // Im Hauptbereich: Auch Nexts Ansage für Seitenwechsel trägt role="alert".
-  await expect(nochmal.getByRole('main').getByRole('alert')).toHaveText(/schon so oft genutzt|bereits Mitglied/);
+  await expect(nochmal.getByRole('main')).toContainText('Dieser Einladungslink wurde schon so oft genutzt, wie vorgesehen.');
+  await expect(nochmal.getByRole('link', { name: 'Mit Lernpfade-Konto anmelden' })).toHaveCount(0);
 
   // Admin: Platz belegt, Mitglied sichtbar, Protokoll vollständig.
   await adminSeite.reload();

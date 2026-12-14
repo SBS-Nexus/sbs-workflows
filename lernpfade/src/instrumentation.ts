@@ -4,7 +4,8 @@
  * der stündliche Blick auf die Testphasen (src/server/abrechnung/zeitplan.ts).
  * E05B: dazu das stündliche Löschen abgelaufener Sperrvermerke
  * (src/server/konto/vermerk-zeitplan.ts). Dazu das stündliche Löschen von
- * Einträgen im Prüfprotokoll nach 365 Tagen (src/server/organisation/protokollfrist.ts).
+ * Einträgen im Prüfprotokoll nach 365 Tagen (src/server/organisation/protokollfrist.ts)
+ * und das Aufräumen erledigter Einladungen (src/server/organisation/einladungsfrist.ts).
  */
 export { onRequestError } from '@/server/fehlerbericht/anfragefehler';
 
@@ -16,4 +17,6 @@ export async function register(): Promise<void> {
   starteVermerkLauf();
   const { starteProtokollLauf } = await import('@/server/organisation/protokollfrist');
   starteProtokollLauf();
+  const { starteEinladungsLauf } = await import('@/server/organisation/einladungsfrist');
+  starteEinladungsLauf();
 }

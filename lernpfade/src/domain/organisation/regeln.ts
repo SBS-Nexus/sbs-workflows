@@ -68,6 +68,8 @@ export function belegtPlatz(rolle: Rolle): boolean {
 
 export const TESTPHASE_PLAETZE = 10;
 export const EINLADUNG_GUELTIG_TAGE = 14;
+/** So lange nach ihrem Ablauf bleibt eine Einladung gespeichert, ohne Adresse (`server/organisation/einladungsfrist.ts`). */
+export const EINLADUNG_BLEIBT_TAGE = 30;
 /** Obergrenze für die Einlösungen eines offenen Links. */
 export const EINLADUNG_MAX_NUTZUNGEN = 500;
 export const NAME_MIN = 2;
@@ -141,15 +143,32 @@ export type EinloesungsUrteil =
         | 'voll';
     };
 
+export type Einladungsende = 'widerrufen' | 'abgelaufen' | 'aufgebraucht';
+
+/**
+ * Warum eine Einladung erledigt ist, oder null, solange sie offen ist. Eine
+ * erledigte wird nie wieder offen: Zurückziehen, Ablauf und Nutzungen nimmt
+ * nichts zurück. Darauf verlässt sich das Löschen der Adresse.
+ */
+export function einladungsende(
+  lage: Pick<EinladungsLage, 'widerrufen' | 'gueltigBis' | 'nutzungen' | 'maxNutzungen'>,
+  jetzt: Date,
+): Einladungsende | null {
+  if (lage.widerrufen) return 'widerrufen';
+  if (lage.gueltigBis.getTime() <= jetzt.getTime()) return 'abgelaufen';
+  if (lage.nutzungen >= lage.maxNutzungen) return 'aufgebraucht';
+  return null;
+}
+
 /**
  * Darf diese Person diese Einladung jetzt einlösen? Die Reihenfolge ist
  * Absicht: Erst die Einladung selbst, dann die Person, zuletzt die Plätze.
- * Eine gebundene Einladung zählt nur mit bestätigter, gleicher Adresse.
+ * Eine gebundene Einladung zählt nur mit bestätigter, gleicher Adresse. Die
+ * Adresse fehlt in erledigten Einladungen, darum kommt ihr Ende zuerst.
  */
 export function urteileUeberEinloesung(lage: EinladungsLage, person: Person, jetzt: Date): EinloesungsUrteil {
-  if (lage.widerrufen) return { ok: false, grund: 'widerrufen' };
-  if (lage.gueltigBis.getTime() <= jetzt.getTime()) return { ok: false, grund: 'abgelaufen' };
-  if (lage.nutzungen >= lage.maxNutzungen) return { ok: false, grund: 'aufgebraucht' };
+  const ende = einladungsende(lage, jetzt);
+  if (ende) return { ok: false, grund: ende };
   if (lage.organisationGesperrt) return { ok: false, grund: 'gesperrt' };
   if (lage.schonMitglied) return { ok: false, grund: 'schon-mitglied' };
   if (lage.email) {
