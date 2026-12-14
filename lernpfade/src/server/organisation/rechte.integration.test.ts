@@ -277,7 +277,7 @@ const OHNE_ROLLENPRUEFUNG: ReadonlyMap<unknown, string> = new Map<unknown, strin
   [dienst.einladungVorschau, 'wer den Token kennt; zeigt nur Name, Rolle, Team'],
   [dienst.loeseEin, 'wer den Token kennt; Urteil in urteileUeberEinloesung'],
   [dienst.verlasse, 'eigene Mitgliedschaft'],
-  [dienst.beendeMitgliedschaften, 'Systemvorgang: Konto gelöscht, nur nach dem signierten Ereignis des Kontos'],
+  [dienst.beendeMitgliedschaften, 'Systemvorgang: Konto gelöscht, nur nach dem signierten Ereignis des Kontos oder belegt im Abgleich'],
   [teams.eigeneTeams, 'eigene Teamzugehörigkeiten'],
   [teams.setzeFreigabe, 'eigene Einwilligung; personengebunden (Isolationssuite)'],
   [lernplan.eigeneLernplaene, 'Lernpläne der eigenen Teams'],
@@ -314,7 +314,7 @@ const MODULE: Readonly<Record<string, Record<string, unknown>>> = {
 /** Dateien ohne Organisationsdaten, mit Grund. */
 const OHNE_ORGANISATIONSDATEN: Readonly<Record<string, string>> = {
   'organisation/datenbank.ts': 'Verbindung zur Datenbank',
-  'organisation/dienstkonto.ts': 'Diensttoken der Plattform',
+  'organisation/dienstkonto.ts': 'Token des Dienstkontos für Team-Quelle und Konto',
   'organisation/dns.ts': 'DNS-Abfrage',
   'organisation/pruefpflicht.ts': 'Verzeichnis der prüfpflichtigen Vorgänge, nur Konstanten',
   'organisation/zugang.ts': 'Sitzung und Datenbank für Seiten und Aktionen',

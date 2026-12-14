@@ -453,9 +453,30 @@ Prüfungen: `konto-geloescht.integration.test.ts` und
 `pruefpflicht.integration.test.ts` gegen Postgres, `konto-ereignis.test.ts`,
 dazu ein echtes gelöschtes Konto in `e2e-konto/hub-konto-ereignis.spec.ts`.
 
-**Nicht abgedeckt:** ZITADEL stellt jedes Ereignis nur einmal zu. Geht eines
-verloren, bleibt die Mitgliedschaft, bis der Betrieb sie nach R6 beendet. Die
-Apps beenden bei `user.removed` weiterhin nur Sitzungen. Eingelöste und
+**Konto-Abgleich (14.12.2026, noch nicht ausgerollt).** ZITADEL stellt jedes
+Ereignis nur einmal zu. Deshalb schlägt der Hub alle sechs Stunden jede Person
+mit Mitgliedschaft beim Konto nach und holt verpasste Löschungen nach
+(`lernpfade/src/server/konto/konto-abgleich.ts`):
+
+- **Zwei Belege:** Das Konto antwortet mit der Kennung `QUERY-Dfbg2`, und das
+  jüngste Ereignis der Person ist `user.removed`. Ein 404 allein reicht nicht.
+  ZITADEL v4.20.5 schickt ihn auch, wenn dem Dienstkonto die Rolle fehlt oder
+  seine Datenbank bei der Abfrage scheitert.
+- **Alles oder nichts:** Der Hub fragt erst alle Personen ab und löscht dann.
+  Eine unklare Antwort beendet den Lauf ohne Änderung, ebenso mehr als fünf
+  fehlende Konten oder, ab zweien, mehr als die Hälfte. Beides geht ans Log
+  und an Sentry, ohne `sub`; was dann zu tun ist, steht in R6.
+- **Berechtigung:** `lernpfade-plattform` braucht `ORG_OWNER_VIEWER` in der
+  Standard-Organisation. `konto/einrichtung/einrichten.mjs --anwendungen` setzt
+  die Rolle. In der echten Instanz fehlt sie noch; bis dahin löscht der
+  Abgleich nichts und meldet „Berechtigung“.
+
+Prüfungen: `konto-auskunft.test.ts`, `konto-abgleich.test.ts`,
+`konto-abgleich.integration.test.ts` (acht Störungen, keine kostet eine
+Mitgliedschaft) und `e2e-konto/hub-konto-abgleich.spec.ts` gegen echten ZITADEL.
+
+**Nicht abgedeckt:** Die Apps beenden bei `user.removed` weiterhin nur
+Sitzungen und haben keinen Abgleich. Eingelöste und
 abgelaufene Einladungen behalten ihre gebundene Adresse.
 
 ### E05C — CSRF-Entscheidung · `ENT-B08` (Teil 1)

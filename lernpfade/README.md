@@ -139,6 +139,14 @@ gibt es die Seiten nicht, und alles bleibt wie bisher.
   (`beendeMitgliedschaften` in `dienst.ts`). Das Prüfprotokoll vermerkt es ohne
   Namen. War sie der letzte Admin, bleibt die Organisation ohne Admin bestehen;
   einen neuen bestimmt der Betrieb (`docs/betrieb/RUNBOOKS.md`, R6).
+- **Konto-Abgleich:** Das Ereignis kommt nur einmal. Darum schlägt der Hub alle
+  sechs Stunden jede Person mit Mitgliedschaft beim Konto nach
+  (`src/server/konto/konto-abgleich.ts`) und holt verpasste Löschungen nach.
+  Gelöscht wird nur mit Beleg: Das Konto findet die Person nicht **und** ihr
+  jüngstes Ereignis ist `user.removed`. Ist eine einzige Antwort unklar oder
+  fehlen auffällig viele Konten, ändert der Lauf nichts und meldet es. Braucht
+  `PLATTFORM_CLIENT_ID` und `PLATTFORM_CLIENT_SECRET` und im Konto die Rolle
+  `ORG_OWNER_VIEWER` für `lernpfade-plattform` (`konto/einrichtung`).
 - **Tests:**
   - Einheiten (`npm run test`);
   - Integration gegen Postgres (`TEST_DATABASE_URL=… npm run test:integration`

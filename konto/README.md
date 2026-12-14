@@ -57,6 +57,12 @@ Für jede Einrichtung gibt es einen befristeten System-Nutzer:
      ein. Zugangsdaten entstehen nur beim Anlegen oder mit
      `--secret-erneuern <schluessel>`. `--anwendung-basis aipfad=<adresse>`
      richtet eine Anwendung auf eine andere Adresse aus (CI-Strecke).
+     Dazu legt es das Maschinenkonto `lernpfade-plattform` an und gibt ihm
+     genau die Rolle `ORG_OWNER_VIEWER` in der Standard-Organisation. Der Hub
+     schlägt damit nach, ob es ein Konto mit Mitgliedschaft noch gibt
+     (`lernpfade/src/server/konto/konto-abgleich.ts`). Das Maschinenkonto kann
+     damit alle Konten lesen, aber nichts ändern. Ein neues Secret nur beim
+     Anlegen oder mit `--plattform-secret-erneuern`.
    - `--ereignisse` (E05B) legt je App und für den Hub ein Ziel
      `lernpfade-ereignisse-<app>` an (Webhook auf `/auth/konto-ereignis`,
      JSON, signiert, 2 s, damit alle vier in die 10 s einer Ausführung

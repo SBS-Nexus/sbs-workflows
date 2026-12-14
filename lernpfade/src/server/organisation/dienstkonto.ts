@@ -10,10 +10,20 @@ import { hubKonto } from '../konto/einstellungen.ts';
  * (`AUTH_PLATTFORM_SUB`). Werte: `PLATTFORM_CLIENT_ID` und
  * `PLATTFORM_CLIENT_SECRET`, beide oder keiner; ohne sie gibt es keinen
  * Teamstand. Das Token bleibt im Speicher des Prozesses, bis es bald abläuft.
+ *
+ * Zwei Token, streng getrennt: Das der Team-Quelle geht an die Apps und öffnet
+ * die Schnittstelle des Kontos nicht, denn ihm fehlt dessen Zielgruppe. Das für
+ * das Konto (`kontotoken`) hat sie, geht nur dorthin und braucht dort die Rolle
+ * ORG_OWNER_VIEWER (konto/einrichtung/einrichten.mjs). Sonst könnte eine App
+ * mit dem Token, das sie bekommt, alle Konten lesen.
  */
 
+const SCOPE_TEAM_QUELLE = 'openid';
+/** Mit der Zielgruppe der ZITADEL-Schnittstelle; ohne sie antwortet das Konto 401. */
+const SCOPE_KONTO = 'openid urn:zitadel:iam:org:project:id:zitadel:aud';
+
 type Zwischenspeicher = { token: string; gueltigBis: number; schluessel: string };
-let gespeichert: Zwischenspeicher | null = null;
+const gespeichert = new Map<string, Zwischenspeicher>();
 let entdeckt: { schluessel: string; konfiguration: Promise<oidc.Configuration> } | null = null;
 
 export function dienstkontoEingerichtet(): boolean {
@@ -37,21 +47,31 @@ function konfiguration(aussteller: string, clientId: string, secret: string): Pr
   return neu;
 }
 
-/** Ein gültiges Diensttoken oder `null`, wenn das Dienstkonto nicht eingerichtet ist. */
-export async function diensttoken(jetzt = Date.now()): Promise<string | null> {
+async function tokenFuer(scope: string, jetzt: number): Promise<string | null> {
   const konto = hubKonto();
   const clientId = process.env.PLATTFORM_CLIENT_ID?.trim();
   const secret = process.env.PLATTFORM_CLIENT_SECRET;
   if (!konto || !clientId || !secret) return null;
   const schluessel = `${konto.aussteller}|${clientId}`;
-  if (gespeichert?.schluessel === schluessel && gespeichert.gueltigBis - 60_000 > jetzt) return gespeichert.token;
+  const vorhanden = gespeichert.get(scope);
+  if (vorhanden?.schluessel === schluessel && vorhanden.gueltigBis - 60_000 > jetzt) return vorhanden.token;
 
   const config = await konfiguration(konto.aussteller, clientId, secret);
-  const antwort = await oidc.clientCredentialsGrant(config, { scope: 'openid' });
-  gespeichert = {
+  const antwort = await oidc.clientCredentialsGrant(config, { scope });
+  gespeichert.set(scope, {
     token: antwort.access_token,
     gueltigBis: jetzt + (antwort.expiresIn() ?? 300) * 1000,
     schluessel,
-  };
-  return gespeichert.token;
+  });
+  return antwort.access_token;
+}
+
+/** Token für die Team-Quelle der Apps oder `null`, wenn das Dienstkonto nicht eingerichtet ist. */
+export function diensttoken(jetzt = Date.now()): Promise<string | null> {
+  return tokenFuer(SCOPE_TEAM_QUELLE, jetzt);
+}
+
+/** Token für die Schnittstelle des gemeinsamen Kontos selbst; nie an eine App geben. */
+export function kontotoken(jetzt = Date.now()): Promise<string | null> {
+  return tokenFuer(SCOPE_KONTO, jetzt);
 }

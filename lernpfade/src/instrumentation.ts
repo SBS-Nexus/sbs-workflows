@@ -5,6 +5,8 @@
  * E05B: dazu das stündliche Löschen abgelaufener Sperrvermerke
  * (src/server/konto/vermerk-zeitplan.ts). Dazu das stündliche Löschen von
  * Einträgen im Prüfprotokoll nach 365 Tagen (src/server/organisation/protokollfrist.ts).
+ * Alle sechs Stunden holt der Abgleich mit dem gemeinsamen Konto verpasste
+ * Löschungen nach (src/server/konto/konto-abgleich.ts).
  */
 export { onRequestError } from '@/server/fehlerbericht/anfragefehler';
 
@@ -16,4 +18,7 @@ export async function register(): Promise<void> {
   starteVermerkLauf();
   const { starteProtokollLauf } = await import('@/server/organisation/protokollfrist');
   starteProtokollLauf();
+  const { sendeFehler } = await import('@/server/fehlerbericht/fehlerbericht-server');
+  const { starteKontoAbgleich } = await import('@/server/konto/konto-abgleich');
+  starteKontoAbgleich(sendeFehler);
 }
