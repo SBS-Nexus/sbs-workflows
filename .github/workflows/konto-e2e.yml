@@ -263,3 +263,57 @@ jobs:
       - name: Aufräumen
         if: always()
         run: docker compose -f konto/pruefung/e2e/compose.yaml down -v
+  schwaerzung:
+    name: Schwärzung gelöschter Konten gegen echten ZITADEL
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Arbeitsordner für Testgeheimnisse
+        run: echo "KONTO_E2E_DIR=$RUNNER_TEMP/konto-e2e" >> "$GITHUB_ENV"
+
+      # Dasselbe Image wie im Railway-Job (docs/betrieb/RUNBOOKS.md, R8).
+      - name: Werkzeug bauen
+        run: docker build --file konto/schwaerzung/Dockerfile --tag konto-schwaerzung:ci konto
+
+      # Ohne Anmelde-App: Die Probe übernimmt ihre Rolle über die Schnittstelle.
+      - name: Test-ZITADEL starten
+        run: konto/pruefung/e2e/starte.sh
+        env:
+          KONTO_E2E_UMFANG: zitadel
+
+      # Wie konto.lernpfade.net. Mails, Konto-Ereignisse und Rückkanal gehen an
+      # den Empfänger der Probe (Port 3290).
+      - name: Einrichten
+        run: |
+          node konto/einrichtung/einrichten.mjs \
+            --basis http://localhost:8080 \
+            --schluessel "$KONTO_E2E_DIR/einrichtung.pem" \
+            --ausgabe "$KONTO_E2E_DIR/geheim" \
+            --mail-endpunkt http://host.docker.internal:3290/mail \
+            --anwendungen --ereignisse \
+            --anwendung-basis aipfad=http://127.0.0.1:3101 \
+            --anwendung-basis hub=http://127.0.0.1:3210 \
+            --rueckkanal-basis aipfad=http://host.docker.internal:3290 \
+            --rueckkanal-basis pythonpfad=http://host.docker.internal:3290 \
+            --rueckkanal-basis sqlpfad=http://host.docker.internal:3290 \
+            --rueckkanal-basis hub=http://host.docker.internal:3290
+
+      - name: Probe der Schwärzung (Bedenkzeit, Schwärzen, Restsuche, Neuaufbau der Tabellen)
+        run: >-
+          node konto/pruefung/schwaerzung-pruefung.mjs --basis http://localhost:8080
+          --schluessel "$KONTO_E2E_DIR/einrichtung.pem" --geheim "$KONTO_E2E_DIR/geheim"
+          --bild konto-schwaerzung:ci
+
+      - name: Protokolle der Testumgebung
+        if: failure()
+        run: docker compose -f konto/pruefung/e2e/compose.yaml logs --no-color --tail 200
+
+      - name: Aufräumen
+        if: always()
+        run: docker compose -f konto/pruefung/e2e/compose.yaml down -v
