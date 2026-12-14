@@ -133,7 +133,10 @@ test('Strecke: signiertes Ereignis bis zur beendeten Sitzung', async () => {
   const antwort = await verarbeiteKontoEreignis(
     { contentType: 'application/json; charset=utf-8', signatur: `t=${t},v1=${v1}`, inhalt },
     schluessel,
-    (sub, vor) => sperreEintragen(db, sub, vor),
+    {
+      sperren: (sub, vor) => sperreEintragen(db, sub, vor),
+      mitgliedschaftenBeenden: async () => assert.fail('Eine Sperre beendet keine Mitgliedschaft'),
+    },
   );
   assert.deepEqual(antwort, { status: 200 });
   assert.equal(await sitzungGesperrt(db, ADA, jetzt - 60_000), true);

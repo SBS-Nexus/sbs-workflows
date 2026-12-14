@@ -10,7 +10,8 @@
  * Links die Bezeichnung aus dem Verzeichnis im Fahrplan, rechts jede Aktion,
  * unter der der Hub den Vorgang festhält. Ein Vorgang kann mehrere Wege haben:
  * Ein Mitglied kommt per Einladung oder über eine bestätigte Domain hinzu und
- * geht, weil ein Admin es entfernt oder weil es selbst austritt.
+ * geht, weil ein Admin es entfernt, weil es selbst austritt oder weil sein
+ * Konto gelöscht wurde.
  *
  * `pruefpflicht.integration.test.ts` führt jeden Weg aus und verlangt genau
  * seinen Eintrag. Ein Weg ohne Prüfung oder eine Prüfung ohne Weg lässt den
@@ -22,7 +23,7 @@ export const PRUEFPFLICHTIGE_VORGAENGE = {
   ORGANIZATION_CREATED: ['organization.created'],
   ORGANIZATION_UPDATED: ['organization.renamed'],
   ORGANIZATION_MEMBER_ADDED: ['invitation.accepted', 'member.joined_by_domain'],
-  ORGANIZATION_MEMBER_REMOVED: ['membership.removed', 'membership.left'],
+  ORGANIZATION_MEMBER_REMOVED: ['membership.removed', 'membership.left', 'membership.account-deleted'],
   ORGANIZATION_MEMBER_ROLE_CHANGED: ['membership.role-changed'],
 } as const satisfies Record<string, readonly string[]>;
 

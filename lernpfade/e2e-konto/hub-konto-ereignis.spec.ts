@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { expect, test, type Page } from '@playwright/test';
 import { anmeldenBeimKonto, kontoApi, testkonten } from './konto';
 
@@ -7,9 +9,11 @@ import { anmeldenBeimKonto, kontoApi, testkonten } from './konto';
  * sie nur im Cookie liegt. ZITADEL schickt das Ereignis signiert an
  * `/auth/konto-ereignis`; der Hub vermerkt die Person, und jede ältere
  * Sitzung gilt nicht mehr: auf Seiten, in der Kopfzeile (`/auth/status`) und
- * in den Sammelrouten. Wer sich danach neu anmeldet, bleibt angemeldet.
+ * in den Sammelrouten. Wer sich danach neu anmeldet, bleibt angemeldet. Wird
+ * ein Konto gelöscht, enden dazu alle seine Mitgliedschaften im Hub.
  */
-if (!process.env.HUB_DATABASE_URL) {
+const DATENBANK = process.env.HUB_DATABASE_URL;
+if (!DATENBANK) {
   throw new Error('HUB_DATABASE_URL fehlt: Der Sperrvermerk braucht die Datenbank des Hubs.');
 }
 
@@ -96,6 +100,58 @@ test('eine Sperre beim Konto beendet die Sitzung im Hub; neu angemeldet bleibt m
   // Die alte Sitzung bleibt beendet.
   expect(await angemeldet(page)).toBe(false);
   await neu.context().close();
+});
+
+test('ein gelöschtes Konto verliert Mitgliedschaft und Team im Hub, die Organisation bleibt', async () => {
+  // Eigenes Wegwerfkonto: Die Testkonten brauchen die übrigen Strecken.
+  const kennung = randomUUID().slice(0, 8);
+  const email = `geloescht-${kennung}@aipfad.test`;
+  const { org } = (await kontoApi('GET', '/admin/v1/orgs/default')) as { org: { id: string } };
+  const { userId } = (await kontoApi('POST', '/v2/users/human', {
+    organization: { orgId: org.id },
+    username: email,
+    profile: { givenName: 'Gerda', familyName: 'Geht' },
+    email: { email, isVerified: true },
+  })) as { userId: string };
+
+  const [orgId, mitgliedId, teamId] = [`e2e-org-${kennung}`, `e2e-mitglied-${kennung}`, `e2e-team-${kennung}`];
+  const db = new pg.Client({ connectionString: DATENBANK });
+  await db.connect();
+  try {
+    await db.query(
+      'INSERT INTO organizations (id, slug, name, "createdBySub", "updatedAt") VALUES ($1, $1, $2, $3, now())',
+      [orgId, 'E2E Kontolöschung', userId],
+    );
+    await db.query(
+      `INSERT INTO memberships (id, "organizationId", sub, "displayName", role, email) VALUES ($1, $2, $3, 'Gerda Geht', 'ADMIN', $4)`,
+      [mitgliedId, orgId, userId, email],
+    );
+    await db.query('INSERT INTO teams (id, "organizationId", slug, name) VALUES ($1, $2, $1, $3)', [teamId, orgId, 'Vertrieb']);
+    await db.query('INSERT INTO team_memberships (id, "teamId", "membershipId") VALUES ($1, $1, $2)', [teamId, mitgliedId]);
+
+    await kontoApi('DELETE', `/v2/users/${userId}`);
+
+    const anzahl = async (sql: string, wert: string) =>
+      Number((await db.query<{ n: string }>(`SELECT count(*) AS n FROM ${sql}`, [wert])).rows[0]?.n);
+    await expect.poll(() => anzahl('memberships WHERE sub = $1', userId), ZUSTELLUNG).toBe(0);
+    expect(await anzahl('team_memberships WHERE "teamId" = $1', teamId)).toBe(0);
+    expect(await anzahl('organizations WHERE id = $1', orgId)).toBe(1);
+    const { rows } = await db.query<{ action: string; targetId: string; summary: string }>(
+      'SELECT action, "targetId", summary FROM audit_entries WHERE "organizationId" = $1',
+      [orgId],
+    );
+    expect(rows).toEqual([
+      {
+        action: 'membership.account-deleted',
+        targetId: mitgliedId,
+        summary:
+          'Das Lernpfade-Konto eines Mitglieds (Admin) wurde gelöscht. Die Mitgliedschaft ist beendet. Die Organisation hat seitdem keinen Admin.',
+      },
+    ]);
+  } finally {
+    await db.query('DELETE FROM organizations WHERE id = $1', [orgId]);
+    await db.end();
+  }
 });
 
 test('ohne gültige Signatur nimmt der Hub kein Ereignis an', async ({ request }) => {

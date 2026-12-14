@@ -134,6 +134,11 @@ gibt es die Seiten nicht, und alles bleibt wie bisher.
 - **Rechte** prüft der Dienst (`src/server/organisation/dienst.ts`), nicht die
   Seite. Die Regeln stehen rein in `src/domain/organisation/regeln.ts`.
 - **Prüfprotokoll:** wer wann was verwaltet hat, nie Lernverhalten.
+- **Gelöschtes Konto:** Meldet das gemeinsame Konto `user.removed`, enden alle
+  Mitgliedschaften der Person samt Teams und Einwilligungen
+  (`beendeMitgliedschaften` in `dienst.ts`). Das Prüfprotokoll vermerkt es ohne
+  Namen. War sie der letzte Admin, bleibt die Organisation ohne Admin bestehen;
+  einen neuen bestimmt der Betrieb (`docs/betrieb/RUNBOOKS.md`, R6).
 - **Tests:**
   - Einheiten (`npm run test`);
   - Integration gegen Postgres (`TEST_DATABASE_URL=… npm run test:integration`
