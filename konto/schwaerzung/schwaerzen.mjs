@@ -224,9 +224,35 @@ async function plane(client, person) {
 
 const EIGENE_SCHEMAS = `n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'`;
 
+/**
+ * Werte anderer Konten, in denen ein gesuchter nur als Teil vorkommt:
+ * „johanna@firma.example“ enthält „anna@firma.example“. Erst nach dem Schwärzen
+ * aufrufen, dann steht hier nichts mehr von der Person selbst. Was selbst
+ * gesucht wird, ist nie dabei. Längste zuerst, weil sie sich enthalten können.
+ */
+async function laengereFremde(client, gesucht) {
+  const { rows } = await client.query(
+    `SELECT DISTINCT lower(wert) AS wert, length(wert) AS laenge
+       FROM eventstore.events2 e
+      CROSS JOIN LATERAL
+            (VALUES (e.payload->>'userName'), (e.payload->>'email'), (e.payload->>'phone')) w(wert)
+      WHERE e.aggregate_type = 'user'
+        AND EXISTS (SELECT 1 FROM unnest($1::text[]) m WHERE position(lower(m) IN lower(wert)) > 0)
+        AND NOT EXISTS (SELECT 1 FROM unnest($1::text[]) m WHERE lower(m) = lower(wert))
+      ORDER BY laenge DESC`,
+    [gesucht],
+  );
+  return rows.map((zeile) => zeile.wert);
+}
+
+/** SQL für `text` ohne die Werte ab $2. Das Leerzeichen hält die Nachbarn getrennt. */
+const ohneFremde = (text, fremde) =>
+  fremde.reduce((ausdruck, _wert, i) => `replace(${ausdruck}, $${i + 2}, ' ')`, `lower(${text})`);
+
 /** Durchsucht jede Tabelle nach den Merkmalen. Liefert `{ 'schema.tabelle': Zeilen }`. */
 async function reste(client, gesucht) {
   if (gesucht.length === 0) return {};
+  const fremde = await laengereFremde(client, gesucht);
   const { rows: tabellen } = await client.query(
     `SELECT format('%I.%I', n.nspname, c.relname) AS name
        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -236,8 +262,9 @@ async function reste(client, gesucht) {
   for (const { name } of tabellen) {
     const { rows } = await client.query(
       `SELECT count(*)::int AS anzahl FROM ${name} t
-        WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) m WHERE position(lower(m) IN lower(to_jsonb(t)::text)) > 0)`,
-      [gesucht],
+        WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) m
+                       WHERE position(lower(m) IN ${ohneFremde('to_jsonb(t)::text', fremde)}) > 0)`,
+      [gesucht, ...fremde],
     );
     if (rows[0].anzahl > 0) gefunden[name] = rows[0].anzahl;
   }
@@ -302,12 +329,13 @@ async function raeumeAuf(client, gesucht) {
       WHERE starelid IN (SELECT oid FROM leer
                           UNION SELECT i.indexrelid FROM pg_index i JOIN leer ON leer.oid = i.indrelid)`,
   );
+  const fremde = await laengereFremde(client, gesucht);
+  const werte = `concat_ws(' ', most_common_vals::text, histogram_bounds::text, most_common_elems::text)`;
   const { rows } = await client.query(
     `SELECT count(*)::int AS anzahl FROM pg_stats
       WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) m
-                     WHERE position(lower(m) IN lower(concat_ws(' ', most_common_vals::text,
-                             histogram_bounds::text, most_common_elems::text))) > 0)`,
-    [gesucht],
+                     WHERE position(lower(m) IN ${ohneFremde(werte, fremde)}) > 0)`,
+    [gesucht, ...fremde],
   );
   if (rows[0].anzahl > 0) throw new Abbruch(`Reste in pg_stats: ${rows[0].anzahl}`);
 }

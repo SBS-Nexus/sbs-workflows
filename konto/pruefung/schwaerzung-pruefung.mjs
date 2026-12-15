@@ -377,10 +377,18 @@ const NOTIZ = `Lieblingsfarbe Petrol ${zufall}`;
 const SCHLUESSELNAME = `Schluesselbund-${zufall}`;
 const bert = person('bertram', { vorname: 'Bertram', nachname: 'Bleibtreu', spitzname: 'Bert' });
 const cara = person('carlotta', { vorname: 'Carlotta', nachname: 'Wartezeit', spitzname: 'Caro' });
+// Ihre Adresse enthält die von Ada, wie johanna@… die von anna@…
+const emma = person('emma-quirinalda', {
+  vorname: 'Emma',
+  nachname: 'Langmut',
+  spitzname: 'Emmi',
+  fingerabdruck: `fingerabdruck-emma-${zufall}`,
+});
 
 abschnitt('Konten anlegen und benutzen');
 bert.id = await anlegen(bert);
 cara.id = await anlegen(cara);
+emma.id = await anlegen(emma);
 ada.id = await anlegen(ada);
 const konto = `/v2/users/${ada.id}`;
 await warteBis('Anmeldung nach dem Anlegen', 60, async () => (await sitzung(bert)).ok);
@@ -610,7 +618,10 @@ const schreibweisen = (wert) => {
   return [wert, bytes.toString('base64').replace(/=+$/, ''), bytes.toString('hex')];
 };
 
-/** Alles, was die Datenbank preisgibt: Abzug, Statistik, Inhalt der Aufträge. */
+/**
+ * Alles, was die Datenbank preisgibt: Abzug, Statistik, Inhalt der Aufträge.
+ * Ohne Emmas Adresse: Darin steht die von Ada zu Recht.
+ */
 async function alles() {
   const abzug = await compose(...inDerDatenbank, 'pg_dump', '-U', 'zitadel', 'zitadel');
   const statistik = await sql(
@@ -622,7 +633,8 @@ async function alles() {
   );
   return [abzug, ...statistik.map((z) => z.werte), ...auftraege.map((z) => z.inhalt)]
     .join('\n')
-    .toLowerCase();
+    .toLowerCase()
+    .replaceAll(emma.adresse, ' ');
 }
 const stehtDrin = (heuhaufen, wert) =>
   schreibweisen(wert).some((weise) => heuhaufen.includes(weise.toLowerCase()));
@@ -687,6 +699,7 @@ async function nachSchwaerzung() {
   pruefe((await sitzung(bert)).ok, 'Das andere Konto meldet sich an');
   pruefe(Boolean((await anmelden(bert, HUB)).tokens.id_token), 'auch an einer App');
   pruefe((await sitzung(dora)).ok, 'Das neue Konto mit der alten Adresse meldet sich an');
+  pruefe((await sitzung(emma)).ok, 'Das Konto, dessen Adresse die alte enthält, meldet sich an');
   pruefe(!(await sitzung(adaAlt)).ok, 'Das gelöschte Konto meldet sich nicht an');
 
   const nochmal = await werkzeug();
