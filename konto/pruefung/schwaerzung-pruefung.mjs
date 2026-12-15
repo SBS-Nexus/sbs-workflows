@@ -5,6 +5,10 @@
 // die Löschung weiter belegen, und ZITADEL baut seine Tabellen aus den
 // geschwärzten Ereignissen fehlerfrei neu auf.
 //
+// Dazu die Fristen bestehender Konten: Ersetzte Passwort-Hashes, Geräte
+// beendeter Sitzungen und nie beendete Anmeldungen verschwinden, das gültige
+// Passwort, laufende Sitzungen und Token gelten weiter, auch nach dem Neuaufbau.
+//
 // NUR gegen die Testumgebung (konto/pruefung/e2e): Das Skript schreibt in deren
 // Datenbank, leert Tabellen und startet ZITADEL neu. Die Einrichtung davor steht
 // in .github/workflows/konto-e2e.yml, Job „schwaerzung“. Alle Personen sind erfunden.
@@ -12,13 +16,14 @@
 //   node konto/pruefung/schwaerzung-pruefung.mjs --basis http://localhost:8080 \
 //     --schluessel <pem> --geheim <Ordner aus einrichten.mjs> --bild <Image des Werkzeugs>
 import { spawn } from 'node:child_process';
-import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomBytes, scryptSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { apiMit, systemToken } from '../einrichtung/zugang.mjs';
+import { zitadelHash } from '../uebernahme/umwandeln.mjs';
 import { totp } from './totp.mjs';
 
 const { values: arg } = parseArgs({
@@ -178,7 +183,9 @@ const anlegen = (person) =>
         ? { email: person.adresse, sendCode: {} }
         : { email: person.adresse, isVerified: true },
       ...(person.telefon ? { phone: { phone: person.telefon, isVerified: true } } : {}),
-      password: { password: person.passwort, changeRequired: false },
+      ...(person.hash
+        ? { hashedPassword: { hash: person.hash, changeRequired: false } }
+        : { password: { password: person.passwort, changeRequired: false } }),
     }),
   ).then((daten) => daten.userId);
 
@@ -245,7 +252,7 @@ async function anmelden(person, app) {
     code: new URL(callbackUrl).searchParams.get('code'),
     redirect_uri: app.rueckkehr,
   });
-  return { sessionId, tokens };
+  return { sessionId, sessionToken, tokens };
 }
 
 const anwendung = (schluessel, basis, scope) => {
@@ -722,7 +729,313 @@ pruefe(
   'Die Ausgabe des Werkzeugs nennt keinen Wert und keine Kennung',
 );
 
-// --- 4. Neuaufbau der Projektionen ------------------------------------------------------------------
+// --- 4. Fristen bestehender Konten --------------------------------------------------------------------
+
+abschnitt('Zwei bestehende Konten mit Vergangenheit');
+const ALTES_GERAET = { ip: '192.0.2.61', browser: 'Altbrowser-F/1.1' };
+const JETZIGES_GERAET = {
+  ip: '192.0.2.62',
+  browser: 'Neubrowser-F/2.2',
+  fingerabdruck: `fingerabdruck-neu-${zufall}`,
+};
+// Friedas Konto kommt aus einer App, wie die ersten im Betrieb: Den scrypt-Hash
+// ersetzt ZITADEL bei der ersten Anmeldung selbst (hash.updated).
+const friedasPasswort = neuesPasswort();
+const salz = randomBytes(16);
+const appHash = scryptSync(friedasPasswort, salz, 64, { N: 65536, r: 8, p: 1, maxmem: 2 ** 27 });
+const frieda = person('friederike', {
+  ...ALTES_GERAET,
+  vorname: 'Friederike',
+  nachname: 'Immerda',
+  spitzname: 'Frieda',
+  passwort: friedasPasswort,
+  hash: zitadelHash(`scrypt$65536$8$1$${salz.toString('base64')}$${appHash.toString('base64')}`),
+});
+frieda.id = await anlegen(frieda);
+const friedaHeute = { ...frieda, ...JETZIGES_GERAET };
+await warteBis(
+  'Anmeldung mit übernommenem Passwort',
+  60,
+  async () => (await sitzung(friedaHeute)).ok,
+);
+// Gerda wechselt ihr Passwort dreimal.
+const gerda = person('gerda', { vorname: 'Gerda', nachname: 'Wechsel', spitzname: 'Gerdi' });
+const gerdasPasswoerter = [gerda.passwort];
+gerda.id = await anlegen(gerda);
+await warteBis('Anmeldung von Gerda', 60, async () => (await sitzung(gerda)).ok);
+while (gerdasPasswoerter.length < 4) {
+  const passwort = neuesPasswort();
+  await muss(
+    'Passwort wechseln',
+    admin('POST', `/v2/users/${gerda.id}/password`, {
+      newPassword: { password: passwort, changeRequired: false },
+      currentPassword: gerda.passwort,
+    }),
+  );
+  gerda.passwort = passwort;
+  gerdasPasswoerter.push(passwort);
+}
+const hashesVon = async (konto) =>
+  (
+    await sql(
+      `SELECT sequence::int AS folge, event_type AS art, payload->>'encodedHash' AS hash FROM eventstore.events2
+        WHERE aggregate_type = 'user' AND aggregate_id = ${text(konto.id)} AND payload ? 'encodedHash'
+        ORDER BY sequence`,
+    )
+  ).map((zeile) => ({ ...zeile, id: konto.id }));
+const friedas = await hashesVon(frieda);
+const gerdas = await hashesVon(gerda);
+pruefe(
+  friedas.map((e) => e.art).join() === 'user.human.added,user.human.password.hash.updated',
+  'Friedas gültiger Hash stammt aus hash.updated',
+);
+pruefe(gerdas.length === 4, `Gerda hat vier Passwort-Hashes (${gerdas.length})`);
+
+// Vom alten Gerät: eine Anmeldung am Hub mit Abmeldung, eine abgelaufene
+// Sitzung, eine ohne Person. Vom jetzigen: eine vor kurzem beendete Sitzung und
+// eine laufende. Dazu zwei nie beendete Anfragen mit fremden Adressen.
+const damals = await anmelden(frieda, HUB);
+await muss('Abmelden', anmeldeApp('DELETE', `/v2/sessions/${damals.sessionId}`, {}));
+const abgelaufen = await muss('Sitzung', sitzung(frieda));
+const ohnePerson = await muss(
+  'Sitzung ohne Person',
+  anmeldeApp('POST', '/v2/sessions', { userAgent: geraet(frieda), lifetime: '3600s' }),
+);
+const neulich = await muss('Sitzung', sitzung(friedaHeute));
+await muss('Abmelden', anmeldeApp('DELETE', `/v2/sessions/${neulich.sessionId}`, {}));
+const laufend = await anmelden(friedaHeute, HUB);
+const VERTIPPT = `vertippt-${zufall}@fremd.test`;
+const EBEN_ERST = `eben-erst-${zufall}@fremd.test`;
+await anfrage(HUB, VERTIPPT);
+await anfrage(HUB, EBEN_ERST);
+
+/** Rückt Ereignisse in die Vergangenheit. */
+const vorTagen = (tage, wo) =>
+  aendere(
+    `UPDATE eventstore.events2 SET created_at = created_at - interval '${tage} days' WHERE ${wo};`,
+  );
+const ereignis = ({ id, folge }) =>
+  `aggregate_type = 'user' AND aggregate_id = ${text(id)} AND sequence = ${folge}`;
+const ablauf = (art, id) => `aggregate_type = '${art}' AND aggregate_id = ${text(id)}`;
+const tokenAblauf = (sitzungsId) =>
+  `aggregate_type = 'oidc_session' AND aggregate_id IN (SELECT aggregate_id FROM eventstore.events2
+     WHERE event_type = 'oidc_session.added' AND payload->>'sessionID' = ${text(sitzungsId)})`;
+const anfrageMit = (hinweis) =>
+  `aggregate_type = 'auth_request' AND aggregate_id IN (SELECT aggregate_id FROM eventstore.events2
+     WHERE event_type = 'auth_request.added' AND payload->>'login_hint' = ${text(hinweis)})`;
+await vorTagen(60, ereignis(friedas[0]));
+await vorTagen(40, ereignis(friedas[1]));
+await vorTagen(60, ereignis(gerdas[0]));
+await vorTagen(40, ereignis(gerdas[1]));
+await vorTagen(10, ereignis(gerdas[2]));
+await vorTagen(3, ereignis(gerdas[3]));
+await vorTagen(70, ablauf('session', damals.sessionId));
+await vorTagen(70, tokenAblauf(damals.sessionId)); // davon 30 Tage bis zum Ende des Refresh-Tokens
+await vorTagen(40, ablauf('session', abgelaufen.sessionId));
+await vorTagen(8, ablauf('session', ohnePerson.sessionId));
+await vorTagen(10, ablauf('session', neulich.sessionId));
+await vorTagen(8, anfrageMit(VERTIPPT));
+
+/** Was verschwinden soll, unabhängig vom Werkzeug bestimmt: Ereignis → Angabe. */
+const FAELLIG = new Map(
+  (
+    await sql(`
+      SELECT aggregate_id || '/' || sequence AS ereignis,
+             CASE aggregate_type WHEN 'user' THEN 'encodedHash' WHEN 'session' THEN 'user_agent'
+                                 WHEN 'oidc_session' THEN 'userAgent' ELSE 'login_hint' END AS angabe
+        FROM eventstore.events2
+       WHERE (${ereignis(friedas[0])}) OR (${ereignis(gerdas[0])}) OR (${ereignis(gerdas[1])})
+          OR (event_type = 'session.added' AND aggregate_id = ANY(${liste([damals.sessionId, abgelaufen.sessionId, ohnePerson.sessionId])}))
+          OR (event_type = 'oidc_session.added' AND ${tokenAblauf(damals.sessionId)})
+          OR (event_type = 'auth_request.added' AND ${anfrageMit(VERTIPPT)})`)
+  ).map((zeile) => [zeile.ereignis, zeile.angabe]),
+);
+pruefe(FAELLIG.size === 8, `Acht Ereignisse sind fällig (${FAELLIG.size})`);
+
+await warteBis('Alle Aufträge der beiden Konten erledigt', 420, async () => {
+  const auftraege = await sql(
+    `SELECT state IN ('completed', 'cancelled', 'discarded') AS erledigt FROM queue.river_job
+      WHERE args->'aggregate'->>'id' = ANY(${liste([frieda.id, gerda.id])})`,
+  );
+  return auftraege.length >= 3 && auftraege.every((auftrag) => auftrag.erledigt);
+});
+
+const ABGELAUFENES = {
+  'Friedas Hash aus der App': friedas[0].hash,
+  'Gerdas erster Hash': gerdas[0].hash,
+  'Gerdas zweiter Hash': gerdas[1].hash,
+  'IP-Adresse des alten Geräts': ALTES_GERAET.ip,
+  'Browser des alten Geräts': ALTES_GERAET.browser,
+  'Kennung des alten Geräts': frieda.fingerabdruck,
+  'fremde Adresse aus der alten Anfrage': VERTIPPT,
+};
+const BLEIBENDES = {
+  'Friedas gültiger Hash': friedas[1].hash,
+  'Gerdas dritter Hash (Frist läuft noch)': gerdas[2].hash,
+  'Gerdas gültiger Hash': gerdas[3].hash,
+  'IP-Adresse des jetzigen Geräts': JETZIGES_GERAET.ip,
+  'Browser des jetzigen Geräts': JETZIGES_GERAET.browser,
+  'Kennung des jetzigen Geräts': JETZIGES_GERAET.fingerabdruck,
+  'fremde Adresse aus der neuen Anfrage': EBEN_ERST,
+};
+await aendere('ANALYZE;');
+const vorDenFristen = await alles();
+for (const [was, wert] of Object.entries({ ...ABGELAUFENES, ...BLEIBENDES })) {
+  pruefe(stehtDrin(vorDenFristen, wert), `Vorher zu finden: ${was}`);
+}
+
+const [{ stand: standBestand }] = await sql(
+  'SELECT max(position)::text AS stand FROM eventstore.events2',
+);
+/** Alle Ereignisse bis hierher mit Inhalt und allem Übrigen. */
+const ereignisse = async () =>
+  new Map(
+    (
+      await sql(`
+        SELECT aggregate_id || '/' || sequence AS ereignis, payload AS inhalt, concat_ws('|', instance_id,
+                 aggregate_type, event_type, revision, created_at, creator, owner, position, in_tx_order) AS rest
+          FROM eventstore.events2 WHERE position <= ${standBestand}`)
+    ).map(({ ereignis: name, ...zeile }) => [name, zeile]),
+  );
+const vorherEreignisse = await ereignisse();
+const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** Die Namen aller Ereignisse, die nicht mehr so sind wie vor dem Lauf. */
+const veraendert = async () => {
+  const jetzt = await ereignisse();
+  const namen = [...vorherEreignisse.keys()].filter(
+    (name) => !gleich(jetzt.get(name), vorherEreignisse.get(name)),
+  );
+  return { jetzt, namen: jetzt.size === vorherEreignisse.size ? namen : ['andere Anzahl'] };
+};
+
+abschnitt('Fristen: Probe');
+const BESTAND = { SCHWAERZUNG_UMFANG: 'bestand' };
+const fristProbe = await werkzeug(BESTAND);
+const { zuAendern } = fristProbe.bericht;
+pruefe(fristProbe.code === 0, 'Probe ohne Hindernisse');
+pruefe(
+  gleich(zuAendern?.ereignisse, {
+    passwortHashes: 3,
+    sitzungen: 2,
+    token: 1,
+    sitzungenOhnePerson: 1,
+    anmeldeanfragen: 1,
+  }),
+  'Je Gruppe die erwartete Zahl',
+);
+pruefe(
+  zuAendern?.['projections.sessions8'] === 2 && zuAendern?.['projections.auth_requests'] === 1,
+  'dazu zwei Sitzungen und eine Anfrage in den Tabellen',
+);
+pruefe(zuAendern?.['queue.river_job'] >= 1, 'und die Meldung zum alten Passwortwechsel');
+const FRIST_ERNST = {
+  ...BESTAND,
+  SCHWAERZUNG_MODUS: 'schwaerzen',
+  SCHWAERZUNG_STICHTAG: String(fristProbe.bericht.stichtag),
+  SCHWAERZUNG_ERWARTET: String(zuAendern?.gesamt),
+};
+const fristFalsch = await werkzeug({ ...FRIST_ERNST, SCHWAERZUNG_ERWARTET: '7' });
+const { SCHWAERZUNG_STICHTAG: _stichtag, ...ohneStichtag } = FRIST_ERNST;
+const fristOhneStichtag = await werkzeug(ohneStichtag);
+pruefe(
+  fristFalsch.code === 1 && fristOhneStichtag.code === 1,
+  'Falsche Zahl und fehlender Stichtag brechen ab',
+);
+pruefe((await veraendert()).namen.length === 0, 'Bis hierher nichts geändert');
+
+abschnitt('Fristen: Ernstlauf, während ZITADEL läuft');
+const fristErnst = await werkzeug(FRIST_ERNST);
+pruefe(fristErnst.code === 0, 'Der Lauf geht durch');
+
+let refreshToken = laufend.tokens.refresh_token;
+/** Alles, was nach den Fristen gelten muss; läuft nach dem Neuaufbau ein zweites Mal. */
+async function nachDenFristen() {
+  const { jetzt, namen } = await veraendert();
+  pruefe(
+    gleich(namen.toSorted(), [...FAELLIG.keys()].toSorted()),
+    `Geändert sind genau die fälligen Ereignisse (${namen.length})`,
+  );
+  const nurDieAngabe = [...FAELLIG].every(([name, angabe]) => {
+    const { [angabe]: alt, ...vorher } = vorherEreignisse.get(name).inhalt;
+    const { [angabe]: neu, ...nachher } = jetzt.get(name)?.inhalt ?? {};
+    const ersetzt = angabe === 'encodedHash' ? neu === 'geschwaerzt' : neu === undefined;
+    const rest = (inhalt) => Object.entries(inhalt).toSorted();
+    return (
+      alt !== undefined &&
+      ersetzt &&
+      gleich(rest(vorher), rest(nachher)) &&
+      vorherEreignisse.get(name).rest === jetzt.get(name)?.rest
+    );
+  });
+  pruefe(nurDieAngabe, 'und an ihnen nur die eine Angabe');
+
+  const bestand = await alles();
+  for (const [was, wert] of Object.entries(ABGELAUFENES)) {
+    pruefe(!stehtDrin(bestand, wert), `Nicht mehr zu finden: ${was}`);
+  }
+  for (const [was, wert] of Object.entries(BLEIBENDES)) {
+    pruefe(stehtDrin(bestand, wert), `Weiter da: ${was}`);
+  }
+
+  pruefe((await sitzung(friedaHeute)).ok, 'Frieda meldet sich mit ihrem Passwort an');
+  pruefe(Boolean((await anmelden(friedaHeute, AIPFAD)).tokens.id_token), 'auch an einer App');
+  for (const [i, passwort] of gerdasPasswoerter.entries()) {
+    const gilt = i === gerdasPasswoerter.length - 1;
+    pruefe(
+      (await sitzung(gerda, passwort)).ok === gilt,
+      `Gerdas Passwort ${i + 1} ${gilt ? 'gilt' : 'gilt nicht'}`,
+    );
+  }
+  const [{ gesetzt }] = await sql(
+    `SELECT count(*)::int AS gesetzt FROM auth.users3
+      WHERE id = ANY(${liste([frieda.id, gerda.id])}) AND password_set`,
+  );
+  pruefe(gesetzt === 2, 'Für ZITADEL haben beide ein Passwort');
+
+  // Laufende Sitzung: Token erneuern und damit an einer weiteren App anmelden.
+  const erneuert = await token(HUB, { grant_type: 'refresh_token', refresh_token: refreshToken });
+  refreshToken = erneuert.refresh_token;
+  pruefe(Boolean(erneuert.access_token), 'Die laufende Anmeldung am Hub erneuert ihr Token');
+  const ohnePasswort = await anmeldeApp(
+    'POST',
+    `/v2/oidc/auth_requests/${await anfrage(AIPFAD, frieda.adresse)}`,
+    { session: { sessionId: laufend.sessionId, sessionToken: laufend.sessionToken } },
+  );
+  pruefe(ohnePasswort.ok, 'Die laufende Sitzung meldet ohne Passwort an einer weiteren App an');
+  const zeilen = await sql(
+    `SELECT id, user_agent_ip AS ip FROM projections.sessions8
+      WHERE id = ANY(${liste([abgelaufen.sessionId, ohnePerson.sessionId, laufend.sessionId])})`,
+  );
+  const ip = new Map(zeilen.map((zeile) => [zeile.id, zeile.ip]));
+  pruefe(
+    ip.get(laufend.sessionId) === JETZIGES_GERAET.ip &&
+      ip.get(abgelaufen.sessionId) === null &&
+      ip.get(ohnePerson.sessionId) === null,
+    'Nur die laufende Sitzung nennt noch ein Gerät',
+  );
+
+  const nochmal = await werkzeug(BESTAND);
+  pruefe(
+    nochmal.code === 0 && nochmal.bericht.zuAendern?.gesamt === 0,
+    'Zweiter Lauf: nichts mehr fällig',
+  );
+}
+await nachDenFristen();
+
+const fristAusgaben = [fristProbe, fristFalsch, fristOhneStichtag, fristErnst]
+  .map((l) => l.alles)
+  .join('\n')
+  .toLowerCase();
+pruefe(
+  [
+    ...Object.values({ ...ABGELAUFENES, ...BLEIBENDES }),
+    ...[frieda, gerda].flatMap((p) => [p.id, p.adresse]),
+    ...[damals, abgelaufen, ohnePerson, neulich, laufend].map((s) => s.sessionId),
+  ].every((wert) => !stehtDrin(fristAusgaben, wert)),
+  'Die Ausgabe des Werkzeugs nennt keinen Wert und keine Kennung',
+);
+
+// --- 5. Neuaufbau der Projektionen ------------------------------------------------------------------
 
 abschnitt('ZITADEL baut seine Tabellen aus den Ereignissen neu auf');
 // Erst zur Ruhe kommen lassen: Verpasst eine Projektion ein Ereignis, holt ZITADEL es
@@ -818,6 +1131,7 @@ await warteBis(
 
 abschnitt('Nach dem Neuaufbau gilt alles noch einmal');
 await nachSchwaerzung();
+await nachDenFristen();
 
 empfaenger.closeAllConnections();
 empfaenger.close();

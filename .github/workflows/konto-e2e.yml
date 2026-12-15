@@ -304,7 +304,7 @@ jobs:
             --rueckkanal-basis sqlpfad=http://host.docker.internal:3290 \
             --rueckkanal-basis hub=http://host.docker.internal:3290
 
-      - name: Probe der Schwärzung (Bedenkzeit, Schwärzen, Restsuche, Neuaufbau der Tabellen)
+      - name: Probe der Schwärzung (Bedenkzeit, Schwärzen, Fristen bestehender Konten, Neuaufbau der Tabellen)
         run: >-
           node konto/pruefung/schwaerzung-pruefung.mjs --basis http://localhost:8080
           --schluessel "$KONTO_E2E_DIR/einrichtung.pem" --geheim "$KONTO_E2E_DIR/geheim"

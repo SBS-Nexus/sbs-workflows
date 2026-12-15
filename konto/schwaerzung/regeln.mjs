@@ -179,6 +179,19 @@ const REGELN = new Map([
 export const neuerKontext = (kennung) => ({ kennung, geraete: new Map() });
 
 /**
+ * Hält an, wenn es für die Ereignisart oder die Angabe keine Regel gibt.
+ * `angabe` ist `null` bei einem Ereignis ohne Inhalt.
+ *
+ * @throws {OhneRegel}
+ */
+export function pruefeBekannt(art, angabe) {
+  const regeln = REGELN.get(art);
+  if (!regeln) throw new OhneRegel(art);
+  // Object.hasOwn: Eine Angabe namens „constructor“ ist unbekannt, nicht geerbt.
+  if (angabe !== null && !Object.hasOwn(regeln, angabe)) throw new OhneRegel(art, angabe);
+}
+
+/**
  * Was am Inhalt eines Ereignisses zu ändern ist: `weg` nennt Angaben zum
  * Entfernen, `ersatz` neue Werte. `null`, wenn nichts zu tun ist. Ein zweiter
  * Durchgang ändert nichts mehr. Alles andere fasst die Datenbank nicht an,
@@ -187,8 +200,8 @@ export const neuerKontext = (kennung) => ({ kennung, geraete: new Map() });
  * @throws {OhneRegel} bei unbekannter Ereignisart oder Angabe
  */
 export function schwaerze(art, inhalt, kontext) {
+  pruefeBekannt(art, null);
   const regeln = REGELN.get(art);
-  if (!regeln) throw new OhneRegel(art);
   if (inhalt === null || inhalt === undefined) return null;
   if (typeof inhalt !== 'object' || Array.isArray(inhalt))
     throw new OhneRegel(art, '(kein Objekt)');
@@ -196,8 +209,7 @@ export function schwaerze(art, inhalt, kontext) {
   const weg = [];
   const ersatz = {};
   for (const [angabe, wert] of Object.entries(inhalt)) {
-    // Object.hasOwn: Eine Angabe namens „constructor“ ist unbekannt, nicht geerbt.
-    if (!Object.hasOwn(regeln, angabe)) throw new OhneRegel(art, angabe);
+    pruefeBekannt(art, angabe);
     const regel = regeln[angabe];
     if (regel === BLEIBT) continue;
     if (regel === WEG) {
