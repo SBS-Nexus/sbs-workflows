@@ -62,20 +62,26 @@ export async function beschriftungen(nav: Locator): Promise<string[]> {
  * ihn in einem Bildaufbau startet, liefert `getComputedStyle` noch den alten
  * Wert. Direkt nach einem Seitenaufruf dauert das mitunter länger als zwei
  * Bildaufbauten. Endlose Animationen zählen nicht mit, sie enden nie.
+ *
+ * Bewusst nicht über `animation.finished`: Chromium löst das Versprechen erst
+ * beim nächsten Bildaufbau ein. Ruht die Seite, kommt keiner, und der Test
+ * wartet bis zum Zeitlimit, obwohl der Übergang längst beendet ist. Deshalb
+ * fordert die Schleife jedes Bild selbst an und liest den Zustand ab.
  */
 export async function uebergaengeAbwarten(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
+  await page.evaluate(async () => {
+    const laufenNoch = () =>
       document
         .getAnimations()
-        .filter(
+        .some(
           (animation) =>
             animation.playState === 'running' &&
             Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)),
-        )
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
+        );
+    while (laufenNoch()) {
+      await new Promise((weiter) => requestAnimationFrame(weiter));
+    }
+  });
 }
 
 /** Das fokussierte Element hat einen sichtbaren Rahmen und liegt sichtbar im Bild. */

@@ -119,7 +119,16 @@ test('eine verpasste Löschung wird in Hub und App nachgeholt, ohne Berechtigung
     expect(await anzahl('session_revocations WHERE sub = $1', userId)).toBe(1);
 
     // AIPfad nennt dem Hub beide, vorgemerkt wird nur das gelöschte Konto.
-    expect(await abgleich('apps')).toMatchObject({ geloescht: 1, vorgemerkt: { ai: 1 }, abbruch: null, fehler: [] });
+    // Eine Minute nach dem Start gleicht der laufende Hub selbst ab. Trifft er
+    // diesen Augenblick, hat er die Person schon vorgemerkt, vor oder während
+    // unseres Laufs. Entscheidend ist darum der Stand in AIPfad, unten gelesen.
+    const { geloescht, vorgemerkt, ...lauf } = await abgleich('apps');
+    expect(lauf).toMatchObject({ abbruch: null, fehler: [] });
+    expect([
+      { geloescht: 1, vorgemerkt: { ai: 1 } },
+      { geloescht: 1, vorgemerkt: { ai: 0 } },
+      { geloescht: 0, vorgemerkt: {} },
+    ]).toContainEqual({ geloescht, vorgemerkt });
     expect(await personLesen(userId)).toEqual({ email: `geloescht-${inAipfad.verpasst}@konto.invalid`, vorgemerkt: true });
     expect(await personLesen(bestaetigt.userId)).toMatchObject({ vorgemerkt: false });
     // Vorgemerkte nennt AIPfad nicht mehr; der nächste Lauf hat nichts zu tun.

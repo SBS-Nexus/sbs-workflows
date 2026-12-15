@@ -16,6 +16,7 @@ import {
   sichtbareHauptnavigation,
   stil,
   tabBis,
+  uebergaengeAbwarten,
 } from './shell-pruefung';
 
 /**
@@ -288,9 +289,15 @@ test('Dunkles Systemschema, Bewegung und Fokusfarbe der Shell; axe ohne schwere 
     const nav = await sichtbareHauptnavigation(page);
     const ruhig = nav.getByRole('link', { name: 'Lernen' });
     const aktiv = nav.getByRole('link', { name: 'Überblick' });
-    const flaeche = await stil(kopf, 'background-color');
+    /*
+     * Unter „Bewegung reduzieren" erreichen die Farben ihren Endstand erst nach
+     * einem 0,01-ms-Übergang (siehe `uebergaengeAbwarten`). Deshalb die
+     * Kopffläche wartend prüfen und erst danach die Kontraste messen.
+     */
     // Learning-OS-Tinte und -Papier aus dem Token-Vertrag (--los-ton-900, --los-surface).
-    expect(flaeche).toBe(schema === 'dark' ? 'rgb(21, 27, 25)' : 'rgb(251, 251, 246)');
+    const flaeche = schema === 'dark' ? 'rgb(21, 27, 25)' : 'rgb(251, 251, 246)';
+    await expect(kopf, `${schema}: Kopffläche`).toHaveCSS('background-color', flaeche);
+    await uebergaengeAbwarten(page);
     expect(
       kontrast(await stil(ruhig, 'color'), flaeche),
       `${schema}: ruhiger Eintrag`,
