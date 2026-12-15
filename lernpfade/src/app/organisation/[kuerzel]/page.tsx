@@ -91,7 +91,7 @@ export default async function OrganisationSeite({
         <ZweiterFaktorHinweis einrichten={zweiterFaktorAdresse(konto, person.email)} erneutAnmelden={anmeldeAdresse(hier, true)} />
         <section className="los-section" aria-labelledby="org-austreten">
           <h2 id="org-austreten">Mitgliedschaft</h2>
-          <VerlassenKnopf kuerzel={k.kuerzel} name={k.name} />
+          <VerlassenKnopf kuerzel={k.kuerzel} name={k.name} laedtEin />
         </section>
       </Rahmen>
     );
@@ -411,7 +411,7 @@ export default async function OrganisationSeite({
 
       <section className="los-section" aria-labelledby="org-austreten">
         <h2 id="org-austreten">Mitgliedschaft</h2>
-        <VerlassenKnopf kuerzel={k.kuerzel} name={k.name} />
+        <VerlassenKnopf kuerzel={k.kuerzel} name={k.name} laedtEin />
       </section>
     </Rahmen>
   );

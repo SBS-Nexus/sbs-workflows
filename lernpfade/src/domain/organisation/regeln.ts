@@ -61,6 +61,16 @@ export function darfEinladenAls(rolle: Rolle, neueRolle: Rolle): boolean {
   return darf(rolle, neueRolle === 'LEARNER' ? 'einladen.lernende' : 'einladen.leitung');
 }
 
+/**
+ * Gilt eine Einladung noch, gemessen an der Person, die sie erstellt hat? Nur
+ * solange diese Mitglied ist und mit ihrer heutigen Rolle so einladen dürfte:
+ * Ein Link trägt nie mehr Rechte als die Person, die für ihn steht. `null`:
+ * kein Mitglied mehr.
+ */
+export function erstellerDarfNoch(rolle: Rolle | null, eingeladenAls: Rolle): boolean {
+  return rolle !== null && darfEinladenAls(rolle, eingeladenAls);
+}
+
 /** Nur Lernende belegen einen Platz. */
 export function belegtPlatz(rolle: Rolle): boolean {
   return rolle === 'LEARNER';

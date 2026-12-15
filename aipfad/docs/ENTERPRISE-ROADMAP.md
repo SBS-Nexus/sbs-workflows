@@ -1081,6 +1081,24 @@ zwölf eingebaute Fehler machen je mindestens einen Test rot. Der Eintrag
 `invitation.created` im Prüfprotokoll nennt die Adresse weiterhin, bis er nach
 365 Tagen wegfällt.
 
+Einladungen enden mit ihrem Ersteller (15.12.2026; wann es live ist, steht im
+Betriebsprotokoll): Eine offene Einladung gilt nur, solange die Person, die sie
+erstellt hat, Mitglied ist und mit ihrer heutigen Rolle so einladen dürfte
+(`erstellerDarfNoch` in `lernpfade/src/domain/organisation/regeln.ts`).
+
+- **Zurückziehen:** Austritt, Entfernen, gelöschtes Konto und Rollenwechsel
+  setzen `revokedAt` in derselben Transaktion. Wird ein Admin zur Lehrkraft,
+  enden nur die Einladungen als Admin und Lehrkraft. Damit fällt auch die
+  gebundene Adresse weg. Ein beendeter Link lebt nicht wieder auf.
+- **Prüfen:** Einlösen, Vorschau und Übersicht sehen zusätzlich auf die heutige
+  Rolle des Erstellers. Einladen prüft sie unter der Sperre der Organisation
+  neu, damit keine Einladung neben einem gleichzeitigen Entfernen entsteht.
+- **Prüfprotokoll:** kein eigener Eintrag. Der Eintrag über Austritt, Entfernen,
+  Löschung oder Rollenwechsel nennt die Anzahl der beendeten Einladungen.
+
+Ohne Migration. Belege: `einladung-ersteller.integration.test.ts` und
+`regeln.test.ts`; 15 eingebaute Fehler machen je mindestens einen Test rot.
+
 ### E09A — Prüfstelle und Standardverweigerung · `ENT-B02` (Teil 1)
 
 **UMFANG** **Eine** zentrale Autorisierungsprüfung; Standard verweigert;

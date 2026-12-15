@@ -46,8 +46,8 @@ async function organisation(name = 'Muster GmbH', admin = ADA): Promise<OrgKonte
   return (await kontext(db, admin.sub, (a as { kuerzel: string }).kuerzel))!;
 }
 
-async function beitreten(k: OrgKontext, p: Person, rolle = 'LEARNER', teamId?: string): Promise<void> {
-  const e = await ladeEin(db, k, ADA, { rolle, maxNutzungen: 1, team: teamId });
+async function beitreten(k: OrgKontext, p: Person, rolle = 'LEARNER', teamId?: string, admin = ADA): Promise<void> {
+  const e = await ladeEin(db, k, admin, { rolle, maxNutzungen: 1, team: teamId });
   assert.equal(e.ok, true, JSON.stringify(e));
   assert.equal((await loeseEin(db, p, (e as { token: string }).token)).ok, true);
 }
@@ -87,7 +87,7 @@ test('aufnehmen nur aus der eigenen Organisation, nicht in archivierte Teams; do
   const k = await organisation();
   const fremd = await organisation('Andere AG', person(9, { zweiFaktoren: true }));
   await beitreten(k, person(2));
-  await beitreten(fremd, person(8), 'LEARNER');
+  await beitreten(fremd, person(8), 'LEARNER', undefined, person(9, { zweiFaktoren: true }));
   const t = await neuesTeam(k);
 
   assert.deepEqual(await fuegeHinzu(db, k, ADA, t.id, await mitgliedId('sub-2')), { ok: true });
