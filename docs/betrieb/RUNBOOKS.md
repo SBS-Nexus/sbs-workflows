@@ -1,6 +1,6 @@
 # Runbooks für den Betrieb
 
-Stand: 14. Dezember 2026 · Teil von E10 (`ENT-B12`)
+Stand: 15. Dezember 2026 · Teil von E10 (`ENT-B12`)
 
 Diese Seite ist für den Moment geschrieben, in dem etwas nicht stimmt. Jedes
 Runbook beginnt mit dem, was sofort zu tun ist; Hintergründe stehen in den
@@ -16,6 +16,7 @@ verlinkten Dokumenten. Jeder Eingriff in den Betrieb bekommt eine Zeile im
 | [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                     | ein Schlüssel ist bekannt geworden oder läuft ab                               |
 | [R6 Gelöschtes Konto im Hub](#r6-gelöschtes-konto-im-hub)           | Organisation ohne Admin, Abgleich bricht ab, Mitgliedschaft überlebt ihr Konto |
 | [R7 Gelöschtes Konto in den Apps](#r7-gelöschtes-konto-in-den-apps) | App-Abgleich meldet etwas, Konto versehentlich gelöscht                        |
+| [R8 Gelöschtes Konto schwärzen](#r8-gelöschtes-konto-schwärzen)     | ein Konto ist seit 14 Tagen gelöscht                                           |
 
 ## Die Landschaft
 
@@ -97,7 +98,8 @@ railway api 'mutation($input: VariableCollectionUpsertInput!) { variableCollecti
 **ZITADEL selbst aktualisieren** (`konto`, Image mit Digest) ist kein normales
 Ausrollen: ZITADEL baut beim Start seine Datenbank um, ein Zurück auf das alte
 Image ist danach nicht sicher. Nur mit frischer Sicherung von `konto-db`,
-vorher die Versionshinweise lesen, Masterkey bereithalten.
+vorher die Versionshinweise lesen, Masterkey bereithalten und die Regeln der
+Schwärzung gegen die neue Version prüfen (R8).
 
 ## R2 Zurücknehmen
 
@@ -265,11 +267,11 @@ Sicherungen entstehen und wie die Wiederherstellung geprobt wird, steht in
 
 **Folgen je Datenbank**
 
-| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen. Der Konto-Abgleich trifft diese nicht, er meldet sie nur (R6, R7). Konten, die danach gelöscht wurden, sind im Konto wieder da und dort erneut zu löschen; ihre Kennungen stehen in den Apps bei den Vormerkungen seit dem Zeitpunkt (`SELECT "authSubject" FROM users WHERE "kontoEntferntAm" >= '<Zeitpunkt>';`). |
-| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen. Mitgliedschaften seither gelöschter Konten sind wieder da: Der Konto-Abgleich beendet sie, bei auffällig vielen bricht er ab (R6).                                                                                                                                                                                      |
-| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter. Seither gelöschte Konten stehen wieder mit Name und Adresse da: Der App-Abgleich merkt sie binnen sechs Stunden vor, bei auffällig vielen bricht er ab (R7).                                                                                                                                               |
+| Datenbank                                  | Was nach dem Sicherungszeitpunkt fehlt                                                 | Folgeschritte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `konto-db`                                 | neue Konten, Passwortwechsel, zweite Faktoren, Sperren                                 | Masterkey muss zum Stand passen. Konten, die danach entstanden, gibt es in Hub und Apps noch, im Konto nicht mehr: Betroffene registrieren sich neu und bekommen eine neue Kennung; alte Zuordnungen in Hub und Apps prüfen und auflösen. Der Konto-Abgleich trifft diese nicht, er meldet sie nur (R6, R7). Konten, die danach gelöscht wurden, sind im Konto wieder da und dort erneut zu löschen; ihre Kennungen stehen in den Apps bei den Vormerkungen seit dem Zeitpunkt (`SELECT "authSubject" FROM users WHERE "kontoEntferntAm" >= '<Zeitpunkt>';`). Auch die Schwärzungen seit dem Zeitpunkt sind verloren: R8 wiederholen. |
+| `lernpfade-db`                             | Organisationen, Mitgliedschaften, Teams, Lernpläne, Abos, Prüfprotokoll, Sperrvermerke | Stripe ist für Abos maßgeblich: Ereignisse seit dem Zeitpunkt im Stripe-Dashboard erneut senden und Abos abgleichen. Sperrvermerke werden nicht erneut geschickt: `HUB_SESSION_SECRET` tauschen (R5), das beendet alle Hub-Sitzungen. Mitgliedschaften seither gelöschter Konten sind wieder da: Der Konto-Abgleich beendet sie, bei auffällig vielen bricht er ab (R6).                                                                                                                                                                                                                                                              |
+| `aipfad-db`, `pythonpfad-db`, `sqlpfad-db` | Lernfortschritt, Abgaben, Sitzungen, Prüfereignisse (AIPfad)                           | Konten entstehen bei der nächsten Anmeldung über das gemeinsame Konto neu. Sitzungen und Sperren seit dem Zeitpunkt fehlen: alle Sitzungen beenden (`DELETE FROM auth_sessions;`), die Anmeldung über das Konto läuft danach ohne Passwort weiter. Seither gelöschte Konten stehen wieder mit Name und Adresse da: Der App-Abgleich merkt sie binnen sechs Stunden vor, bei auffällig vielen bricht er ab (R7).                                                                                                                                                                                                                       |
 
 Der Ausgang zählt als Datenpanne im Sinne von R3, wenn Daten von Kunden
 verloren sind.
@@ -508,7 +510,8 @@ Testdatenbank geprüft, der ganze Weg ist noch nicht geübt. **Nur mit Freigabe:
 2. Beide Kennungen bestimmen. Die neue ist die Benutzer-ID des Kontos mit dieser
    bestätigten Adresse. Die alte steht in den Ereignissen von ZITADEL: das
    `user.removed` aus dem genannten Zeitraum, dessen Person zuletzt genau diese
-   Adresse trug. Passt keine oder passen mehrere, abbrechen.
+   Adresse trug. Passt keine oder passen mehrere, abbrechen. Nach der Schwärzung
+   (R8) ist die Adresse dort nicht mehr zu finden und dieser Weg zu Ende.
 3. In jeder der drei App-Datenbanken:
 
    ```sql
@@ -536,3 +539,92 @@ Testdatenbank geprüft, der ganze Weg ist noch nicht geübt. **Nur mit Freigabe:
 
 Mitgliedschaften in Organisationen kommen so nicht zurück. Dafür braucht die
 Person eine neue Einladung.
+
+## R8 Gelöschtes Konto schwärzen
+
+Löscht ZITADEL ein Konto, hängt es nur das Ereignis `user.removed` an. Was vorher
+geschah, bleibt in seinem Ereignisspeicher stehen, mit Namen, Adresse,
+Passwort-Hash und Angaben zum Gerät. Einen eigenen Weg, das zu entfernen, hat
+ZITADEL v4.20.5 nicht: `AuditLogRetention` blendet alte Ereignisse nur aus. Das
+Werkzeug `konto/schwaerzung/` ersetzt oder entfernt diese Angaben, frühestens
+14 Tage nach der Löschung.
+
+**Danach bleibt** je Ereignis die Art, der Zeitpunkt, die zufällige Kennung der
+Person und ihrer Sitzungen und die App, an der sie sich angemeldet hat. Name und
+Adresse sind Platzhalter. `user.removed` bleibt das jüngste Ereignis, deshalb
+belegt der Konto-Abgleich (R6, R7) die Löschung weiter.
+
+### Wer macht wann was?
+
+| Wann                              | Wer                                 | Was                                                                                                                                               |
+| --------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anfrage zur Löschung              | Betrieb                             | Person über ihre Kontoadresse bestätigen lassen, Konto in der Konsole löschen, Termin für Tag 15 notieren, ohne Namen und Kennung                 |
+| Tag 0 bis 14                      | –                                   | Bedenkzeit wie beim Lernstand in den Apps: Ein versehentlich gelöschtes Konto lässt sich nach R7 zuordnen. Das Werkzeug rührt die Person nicht an |
+| ab Tag 15, spätestens Tag 21      | Betrieb                             | Probe, Zahl vergleichen, Freigabe einholen                                                                                                        |
+| am selben Tag                     | Betriebsverantwortung, dann Betrieb | Freigabe mit der Zahl aus der Probe, dann der Ernstlauf                                                                                           |
+| nach jeder Wiederherstellung (R4) | Betrieb                             | Probe am selben Tag, siehe unten                                                                                                                  |
+| vor jedem Update von ZITADEL      | wer das Update baut                 | Job „Schwärzung gelöschter Konten“ in `konto-e2e.yml` mit der neuen Version laufen lassen und die neuen Ereignisarten in `regeln.mjs` einordnen   |
+
+Tag 21 hält die Monatsfrist für Anfragen ein (Art. 12 Abs. 3 DSGVO), wenn das
+Konto innerhalb einer Woche nach der Anfrage gelöscht wird.
+
+**Gesperrt bis zur gelungenen Wiederherstellungsprobe** ([`SICHERUNG.md`](SICHERUNG.md)):
+Die Schwärzung lässt sich nicht zurücknehmen. Bis dahin ist nur die Probe erlaubt.
+
+### Ausführen
+
+1. **Dienst anlegen.** Befristeter Railway-Dienst `konto-schwaerzung` im selben
+   Projekt: `rootDirectory` `/konto`, `dockerfilePath` `schwaerzung/Dockerfile`,
+   Neustart `NEVER`, keine öffentliche Adresse. Variablen:
+   `SCHWAERZUNG_DB` als Referenz `${{konto-db.DATABASE_URL}}` (privates Netz) und
+   `SCHWAERZUNG_MODUS=probe`. Wie in R1 erst die Variablen mit `skipDeploys`, dann
+   den gemergten Stand über seinen Commit ausrollen.
+2. **Probe lesen.** Sie ändert nichts und steht als JSON im Protokoll des Dienstes,
+   nur mit Zahlen. Weiter geht es nur, wenn `hindernisse` leer ist und
+   `personen.offen` zu den notierten Terminen passt. Ist die Zahl höher, wurde
+   ein Konto gelöscht, von dem niemand weiß: erst klären.
+3. **Freigabe** der Betriebsverantwortung mit genau dieser Zahl. Keine eigene
+   Sicherung davor anlegen: Die tägliche reicht, und jede weitere enthielte die
+   Angaben noch einmal.
+4. **Schwärzen:** `SCHWAERZUNG_MODUS=schwaerzen` und `SCHWAERZUNG_ERWARTET=<Zahl>`
+   setzen, denselben Commit erneut ausrollen. Das Konto läuft weiter; am Ende
+   sperrt das Aufräumen einzelne Tabellen für Sekunden, Anmeldungen warten so
+   lange. Ruhige Uhrzeit wählen.
+5. **Prüfen:** `ergebnis` lautet „<Zahl> geschwärzt, keine Reste“. Das Werkzeug hat
+   dann jede Tabelle nach Adressen, Telefonnummer und Passwort-Hashes der Person
+   durchsucht. Danach einmal selbst anmelden.
+6. **Dienst löschen**, Zeile im Betriebsprotokoll: Zahl der Personen und Commit,
+   kein Name, keine Kennung.
+
+### Das Werkzeug hält an
+
+Ein Hindernis bei einer Person hält den ganzen Lauf an, bevor etwas geschrieben
+ist. Jede Person hat eine eigene Transaktion; die Meldungen nennen nie Werte.
+
+| Meldung                                                             | Bedeutet                                                                      | Tun                                                                                                                                        |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ohne Regel: …`, `nicht genutzter Anmeldeweg: …`                    | ZITADEL schreibt etwas, wofür es keine Regel gibt, etwa nach einem Update     | Im Quelltext der laufenden Version nachsehen, was darin steht, Regel und Test in `konto/schwaerzung/` ergänzen, per PR                     |
+| `offener Auftrag in queue.river_job`                                | Mail oder Meldung an eine App steht noch aus                                  | Zehn Minuten warten, Probe wiederholen. Bleibt es dabei: R3, die App oder der Mailversand antwortet nicht                                  |
+| `Zeile in eventstore.fields`, `Konto ohne bekanntes Anlageereignis` | Die Daten sehen anders aus, als das Werkzeug erwartet                         | Nicht von Hand ändern. Ursache klären, Werkzeug anpassen                                                                                   |
+| `erwartet …, offen …: nichts geändert`                              | Seit der Probe ist eine Person fällig geworden oder schon geschwärzt          | Neue Probe, neue Freigabe                                                                                                                  |
+| `Reste gefunden, nichts geändert`                                   | Ein Wert der Person steht auch in einer Tabelle, die das Werkzeug nicht kennt | Die genannte Tabelle ansehen, Werkzeug anpassen. Diese Person ist unverändert                                                              |
+| `… geschwärzt, dann Abbruch` mit `Datenbankfehler` oder `pg_stats`  | Die genannte Zahl ist erledigt, der Rest oder das Aufräumen fehlt             | Probe wiederholen und mit deren Zahl neu starten, auch wenn sie 0 ist: Das holt das Aufräumen nach. `55P03` heißt, eine Tabelle war belegt |
+
+### Was in Sicherungen bleibt
+
+Sicherungen von `konto-db` aus der Zeit vor der Schwärzung enthalten die Angaben
+weiter und lassen sich nicht einzeln ändern. Sie laufen von selbst aus: tägliche
+nach 6, wöchentliche nach 27 und monatliche nach 89 Tagen, Point-in-Time
+Recovery nach etwa vier Wochen. **Spätestens 89 Tage nach der Schwärzung** ist die
+letzte Kopie weg, also gut dreieinhalb Monate nach der Löschung. Das gilt nur, wenn
+
+- von Hand angelegte Sicherungen und nach R4 abgehängte Laufwerke von `konto-db`
+  binnen derselben 89 Tage gelöscht werden, denn für sie gibt es keinen
+  Zeitplan, und
+- eine Wiederherstellung die Angaben nicht zurückholt: Nach R4 am selben Tag die
+  Probe laufen lassen. Konten, deren Löschung im wiederhergestellten Stand steht,
+  zählt sie wieder als offen, sobald deren 14 Tage um sind. Konten, die danach
+  gelöscht wurden, sind erneut zu löschen; ihre Bedenkzeit beginnt neu.
+
+Die Protokolle der Dienste gehören nicht dazu, sie laufen nach höchstens 30 Tagen
+aus.

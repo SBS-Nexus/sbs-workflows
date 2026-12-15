@@ -39,13 +39,21 @@ jobs:
           npm ci
           npm test
 
+      - name: Schwärzung – Regeln
+        working-directory: konto/schwaerzung
+        run: |
+          npm ci
+          npm test
+
       - name: Einrichtungsskript und Texte laden
         run: |
           node --check konto/einrichtung/einrichten.mjs
           node --check konto/einrichtung/zugang.mjs
           node --check konto/pruefung/testkonten.mjs
           node --check konto/pruefung/uebernahme-pruefung.mjs
+          node --check konto/pruefung/schwaerzung-pruefung.mjs
           node --check konto/uebernahme/uebernahme.mjs
+          node --check konto/schwaerzung/schwaerzen.mjs
           bash -n konto/pruefung/e2e/starte.sh
           node -e 'import("./konto/einrichtung/texte.mjs").then((m) => { for (const [s, t] of Object.entries(m.NACHRICHTEN)) for (const [k, v] of Object.entries(t)) for (const f of ["title", "subject", "text", "buttonText"]) if (!v[f]) throw new Error(`${s}/${k}: ${f} fehlt`); })'
 
@@ -81,3 +89,14 @@ jobs:
       # Kontext ist konto/, wie im Railway-Job (rootDirectory /konto).
       - name: Image bauen
         run: docker build --file konto/uebernahme/Dockerfile --tag konto-uebernahme:ci konto
+
+  schwaerzung:
+    name: konto-schwaerzung – Job-Image bauen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      # Kontext ist konto/, wie im Railway-Job (rootDirectory /konto).
+      - name: Image bauen
+        run: docker build --file konto/schwaerzung/Dockerfile --tag konto-schwaerzung:ci konto

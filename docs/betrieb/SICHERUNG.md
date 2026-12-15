@@ -20,8 +20,9 @@ Hand noch Zeitpläne. Geprüft über die Railway-API, je Datenbank:
 | `sqlpfad-db`    | 18       | 170 MB                     | keine       | keine     | aus                    |
 
 Ein Datenverlust heute wäre endgültig. Deshalb bleiben bis zur Probe gesperrt:
-der Ernstlauf der Aufbewahrung (`RETENTION_MODE=execute`, E6.5) und das
-Löschen von Konten (`FEATURE_KONTO_LOESCHEN`, E04C).
+der Ernstlauf der Aufbewahrung (`RETENTION_MODE=execute`, E6.5), das
+Löschen von Konten (`FEATURE_KONTO_LOESCHEN`, E04C) und die Schwärzung
+gelöschter Konten im gemeinsamen Konto ([R8](RUNBOOKS.md#r8-gelöschtes-konto-schwärzen)).
 
 Bewusst ohne Sicherung:
 
@@ -58,7 +59,7 @@ Betriebsverantwortung selbst um. Danach, in dieser Reihenfolge:
    einem **neuen** Dienst neben dem alten, etwa vier Wochen zurück. Abgerechnet
    wird über die vorhandenen Zähler für Speicher, ohne eigene Gebühr.
 4. **Die Probe** nach dem Abschnitt unten.
-5. Danach erst die Freigaben, die auf Sicherungen warten (E6.5, E04C).
+5. Danach erst die Freigaben, die auf Sicherungen warten (E6.5, E04C, R8).
 
 ### Offene Entscheidung: eine Kopie außerhalb von Railway
 
