@@ -21,8 +21,9 @@ Hand noch Zeitpläne. Geprüft über die Railway-API, je Datenbank:
 
 Ein Datenverlust heute wäre endgültig. Deshalb bleiben bis zur Probe gesperrt:
 der Ernstlauf der Aufbewahrung (`RETENTION_MODE=execute`, E6.5), das
-Löschen von Konten (`FEATURE_KONTO_LOESCHEN`, E04C) und die Schwärzung
-gelöschter Konten im gemeinsamen Konto ([R8](RUNBOOKS.md#r8-gelöschtes-konto-schwärzen)).
+Löschen von Konten (`FEATURE_KONTO_LOESCHEN`, E04C) und im gemeinsamen Konto
+die Schwärzung gelöschter Konten samt den Fristen bestehender
+([R8](RUNBOOKS.md#r8-gelöschtes-konto-schwärzen)).
 
 Bewusst ohne Sicherung:
 

@@ -2,9 +2,9 @@
   "name": "lernpfade-konto-schwaerzung",
   "private": true,
   "type": "module",
-  "description": "Schwärzt die Ereignisse gelöschter Konten im Ereignisspeicher von ZITADEL",
+  "description": "Schwärzt gelöschte Konten und abgelaufene Angaben bestehender im Ereignisspeicher von ZITADEL",
   "scripts": {
-    "test": "node --test regeln.test.mjs"
+    "test": "node --test regeln.test.mjs fristen.test.mjs"
   },
   "dependencies": {
     "pg": "8.22.0"

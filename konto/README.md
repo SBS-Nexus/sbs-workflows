@@ -141,8 +141,17 @@ Ereignisspeicher von ZITADEL. Wer das wann ausführt, steht in
 - Geprobt wird mit `konto/pruefung/schwaerzung-pruefung.mjs` gegen
   `konto/pruefung/e2e`, Job „Schwärzung gelöschter Konten“ in `konto-e2e.yml`.
 
+Mit `SCHWAERZUNG_UMFANG=bestand` gilt dasselbe Werkzeug den Konten, die es weiter
+gibt: Es entfernt ersetzte Passwort-Hashes, Geräteangaben beendeter Sitzungen und
+Adressen aus Anmeldungen, die nie zustande kamen. `fristen.mjs` legt fest, ab wann,
+`bestand.mjs` liest und schreibt. Statt der Personen zählt die Probe Ereignisse und
+nennt einen Stichtag; der Ernstlauf braucht beides (`SCHWAERZUNG_STICHTAG`).
+
 ## Fristen
 
+- **Bestehende Konten:** einmal im Monat abgelaufene Angaben entfernen: ersetzte
+  Passwort-Hashes nach 7 Tagen, Geräteangaben beendeter Sitzungen nach 30, nie
+  zustande gekommene Anmeldungen nach 7 (`docs/betrieb/RUNBOOKS.md`, R8).
 - **Gelöschte Konten:** ab dem 15. Tag nach der Löschung schwärzen, spätestens am 21. (`docs/betrieb/RUNBOOKS.md`, R8).
 - **Token der Anmelde-App:** läuft zwei Jahre nach der Einrichtung ab (Datum
   gibt das Skript aus). Rechtzeitig mit `--login-token-erneuern` ersetzen, den

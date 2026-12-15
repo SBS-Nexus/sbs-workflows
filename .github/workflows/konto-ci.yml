@@ -54,6 +54,8 @@ jobs:
           node --check konto/pruefung/schwaerzung-pruefung.mjs
           node --check konto/uebernahme/uebernahme.mjs
           node --check konto/schwaerzung/schwaerzen.mjs
+          node --check konto/schwaerzung/bestand.mjs
+          node --check konto/schwaerzung/datenbank.mjs
           bash -n konto/pruefung/e2e/starte.sh
           node -e 'import("./konto/einrichtung/texte.mjs").then((m) => { for (const [s, t] of Object.entries(m.NACHRICHTEN)) for (const [k, v] of Object.entries(t)) for (const f of ["title", "subject", "text", "buttonText"]) if (!v[f]) throw new Error(`${s}/${k}: ${f} fehlt`); })'
 
