@@ -16,7 +16,7 @@ verlinkten Dokumenten. Jeder Eingriff in den Betrieb bekommt eine Zeile im
 | [R5 Geheimnis tauschen](#r5-geheimnis-tauschen)                     | ein Schlüssel ist bekannt geworden oder läuft ab                               |
 | [R6 Gelöschtes Konto im Hub](#r6-gelöschtes-konto-im-hub)           | Organisation ohne Admin, Abgleich bricht ab, Mitgliedschaft überlebt ihr Konto |
 | [R7 Gelöschtes Konto in den Apps](#r7-gelöschtes-konto-in-den-apps) | App-Abgleich meldet etwas, Konto versehentlich gelöscht                        |
-| [R8 Gelöschtes Konto schwärzen](#r8-gelöschtes-konto-schwärzen)     | ein Konto ist seit 14 Tagen gelöscht                                           |
+| [R8 Gelöschtes Konto schwärzen](#r8-gelöschtes-konto-schwärzen)     | ein Konto ist seit 14 Tagen gelöscht; monatlich die Fristen bestehender Konten |
 
 ## Die Landschaft
 
@@ -563,6 +563,7 @@ belegt der Konto-Abgleich (R6, R7) die Löschung weiter.
 | ab Tag 15, spätestens Tag 21      | Betrieb                             | Probe, Zahl vergleichen, Freigabe einholen                                                                                                        |
 | am selben Tag                     | Betriebsverantwortung, dann Betrieb | Freigabe mit der Zahl aus der Probe, dann der Ernstlauf                                                                                           |
 | nach jeder Wiederherstellung (R4) | Betrieb                             | Probe am selben Tag, siehe unten                                                                                                                  |
+| einmal im Monat                   | Betrieb, mit derselben Freigabe     | [Fristen bestehender Konten](#fristen-bestehender-konten)                                                                                         |
 | vor jedem Update von ZITADEL      | wer das Update baut                 | Job „Schwärzung gelöschter Konten“ in `konto-e2e.yml` mit der neuen Version laufen lassen und die neuen Ereignisarten in `regeln.mjs` einordnen   |
 
 Tag 21 hält die Monatsfrist für Anfragen ein (Art. 12 Abs. 3 DSGVO), wenn das
@@ -609,6 +610,63 @@ ist. Jede Person hat eine eigene Transaktion; die Meldungen nennen nie Werte.
 | `erwartet …, offen …: nichts geändert`                              | Seit der Probe ist eine Person fällig geworden oder schon geschwärzt          | Neue Probe, neue Freigabe                                                                                                                  |
 | `Reste gefunden, nichts geändert`                                   | Ein Wert der Person steht auch in einer Tabelle, die das Werkzeug nicht kennt | Die genannte Tabelle ansehen, Werkzeug anpassen. Diese Person ist unverändert                                                              |
 | `… geschwärzt, dann Abbruch` mit `Datenbankfehler` oder `pg_stats`  | Die genannte Zahl ist erledigt, der Rest oder das Aufräumen fehlt             | Probe wiederholen und mit deren Zahl neu starten, auch wenn sie 0 ist: Das holt das Aufräumen nach. `55P03` heißt, eine Tabelle war belegt |
+
+### Fristen bestehender Konten
+
+Auch bei Konten, die es weiter gibt, sammelt sich im Ereignisspeicher etwas an,
+das niemand mehr braucht. Dasselbe Werkzeug entfernt es mit
+`SCHWAERZUNG_UMFANG=bestand`. Ohne diese Angabe gilt `geloescht`, also alles oben.
+
+| Was                                                                       | Frist   | Beginnt                                                                      | Warum so lange                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Passwort-Hash, den ein neuerer ersetzt hat                                | 7 Tage  | mit dem Ersetzen                                                             | Er dient nichts mehr, auch nicht der Missbrauchserkennung: Dass und wann gewechselt wurde, bleibt stehen. Die Woche ist nur Abstand zum laufenden Betrieb                                                                  |
+| IP-Adresse und Browser einer beendeten Sitzung und der Token daraus       | 30 Tage | mit Abmeldung oder Ablauf; bei Token, wenn auch das Erneuern nicht mehr geht | Wer einen fremden Zugriff bemerkt, meldet ihn meist binnen Wochen. Dann zeigen sie, von wo er kam. Die Protokolle der Dienste reichen auch nur 30 Tage zurück, danach gibt es nichts mehr, womit man sie abgleichen könnte |
+| dasselbe bei einer Sitzung, in der sich niemand angemeldet hat            | 7 Tage  | mit dem letzten Ereignis, nie vor dem Ablauf                                 | Die Woche reicht, um eine Störung oder gehäufte Fehlversuche zu untersuchen. Einen Vorfall, den eine Person melden könnte, gibt es nicht                                                                                   |
+| eingegebene Adresse in einer Anmeldeanfrage, die nie zur Anmeldung führte | 7 Tage  | mit dem letzten Ereignis                                                     | Wie oben. Dazu kommt: Die Adresse kann jemandem gehören, der hier gar kein Konto hat                                                                                                                                       |
+
+**Unberührt bleiben** das gültige Passwort, laufende Sitzungen und Token, die Art und
+der Zeitpunkt jedes Ereignisses und gelöschte Konten (für sie gilt die Bedenkzeit
+oben). Am Quelltext von v4.20.5 geprüft und in `konto-e2e.yml` gegen einen echten
+ZITADEL belegt:
+
+- Eine **Passworthistorie** gibt es nicht. ZITADEL prüft nur gegen den jüngsten
+  Hash; der neue darf auch heute schon einem früheren gleichen.
+- Bei **laufenden Sitzungen** liegt das Ende in der Zukunft, ihre Frist hat also noch
+  nicht begonnen. Eine beendete nimmt ZITADEL nicht wieder auf, und zum Erneuern
+  eines Tokens liest es IP-Adresse und Browser nicht.
+- **Neuaufbau der Tabellen:** Gerät und eingegebene Adresse dürfen fehlen. Beim Hash
+  steht ein Platzhalter, weil ZITADEL daran erkennt, ob ein Konto ein Passwort hat.
+  Anmelden kann sich damit niemand.
+
+**Wann:** einmal im Monat, am besten zusammen mit einer fälligen Schwärzung. Eine
+Angabe ist also spätestens einen Monat nach Ablauf ihrer Frist weg, in Sicherungen
+89 Tage später. Es gelten dieselben Sperren und dieselbe Freigabe wie oben: **kein
+Ernstlauf vor der gelungenen Wiederherstellungsprobe.**
+
+**Ausführen** wie oben, mit diesen Unterschieden:
+
+1. Zusätzlich `SCHWAERZUNG_UMFANG=bestand` setzen. Ein Lauf erledigt nur einen Umfang.
+2. In der Probe zählen `zuAendern.gesamt` und `stichtag`. `fristLaeuft` nennt, was noch
+   wartet, `sitzungenOhneAblauf` Sitzungen, die ohne Abmeldung nie enden. Die Anmelde-App
+   gibt jeder Sitzung einen Ablauf mit; steht dort etwas anderes als 0, hat sie jemand an
+   ihr vorbei angelegt.
+3. Für den Ernstlauf beides unverändert übernehmen: `SCHWAERZUNG_ERWARTET=<gesamt>` und
+   `SCHWAERZUNG_STICHTAG=<stichtag>`. So ändert er genau das, was freigegeben ist, auch wenn
+   inzwischen weitere Fristen abgelaufen sind.
+4. `ergebnis` lautet „<Zahl> geändert, keine Reste“. Alles geschieht in einer
+   Transaktion: ganz oder gar nicht. Danach selbst an- und abmelden.
+5. Beim Löschen des Dienstes nur Zahlen und Commit ins Betriebsprotokoll.
+
+Meldungen, die es nur hier gibt:
+
+| Meldung                                                                                         | Bedeutet                                                                | Tun                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `ohne Regel: … (ohne Frist)`                                                                    | Hash, Gerät oder Adresse steht in einem Ereignis, wo sie hier nie stand | Im Quelltext nachsehen, ob die Angabe dort noch gebraucht wird, Frist in `fristen.mjs` ergänzen                                        |
+| `Tabelle ohne Regel: …`, `Tabelle fehlt: …`                                                     | ZITADEL hat nach einem Update eine Tabelle neu angelegt                 | Neuen Namen in `bestand.mjs` eintragen, die Probe in CI laufen lassen                                                                  |
+| `Reihenfolge der Passwort-Hashes nicht eindeutig`, `Jüngster Passwort-Hash ist ein Platzhalter` | Es steht nicht fest, welches Passwort gilt                              | Nicht weiterlaufen lassen. Beim Platzhalter kann sich die Person nicht anmelden: Passwort zurücksetzen lassen, dann die Ursache klären |
+| `Dauer nicht lesbar`, `Anfang eines Ablaufs fehlt`                                              | Ein Ablauf sieht anders aus als erwartet                                | Nicht von Hand ändern. Ursache klären, Werkzeug anpassen                                                                               |
+| `erwartet …, offen …`, `seit der Zählung verändert`                                             | Zahl oder Stichtag stammen nicht aus derselben Probe                    | Neue Probe, neue Freigabe                                                                                                              |
+| `Datenbankfehler 40001`                                                                         | ZITADEL hat im selben Moment dieselbe Zeile geändert                    | Nichts geändert. Mit denselben Angaben noch einmal starten                                                                             |
 
 ### Was in Sicherungen bleibt
 
