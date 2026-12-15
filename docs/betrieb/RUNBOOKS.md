@@ -621,7 +621,7 @@ das niemand mehr braucht. Dasselbe Werkzeug entfernt es mit
 | ------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Passwort-Hash, den ein neuerer ersetzt hat                                | 7 Tage  | mit dem Ersetzen                                                             | Er dient nichts mehr, auch nicht der Missbrauchserkennung: Dass und wann gewechselt wurde, bleibt stehen. Die Woche ist nur Abstand zum laufenden Betrieb                                                                  |
 | IP-Adresse und Browser einer beendeten Sitzung und der Token daraus       | 30 Tage | mit Abmeldung oder Ablauf; bei Token, wenn auch das Erneuern nicht mehr geht | Wer einen fremden Zugriff bemerkt, meldet ihn meist binnen Wochen. Dann zeigen sie, von wo er kam. Die Protokolle der Dienste reichen auch nur 30 Tage zurück, danach gibt es nichts mehr, womit man sie abgleichen könnte |
-| dasselbe bei einer Sitzung, in der sich niemand angemeldet hat            | 7 Tage  | mit dem letzten Ereignis, nie vor dem Ablauf                                 | Die Woche reicht, um eine Störung oder gehäufte Fehlversuche zu untersuchen. Einen Vorfall, den eine Person melden könnte, gibt es nicht                                                                                   |
+| dasselbe bei einer Sitzung, zu der kein Konto feststeht                   | 7 Tage  | mit dem letzten Ereignis, nie vor dem Ablauf                                 | Die Woche reicht, um eine Störung oder gehäufte Fehlversuche zu untersuchen. Einen Vorfall, den eine Person melden könnte, gibt es nicht                                                                                   |
 | eingegebene Adresse in einer Anmeldeanfrage, die nie zur Anmeldung führte | 7 Tage  | mit dem letzten Ereignis                                                     | Wie oben. Dazu kommt: Die Adresse kann jemandem gehören, der hier gar kein Konto hat                                                                                                                                       |
 
 **Unberührt bleiben** das gültige Passwort, laufende Sitzungen und Token, die Art und
@@ -634,6 +634,9 @@ ZITADEL belegt:
 - Bei **laufenden Sitzungen** liegt das Ende in der Zukunft, ihre Frist hat also noch
   nicht begonnen. Eine beendete nimmt ZITADEL nicht wieder auf, und zum Erneuern
   eines Tokens liest es IP-Adresse und Browser nicht.
+- Auch eine **abgebrochene Anmeldung** kann eine Sitzung hinterlassen, etwa wenn jemand
+  die Abfrage seines Passkeys schließt. Steht das Konto dazu fest, gelten die 30 Tage: Die
+  Person könnte den Versuch melden.
 - **Neuaufbau der Tabellen:** Gerät und eingegebene Adresse dürfen fehlen. Beim Hash
   steht ein Platzhalter, weil ZITADEL daran erkennt, ob ein Konto ein Passwort hat.
   Anmelden kann sich damit niemand.
