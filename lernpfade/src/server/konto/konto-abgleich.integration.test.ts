@@ -210,6 +210,7 @@ async function bestand() {
   return {
     mitgliedschaften: await db.membership.findMany({ orderBy: { id: 'asc' } }),
     teams: await db.teamMembership.findMany({ orderBy: { id: 'asc' } }),
+    anfragen: await db.offerRequest.findMany({ orderBy: { id: 'asc' } }),
     protokoll: await db.auditEntry.findMany({ orderBy: { id: 'asc' } }),
     vermerke: await db.sessionRevocation.findMany({ orderBy: { sub: 'asc' } }),
   };
@@ -266,6 +267,43 @@ test('eine verpasste Löschung wird nachgeholt: Mitgliedschaften, Teams, Sitzung
   assert.deepEqual(await bestand(), danach);
 });
 
+/** Angebotsanfrage einer Person; Mitglied muss sie dafür nicht mehr sein. */
+const anfrage = (k: OrgKontext, p: Person) =>
+  db.offerRequest.create({
+    data: {
+      organizationId: k.organisationId,
+      seats: 60,
+      message: `Gruß, ${p.name}`,
+      requestedBySub: p.sub,
+      requestedByName: p.name,
+    },
+  });
+
+test('auch ohne Mitgliedschaft: Der Name fällt aus der Angebotsanfrage, der nächste Lauf fragt nicht mehr danach', async () => {
+  const k = await organisation('Eins GmbH', [[LIO, 'LEARNER']]);
+  const a = await anfrage(k, LENA);
+  // Solange das Konto besteht, bleibt die Anfrage unverändert.
+  assert.equal((await kontoAbgleich(db, auskunft())).geprueft, 3);
+  assert.deepEqual(await db.offerRequest.findUniqueOrThrow({ where: { id: a.id } }), a);
+
+  konten.set(LENA.sub, 'user.removed');
+  const e = await kontoAbgleich(db, auskunft());
+  assert.deepEqual([e.geprueft, e.geloescht, e.beendet, e.fehler, e.abbruch], [3, 1, 0, [], null]);
+  assert.deepEqual(await db.offerRequest.findUniqueOrThrow({ where: { id: a.id } }), {
+    ...a,
+    requestedBySub: '',
+    requestedByName: '',
+    message: null,
+  });
+  assert.equal(await db.auditEntry.count({ where: { action: 'billing.offer_person_removed' } }), 1);
+  assert.equal(await sitzungGesperrt(db, LENA.sub, new Date(GELOESCHT_UM).getTime() - 1), true);
+
+  const danach = await bestand();
+  const naechster = await kontoAbgleich(db, auskunft());
+  assert.deepEqual([naechster.geprueft, naechster.geloescht], [2, 0]);
+  assert.deepEqual(await bestand(), danach);
+});
+
 test('auch das einzige Mitglied überhaupt: Die Organisation bleibt ohne Admin', async () => {
   const k = await organisation('Allein GmbH', []);
   konten.set(ADA.sub, 'user.removed');
@@ -309,6 +347,7 @@ for (const [art, grund] of STOERUNGEN) {
       [LIO, 'LEARNER'],
       [ZOE, 'LEARNER'],
     ]);
+    await anfrage(k, ADA);
     const davor = await bestand();
     assert.equal(davor.mitgliedschaften.length, 4);
 

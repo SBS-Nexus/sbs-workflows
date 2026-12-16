@@ -311,10 +311,11 @@ bei Weggang einer Person entziehen.
 ## R6 Gelöschtes Konto im Hub
 
 Wird ein Konto gelöscht, beendet der Hub selbst alle Mitgliedschaften der
-Person und vermerkt es im Prüfprotokoll. Erreicht ihn das Ereignis nicht, holt
-der Konto-Abgleich es nach: Eine Minute nach dem Start und dann alle sechs
-Stunden schlägt der Hub jede Person mit Mitgliedschaft beim Konto nach. Drei
-Fälle brauchen den Betrieb.
+Person, nimmt ihren Namen aus Angebotsanfragen und vermerkt es im
+Prüfprotokoll. Erreicht ihn das Ereignis nicht, holt der Konto-Abgleich es nach:
+Eine Minute nach dem Start und dann alle sechs Stunden schlägt der Hub jede
+Person mit Mitgliedschaft oder Angebotsanfrage beim Konto nach. Drei Fälle
+brauchen den Betrieb.
 
 ### Organisation ohne Admin
 
@@ -426,7 +427,7 @@ Ein Neustart des Hubs stößt den Abgleich nach einer Minute neu an.
 ### Mitgliedschaft überlebt das Konto
 
 **Woran man es merkt:** Der Abgleich bricht wegen `auffällig viele` ab, oder er
-meldet „Mitgliedschaft ohne Konto, Löschung nicht belegt“: Das Konto kennt die
+meldet „Person ohne Konto, Löschung nicht belegt“: Das Konto kennt die
 Person nicht, hat aber auch kein Ereignis über ihre Löschung, etwa nach einer
 Wiederherstellung von `konto-db`. Beides löscht der Hub nicht selbst.
 
@@ -436,11 +437,18 @@ nur wenn er selbst abbricht, weiter oben beginnen.
 
 **Nur mit Freigabe**, es löscht endgültig:
 
-1. Die betroffenen Kennungen bestimmen. Alle Personen mit Mitgliedschaft nennt
-   `SELECT DISTINCT sub FROM memberships;`. In der Konsole des Kontos prüfen,
-   welche es dort nicht gibt, und in den Ereignissen von ZITADEL, ob
-   `user.removed` dazu vorliegt. Fehlt dieses Ereignis, erst klären, ob die
-   Person sich neu registriert hat (R4).
+1. Die betroffenen Kennungen bestimmen. Alle Personen mit Mitgliedschaft oder
+   Angebotsanfrage nennt diese Abfrage:
+
+   ```sql
+   SELECT sub FROM memberships
+   UNION SELECT "requestedBySub" FROM offer_requests WHERE "requestedBySub" <> '';
+   ```
+
+   In der Konsole des Kontos prüfen, welche es dort nicht gibt, und in den
+   Ereignissen von ZITADEL, ob `user.removed` dazu vorliegt. Fehlt dieses
+   Ereignis, erst klären, ob die Person sich neu registriert hat (R4).
+
 2. Mitgliedschaften beenden und vermerken, in einer Anweisung:
 
    ```sql
@@ -453,8 +461,24 @@ nur wenn er selbst abbricht, weiter oben beginnen.
    FROM weg;
    ```
 
-3. Mit der Abfrage oben prüfen, ob eine Organisation jetzt ohne Admin ist.
-4. Zeile im Betriebsprotokoll, ohne Kennung.
+3. Die Angaben zur Person aus ihren Angebotsanfragen nehmen und vermerken. Die
+   Anfragen selbst bleiben. `INSERT 0 0` heißt: Es gab keine.
+
+   ```sql
+   WITH weg AS (
+     UPDATE offer_requests SET "requestedBySub" = '', "requestedByName" = '', message = NULL
+     WHERE "requestedBySub" = '<Kennung>' RETURNING "organizationId"
+   )
+   INSERT INTO audit_entries (id, "organizationId", "actorSub", "actorName", action, "targetType", "targetId", summary)
+   SELECT DISTINCT ON ("organizationId") gen_random_uuid()::text, "organizationId", 'lernpfade-konto', 'Lernpfade-Konto',
+          'billing.offer_person_removed', 'organization', "organizationId",
+          'Ein Lernpfade-Konto wurde gelöscht. Die Angaben zur Person sind aus den Angebotsanfragen entfernt.'
+   FROM weg;
+   ```
+
+4. Mit der Abfrage am Anfang von R6 prüfen, ob eine Organisation jetzt ohne
+   Admin ist.
+5. Zeile im Betriebsprotokoll, ohne Kennung.
 
 ## R7 Gelöschtes Konto in den Apps
 

@@ -636,6 +636,12 @@ der Adresse. Jetzt enden sie mit dem Konto (`beendeMitgliedschaften` in
   Prüfprotokoll sehen und über Abo und Mitglieder entscheiden. Der Hub warnt im
   Protokoll („Organisation ohne Admin“), der Betrieb bestimmt auf Anfrage einen
   neuen (`docs/betrieb/RUNBOOKS.md`, R6).
+- **Angebotsanfragen (16.12.2026; wann es live ist, steht im
+  Betriebsprotokoll):** Aus den Anfragen der Person entfernt der Hub Kennung,
+  Namen und Nachricht, auch wenn sie die Organisation schon vorher verlassen
+  hat (`entferneAusAnfragen`). Plätze, Bestellnummer und Status bleiben. Ohne
+  Mitgliedschaft schreibt er dafür den Eintrag `billing.offer_person_removed`.
+  Der Abgleich schlägt auch diese Personen nach. Keine Migration.
 
 Prüfungen: `konto-geloescht.integration.test.ts` und
 `pruefpflicht.integration.test.ts` gegen Postgres, `konto-ereignis.test.ts`,

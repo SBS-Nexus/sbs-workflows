@@ -223,7 +223,8 @@ export default async function OrganisationSeite({
           ) : anfrage ? (
             <>
               <p className="org-text" role="status">
-                Angebot angefragt: {anfrage.plaetze} Plätze, am {langesDatum.format(anfrage.angefragtAm)} von {anfrage.von}
+                Angebot angefragt: {anfrage.plaetze} Plätze, am {langesDatum.format(anfrage.angefragtAm)}
+                {anfrage.von ? ` von ${anfrage.von}` : ''}
                 {anfrage.bestellnummer ? ` (Bestellnummer ${anfrage.bestellnummer})` : ''}. Das Angebot kommt per E-Mail.
                 Nehmt ihr es an, steht das Abo hier.
               </p>

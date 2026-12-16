@@ -329,7 +329,9 @@ model VatCheck {
 /// E7.5a: Angebotsanfrage für Unternehmen (ab 50 Lernende). Höchstens eine
 /// offene je Organisation (Teilindex in der Migration). Sie gilt als
 /// angenommen, sobald ein Abo läuft; zurückziehen kann sie ein Admin.
-/// Rechnungsdaten liegen beim Kunden in Stripe, nicht hier.
+/// Rechnungsdaten liegen beim Kunden in Stripe, nicht hier. Wird das Konto der
+/// anfragenden Person gelöscht, sind `requestedBySub` und `requestedByName`
+/// leer und `message` ist NULL; die Anfrage der Organisation bleibt.
 model OfferRequest {
   id              String    @id @default(cuid())
   organizationId  String

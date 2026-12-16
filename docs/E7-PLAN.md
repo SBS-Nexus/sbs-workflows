@@ -419,6 +419,8 @@ auf Wunsch mit Bestellnummer.
      Rechnung.
    - Die Anfrage steht in `offer_requests` und im Prüfprotokoll. Je
      Organisation ist höchstens eine offen; zurückziehen geht jederzeit.
+     Wird das Konto der anfragenden Person gelöscht, entfernt der Hub dort
+     Kennung, Namen und Nachricht; die Anfrage bleibt.
    - Eine Mail geht an `info@sbsdeutschland.com`, mit allen Angaben und der
      Antwortadresse der anfragenden Person. Scheitert der Versand, steht die
      Anfrage trotzdem; im Log steht `angebotsanfrage_mail_fehlgeschlagen`.

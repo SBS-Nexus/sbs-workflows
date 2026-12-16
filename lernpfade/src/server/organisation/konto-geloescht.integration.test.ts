@@ -4,6 +4,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/prisma/client.ts';
 import type { Person, Rolle } from '../../domain/organisation/regeln.ts';
+import { offeneAnfrage, zieheAnfrageZurueck } from '../abrechnung/angebote.ts';
 import { verarbeiteKontoEreignis, type EreignisAntwort } from '../konto/konto-ereignis.ts';
 import { sitzungGesperrt, sperreEintragen } from '../konto/sperrliste.ts';
 import {
@@ -22,9 +23,9 @@ import { eigeneTeams, legeTeamAn, setzeFreigabe, team } from './teams.ts';
 
 /**
  * Gelöschtes Konto gegen echtes Postgres: Nach `user.removed` hat die Person
- * im Hub keine Mitgliedschaft und keine Teamzugehörigkeit mehr, das
- * Prüfprotokoll hält es je Organisation fest, und die Organisation besteht
- * weiter, auch ohne Admin. Braucht `TEST_DATABASE_URL` mit angewandten
+ * im Hub keine Mitgliedschaft und keine Teamzugehörigkeit mehr, ihr Name steht
+ * in keiner Angebotsanfrage, das Prüfprotokoll hält es je Organisation fest, und
+ * die Organisation besteht weiter, auch ohne Admin. Braucht `TEST_DATABASE_URL` mit angewandten
  * Migrationen; leert die Tabellen vor jedem Test.
  */
 const adresse = process.env.TEST_DATABASE_URL;
@@ -84,6 +85,21 @@ async function ereignis(art: string, sub: string): Promise<EreignisAntwort> {
     },
   );
 }
+
+/** Eine Angebotsanfrage dieser Person, wie `fordereAngebotAn` sie anlegt. */
+const anfrage = (k: OrgKontext, p: Person, status: 'open' | 'accepted' | 'withdrawn' = 'open') =>
+  db.offerRequest.create({
+    data: {
+      organizationId: k.organisationId,
+      seats: 60,
+      poNumber: 'PO-17',
+      message: `Rückruf bitte, ${p.name}`,
+      status,
+      requestedBySub: p.sub,
+      requestedByName: p.name,
+      ...(status === 'open' ? {} : { closedAt: new Date() }),
+    },
+  });
 
 const mitgliedschaften = (sub: string) => db.membership.count({ where: { sub } });
 const eintraege = (organisationId?: string) =>
@@ -247,4 +263,83 @@ test('scheitert eine Organisation, bleibt dort alles beim Alten, die übrigen en
   assert.deepEqual(await ereignis('user.removed', LENA.sub), { status: 200 });
   assert.equal(await mitgliedschaften(LENA.sub), 0);
   assert.equal((await eintraege()).length, 2);
+});
+
+test('Angebotsanfragen: Kennung, Name und Nachricht fallen weg, die Anfrage der Organisation bleibt', async () => {
+  const k = await organisation('Muster GmbH');
+  await nimmAuf(k, BEA, 'ADMIN');
+  const alt = await anfrage(k, ADA, 'withdrawn');
+  const offen = await anfrage(k, ADA);
+  const vonBea = await anfrage(k, BEA, 'accepted');
+
+  assert.deepEqual(await ereignis('user.removed', ADA.sub), { status: 200 });
+
+  const ohnePerson = { requestedBySub: '', requestedByName: '', message: null };
+  const danach = new Map((await db.offerRequest.findMany()).map((a) => [a.id, a] as const));
+  assert.deepEqual(danach.get(alt.id), { ...alt, ...ohnePerson });
+  assert.deepEqual(danach.get(offen.id), { ...offen, ...ohnePerson });
+  assert.deepEqual(danach.get(vonBea.id), vonBea, 'die Anfrage einer anderen Person bleibt, wie sie ist');
+  const [e, ...mehr] = await eintraege(k.organisationId);
+  assert.equal(mehr.length, 0);
+  assert.equal(
+    e!.summary,
+    'Das Lernpfade-Konto eines Mitglieds (Admin) wurde gelöscht. Die Mitgliedschaft ist beendet. Die Angaben zur Person sind aus 2 Angebotsanfragen entfernt.',
+  );
+
+  // Der andere Admin sieht die offene Anfrage weiter, ohne Namen, und kann sie zurückziehen.
+  const beas = (await kontext(db, BEA.sub, k.kuerzel))!;
+  assert.deepEqual(await offeneAnfrage(db, beas, BEA), {
+    plaetze: 60,
+    angefragtAm: offen.createdAt,
+    bestellnummer: 'PO-17',
+    von: null,
+  });
+  assert.deepEqual(await zieheAnfrageZurueck(db, beas, BEA, { senden: async () => ({ ok: true }) }), { ok: true });
+});
+
+test('auch nach dem Austritt: Der Name fällt aus der Anfrage, ein eigener Eintrag hält es ohne Namen fest', async () => {
+  const k = await organisation('Muster GmbH');
+  const andere = await organisation('Beispiel AG');
+  await nimmAuf(k, BEA, 'ADMIN');
+  await anfrage(k, BEA);
+  await anfrage(andere, ADA);
+  const bea = await db.membership.findFirstOrThrow({ where: { sub: BEA.sub } });
+  assert.deepEqual(await entferne(db, k, ADA, bea.id), { ok: true });
+  assert.equal(await db.offerRequest.count({ where: { requestedByName: BEA.name } }), 1, 'der Austritt ändert nichts');
+  const vorher = new Set((await db.auditEntry.findMany()).map((e) => e.id));
+
+  await Promise.all([1, 2, 3].map(() => ereignis('user.removed', BEA.sub)));
+
+  assert.equal(await db.offerRequest.count({ where: { OR: [{ requestedByName: BEA.name }, { requestedBySub: BEA.sub }] } }), 0);
+  assert.equal(await db.offerRequest.count({ where: { requestedBySub: ADA.sub, requestedByName: ADA.name } }), 1);
+  const neu = (await db.auditEntry.findMany()).filter((e) => !vorher.has(e.id));
+  assert.equal(neu.length, 1, 'ein Eintrag, auch bei dreifacher Zustellung');
+  const { action, organizationId, actorSub, targetType, targetId, summary } = neu[0]!;
+  assert.deepEqual(
+    { action, organizationId, actorSub, targetType, targetId, summary },
+    {
+      action: 'billing.offer_person_removed',
+      organizationId: k.organisationId,
+      actorSub: 'lernpfade-konto',
+      targetType: 'organization',
+      targetId: k.organisationId,
+      summary:
+        'Das Lernpfade-Konto eines früheren Mitglieds wurde gelöscht. Die Angaben zur Person sind aus einer Angebotsanfrage entfernt.',
+    },
+  );
+});
+
+test('scheitert der Eintrag, bleibt auch der Name in der Anfrage; erneut zugestellt, fällt er weg', async () => {
+  const k = await organisation('Muster GmbH');
+  await nimmAuf(k, BEA, 'ADMIN');
+  const vorher = await anfrage(k, BEA);
+  await db.$executeRawUnsafe(`ALTER TABLE audit_entries ADD CONSTRAINT test_kein_eintrag CHECK (action <> '${AKTION}')`);
+  try {
+    assert.deepEqual(await ereignis('user.removed', BEA.sub), { status: 503, error: 'temporarily_unavailable' });
+  } finally {
+    await db.$executeRawUnsafe('ALTER TABLE audit_entries DROP CONSTRAINT test_kein_eintrag');
+  }
+  assert.deepEqual(await db.offerRequest.findUniqueOrThrow({ where: { id: vorher.id } }), vorher);
+  assert.deepEqual(await ereignis('user.removed', BEA.sub), { status: 200 });
+  assert.equal(await db.offerRequest.count({ where: { requestedByName: BEA.name } }), 0);
 });

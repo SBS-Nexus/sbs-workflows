@@ -14,8 +14,9 @@ import { planeRegelmaessig } from './vermerk-zeitplan.ts';
  * Holt verpasste Löschungen nach. Wird ein Konto gelöscht, meldet ZITADEL das
  * dem Hub genau einmal (`konto-ereignis.ts`). War der Hub gerade gestört,
  * blieben die Mitgliedschaften stehen. Darum schlägt er regelmäßig jede
- * Kennung aus `memberships` beim Konto nach und tut für gelöschte Konten
- * dasselbe wie das Ereignis: Sitzungen sperren, Mitgliedschaften beenden.
+ * Kennung aus `memberships` und `offer_requests` beim Konto nach und tut für
+ * gelöschte Konten dasselbe wie das Ereignis: Sitzungen sperren,
+ * Mitgliedschaften beenden, den Namen aus Angebotsanfragen nehmen.
  *
  * Das löscht endgültig. Deshalb gilt:
  * - Nur eine belegte Löschung zählt (`konto-auskunft.ts`).
@@ -50,17 +51,17 @@ export function auffaelligViele(fehlend: number, geprueft: number): boolean {
 export type Abbruch = { grund: KontoUnklar['grund'] | 'auffällig viele'; status?: number };
 
 export type AbgleichErgebnis = {
-  /** Konten mit Mitgliedschaft, die eine klare Antwort bekamen. */
+  /** Konten mit Mitgliedschaft oder Angebotsanfrage, die eine klare Antwort bekamen. */
   geprueft: number;
   /** Davon belegt gelöscht. */
   geloescht: number;
-  /** Davon nicht gefunden, aber ohne Beleg; ihre Mitgliedschaften bleiben. */
+  /** Davon nicht gefunden, aber ohne Beleg; für sie ändert sich nichts. */
   ohneBeleg: number;
   /** Beendete Mitgliedschaften. */
   beendet: number;
   /** Organisationen, die seitdem keinen Admin mehr haben. */
   ohneAdmin: string[];
-  /** Was beim Beenden schiefging; dort besteht die Mitgliedschaft bis zum nächsten Lauf. */
+  /** Was dabei schiefging; dort bleibt alles bis zum nächsten Lauf. */
   fehler: unknown[];
   /** Warum der Lauf nichts geändert hat; `null`, wenn er durchlief. */
   abbruch: Abbruch | null;
@@ -80,11 +81,20 @@ export async function kontoAbgleich(
     fehler: [],
     abbruch: null,
   };
-  const personen = await db.membership.findMany({ distinct: ['sub'], select: { sub: true }, orderBy: { sub: 'asc' } });
+  const [mitglieder, anfragende] = await Promise.all([
+    db.membership.findMany({ distinct: ['sub'], select: { sub: true } }),
+    // Leer ist die Kennung, wenn die Person schon entfernt ist.
+    db.offerRequest.findMany({
+      where: { requestedBySub: { not: '' } },
+      distinct: ['requestedBySub'],
+      select: { requestedBySub: true },
+    }),
+  ]);
+  const personen = [...new Set([...mitglieder.map((m) => m.sub), ...anfragende.map((a) => a.requestedBySub)])].sort();
 
   const geloescht: { sub: string; um: Date }[] = [];
   try {
-    for (const { sub } of personen) {
+    for (const sub of personen) {
       const befund = await auskunft(sub);
       ergebnis.geprueft += 1;
       if (befund.art === 'geloescht') geloescht.push({ sub, um: befund.um });
@@ -105,7 +115,7 @@ export async function kontoAbgleich(
 
   for (const { sub, um } of geloescht) {
     try {
-      // Zuerst die Sitzungen: Ohne Mitgliedschaft fände der nächste Lauf die Person nicht mehr.
+      // Zuerst die Sitzungen: Ohne Mitgliedschaft und Anfrage fände der nächste Lauf die Person nicht mehr.
       await sperreEintragen(db, sub, um);
       const ende = await beendeMitgliedschaften(db, sub);
       ergebnis.beendet += ende.beendet;
@@ -170,10 +180,10 @@ export function abgleichLauf(
         protokoll('hub-konto-abgleich', 'warn', 'Organisation ohne Admin', { grund: 'Konto gelöscht', organisationId });
       }
       if (e.ohneBeleg > 0) {
-        await melde('warn', 'Mitgliedschaft ohne Konto, Löschung nicht belegt', { anzahl: e.ohneBeleg });
+        await melde('warn', 'Person ohne Konto, Löschung nicht belegt', { anzahl: e.ohneBeleg });
       }
       for (const fehler of e.fehler) {
-        await melde('error', 'Mitgliedschaft nicht beendet', { errorType: fehlerart(fehler) });
+        await melde('error', 'Gelöschtes Konto nicht bereinigt', { errorType: fehlerart(fehler) });
       }
     } catch (fehler) {
       await melde('error', 'Konto-Abgleich gescheitert', { errorType: fehlerart(fehler) });
