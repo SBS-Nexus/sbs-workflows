@@ -16,6 +16,7 @@ on:
       - 'docs/learning-auth/**'
       - 'lernpfade/**'
       - '.github/workflows/konto-e2e.yml'
+      - '.github/actions/docker-hub-anonym/**'
   pull_request:
     paths:
       - 'aipfad/**'
@@ -25,6 +26,7 @@ on:
       - 'docs/learning-auth/**'
       - 'lernpfade/**'
       - '.github/workflows/konto-e2e.yml'
+      - '.github/actions/docker-hub-anonym/**'
 
 permissions:
   contents: read
@@ -49,7 +51,9 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        # Offizielles Image über den Spiegel von AWS: Docker Hub fiel am 16.12.2026 für
+        # GitHub-Maschinen aus (.github/actions/docker-hub-anonym).
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: ${{ matrix.app }}
           POSTGRES_PASSWORD: ${{ matrix.app }}
@@ -76,6 +80,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/docker-hub-anonym
 
       - uses: actions/setup-node@v4
         with:
@@ -134,7 +140,9 @@ jobs:
     # AIPfad läuft mit, damit /fortschritt im Hub echte Daten zeigen kann (Tor E4.5).
     services:
       postgres:
-        image: postgres:16-alpine
+        # Offizielles Image über den Spiegel von AWS: Docker Hub fiel am 16.12.2026 für
+        # GitHub-Maschinen aus (.github/actions/docker-hub-anonym).
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: aipfad
           POSTGRES_PASSWORD: aipfad
@@ -168,6 +176,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/docker-hub-anonym
 
       - uses: actions/setup-node@v4
         with:
@@ -234,6 +244,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ./.github/actions/docker-hub-anonym
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -269,6 +281,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/docker-hub-anonym
 
       - uses: actions/setup-node@v4
         with:

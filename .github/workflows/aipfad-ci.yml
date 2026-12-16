@@ -47,7 +47,9 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        # Offizielles Image über den Spiegel von AWS: Docker Hub fiel am 16.12.2026 für
+        # GitHub-Maschinen aus (.github/actions/docker-hub-anonym).
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: aipfad
           POSTGRES_PASSWORD: aipfad
