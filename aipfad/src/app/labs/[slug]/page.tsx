@@ -100,7 +100,6 @@ async function PromptRepairLabBody({
 
   return (
     <div>
-      <p className="mb-4 font-medium">{exercise.prompt}</p>
       <ExerciseRunner
         exercise={exercise}
         onPassedAction={completeLab}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { submitExerciseAction, revealHintAction } from '@/server/actions/exercise-actions';
 import { Button, Callout, Badge, inputClass } from '@/components/ui/primitives';
 import { CommitGraph, DiffAnsicht, GitStatusAnsicht } from '@/components/git/git-views';
@@ -77,12 +77,7 @@ type PublicAnsicht =
       eintraege: { pfad: string; status: DateiStatus; auchUngestagt: boolean }[];
     };
 
-export function ExerciseRunner({
-  exercise,
-  isReview = false,
-  onPassedAction,
-  initialRevealedHints = [],
-}: {
+interface ExerciseRunnerProps {
   exercise: PublicExercise;
   isReview?: boolean;
   /**
@@ -100,7 +95,41 @@ export function ExerciseRunner({
    * gelesene Hinweis wäre dann nicht mehr erreichbar (Codex-Review auf PR #29).
    */
   initialRevealedHints?: Hint[];
-}): React.ReactElement {
+}
+
+/**
+ * Aufgabenstellung und Aufgabe als eine Einheit. Titel und Frage stehen hier
+ * und nicht in den aufrufenden Seiten: Die Lektionsseite hatte sie bis
+ * 16.12.2026 schlicht nicht ausgegeben, Auswahlaufgaben zeigten Antworten ohne
+ * Frage. Sie bleiben auch neben der Rückmeldung stehen.
+ */
+export function ExerciseRunner(props: ExerciseRunnerProps): React.ReactElement {
+  const { exercise } = props;
+  const titelId = useId();
+
+  return (
+    <section aria-labelledby={titelId}>
+      <h2 id={titelId} className="font-mono text-lg font-semibold tracking-tight">
+        {exercise.title}
+      </h2>
+      {exercise.transferContext ? (
+        <p className="mt-2 text-sm text-[var(--fg-muted)]">
+          <strong>Neuer Zusammenhang:</strong> {exercise.transferContext}
+        </p>
+      ) : null}
+      <p className="mb-4 mt-2 whitespace-pre-line font-medium">{exercise.prompt}</p>
+      <AufgabenAblauf {...props} />
+    </section>
+  );
+}
+
+/** Antwort, Rückmeldung und Hinweisleiter einer Aufgabe. */
+function AufgabenAblauf({
+  exercise,
+  isReview = false,
+  onPassedAction,
+  initialRevealedHints = [],
+}: ExerciseRunnerProps): React.ReactElement {
   const payload = exercise.payload as PublicPayload;
   const [startedAt] = useState(() => Date.now());
   const [revealedHints, setRevealedHints] = useState<Hint[]>(initialRevealedHints);

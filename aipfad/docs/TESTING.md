@@ -715,3 +715,12 @@ Musterlösungen und dass das Labor unlösbare Aufgaben ablehnt.
 `e2e/stage6-http-apis.spec.ts` spielt alle vier Aufgaben im Browser durch und
 stellt sicher, dass dabei keine Anfrage ins Netz geht. Die Migration
 `20261216190000_http_api_lab` ergänzt `LabKind` nur um den Wert `HTTP_API`.
+
+## Aufgabenstellung in Lektionen
+
+`e2e/aufgabenstellung.spec.ts` öffnet je Aufgabenform und je Aufgabe mit neuem
+Zusammenhang ein Beispiel aus dem Kursinhalt und prüft, dass Titel, Frage und
+Zusammenhang zu sehen sind. Anlass: Bis 16.12.2026 gab die Lektionsseite die
+Frage nicht aus, ohne dass ein Test es bemerkte; die vorhandenen Tests lasen
+nur die Antwortmöglichkeiten. Titel und Frage gibt seitdem `ExerciseRunner`
+selbst aus, nicht mehr die aufrufende Seite.
