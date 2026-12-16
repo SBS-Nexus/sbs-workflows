@@ -7,7 +7,8 @@ name: konto-e2e
 
 services:
   konto-db:
-    image: postgres:17-alpine
+    # Offizielles Image über den Spiegel von AWS, siehe .github/actions/docker-hub-anonym.
+    image: public.ecr.aws/docker/library/postgres:17-alpine
     environment:
       POSTGRES_USER: zitadel
       POSTGRES_PASSWORD: zitadel
