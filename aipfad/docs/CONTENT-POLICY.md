@@ -109,6 +109,18 @@ Modelle noch Frameworks; ein Unit-Test prüft die Namen
 etwa wie viele Token Agenten zusätzlich brauchen, stehen nicht in den Lektionen:
 Sie stammen aus einzelnen Systemen und veralten schnell.
 
+## Stufe 12 – MCP-Labor ohne Modell und ohne Server
+
+Für das MCP-Labor gilt dasselbe wie für das Werkzeug- und das Agenten-Labor:
+vorgegebene Läufe, kein Modell, kein Server, keine Verbindung. Betriebe, Namen,
+Adressen, Server und Rückrufe sind erfunden. Beschreibungen, Notizen und
+Webseiten mit eingeschleusten Anweisungen sind harmlose Beispiele in einfachen
+Sätzen, ohne übertragbare Angriffstechnik. Lektionen und Labor nennen weder
+Anbieter noch Modelle noch Produkte; ein Unit-Test prüft die Namen
+(`tests/unit/mcp-content.test.ts`). Was der Standard nicht überall gleich löst,
+steht mit „viele“ oder „nicht jede Anwendung“. Nummern von Fassungen stehen nur in
+[`QUELLEN.md`](QUELLEN.md).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

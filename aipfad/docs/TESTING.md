@@ -763,3 +763,16 @@ zusammengefasste Lauf die Zahl der Anfragen nennt, und die Zählung der langen
 Läufe. Außerdem rechnet er die Aufgabe zur Verlässlichkeit nach.
 `tests/integration/agenten-labor.test.ts` prüft Seed und Abschluss. Das Labor spielt `e2e/stage8-offline-tools.spec.ts` mit, weil es
 dieselbe Technik nutzt; die Zahl der Registrierungen je Lauf bleibt gleich.
+
+## Stufe 12 – MCP
+
+`tests/unit/mcp-content.test.ts` prüft Stellung im Kurs, Konzepte, Musterlösungen,
+beide Rechenaufgaben und dass weder Anbieter noch Modelle noch Produkte vorkommen.
+Zum Labor prüft er die Musterlösungen samt Gegenprobe je Schalter. Dazu kommen zwei
+Regeln über alle Läufe: Gehen Kundendaten an einen Server nach außen, gilt der Lauf
+als nicht bestanden, außer die Person hat es abgelehnt. Und nach einem Nein steht
+immer ein Ergebnis, das nichts ausgeführt hat.
+`tests/integration/mcp-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
+die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
+gleich.

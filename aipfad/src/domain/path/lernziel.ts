@@ -42,6 +42,8 @@ const WERKZEUGE = ['structured-outputs-tool-calling'];
 const WERKZEUGPRAXIS = ['tool-calling-praxis'];
 /** Auftrag, Grenzen und Prüfung eigenständiger Abläufe; setzt `WERKZEUGPRAXIS` voraus. */
 const AGENTEN = ['ki-agenten'];
+/** Fremde Werkzeuge anschließen, prüfen und begrenzen; setzt `AGENTEN` voraus. */
+const SERVER = ['mcp'];
 
 /** `null` heißt: alle Module des Kurses. */
 const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
@@ -53,6 +55,7 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
     ...WERKZEUGE,
     ...WERKZEUGPRAXIS,
     ...AGENTEN,
+    ...SERVER,
   ],
   GOVERNANCE_ROLE: [...KERN, ...WISSEN, ...WERKZEUGE],
   GENERAL: [...KERN, ...WISSEN],
@@ -62,9 +65,9 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
 /** Wofür der Zuschnitt steht, in einem Satz für die Pfadseite. */
 const ZUSCHNITT: Record<Lernziel, string> = {
   DEVELOPER:
-    'Er enthält alle Module, vom Terminal über Git und RAG bis zu Tool Calling und KI-Agenten.',
+    'Er enthält alle Module, vom Terminal über Git und RAG bis zu Tool Calling, KI-Agenten und MCP.',
   PRODUCT_ROLE:
-    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs, Tool Calling und KI-Agenten, also zu dem, was du für KI-Produkte verstehen musst.',
+    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs, Tool Calling, KI-Agenten und MCP, also zu dem, was du für KI-Produkte verstehen musst.',
   GOVERNANCE_ROLE:
     'Er führt ohne Terminal und Git von den Grundlagen über die KI-Verordnung bis zu belegten Antworten und Werkzeugberechtigungen, also zu dem, was du für die Bewertung von KI-Systemen brauchst.',
   GENERAL:
