@@ -753,3 +753,13 @@ Ergebnis, die die API nicht beanstandet.
 der Abschluss nicht auf das Vertragslabor derselben Lab-Art übergeht.
 `e2e/stage8-offline-tools.spec.ts` spielt beide Labore der Stufe mit einem Konto
 durch; die Zahl der Registrierungen je Lauf bleibt gleich.
+
+## Stufe 11 – KI-Agenten
+
+`tests/unit/ki-agenten-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen und dass weder Anbieter noch Modelle noch Frameworks vorkommen.
+Zum Labor prüft er die Musterlösungen samt Gegenprobe je Schalter, dass jeder
+zusammengefasste Lauf die Zahl der Anfragen nennt, und die Zählung der langen
+Läufe. Außerdem rechnet er die Aufgabe zur Verlässlichkeit nach.
+`tests/integration/agenten-labor.test.ts` prüft Seed und Abschluss. Das Labor spielt `e2e/stage8-offline-tools.spec.ts` mit, weil es
+dieselbe Technik nutzt; die Zahl der Registrierungen je Lauf bleibt gleich.

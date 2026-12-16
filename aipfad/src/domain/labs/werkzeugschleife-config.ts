@@ -3,10 +3,10 @@ import { alleEinstellungen, fuehreAus, waehleVerlauf } from '@/domain/tool-calli
 import { toolCallingConfigSchema, toToolCallingClientConfig } from './tool-calling-config';
 
 /**
- * Konfiguration des Werkzeug-Labors.
+ * Konfiguration des Werkzeug-Labors und des Agenten-Labors.
  *
- * Es nutzt dieselbe Lab-Art wie das Vertragslabor (`TOOL_CALLING`) und
- * unterscheidet sich nur durch `betriebsart`. Damit braucht es keinen neuen
+ * Beide nutzen dieselbe Lab-Art wie das Vertragslabor (`TOOL_CALLING`) und
+ * unterscheiden sich davon nur durch `betriebsart`. Damit braucht es keinen neuen
  * Enum-Wert in der Datenbank, und eine Rücknahme bleibt ohne Datenbankeingriff
  * möglich (docs/betrieb/MIGRATIONEN.md, Regel 3).
  *
@@ -254,7 +254,7 @@ export function istWerkzeugschleife(config: unknown): boolean {
   );
 }
 
-/** Beide Labore der Art `TOOL_CALLING`. */
+/** Alle Labore der Art `TOOL_CALLING`. */
 export const werkzeugLaborConfigSchema = z.discriminatedUnion('betriebsart', [
   toolCallingConfigSchema,
   werkzeugschleifeConfigSchema,

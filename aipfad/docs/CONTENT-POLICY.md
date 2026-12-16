@@ -98,6 +98,17 @@ Prüftermin. Die eingeschleuste Anweisung in der Terminnotiz ist ein harmloses
 Beispiel ohne übertragbare Angriffstechnik. Die Musterlösungen bleiben am Server
 (`toWerkzeugLaborClientConfig`).
 
+## Stufe 11 – Agenten-Labor ohne Modell und ohne Agent
+
+Für das Agenten-Labor gilt dasselbe wie für das Werkzeug-Labor: vorgegebene
+Läufe, kein Modell, kein Werkzeug, erfundene Betriebe, Artikel und Beträge. Die
+eingeschleuste Anweisung in der Lieferantenmail ist ein harmloses Beispiel ohne
+übertragbare Angriffstechnik. Lektionen und Labor nennen weder Anbieter noch
+Modelle noch Frameworks; ein Unit-Test prüft die Namen
+(`tests/unit/ki-agenten-content.test.ts`). Zahlen aus Anbieterdokumentationen,
+etwa wie viele Token Agenten zusätzlich brauchen, stehen nicht in den Lektionen:
+Sie stammen aus einzelnen Systemen und veralten schnell.
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

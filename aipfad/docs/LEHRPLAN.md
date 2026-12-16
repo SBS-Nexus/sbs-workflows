@@ -31,10 +31,10 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | 3 — AI/ML/Deep-Learning-Grundlagen    | Baut auf Stufe 4 auf, nicht umgekehrt — folgt sinnvoll danach.                                                                                                                                                                                  |
 | 6 — HTTP & APIs                       | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 6"). Grundlage für Stufe 7.                                                                                                                                                              |
 | 7 — AI-APIs & SDKs                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 7"), anbieterneutral und mit Anbieterdokumentation belegt. Grundlage für den Praxisteil von Stufe 8.                                                                                     |
-| 8 — Structured Outputs & Tool Calling | **Umgesetzt**: Offline-Grundlagen (LP-11A) und Praxisteil (siehe unten "Stand der Umsetzung: Stufe 8, Praxisteil"). Damit ist Stufe 11 (Agents) beginnbar.                                                                                      |
+| 8 — Structured Outputs & Tool Calling | **Umgesetzt**: Offline-Grundlagen (LP-11A) und Praxisteil (siehe unten "Stand der Umsetzung: Stufe 8, Praxisteil"). Grundlage für Stufe 11.                                                                                                     |
 | 9 — Embeddings (volle Tiefe)          | **In LP-10A umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 9"). RAG bleibt bewusst Stufe 10.                                                                                                                                              |
 | 10 — RAG                              | **In LP-10B umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 10"). Didaktische Pipeline ohne Modell, Embedding-API oder Vektordatenbank.                                                                                                    |
-| 11 — Agents                           | Baut auf Tool Calling (Stufe 8) auf.                                                                                                                                                                                                            |
+| 11 — Agents                           | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 11"). Damit ist Stufe 12 (MCP) beginnbar.                                                                                                                                                |
 | 12 — MCP                              | Baut auf Agents auf.                                                                                                                                                                                                                            |
 | 13 — AI-Coding                        | Baut auf Git/GitHub (Stufe 2) auf — ergibt ohne diese keinen Sinn.                                                                                                                                                                              |
 | 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                                  |
@@ -68,7 +68,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 
 3. ~~**Stufe 2 (Git & GitHub).**~~ **Erledigt in Ausbaustufe 2.** Größter fachlicher Hebel: Voraussetzung für
    AI-Coding, CI/CD und einen Großteil der praktischen Übungen.
-4. **Stufe 3 sowie die Stufen 11 (Agents) und 12 (MCP)** — die Infrastruktur (Content-Modell, Mastery,
+4. **Stufe 3 sowie Stufe 12 (MCP)** — die Infrastruktur (Content-Modell, Mastery,
    Übungstypen) trägt das bereits vollständig, es fehlt nur der Inhalt.
 5. **AI-Sicherheit als eigene Stufe**, sobald Agents/MCP existieren.
 6. ~~**Governance/EU-AI-Act**~~ **Grundlagen erledigt in LP-12** („KI
@@ -286,8 +286,39 @@ unterscheidet sich über `betriebsart`. Es braucht keine Migration.
 
 Keine echten Aufrufe und kein Beispielcode für ein bestimmtes SDK. Werkzeuge, die
 der Anbieter selbst ausführt (etwa Websuche), kommen nur in einem Satz vor.
-Längere eigenständige Abläufe gehören zu Stufe 11 (Agents), angebundene
-Werkzeugserver zu Stufe 12 (MCP).
+Längere eigenständige Abläufe behandelt Stufe 11, angebundene Werkzeugserver
+gehören zu Stufe 12 (MCP).
+
+## Stand der Umsetzung: Stufe 11 (KI-Agenten)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben direkt hinter „Tool
+Calling in der Praxis“, auf dem es aufbaut. Auch hier braucht es weder Terminal
+noch Programmierkenntnisse noch ein Konto bei einem Anbieter. Das Modul gehört
+deshalb auch in den Pfad für Product- und Business-Rollen.
+
+1. **Fester Ablauf oder Agent?** — wer den nächsten Schritt bestimmt, die
+   einfachste Lösung zuerst, nur die offene Stelle abgeben.
+2. **Ein Auftrag mit klarem Ende** — Ziel, Bedingungen, Grenzen, Ergebnis und
+   Ausweg; „fertig“ ist eine Behauptung, die etwas anderes prüft.
+3. **Lange Läufe im Griff behalten** — Zwischenstand außerhalb des Verlaufs,
+   Weitermachen nach einem Abbruch, Teilaufträge mit vollständigem Auftrag.
+4. **Grenzen, Freigaben und Abbruch** — Rechte und Budget im Programm, wenige
+   Freigaben an den richtigen Stellen, Zwischenstand statt Abbruch.
+5. **Läufe nachlesen und bewerten** — der erste falsche Schritt im Protokoll,
+   eine feste Sammlung echter Fälle, jeder mehrmals.
+
+Zehn neue Konzepte, von `fester-ablauf` bis `agenten-bewerten`. Dazu das
+**Agenten-Labor** (`agenten-labor`): vier Aufgaben zu Auftrag, langen Läufen,
+Rechten samt Budget und Freigaben. Es nutzt Technik, Lab-Art und Konfiguration
+des Werkzeug-Labors und besteht nur aus neuen Daten. Es braucht keine Migration,
+und die Fassung davor kann die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Kein Framework, kein Beispielcode und kein echter Agent. Mehrere Agenten kommen
+nur als abgegebener Teilauftrag vor; weitere Formen ihrer Zusammenarbeit sind
+bisher keiner Stufe zugeordnet. Angebundene Werkzeugserver gehören zu Stufe 12 (MCP),
+Angriffe auf Agenten zu Stufe 16, Messreihen mit Kennzahlen zu Stufe 15.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 

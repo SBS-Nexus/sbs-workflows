@@ -565,6 +565,88 @@ export const concepts: ConceptDraft[] = [
     prerequisiteSlugs: ['rechte-der-person', 'tool-resultat-untrusted'],
   },
 
+  // --- Stufe 11: KI-Agenten --------------------------------------------------
+  {
+    slug: 'fester-ablauf',
+    name: 'Fester Ablauf',
+    description:
+      'Das Programm legt fest, welche Schritte in welcher Reihenfolge laufen. Ein Modell kann einzelne Schritte übernehmen, etwa Text auslesen. Passt, wenn sich die Schritte aufschreiben lassen, bevor man den Fall kennt.',
+    difficulty: 2,
+    prerequisiteSlugs: ['werkzeugschleife'],
+  },
+  {
+    slug: 'ki-agent',
+    name: 'KI-Agent',
+    description:
+      'Ein Agent bekommt einen Auftrag und Werkzeuge. Nach jedem Ergebnis entscheidet das Modell selbst, was als Nächstes geschieht. Das hilft bei Aufgaben mit offenem Weg und kostet in der Regel mehr Anfragen, Zeit und Prüfaufwand.',
+    difficulty: 3,
+    prerequisiteSlugs: ['werkzeugschleife', 'schleifengrenze', 'fester-ablauf'],
+  },
+  {
+    slug: 'agenten-auftrag',
+    name: 'Auftrag für einen Agenten',
+    description:
+      'Ein guter Auftrag nennt Ziel, Bedingungen, Grenzen und die Form des Ergebnisses. Dazu gehört ein Ausweg: Was gilt, wenn es keine Lösung gibt? Den Weg dorthin schreibt er nicht vor.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ki-agent'],
+  },
+  {
+    slug: 'fertig-kriterium',
+    name: 'Fertig-Kriterium',
+    description:
+      'Legt vorher fest, woran man erkennt, dass ein Auftrag erledigt ist. Die Meldung „fertig“ ist nur eine Behauptung des Modells. Geprüft wird außerhalb: durch ein Programm, eine Rechnung, einen Test oder einen Menschen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['agenten-auftrag', 'ausgabe-und-wahrheit'],
+  },
+  {
+    slug: 'zwischenstand-sichern',
+    name: 'Zwischenstand sichern',
+    description:
+      'Was ein Lauf erledigt und gefunden hat, steht nach jedem Teil außerhalb des Gesprächsverlaufs, etwa in einer Liste. So kann ein neuer Lauf nach einem Abbruch weitermachen, und der Verlauf lässt sich kürzen, ohne dass Ergebnisse verloren gehen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ki-agent', 'gespraechsverlauf-mitschicken', 'context-window'],
+  },
+  {
+    slug: 'teilauftrag-abgeben',
+    name: 'Teilauftrag abgeben',
+    description:
+      'Ein Agent gibt einen abgegrenzten Teil an einen zweiten mit eigenem, leerem Verlauf ab und bekommt nur das Ergebnis zurück. Der zweite kennt die Vorgeschichte nicht und braucht deshalb Ziel, Grenzen, Quellen und Antwortform. Lohnt sich für unabhängige Teile mit viel Lesestoff.',
+    difficulty: 4,
+    prerequisiteSlugs: ['agenten-auftrag', 'zwischenstand-sichern'],
+  },
+  {
+    slug: 'agenten-grenzen',
+    name: 'Rechte und Budget eines Agenten',
+    description:
+      'Ein Agent bekommt nur die Werkzeuge und Rechte, die seine Aufgabe braucht, und ein Budget für Runden, Zeit und Geld. Beides setzt das Programm durch. Ist das Budget verbraucht, hält der Lauf an und meldet, was erledigt und was offen ist.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ki-agent', 'schleifengrenze', 'rechte-der-person'],
+  },
+  {
+    slug: 'eingriffspunkt',
+    name: 'Eingriffspunkt für Menschen',
+    description:
+      'Eine festgelegte Stelle, an der ein Lauf anhält und ein Mensch entscheidet: vor Wirkungen nach außen, bei Widersprüchen oder nach wiederholtem Scheitern. Zu viele Nachfragen schaden, weil sie bald niemand mehr liest.',
+    difficulty: 4,
+    prerequisiteSlugs: ['agenten-grenzen', 'bestaetigung-vor-wirkung'],
+  },
+  {
+    slug: 'laufprotokoll',
+    name: 'Laufprotokoll',
+    description:
+      'Hält jeden Aufruf, jedes Ergebnis und jede Freigabe eines Laufs fest. Bei einem Fehler liest man es von vorn bis zum ersten falschen Schritt. Spätere Fehler sind oft nur die Folge davon.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ki-agent'],
+  },
+  {
+    slug: 'agenten-bewerten',
+    name: 'Agenten bewerten',
+    description:
+      'Eine feste Sammlung echter Fälle, jeder mehrmals gelaufen, vor und nach einer Änderung. Gezählt wird, wie oft das Ergebnis stimmt und ob feste Regeln eingehalten wurden. Der genaue Weg darf sich unterscheiden.',
+    difficulty: 4,
+    prerequisiteSlugs: ['laufprotokoll', 'fertig-kriterium'],
+  },
+
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {
     slug: 'vertrauliche-eingaben',

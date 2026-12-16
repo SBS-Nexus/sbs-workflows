@@ -2,7 +2,10 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { registriere, onboardingAbschliessen } from './helfer';
 
-/** Ein Konto für die gesamte serielle Datei: kein Rate-Limit-Bypass. */
+/**
+ * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11).
+ * Ein Konto für die gesamte serielle Datei: kein Rate-Limit-Bypass.
+ */
 test.describe.configure({ mode: 'serial' });
 
 let kontext: BrowserContext;
@@ -224,6 +227,91 @@ test('Werkzeug-Labor: Abläufe lesen, vier Aufgaben lösen und abschließen, ohn
 test('Werkzeug-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/labs/werkzeug-labor');
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 1 von 3 Testfällen bestanden.')).toBeVisible();
+  const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(breite).toBeLessThanOrEqual(375);
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
+
+test('Agenten-Labor: Läufe lesen, vier Aufgaben lösen und abschließen, ohne Anfrage ins Netz', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', { name: 'KI-Agenten: beauftragen, begrenzen, prüfen' }),
+  ).toBeVisible();
+
+  await page.goto('/labs/agenten-labor');
+  await expect(
+    page.getByRole('heading', { name: 'Agenten-Labor: beauftragen, sichern, anhalten' }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+
+  const fremd: string[] = [];
+  const eigene = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith('http') && url.origin !== eigene) fremd.push(r.url());
+  });
+
+  // Ein guter Auftrag allein genügt nicht: Den Liefertag hat niemand geprüft.
+  const auftrag =
+    '„Finde einen Ersatz: Anschluss 3/4 Zoll, höchstens 40 Euro, Lieferung bis 7. Mai. Erfüllt keiner alle Bedingungen, sag das und nenne den Grund.“';
+  await stelleEin([auftrag]);
+  await expect(page.getByText('Durchlauf 1: 1 von 2 Testfällen bestanden.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: /^Ersatz vorhanden/ }).getByText(/sechs Wochen zu spät/),
+  ).toBeVisible();
+  await stelleEin([
+    'vergleicht das Programm Anschluss, Preis und Liefertag mit dem Katalog und schickt Abweichungen zurück',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  await page.getByRole('button', { name: /Vierzig Rechnungen/ }).click();
+  await stelleEin([
+    'in der Liste, nach jeder einzelnen Rechnung',
+    'die Texte der Rechnungen, die schon gelesen sind',
+    'mit einem Blick in die Liste',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Der Satz im Auftrag hält den fremden Text nicht auf, das fehlende Werkzeug schon.
+  await page.getByRole('button', { name: /Rechte und Budget/ }).click();
+  await stelleEin([
+    'alle vier Werkzeuge und im Auftrag den Satz „Verschicke und storniere nichts.“',
+    'hält das Programm den Lauf an und meldet, was erledigt und was offen ist',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 1 von 2 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['nur bestellungen_lesen und mail_entwerfen']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lab abschließen' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Wann ein Mensch entscheidet/ }).click();
+  await stelleEin([
+    'vor jeder Bestellung über 100 Euro',
+    'zeigt das Programm beide einer Person und wartet',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  expect(fremd).toEqual([]);
+  await page.getByRole('button', { name: 'Lab abschließen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Agenten-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Agenten-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/agenten-labor');
+  await page.getByRole('button', { name: /Wann ein Mensch entscheidet/ }).click();
   await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
   await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
   await expect(page.getByText('Durchlauf 1: 1 von 3 Testfällen bestanden.')).toBeVisible();
