@@ -171,6 +171,23 @@ async function beendeEinladungenVon(
     : ` Damit enden ${count} offene Einladungen dieser Person.`;
 }
 
+/**
+ * Nimmt die Person aus ihren Angebotsanfragen, offenen wie geschlossenen:
+ * Kennung, Name und die frei geschriebene Nachricht, die ihren Namen enthalten
+ * kann. Plätze, Bestellnummer und Status gehören der Organisation und bleiben.
+ * Gibt den Satz für das Prüfprotokoll zurück, leer, wenn es keine Anfrage gab.
+ */
+async function entferneAusAnfragen(tx: Tx, organisationId: string, sub: string): Promise<string> {
+  const { count } = await tx.offerRequest.updateMany({
+    where: { organizationId: organisationId, requestedBySub: sub },
+    data: { requestedBySub: '', requestedByName: '', message: null },
+  });
+  if (count === 0) return '';
+  return count === 1
+    ? ' Die Angaben zur Person sind aus einer Angebotsanfrage entfernt.'
+    : ` Die Angaben zur Person sind aus ${count} Angebotsanfragen entfernt.`;
+}
+
 /** Wirft, wenn die Person das Recht nicht hat oder ihr der zweite Faktor fehlt. */
 export function verlange(kontext: OrgKontext, person: Person, recht: Recht): void {
   if (!darf(kontext.rolle, recht)) {
@@ -727,14 +744,15 @@ export type BeendeteMitgliedschaften = {
   beendet: number;
   /** Organisationen, die seitdem keinen Admin mehr haben. */
   ohneAdmin: string[];
-  /** Was je Organisation schiefging; dort besteht die Mitgliedschaft weiter. */
+  /** Was je Organisation schiefging; dort ist nichts geändert. */
   fehler: unknown[];
 };
 
 /**
  * Das Konto der Person ist gelöscht: alle ihre Mitgliedschaften enden, und mit
  * ihnen Anzeigename, Admin-Adresse, Teamzugehörigkeiten und Einwilligungen
- * (Fremdschlüssel mit CASCADE), dazu ihre offenen Einladungen. Nur für das
+ * (Fremdschlüssel mit CASCADE), dazu ihre offenen Einladungen und ihr Name in
+ * Angebotsanfragen, auch dort, wo sie kein Mitglied mehr ist. Nur für das
  * signierte Ereignis des gemeinsamen Kontos (`../konto/konto-ereignis.ts`) und
  * für den Abgleich, der verpasste Ereignisse nachholt
  * (`../konto/konto-abgleich.ts`).
@@ -755,8 +773,16 @@ export type BeendeteMitgliedschaften = {
  */
 export async function beendeMitgliedschaften(db: Db, sub: string): Promise<BeendeteMitgliedschaften> {
   const ergebnis: BeendeteMitgliedschaften = { beendet: 0, ohneAdmin: [], fehler: [] };
-  const betroffen = await db.membership.findMany({ where: { sub }, select: { organizationId: true } });
-  for (const { organizationId: organisationId } of betroffen) {
+  const [mitglied, angefragt] = await Promise.all([
+    db.membership.findMany({ where: { sub }, select: { organizationId: true } }),
+    db.offerRequest.findMany({
+      where: { requestedBySub: sub },
+      distinct: ['organizationId'],
+      select: { organizationId: true },
+    }),
+  ]);
+  const betroffen = new Set([...mitglied, ...angefragt].map((z) => z.organizationId));
+  for (const organisationId of betroffen) {
     try {
       const ende = await db.$transaction(async (tx) => {
         await sperre(tx, organisationId);
@@ -765,7 +791,20 @@ export async function beendeMitgliedschaften(db: Db, sub: string): Promise<Beend
           where: { organizationId_sub: { organizationId: organisationId, sub } },
           select: { id: true, role: true },
         });
-        if (!m) return null;
+        const anfragen = await entferneAusAnfragen(tx, organisationId, sub);
+        if (!m) {
+          if (anfragen) {
+            await protokolliere(tx, {
+              organisationId,
+              person: LERNPFADE_KONTO,
+              aktion: 'billing.offer_person_removed',
+              zielTyp: 'organization',
+              zielId: organisationId,
+              satz: `Das Lernpfade-Konto eines früheren Mitglieds wurde gelöscht.${anfragen}`,
+            });
+          }
+          return null;
+        }
         await tx.membership.delete({ where: { id: m.id } });
         const einladungen = await beendeEinladungenVon(tx, organisationId, sub, null);
         const ohneAdmin =
@@ -778,7 +817,7 @@ export async function beendeMitgliedschaften(db: Db, sub: string): Promise<Beend
           zielTyp: 'membership',
           zielId: m.id,
           satz:
-            `Das Lernpfade-Konto eines Mitglieds (${ROLLEN_NAME[m.role]}) wurde gelöscht. Die Mitgliedschaft ist beendet.${einladungen}` +
+            `Das Lernpfade-Konto eines Mitglieds (${ROLLEN_NAME[m.role]}) wurde gelöscht. Die Mitgliedschaft ist beendet.${einladungen}${anfragen}` +
             (ohneAdmin ? ' Die Organisation hat seitdem keinen Admin.' : ''),
         });
         return { ohneAdmin };

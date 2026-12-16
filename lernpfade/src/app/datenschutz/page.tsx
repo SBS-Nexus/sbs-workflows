@@ -267,6 +267,13 @@ export default function DatenschutzSeite(): React.ReactElement {
         HGB, § 147 AO). Diese Unterlagen bewahren wir so lange auf, wie es diese Vorschriften verlangen, derzeit bis zu
         zehn Jahre; alle übrigen Angaben zum Abo löschen wir mit der Organisation.
       </p>
+      <p>
+        Fragt eine Organisation ein Angebot an, verarbeiten wir dieselben Rechnungsdaten und zusätzlich die Kontokennung
+        und den Namen der anfragenden Person sowie, falls angegeben, Bestellnummer und Nachricht. Die Anfrage speichert
+        die Plattform bei der Organisation; außerdem erhalten wir sie per E-Mail. Wird Ihr Lernpfade-Konto gelöscht,
+        entfernt die Plattform aus Ihren Anfragen Kontokennung, Namen und Nachricht. Die E-Mail an uns bleibt davon
+        unberührt.
+      </p>
 
       <h2 id="speicher">9. Cookies und Speicher im Browser</h2>
       <p>

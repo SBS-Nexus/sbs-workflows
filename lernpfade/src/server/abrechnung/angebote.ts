@@ -20,12 +20,18 @@ import type { Zahlungsdienst } from './zahlungsdienst.ts';
 const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' });
 const LAUFEND = new Set(['active', 'trialing', 'past_due', 'incomplete']);
 
-export type OffeneAnfrage = { plaetze: number; angefragtAm: Date; bestellnummer: string | null; von: string } | null;
+export type OffeneAnfrage = {
+  plaetze: number;
+  angefragtAm: Date;
+  bestellnummer: string | null;
+  /** Wer angefragt hat; `null`, wenn es das Konto nicht mehr gibt. */
+  von: string | null;
+} | null;
 
 export async function offeneAnfrage(db: Db, k: OrgKontext, person: Person): Promise<OffeneAnfrage> {
   verlange(k, person, 'abrechnung.verwalten');
   const a = await db.offerRequest.findFirst({ where: { organizationId: k.organisationId, status: 'open' } });
-  return a ? { plaetze: a.seats, angefragtAm: a.createdAt, bestellnummer: a.poNumber, von: a.requestedByName } : null;
+  return a ? { plaetze: a.seats, angefragtAm: a.createdAt, bestellnummer: a.poNumber, von: a.requestedByName || null } : null;
 }
 
 const html = (wert: string): string =>

@@ -43,4 +43,4 @@ export const GELTUNGSBEREICH = [
   'https://www.aipfad.de/ (AIPfad)',
 ] as const;
 
-export const STAND = '14. Dezember 2026';
+export const STAND = '16. Dezember 2026';

@@ -41,9 +41,12 @@ afterEach(() => {
  * Datenbank, in der nur das Lesen der Kennungen vorgesehen ist. Jeder andere
  * Zugriff, also auch jedes Löschen, lässt den Test scheitern.
  */
-function nurLesen(subs: string[]): PrismaClient {
+function nurLesen(subs: string[], anfragende: string[] = []): PrismaClient {
   return new Proxy(
-    { membership: { findMany: async () => subs.map((sub) => ({ sub })) } },
+    {
+      membership: { findMany: async () => subs.map((sub) => ({ sub })) },
+      offerRequest: { findMany: async () => anfragende.map((requestedBySub) => ({ requestedBySub })) },
+    },
     {
       get(ziel, name) {
         if (name in ziel) return ziel[name as keyof typeof ziel];
@@ -95,6 +98,17 @@ test('ist alles in Ordnung, steht nur eine Zeile im Protokoll und nichts geht hi
   assert.deepEqual(meldungen, []);
 });
 
+test('wer nur ein Angebot angefragt hat, wird mitgeprüft, jede Person einmal', async () => {
+  const gefragt: string[] = [];
+  const auskunft = async (sub: string): Promise<KontoBefund> => {
+    gefragt.push(sub);
+    return { art: 'vorhanden' };
+  };
+  await abgleichLauf(nurLesen(['a', 'c'], ['b', 'c']), auskunft, melden)();
+  assert.deepEqual(gefragt, ['a', 'b', 'c']);
+  assert.equal(zeilen[0]?.geprueft, 3);
+});
+
 test('eine unklare Antwort bricht ab, meldet den Grund und fasst keine Mitgliedschaft an', async () => {
   const gefragt: string[] = [];
   const auskunft = async (sub: string): Promise<KontoBefund> => {
@@ -138,7 +152,7 @@ test('auffällig viele fehlende Konten werden gemeldet, nicht gelöscht, auch we
 
 test('ein Konto ohne Beleg behält seine Mitgliedschaft und wird gemeldet', async () => {
   await abgleichLauf(nurLesen(['a', 'b']), befunde({ a: { art: 'ohne-beleg' } }), melden)();
-  assert.equal(zeilen.at(-1)?.message, 'Mitgliedschaft ohne Konto, Löschung nicht belegt');
+  assert.equal(zeilen.at(-1)?.message, 'Person ohne Konto, Löschung nicht belegt');
   assert.equal(zeilen.at(-1)?.anzahl, 1);
   assert.equal(meldungen.length, 1);
 });
@@ -153,7 +167,8 @@ test('weder Protokoll noch Meldung nennen die Person', async () => {
 });
 
 test('scheitern Datenbank oder Meldung, läuft der Prozess weiter', async () => {
-  const db = { membership: { findMany: async () => Promise.reject(new Error('weg')) } } as unknown as PrismaClient;
+  const weg = { findMany: async () => Promise.reject(new Error('weg')) };
+  const db = { membership: weg, offerRequest: weg } as unknown as PrismaClient;
   await abgleichLauf(db, befunde({}), async () => Promise.reject(new Error('Sentry weg')))();
   assert.equal(zeilen[0]?.message, 'Konto-Abgleich gescheitert');
   assert.equal(zeilen[0]?.errorType, 'Error');
