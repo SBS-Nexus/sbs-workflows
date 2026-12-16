@@ -77,7 +77,6 @@ export default async function WiederholenPage(): Promise<React.ReactElement> {
                   <p className="mb-3 font-mono text-xs text-[var(--fg-muted)]">
                     {index + 1}/{exercises.length} · {reason}
                   </p>
-                  <p className="mb-4 font-medium">{exercise.prompt}</p>
                   <ExerciseRunner
                     exercise={exercise}
                     isReview
