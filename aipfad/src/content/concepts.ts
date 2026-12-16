@@ -528,4 +528,78 @@ export const concepts: ConceptDraft[] = [
       'menschliche-verantwortung',
     ],
   },
+
+  // --- Stufe 6: HTTP & APIs --------------------------------------------------
+  {
+    slug: 'http-anfrage-und-antwort',
+    name: 'HTTP-Anfrage und Antwort',
+    description:
+      'Über HTTP schickt ein Client eine Anfrage an einen Server und bekommt eine Antwort. Jede Anfrage steht für sich: Alles, was der Server braucht, steht in ihr. Eine API legt fest, welche Anfragen ein Programm stellen darf und wie die Antworten aussehen.',
+    difficulty: 1,
+    prerequisiteSlugs: [],
+  },
+  {
+    slug: 'url-aufbau',
+    name: 'Aufbau einer URL',
+    description:
+      'Eine URL besteht aus Schema (https), Host (welcher Server), Pfad (welche Ressource) und einer optionalen Query hinter dem Fragezeichen, die zum Beispiel filtert. Adressen landen in Protokollen und Verläufen, deshalb gehört nichts Vertrauliches hinein.',
+    difficulty: 1,
+    prerequisiteSlugs: ['http-anfrage-und-antwort'],
+  },
+  {
+    slug: 'http-methoden',
+    name: 'HTTP-Methoden',
+    description:
+      'Die Methode sagt, was mit der Ressource geschehen soll: GET liest, POST legt neu an oder stößt etwas an, PUT ersetzt vollständig, DELETE löscht. GET gilt als nur lesend und darf deshalb nichts verändern.',
+    difficulty: 2,
+    prerequisiteSlugs: ['url-aufbau'],
+  },
+  {
+    slug: 'http-statuscodes',
+    name: 'HTTP-Statuscodes',
+    description:
+      'Der dreistellige Code fasst das Ergebnis zusammen. 2xx heißt geklappt, 3xx verweist woandershin, 4xx bedeutet, dass an der Anfrage etwas nicht stimmt, 5xx, dass auf dem Server etwas schiefging.',
+    difficulty: 2,
+    prerequisiteSlugs: ['http-anfrage-und-antwort'],
+  },
+  {
+    slug: 'http-header-und-body',
+    name: 'Header und Body',
+    description:
+      'Header sind Angaben über die Nachricht, etwa Content-Type (Format des Inhalts) oder Authorization (wer fragt). Der Body ist der eigentliche Inhalt. Beides gibt es in Anfragen und in Antworten.',
+    difficulty: 2,
+    prerequisiteSlugs: ['http-anfrage-und-antwort'],
+  },
+  {
+    slug: 'json-aufbau',
+    name: 'Aufbau von JSON',
+    description:
+      'JSON kennt Objekte, Listen, Texte, Zahlen, true, false und null. Feldnamen und Texte stehen in doppelten Anführungszeichen, hinter dem letzten Eintrag steht kein Komma. Gültiges JSON kann trotzdem unpassende Werte enthalten.',
+    difficulty: 2,
+    prerequisiteSlugs: ['http-header-und-body'],
+  },
+  {
+    slug: 'api-schluessel',
+    name: 'API-Schlüssel und Rechte',
+    description:
+      'Ein API-Schlüssel weist ein Programm gegenüber einer API aus. Wer ihn besitzt, kann ihn benutzen. 401 heißt, der Server erkennt keinen gültigen Schlüssel; 403 heißt, das Recht fehlt. Schlüssel gehören in einen geschützten Speicher und bekommen nur die nötigen Rechte.',
+    difficulty: 2,
+    prerequisiteSlugs: ['http-header-und-body', 'http-statuscodes'],
+  },
+  {
+    slug: 'ratenbegrenzung',
+    name: 'Ratenbegrenzung und Wartezeit',
+    description:
+      'Viele APIs erlauben nur eine bestimmte Zahl von Anfragen je Zeitraum und antworten darüber mit 429. Der Header Retry-After kann sagen, wie lange zu warten ist. Ohne diese Angabe verlängert ein Programm seine Pausen von Versuch zu Versuch.',
+    difficulty: 3,
+    prerequisiteSlugs: ['http-statuscodes'],
+  },
+  {
+    slug: 'sicher-wiederholen',
+    name: 'Anfragen sicher wiederholen',
+    description:
+      'Eine Anfrage ist idempotent, wenn sie mehrfach gesendet dieselbe Wirkung hat wie einmal. GET, PUT und DELETE sind so festgelegt, POST nicht. Bleibt die Antwort auf ein POST aus, sieht man erst nach, bevor man es noch einmal schickt.',
+    difficulty: 3,
+    prerequisiteSlugs: ['http-methoden', 'ratenbegrenzung'],
+  },
 ];

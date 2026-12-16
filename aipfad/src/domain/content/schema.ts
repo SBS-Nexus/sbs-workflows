@@ -10,6 +10,7 @@ import { promptRepairConfigSchema } from '../labs/prompt-repair-config';
 import { semanticRetrievalConfigSchema } from '../labs/semantic-retrieval-config';
 import { ragPipelineConfigSchema } from '../labs/rag-pipeline-config';
 import { toolCallingConfigSchema } from '../labs/tool-calling-config';
+import { httpApiConfigSchema } from '../labs/http-api-config';
 
 /**
  * Zod-Schemata für redaktionelle Inhalte. Muster aus PythonPfad/SQLPfad
@@ -155,6 +156,7 @@ export const labKindSchema = z.enum([
   'SEMANTIC_RETRIEVAL',
   'RAG_PIPELINE',
   'TOOL_CALLING',
+  'HTTP_API',
 ]);
 
 /**
@@ -173,6 +175,7 @@ const labConfigSchemas = {
   SEMANTIC_RETRIEVAL: semanticRetrievalConfigSchema,
   RAG_PIPELINE: ragPipelineConfigSchema,
   TOOL_CALLING: toolCallingConfigSchema,
+  HTTP_API: httpApiConfigSchema,
 } as const;
 
 export const labSchema = z.object({

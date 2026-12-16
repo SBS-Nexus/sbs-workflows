@@ -1403,7 +1403,7 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 
 | Gruppe | Inhalt                     | Didaktisch abhängig von  |
 | ------ | -------------------------- | ------------------------ |
-| C1     | 6 HTTP & APIs              | —                        |
+| C1     | 6 HTTP & APIs (fertig)     | —                        |
 | C2     | 7 AI-APIs & SDKs           | C1                       |
 | C3     | 8 Structured Outputs/Tools | C2                       |
 | C4     | 9 Embeddings-Tiefe, 10 RAG | Stufe 4 (fertig)         |
@@ -1417,7 +1417,7 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 | C12    | 20 Enterprise AI           | C9                       |
 | C13    | 19 Advanced                | — (LEHRPLAN nennt keine) |
 
-**Sofort beginnbar: C1, C4, C6, C9, C11, C13** — ihre Voraussetzungen sind
+**Sofort beginnbar: C2 (C1 ist seit 16.12.2026 gebaut), C4, C6, C9, C11, C13** — ihre Voraussetzungen sind
 entweder gebaut oder es gibt keine. Die vorige Fassung führte C4 unter C3;
 das war falsch, siehe Bestandsaufnahme M.
 

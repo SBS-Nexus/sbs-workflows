@@ -34,13 +34,15 @@ export const LERNZIEL_BEZEICHNUNG: Record<Lernziel, string> = {
 const KERN = ['orientierung', 'llm-grundlagen', 'prompting-grundlagen', 'ki-verantwortung'];
 /** Wie KI-Assistenten Wissen finden und mit Quellen belegen. */
 const WISSEN = ['embeddings-semantische-suche', 'rag-wissen-mit-quellen'];
+/** Wie Programme einander fragen: HTTP, Schlüssel, Fehler; ohne Terminal. */
+const SCHNITTSTELLEN = ['http-und-apis'];
 /** Strukturierte Ausgaben und Werkzeugaufrufe, offline und ohne Code. */
 const WERKZEUGE = ['structured-outputs-tool-calling'];
 
 /** `null` heißt: alle Module des Kurses. */
 const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
   DEVELOPER: null,
-  PRODUCT_ROLE: [...KERN, ...WISSEN, ...WERKZEUGE],
+  PRODUCT_ROLE: [...KERN, ...WISSEN, ...SCHNITTSTELLEN, ...WERKZEUGE],
   GOVERNANCE_ROLE: [...KERN, ...WISSEN, ...WERKZEUGE],
   GENERAL: [...KERN, ...WISSEN],
   LEADERSHIP: KERN,
@@ -48,9 +50,9 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
 
 /** Wofür der Zuschnitt steht, in einem Satz für die Pfadseite. */
 const ZUSCHNITT: Record<Lernziel, string> = {
-  DEVELOPER: 'Er enthält alle Module, vom Terminal über Git bis zu RAG und Tool Calling.',
+  DEVELOPER: 'Er enthält alle Module, vom Terminal über Git und RAG bis zu APIs und Tool Calling.',
   PRODUCT_ROLE:
-    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz bis zu RAG und Tool Calling, also zu dem, was du für KI-Produkte verstehen musst.',
+    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs und Tool Calling, also zu dem, was du für KI-Produkte verstehen musst.',
   GOVERNANCE_ROLE:
     'Er führt ohne Terminal und Git von den Grundlagen über die KI-Verordnung bis zu belegten Antworten und Werkzeugberechtigungen, also zu dem, was du für die Bewertung von KI-Systemen brauchst.',
   GENERAL:

@@ -68,6 +68,14 @@ aufsteigende Hinweisstufen, Platzhaltertext, Lernziel-Formulierung
 ("kannst"/"erkennst"/"weißt", nie "kennenlernen"), mindestens eine Aufgabe
 je Lektion mit Gerüst-Stufe ≥ 4.
 
+## Stufe 6 – HTTP-Labor ohne Netzwerk
+
+Das HTTP-Labor rechnet ausschließlich im Browser. Die Werkstatt-API ist
+erfunden, ihre Adresse liegt in der reservierten Zone `.example`, und die
+angezeigten Schlüssel (`beispiel-lesen`, `beispiel-schreiben`) sind keine
+Zugangsdaten. Echte Schlüssel werden nirgends abgefragt. Die Musterlösungen
+bleiben am Server (`toHttpApiClientConfig`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

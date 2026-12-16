@@ -11,6 +11,7 @@ import { MergeConflictLab } from './merge-conflict-lab';
 import { SemanticRetrievalLab } from './semantic-retrieval-lab';
 import { RagPipelineLab } from './rag-pipeline-lab';
 import { ToolCallingLab } from './tool-calling-lab';
+import { HttpApiLab } from './http-api-lab';
 
 export function LabRunner({
   slug,
@@ -27,7 +28,8 @@ export function LabRunner({
     | 'MERGE_CONFLICT'
     | 'SEMANTIC_RETRIEVAL'
     | 'RAG_PIPELINE'
-    | 'TOOL_CALLING';
+    | 'TOOL_CALLING'
+    | 'HTTP_API';
   config: unknown;
 }): React.ReactElement {
   const [saved, setSaved] = useState(false);
@@ -67,5 +69,7 @@ export function LabRunner({
       return <RagPipelineLab config={config} onCompleteAction={complete} />;
     case 'TOOL_CALLING':
       return <ToolCallingLab config={config} onCompleteAction={complete} />;
+    case 'HTTP_API':
+      return <HttpApiLab config={config} onCompleteAction={complete} />;
   }
 }

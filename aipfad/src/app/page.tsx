@@ -3,6 +3,7 @@ import { ContextGraph } from '@/components/context-graph';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { TokenizerStrip } from '@/components/marketing/tokenizer-strip';
 import { concepts } from '@/content/concepts';
+import { course } from '@/content/course';
 import type { Metadata } from 'next';
 
 /**
@@ -19,40 +20,21 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-const MODULES = [
-  {
-    code: 'STUFE 0',
-    title: 'Orientierung',
-    description: 'Was AIPfad ist, was AI kann und nicht kann, wie dein Fortschritt gemessen wird.',
-    minutes: 20,
-  },
-  {
-    code: 'STUFE 1',
-    title: 'Technischer Arbeitsplatz',
-    description:
-      'Pfade, Terminal, Umgebungsvariablen — die Werkzeuge, auf denen alles Weitere aufbaut.',
-    minutes: 35,
-  },
-  {
-    code: 'STUFE 4',
-    title: 'LLM-Grundlagen',
-    description:
-      'Tokens, Embeddings, Aufmerksamkeit, Kontextfenster, Nachrichtenrollen, Halluzination.',
-    minutes: 55,
-  },
-  {
-    code: 'STUFE 5',
-    title: 'Prompting-Grundlagen',
-    description:
-      'Ziel, Kontext, Constraints, Zerlegung, Iteration — wirksame Prompts als Handwerk.',
-    minutes: 30,
-  },
-] as const;
+/*
+ * Die Module stehen im Kurs, nicht hier: Eine zweite, von Hand gepflegte Liste
+ * nannte bis 16.12.2026 noch vier Stufen, als längst zehn Module live waren.
+ */
+const MODULES = course.modules.map((modul, i) => ({
+  code: `MODUL ${i + 1}`,
+  title: modul.title,
+  description: modul.summary,
+  minutes: modul.lessons.reduce((summe, lektion) => summe + lektion.estimatedMinutes, 0),
+}));
 
 /*
  * Ausschnitt der Wissenslandkarte für die Startseite: die LLM- und
  * Prompting-Konzepte bilden eine zusammenhängende, gut lesbare Kette. Die
- * vollständige Karte (alle vier Module) steht unter /wissenslandkarte.
+ * vollständige Karte (alle Module) steht unter /wissenslandkarte.
  */
 const HERO_GRAPH_SLUGS = new Set([
   'token',
@@ -113,7 +95,7 @@ export default function LandingPage(): React.ReactElement {
         <section className="border-t border-[var(--border)] bg-[var(--bg-raised)]">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
             <h2 className="font-mono text-sm font-semibold uppercase tracking-[0.14em] text-[var(--fg-muted)]">
-              Was diese Ausbaustufe abdeckt
+              Was du lernst
             </h2>
             <dl className="mt-6 divide-y divide-[var(--border)] border-y border-[var(--border)]">
               {MODULES.map((mod) => (
@@ -135,10 +117,9 @@ export default function LandingPage(): React.ReactElement {
               ))}
             </dl>
             <p className="mt-6 max-w-2xl text-sm text-[var(--fg-muted)]">
-              Der vollständige AIPfad-Lehrplan umfasst deutlich mehr — Git &amp; GitHub, RAG,
-              Agents, MCP, AI-Coding, Sicherheit und Governance. Diese Ausbaustufe baut die
-              Grundlagen, auf denen alles Weitere aufsetzt; der volle Umfang steht in{' '}
-              <code className="font-mono text-xs">docs/LEHRPLAN.md</code>.
+              Dein Lernziel bestimmt, welche dieser Module dein geführter Pfad enthält. Alle übrigen
+              bleiben für dich offen. Geplant sind außerdem AI-APIs und SDKs, Agents, MCP und
+              Evaluationen.
             </p>
           </div>
         </section>

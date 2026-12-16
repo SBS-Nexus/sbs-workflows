@@ -29,7 +29,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2 — Git & GitHub                      | **In Ausbaustufe 2 umgesetzt.** Zwei Module (Git-Grundlagen, Zusammenarbeit) mit 13 Lektionen und drei Labs: Git-State, Branch, Merge-Konflikt. Siehe unten "Stand der Umsetzung".                                                              |
 | 3 — AI/ML/Deep-Learning-Grundlagen    | Baut auf Stufe 4 auf, nicht umgekehrt — folgt sinnvoll danach.                                                                                                                                                                                  |
-| 6 — HTTP & APIs                       | Voraussetzung für Stufe 7 (AI-APIs), noch nicht erreicht.                                                                                                                                                                                       |
+| 6 — HTTP & APIs                       | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 6"). Damit ist Stufe 7 (AI-APIs) beginnbar.                                                                                                                                              |
 | 7 — AI-APIs & SDKs                    | Würde Provider-Beispielcode brauchen, aktuell gegen offizielle Doku zu verifizieren — bewusst zurückgestellt statt aus dem Gedächtnis erfunden.                                                                                                 |
 | 8 — Structured Outputs & Tool Calling | Baut auf Stufe 7 auf.                                                                                                                                                                                                                           |
 | 9 — Embeddings (volle Tiefe)          | **In LP-10A umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 9"). RAG bleibt bewusst Stufe 10.                                                                                                                                              |
@@ -68,7 +68,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 
 3. ~~**Stufe 2 (Git & GitHub).**~~ **Erledigt in Ausbaustufe 2.** Größter fachlicher Hebel: Voraussetzung für
    AI-Coding, CI/CD und einen Großteil der praktischen Übungen.
-4. **Stufen 3, 6–9** — die Infrastruktur (Content-Modell, Mastery,
+4. **Stufen 3, 7 und der Praxisteil von 8** — die Infrastruktur (Content-Modell, Mastery,
    Übungstypen) trägt das bereits vollständig, es fehlt nur der Inhalt.
 5. **AI-Sicherheit als eigene Stufe**, sobald Agents/MCP existieren.
 6. ~~**Governance/EU-AI-Act**~~ **Grundlagen erledigt in LP-12** („KI
@@ -189,6 +189,40 @@ Echte Embeddings und ein Vektorindex, ein Modellaufruf mit Belegpflicht,
 Zugriffsrechte je Dokument, automatische Versionierung des Bestands, eine
 Evaluationsmenge aus echten Fragen und ein Schutz gegen Anweisungen in
 Dokumenttexten (Prompt Injection) gehören nicht zu diesem Lernmodul.
+
+## Stand der Umsetzung: Stufe 6 (HTTP & APIs)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben, eingeschoben
+zwischen Stufe 10 (RAG) und den Offline-Grundlagen des Tool Callings: Wer weiß,
+wie ein Programm ein anderes fragt, versteht danach, was ein Werkzeugaufruf
+auslöst. Es kommt ohne Terminal aus und gehört deshalb auch in den Pfad für
+Product- und Business-Rollen.
+
+1. **Anfrage und Antwort** — Client, Server, Aufbau einer URL, jede Anfrage
+   steht für sich.
+2. **Methoden und Statuscodes** — GET, POST, PUT, DELETE; Erfolg, Fehler der
+   Anfrage, Fehler des Servers.
+3. **Header und JSON lesen** — Content-Type, Aufbau von JSON, typische
+   Schreibfehler, 400 gegen 415 gegen 422.
+4. **API-Schlüssel sicher verwenden** — 401 gegen 403, Ablage, geringste
+   Rechte, Vorgehen nach einer Veröffentlichung.
+5. **Fehler, Grenzen, Wiederholungen** — 429 und Retry-After, längere Pausen,
+   Idempotenz, verlorene Antworten.
+
+Neun neue Konzepte, von `http-anfrage-und-antwort` bis `sicher-wiederholen`.
+Dazu das **HTTP-Labor** (`HTTP_API`, additive Migration
+`20261216190000_http_api_lab`): Anfragen an eine erfundene Auftrags-API
+zusammensetzen, die Antwort als HTTP-Text lesen und vier fehlerhafte Anfragen
+zum Erfolg bringen. In der vierten Aufgabe geht die Antwort auf ein POST
+verloren; wer blind wiederholt, legt den Auftrag doppelt an und räumt ihn
+wieder auf. Der Simulator (`src/domain/http-api/simulator.ts`) ist eine reine
+Rechnung ohne Netzwerk.
+
+### Bewusst noch nicht enthalten
+
+Keine echten Anfragen, kein Terminal-Werkzeug wie `curl`, kein OAuth, keine
+Webhooks, kein Streaming und keine Anbieter-API. Das gehört zu Stufe 7, die
+aktuelle Primärquellen der Anbieter braucht.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 
