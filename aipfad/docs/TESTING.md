@@ -712,7 +712,7 @@ Idempotenz von DELETE gegen POST und die Aufgabe mit der verlorenen Antwort.
 `tests/unit/http-apis-content.test.ts` prüft Stellung im Kurs, Konzepte,
 Musterlösungen und dass das Labor unlösbare Aufgaben ablehnt.
 `tests/integration/http-api-lab.test.ts` prüft Seed und Abschluss,
-`e2e/stage6-http-apis.spec.ts` spielt alle vier Aufgaben im Browser durch und
+`e2e/stage6-7-apis.spec.ts` spielt alle vier Aufgaben im Browser durch und
 stellt sicher, dass dabei keine Anfrage ins Netz geht. Die Migration
 `20261216190000_http_api_lab` ergänzt `LabKind` nur um den Wert `HTTP_API`.
 
@@ -724,3 +724,17 @@ Zusammenhang zu sehen sind. Anlass: Bis 16.12.2026 gab die Lektionsseite die
 Frage nicht aus, ohne dass ein Test es bemerkte; die vorhandenen Tests lasen
 nur die Antwortmöglichkeiten. Titel und Frage gibt seitdem `ExerciseRunner`
 selbst aus, nicht mehr die aufrufende Seite.
+
+## Stufe 7 – KI-APIs & SDKs
+
+`tests/unit/ki-api-simulator.test.ts` prüft Verbrauch, Kosten, Abschneiden an der
+Obergrenze und die Reihenfolge der Rückmeldungen.
+`tests/unit/ki-apis-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen, das Rechenbeispiel der Kostenlektion gegen den Simulator und dass
+weder echte Anbieter noch echte Modelle vorkommen. Die Labor-Konfiguration lehnt
+Aufgaben ab, deren Kostenrahmen auch ohne Weglassen eingehalten wäre.
+`tests/integration/ki-api-lab.test.ts` prüft Seed und Abschluss.
+`e2e/stage6-7-apis.spec.ts` spielt die Labore beider Stufen mit einem einzigen
+Konto durch, weil ein voller Lauf sonst an die Grenze von 60 Registrierungen je
+Stunde käme. Die Migration `20261216230000_ki_api_lab` ergänzt `LabKind` nur um
+den Wert `AI_API`.

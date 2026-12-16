@@ -57,12 +57,12 @@ describe('LP-11B.1: Tool-Calling-Lab (echte Testdatenbank)', () => {
       where: { slug: 'structured-outputs-tool-calling' },
       include: { lessons: { orderBy: { order: 'asc' }, include: { exercises: true } } },
     });
-    // Seit 16.12.2026 steht „HTTP & APIs“ (Stufe 6) zwischen RAG und Tool Calling.
-    const http = await prisma.courseModule.findUniqueOrThrow({
-      where: { slug: 'http-und-apis' },
+    // Davor stehen „HTTP & APIs“ (Stufe 6) und „KI-APIs & SDKs“ (Stufe 7).
+    const kiApis = await prisma.courseModule.findUniqueOrThrow({
+      where: { slug: 'ki-apis-und-sdks' },
     });
     expect(modul.status).toBe('PUBLISHED');
-    expect(modul.order).toBe(http.order + 1);
+    expect(modul.order).toBe(kiApis.order + 1);
     expect(modul.lessons).toHaveLength(3);
     expect(modul.lessons.flatMap((l) => l.exercises)).toHaveLength(9);
 

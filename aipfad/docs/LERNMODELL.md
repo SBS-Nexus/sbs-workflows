@@ -122,13 +122,13 @@ Das Ziel aus dem Onboarding (`learningGoal`) bestimmt, **welche Module** der
 geführte Pfad enthält (`src/domain/path/lernziel.ts`); die Einstufung
 bestimmt das nie. Innerhalb des Pfads wird keine Lektion übersprungen.
 
-| Ziel                             | Module im Pfad                                                                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Als Entwickler:in                | alle, in Kursreihenfolge                                                                                                                  |
-| Als Product- oder Business-Rolle | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen, Embeddings, RAG, HTTP & APIs, Structured Outputs & Tool Calling |
-| Governance und Compliance        | wie oben, ohne HTTP & APIs                                                                                                                |
-| Allgemeines Verständnis          | wie Governance und Compliance, ohne Structured Outputs & Tool Calling                                                                     |
-| Als Entscheider:in               | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen                                                                  |
+| Ziel                             | Module im Pfad                                                                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Als Entwickler:in                | alle, in Kursreihenfolge                                                                                                                                  |
+| Als Product- oder Business-Rolle | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen, Embeddings, RAG, HTTP & APIs, KI-APIs & SDKs, Structured Outputs & Tool Calling |
+| Governance und Compliance        | wie oben, ohne HTTP & APIs und ohne KI-APIs & SDKs                                                                                                        |
+| Allgemeines Verständnis          | wie Governance und Compliance, ohne Structured Outputs & Tool Calling                                                                                     |
+| Als Entscheider:in               | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen                                                                                  |
 
 Module außerhalb des Pfads stehen auf der Pfadseite unter „Weitere Module“
 und bleiben offen. `lernzielBefunde()` prüft in den Unit-Tests, dass jeder

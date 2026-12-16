@@ -11,7 +11,7 @@ konzeptioneller Ebene, Terminal-Grundlagen, Prompting-Prinzipien) — keine
 `VOLATILE`-Behauptungen über konkrete Modelle, Preise oder API-Parameter
 (siehe `CONTENT-POLICY.md`). Deshalb sind hier bewusst **keine
 Primärquellen-Zitate mit Versionsstand** nötig, wie es bei Stufe 7
-(AI-APIs) oder Stufe 17 (Governance) unvermeidlich wäre.
+(KI-APIs, siehe unten) oder Stufe 17 (Governance) unvermeidlich ist.
 
 ## Fachliche Grundlage je Modul
 
@@ -52,7 +52,7 @@ mit dem übereinstimmen, was das Lab berechnet.
 
 ## Wenn spätere Ausbaustufen Primärquellen brauchen
 
-Ab Stufe 7 (AI-APIs), Stufe 13 (AI-Coding) und Stufe 17 (Governance) wird
+Für Stufe 7 (KI-APIs), Stufe 13 (AI-Coding) und Stufe 17 (Governance) wird
 diese Datei um eine Tabelle mit Quelle, Abrufdatum und `nextReviewAt`
 erweitert (siehe `CONTENT-POLICY.md#content-freshness`) — bevorzugt
 Anbieterdokumentation und offizielle Rechtstexte, keine SEO-Blogposts, wo
@@ -60,7 +60,7 @@ Primärquellen existieren.
 
 ## LP-11A – JSON-Verträge und Tool Calling (Offline)
 
-Die Beispiele lehren die allgemein überprüfbaren Prinzipien von JSON-Syntax, strikten Feldverträgen, serverseitiger Berechtigungsprüfung und der Trennung von Tool-Vorschlag und Tool-Ausführung. Sie stellen **keine** dokumentierte Anbieter-API, kein vollständiges JSON-Schema-Protokoll und keine Live-Modellantwort dar. Codequelle der didaktischen Regeln ist `src/domain/tool-calling/vertrag.ts`; die einzige erlaubte Beispiel-Funktion `suche_richtlinie` wird lediglich validiert, niemals ausgeführt. Für eine spätere echte API-Lehre sind aktuelle Primärquellen und Stufen 6/7 separat nachzutragen.
+Die Beispiele lehren die allgemein überprüfbaren Prinzipien von JSON-Syntax, strikten Feldverträgen, serverseitiger Berechtigungsprüfung und der Trennung von Tool-Vorschlag und Tool-Ausführung. Sie stellen **keine** dokumentierte Anbieter-API, kein vollständiges JSON-Schema-Protokoll und keine Live-Modellantwort dar. Codequelle der didaktischen Regeln ist `src/domain/tool-calling/vertrag.ts`; die einzige erlaubte Beispiel-Funktion `suche_richtlinie` wird lediglich validiert, niemals ausgeführt. Die Primärquellen zu HTTP und KI-APIs stehen bei den Stufen 6 und 7; für einen Praxisteil mit echten Werkzeugaufrufen sind sie zu ergänzen.
 
 ## LP-11B.2 – Zusätzliches Szenario und JSON-Duplikate
 
@@ -91,6 +91,30 @@ didaktische Festlegung, keine Vorgabe der Norm.
 Länger werdende Pausen mit Zufallsanteil, selbst gewählte Kennungen gegen
 Doppel (Idempotenz-Schlüssel) und der Umgang mit veröffentlichten Schlüsseln
 sind verbreitete, anbieterneutrale Praxis und keine Vorgabe dieser Normen.
+
+## Stufe 7 – KI-APIs & SDKs
+
+Einstufung `EVOLVING`: Anbieterdokumentation ändert sich laufend. Die Lektionen
+lehren deshalb nur, was mehrere Anbieter übereinstimmend beschreiben, und nennen
+Feldnamen als Beispiel einer erfundenen API. Adresse (`api.sprachmodell.example`),
+Modelle, Preise und Antworten sind erfunden.
+
+| Aussage in den Lektionen                                                                              | Quellen                                                                                                                                                                                                                                                                                                                        | Abgerufen  | Nächste Prüfung |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------- |
+| Anfragen sind von Haus aus zustandslos, der Verlauf geht mit                                          | [Anthropic, Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages); [OpenAI, Conversation state](https://developers.openai.com/api/docs/guides/conversation-state); [Google, Textgenerierung, Abschnitt „Stateless conversations“](https://aistudio.google.com/docs/text-generation)       | 16.12.2026 | 16.06.2027      |
+| Vom Anbieter gespeicherter Verlauf zählt weiter als Eingabe und hat eine Speicherdauer                | OpenAI, Conversation state (Abrechnung bei `previous_response_id`, 30 Tage Vorgabe); [Google, Token zählen](https://aistudio.google.com/docs/tokens)                                                                                                                                                                           | 16.12.2026 | 16.06.2027      |
+| Stoppgrund bei HTTP 200, Obergrenze, Werkzeug, Ablehnung; Nachdenken kann die Grenze aufbrauchen      | [Anthropic, Handling stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons); [OpenAI, Reasoning („Handling incomplete responses“)](https://developers.openai.com/api/docs/guides/reasoning); [Mistral, Chat completion](https://docs.mistral.ai/capabilities/completion) (`finish_reason`) | 16.12.2026 | 16.06.2027      |
+| Eingabe und Ausgabe getrennt je Million Token, Ausgabe teurer                                         | [Anthropic, Pricing](https://platform.claude.com/docs/en/about-claude/pricing); [OpenAI, Pricing](https://developers.openai.com/api/docs/pricing)                                                                                                                                                                              | 16.12.2026 | 16.06.2027      |
+| Grenzen je Minute für Anfragen und Token, 429, was zuerst erreicht ist                                | [Anthropic, Rate limits](https://platform.claude.com/docs/en/api/rate-limits); [OpenAI, Rate limits](https://developers.openai.com/api/docs/guides/rate-limits); [Google, Rate limits](https://aistudio.google.com/docs/rate-limits)                                                                                           | 16.12.2026 | 16.06.2027      |
+| Gleicher Anfang wird günstiger wiederverwendet, ab einer Mindestlänge und befristet                   | [Anthropic, Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching); [OpenAI, Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)                                                                                                                                      | 16.12.2026 | 16.06.2027      |
+| Streaming als Folge von Ereignissen, Fehler nach dem Statuscode 200, Teilantworten schwerer zu prüfen | [Anthropic, Streaming](https://platform.claude.com/docs/en/build-with-claude/streaming) und [Errors](https://platform.claude.com/docs/en/api/errors); [OpenAI, Streaming („Moderation risk“)](https://developers.openai.com/api/docs/guides/streaming-responses)                                                               | 16.12.2026 | 16.06.2027      |
+| SDKs wiederholen vorübergehende Fehler von selbst, meist zweimal; im Browser gesperrt                 | Anthropic, Errors („Retries“) und [TypeScript SDK](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/typescript); OpenAI, Rate limits („Retrying with exponential backoff“)                                                                                                                                          | 16.12.2026 | 16.06.2027      |
+| Feste Modellversionen, angekündigte Abschaltung, vor dem Wechsel mit eigenen Aufgaben vergleichen     | [Anthropic, Model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations); [OpenAI, Deprecations](https://developers.openai.com/api/docs/deprecations) und [Text generation](https://developers.openai.com/api/docs/guides/text)                                                                    | 16.12.2026 | 16.06.2027      |
+
+Prüfpunkte beim nächsten Termin: ob Anbieter den Verlauf inzwischen überall von
+Haus aus speichern (bei Google ist das in der neuen Schnittstelle schon so), ob
+sich die Voreinstellung der Wiederholungen geändert hat und ob Ausgabe weiterhin
+teurer ist als Eingabe.
 
 ## LP-12 – KI verantwortungsvoll einsetzen
 

@@ -602,4 +602,70 @@ export const concepts: ConceptDraft[] = [
     difficulty: 3,
     prerequisiteSlugs: ['http-methoden', 'ratenbegrenzung'],
   },
+
+  // --- Stufe 7: KI-APIs & SDKs -----------------------------------------------
+  {
+    slug: 'ki-api-anfrage',
+    name: 'Anfrage an ein Sprachmodell',
+    description:
+      'Eine KI-API nimmt per HTTP ein Modell, eine Liste von Nachrichten mit Rollen und eine Obergrenze für die Antwort entgegen. Zurück kommen der Text, der Grund für das Ende und der Verbrauch in Token. Feldnamen und Aufbau unterscheiden sich je Anbieter.',
+    difficulty: 2,
+    prerequisiteSlugs: ['http-anfrage-und-antwort', 'nachrichtenrollen'],
+  },
+  {
+    slug: 'gespraechsverlauf-mitschicken',
+    name: 'Gesprächsverlauf mitschicken',
+    description:
+      'Ein Modell merkt sich zwischen zwei Anfragen nichts. Damit es Rückfragen versteht, schickt das Programm den nötigen Verlauf jedes Mal mit. Manche Anbieter speichern ihn auf ihrer Seite; das Modell verarbeitet ihn trotzdem jedes Mal neu.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-api-anfrage', 'context-window'],
+  },
+  {
+    slug: 'stoppgrund',
+    name: 'Stoppgrund',
+    description:
+      'Der Stoppgrund sagt, warum das Modell aufgehört hat: fertig, Obergrenze erreicht, Werkzeug angefordert oder abgelehnt. Das Feld heißt je nach Anbieter zum Beispiel stop_reason oder finish_reason. Auch eine abgeschnittene Antwort kommt mit HTTP 200.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-api-anfrage', 'http-statuscodes'],
+  },
+  {
+    slug: 'token-abrechnung',
+    name: 'Abrechnung nach Token',
+    description:
+      'KI-APIs rechnen Eingabe und Ausgabe getrennt ab, meist je eine Million Token. Ausgabe kostet dabei in der Regel mehr als Eingabe. Auch mitgeschickter Verlauf und Dokumente zählen bei jeder Anfrage als Eingabe. Viele Anbieter begrenzen zusätzlich die Token je Minute.',
+    difficulty: 3,
+    prerequisiteSlugs: ['token', 'gespraechsverlauf-mitschicken', 'ratenbegrenzung'],
+  },
+  {
+    slug: 'prompt-zwischenspeicher',
+    name: 'Zwischenspeicher für gleiche Anfänge',
+    description:
+      'Beginnen viele Anfragen mit demselben Text, kann der Anbieter die Verarbeitung dieses Anfangs wiederverwenden (Prompt Caching) und berechnet dafür weniger. Schon eine Änderung am Anfang macht den Rest unbrauchbar. Gleichbleibendes steht deshalb vorn, Wechselndes hinten.',
+    difficulty: 3,
+    prerequisiteSlugs: ['token-abrechnung'],
+  },
+  {
+    slug: 'streaming-antworten',
+    name: 'Antworten streamen',
+    description:
+      'Beim Streaming schickt der Server die Antwort in Stücken, während das Modell noch schreibt. Der erste Text erscheint früher. Vollständig ist die Antwort erst mit dem Abschluss samt Stoppgrund, und ein Fehler kann noch nach dem Statuscode 200 eintreffen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['stoppgrund'],
+  },
+  {
+    slug: 'sdk',
+    name: 'SDK',
+    description:
+      'Ein SDK ist eine Bibliothek des Anbieters, die HTTP-Anfragen für deine Programmiersprache verpackt. Es setzt Header, übersetzt Antworten und wiederholt vorübergehende Fehler oft von selbst. Ob eine Antwort vollständig und brauchbar ist, prüft weiterhin dein Programm.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-api-anfrage', 'sicher-wiederholen'],
+  },
+  {
+    slug: 'modellversion-festlegen',
+    name: 'Modellversion festlegen',
+    description:
+      'Die Modellkennung in der Anfrage bestimmt, welches Modell antwortet. Feste Versionen verhalten sich gleichmäßiger als Namen, die auf das jeweils neueste Modell zeigen. Anbieter schalten alte Modelle mit Ankündigung ab, deshalb gehört ein Test mit eigenen Beispielen zu jedem Wechsel.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ki-api-anfrage'],
+  },
 ];

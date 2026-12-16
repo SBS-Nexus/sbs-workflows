@@ -34,8 +34,8 @@ export const LERNZIEL_BEZEICHNUNG: Record<Lernziel, string> = {
 const KERN = ['orientierung', 'llm-grundlagen', 'prompting-grundlagen', 'ki-verantwortung'];
 /** Wie KI-Assistenten Wissen finden und mit Quellen belegen. */
 const WISSEN = ['embeddings-semantische-suche', 'rag-wissen-mit-quellen'];
-/** Wie Programme einander fragen: HTTP, Schlüssel, Fehler; ohne Terminal. */
-const SCHNITTSTELLEN = ['http-und-apis'];
+/** Wie Programme einander und ein Sprachmodell fragen; ohne Terminal und ohne Code. */
+const SCHNITTSTELLEN = ['http-und-apis', 'ki-apis-und-sdks'];
 /** Strukturierte Ausgaben und Werkzeugaufrufe, offline und ohne Code. */
 const WERKZEUGE = ['structured-outputs-tool-calling'];
 

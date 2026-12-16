@@ -11,6 +11,7 @@ import { recordLabCompletionAction } from '@/server/actions/lab-actions';
 import { promptRepairConfigSchema } from '@/domain/labs/prompt-repair-config';
 import { toToolCallingClientConfig } from '@/domain/labs/tool-calling-config';
 import { toHttpApiClientConfig } from '@/domain/labs/http-api-config';
+import { toKiApiClientConfig } from '@/domain/labs/ki-api-config';
 
 interface LabPageProps {
   params: Promise<{ slug: string }>;
@@ -66,6 +67,7 @@ export default async function LabPage({ params }: LabPageProps): Promise<React.R
 function clientConfig(kind: string, config: unknown): unknown {
   if (kind === 'TOOL_CALLING') return toToolCallingClientConfig(config);
   if (kind === 'HTTP_API') return toHttpApiClientConfig(config);
+  if (kind === 'AI_API') return toKiApiClientConfig(config);
   return config;
 }
 

@@ -76,6 +76,17 @@ angezeigten Schlüssel (`beispiel-lesen`, `beispiel-schreiben`) sind keine
 Zugangsdaten. Echte Schlüssel werden nirgends abgefragt. Die Musterlösungen
 bleiben am Server (`toHttpApiClientConfig`).
 
+## Stufe 7 – KI-API-Labor ohne Sprachmodell
+
+Im KI-API-Labor antwortet kein Modell. Antworten, Tokenzahlen, Modellkennungen
+und Preise sind vorgegeben und als erfunden gekennzeichnet, die Adresse liegt in
+der reservierten Zone `.example`. Die Lektionen nennen weder echte Modelle noch
+echte Preise noch Ranglisten; ein Unit-Test prüft das
+(`tests/unit/ki-apis-content.test.ts`). Verhalten echter Anbieter steht nur dort,
+wo mindestens zwei Anbieterdokumentationen es tragen oder der Satz mit „je nach
+Anbieter“, „viele“ oder „manche“ eingeschränkt ist. Einstufung `EVOLVING`,
+Fundstellen und Prüftermin in [`QUELLEN.md`](QUELLEN.md).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.
