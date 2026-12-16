@@ -9,13 +9,14 @@ import { gitZusammenarbeitModule } from './modules/git-zusammenarbeit';
 import { embeddingsRetrievalModule } from './modules/embeddings-retrieval';
 import { ragModule } from './modules/rag';
 import { httpApisModule } from './modules/http-apis';
+import { kiApisModule } from './modules/ki-apis';
 import { structuredToolsModule } from './modules/structured-tools';
 
 export const course: CourseDraft = {
   slug: 'aipfad-grundlagen',
   title: 'AIPfad Grundlagen',
   description:
-    'Der Einstieg in AIPfad: Orientierung, technischer Arbeitsplatz, LLM-Grundlagen, Prompting, verantwortungsvoller KI-Einsatz, Git und GitHub, Embeddings und semantische Suche, RAG, HTTP und APIs sowie Offline-Grundlagen für JSON und Tool-Calling. Der vollständige Lehrplan geht weit darüber hinaus — siehe docs/LEHRPLAN.md.',
+    'Der Einstieg in AIPfad: Orientierung, technischer Arbeitsplatz, LLM-Grundlagen, Prompting, verantwortungsvoller KI-Einsatz, Git und GitHub, Embeddings und semantische Suche, RAG, HTTP und APIs, KI-APIs und SDKs sowie Offline-Grundlagen für JSON und Tool-Calling. Der vollständige Lehrplan geht weit darüber hinaus — siehe docs/LEHRPLAN.md.',
   version: '1.0.0',
   modules: [
     orientierungModule,
@@ -28,6 +29,7 @@ export const course: CourseDraft = {
     embeddingsRetrievalModule,
     ragModule,
     httpApisModule,
+    kiApisModule,
     structuredToolsModule,
   ],
 };

@@ -12,6 +12,7 @@ import { SemanticRetrievalLab } from './semantic-retrieval-lab';
 import { RagPipelineLab } from './rag-pipeline-lab';
 import { ToolCallingLab } from './tool-calling-lab';
 import { HttpApiLab } from './http-api-lab';
+import { KiApiLab } from './ki-api-lab';
 
 export function LabRunner({
   slug,
@@ -29,7 +30,8 @@ export function LabRunner({
     | 'SEMANTIC_RETRIEVAL'
     | 'RAG_PIPELINE'
     | 'TOOL_CALLING'
-    | 'HTTP_API';
+    | 'HTTP_API'
+    | 'AI_API';
   config: unknown;
 }): React.ReactElement {
   const [saved, setSaved] = useState(false);
@@ -71,5 +73,7 @@ export function LabRunner({
       return <ToolCallingLab config={config} onCompleteAction={complete} />;
     case 'HTTP_API':
       return <HttpApiLab config={config} onCompleteAction={complete} />;
+    case 'AI_API':
+      return <KiApiLab config={config} onCompleteAction={complete} />;
   }
 }

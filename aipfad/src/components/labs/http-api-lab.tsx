@@ -2,6 +2,8 @@
 
 import { useId, useState } from 'react';
 import { Button, Callout, inputClass } from '@/components/ui/primitives';
+import { AufgabenLeiste } from './aufgaben-leiste';
+import { Auswahl } from './auswahl';
 import { LabCompleteButton } from './lab-complete-button';
 import { ScrollBereich } from './scroll-bereich';
 import { httpApiClientConfigSchema, type HttpApiClientConfig } from '@/domain/labs/http-api-config';
@@ -46,45 +48,6 @@ function HttpText({ titel, text }: { titel: string; text: string }): React.React
           {text}
         </pre>
       </ScrollBereich>
-    </div>
-  );
-}
-
-function Auswahl<T extends string>({
-  id,
-  label,
-  wert,
-  werte,
-  text,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  wert: T;
-  werte: readonly T[];
-  text: (wert: T) => string;
-  onChange: (wert: T) => void;
-}): React.ReactElement {
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-semibold">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={wert}
-        onChange={(e) => {
-          const gewaehlt = werte.find((w) => w === e.target.value);
-          if (gewaehlt !== undefined) onChange(gewaehlt);
-        }}
-        className={inputClass}
-      >
-        {werte.map((w) => (
-          <option key={w} value={w}>
-            {text(w)}
-          </option>
-        ))}
-      </select>
     </div>
   );
 }
@@ -301,31 +264,12 @@ export function HttpApiLab({
         verschickt, und die Schlüssel sind Beispiele.
       </Callout>
 
-      <nav aria-label="Aufgaben des Labors">
-        <ol className="grid gap-2 sm:grid-cols-2">
-          {cfg.aufgaben.map((a, i) => (
-            <li key={a.id}>
-              <button
-                type="button"
-                aria-current={i === aktiv ? 'step' : undefined}
-                onClick={() => setAktiv(i)}
-                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-[var(--radius-md)] border px-3 py-2 text-left text-sm ${
-                  i === aktiv
-                    ? 'border-[var(--fg)] bg-[var(--bg-raised)] font-semibold'
-                    : 'border-[var(--border)]'
-                }`}
-              >
-                <span>
-                  {i + 1}. {a.titel}
-                </span>
-                {geloest.has(a.id) ? (
-                  <span className="shrink-0 font-mono text-xs">✓ gelöst</span>
-                ) : null}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <AufgabenLeiste
+        aufgaben={cfg.aufgaben}
+        aktiv={aktiv}
+        geloest={geloest}
+        onWechsel={setAktiv}
+      />
 
       <Werkbank
         key={aufgabe.id}

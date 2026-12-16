@@ -153,6 +153,8 @@ enum LabKind {
   TOOL_CALLING
   /// HTTP-Anfragen an eine erfundene API zusammensetzen (Stufe 6).
   HTTP_API
+  /// Anfragen an ein erfundenes Sprachmodell: Verlauf, Stoppgrund, Kosten (Stufe 7).
+  AI_API
 }
 
 // ---------------------------------------------------------------------------

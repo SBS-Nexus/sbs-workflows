@@ -975,4 +975,316 @@ export const labs: LabDraft[] = [
       'sicher-wiederholen',
     ],
   },
+  {
+    slug: 'ki-api-lab',
+    kind: 'AI_API',
+    title: 'KI-API-Labor: Verlauf, Grenze, Kosten',
+    summary:
+      'Stelle Anfragen an ein erfundenes Sprachmodell zusammen und löse vier typische Probleme: abgeschnittene Antwort, fehlender Verlauf, zu viel Text und das falsche Modell.',
+    instructions:
+      'Jede Aufgabe startet mit einer Anfrage, die noch nicht genügt. Schick sie ab, lies Stoppgrund, Verbrauch und Antwort und ändere, was nicht passt.',
+    config: {
+      betriebsart: 'offline-deterministisch',
+      modelle: [
+        {
+          id: 'modell-klein-2026-05',
+          name: 'Modell klein',
+          preisEingabe: 0.5,
+          preisAusgabe: 2.5,
+        },
+        {
+          id: 'modell-gross-2026-05',
+          name: 'Modell groß',
+          preisEingabe: 5,
+          preisAusgabe: 25,
+        },
+      ],
+      obergrenzen: [50, 300, 1000, 4000],
+      aufgaben: [
+        {
+          id: 'abgeschnitten',
+          titel: 'Die halbe Zusammenfassung',
+          auftrag:
+            'Lass die Mitschrift einer Teamrunde zusammenfassen, samt allen Beschlüssen. Die Startanfrage kommt mit 200 zurück, und trotzdem fehlt etwas.',
+          tipp: 'Der Statuscode sagt nur, dass die Anfrage bearbeitet wurde. Warum das Modell aufgehört hat, steht im Feld stop_reason.',
+          fazit:
+            'Nicht der Statuscode hat den Abbruch verraten, sondern der Stoppgrund. Probier auch die größte Obergrenze aus: Der Preis bleibt gleich, denn berechnet wird nur, was das Modell wirklich schreibt.',
+          bausteine: [
+            {
+              id: 'regeln',
+              rolle: 'system',
+              titel: 'Regeln für die Zusammenfassung',
+              text: 'Fasse die Besprechung kurz zusammen. Nenne am Ende alle Beschlüsse.',
+              token: 40,
+              fest: true,
+            },
+            {
+              id: 'mitschrift',
+              rolle: 'user',
+              titel: 'Mitschrift der Teamrunde',
+              text: 'Mitschrift der Teamrunde vom Montag, drei Seiten (hier gekürzt): Lieferwagen, Umzug in Halle 2, offene Aufträge im April …',
+              token: 900,
+              fest: true,
+            },
+          ],
+          bedarf: [],
+          antwort: {
+            text: 'Der neue Lieferwagen kommt am 14. März. Die Werkstatt zieht im April in Halle 2 um, bis dahin bleiben beide Standorte offen. In der Umzugswoche nimmt das Team keine neuen Aufträge an. Beschlüsse: 1. Die Regale werden bis Freitag bestellt. 2. Alle Kunden mit Terminen im April bekommen eine Nachricht. 3. Die alte Halle wird zum 31. Mai gekündigt.',
+            token: 120,
+          },
+          zuSchwach: [],
+          start: { modell: 'modell-klein-2026-05', maxToken: 50, mitgeschickt: [] },
+          loesung: { modell: 'modell-klein-2026-05', maxToken: 300, mitgeschickt: [] },
+        },
+        {
+          id: 'rueckfrage',
+          titel: 'Die Rückfrage verstehen',
+          auftrag:
+            'Ein Kunde nimmt einen Termin an, den das Modell vorhin selbst vorgeschlagen hat. Sorge dafür, dass es weiß, welcher Termin gemeint ist und worum es geht.',
+          tipp: 'Das Modell sieht nur, was in dieser Anfrage steht. Auch seine eigene frühere Antwort kennt es nur, wenn du sie mitschickst.',
+          fazit:
+            'Das Modell hat sich nichts gemerkt. Es versteht „den“, weil dein Programm beides mitgeschickt hat: die erste Frage und die Antwort, die das Modell darauf gegeben hatte.',
+          bausteine: [
+            {
+              id: 'regeln',
+              rolle: 'system',
+              titel: 'Regeln für Terminfragen',
+              text: 'Beantworte Fragen zu Terminen kurz und freundlich.',
+              token: 20,
+              fest: true,
+            },
+            {
+              id: 'erste-frage',
+              rolle: 'user',
+              titel: 'Erste Frage des Kunden',
+              text: 'Habt ihr nächste Woche einen Termin für eine Heizungswartung?',
+              token: 18,
+              fest: false,
+            },
+            {
+              id: 'erste-antwort',
+              rolle: 'assistant',
+              titel: 'Frühere Antwort des Modells',
+              text: 'Ja, am Donnerstag um 10 Uhr ist ein Termin frei.',
+              token: 16,
+              fest: false,
+            },
+            {
+              id: 'rueckfrage',
+              rolle: 'user',
+              titel: 'Neue Nachricht des Kunden',
+              text: 'Dann nehme ich den. Was soll ich vorbereiten?',
+              token: 14,
+              fest: true,
+            },
+          ],
+          bedarf: [
+            {
+              einerVon: ['erste-frage', 'erste-antwort'],
+              antwort: {
+                text: 'Gern! Welchen Termin meinen Sie, und worum geht es dabei?',
+                token: 18,
+              },
+              hinweis:
+                'Das Modell sieht nur einen einzigen Satz. Worauf sich „den“ bezieht, steht nicht darin.',
+            },
+            {
+              einerVon: ['erste-frage'],
+              antwort: {
+                text: 'Donnerstag um 10 Uhr ist vorgemerkt. Um welche Arbeit geht es denn? Dann sage ich Ihnen, was Sie vorbereiten können.',
+                token: 36,
+              },
+              hinweis:
+                'Den Termin kennt das Modell jetzt, den Anlass nicht. Die erste Frage des Kunden fehlt.',
+            },
+            {
+              einerVon: ['erste-antwort'],
+              antwort: {
+                text: 'Gern! Welchen Termin für die Heizungswartung möchten Sie nehmen?',
+                token: 20,
+              },
+              hinweis:
+                'Das Modell weiß, dass es um die Wartung geht, aber nicht, welcher Termin gemeint ist. Der stand in seiner eigenen Antwort.',
+            },
+          ],
+          antwort: {
+            text: 'Der Termin am Donnerstag um 10 Uhr ist vorgemerkt. Bitte räumen Sie den Bereich um die Heizung frei und legen Sie das letzte Wartungsprotokoll bereit.',
+            token: 46,
+          },
+          zuSchwach: [],
+          start: { modell: 'modell-klein-2026-05', maxToken: 300, mitgeschickt: [] },
+          loesung: {
+            modell: 'modell-klein-2026-05',
+            maxToken: 300,
+            mitgeschickt: ['erste-frage', 'erste-antwort'],
+          },
+        },
+        {
+          id: 'handbuch',
+          titel: 'Nicht das ganze Handbuch',
+          auftrag:
+            'Beantworte die Frage einer Kundin mit Angaben aus dem Handbuch. 1.000 solche Anfragen dürfen höchstens 1,00 € kosten. Die Startanfrage antwortet richtig, ist aber viel zu teuer.',
+          tipp: 'Sieh dir an, welcher Teil der Anfrage die meisten Token hat. Braucht diese eine Frage ihn wirklich vollständig?',
+          fazit:
+            'Die Antwort ist dieselbe, aber die Eingabe ist auf einen Bruchteil geschrumpft. Den passenden Abschnitt zu finden, ist Aufgabe der Suche, die du aus dem Modul über RAG kennst.',
+          bausteine: [
+            {
+              id: 'regeln',
+              rolle: 'system',
+              titel: 'Regeln für Antworten mit Quelle',
+              text: 'Antworte nur mit Angaben aus den mitgeschickten Unterlagen und nenne die Stelle.',
+              token: 60,
+              fest: true,
+            },
+            {
+              id: 'handbuch',
+              rolle: 'user',
+              titel: 'Ganzes Handbuch, 48 Seiten',
+              text: 'Handbuch der Heizungsanlage, 48 Seiten (hier gekürzt): Sicherheit, Aufbau, Bedienung, Entlüften, Wartung, Störungen …',
+              token: 24_000,
+              fest: false,
+            },
+            {
+              id: 'abschnitt',
+              rolle: 'user',
+              titel: 'Nur Abschnitt 7.2 „Entlüften“',
+              text: 'Handbuch, Abschnitt 7.2 „Entlüften“ (hier gekürzt): Pumpe abschalten, Ventil eine halbe Umdrehung öffnen, schließen, sobald Wasser kommt. Solldruck der Anlage: 1,5 bar.',
+              token: 600,
+              fest: false,
+            },
+            {
+              id: 'preisliste',
+              rolle: 'user',
+              titel: 'Preisliste der Wartungsverträge',
+              text: 'Preisliste der Wartungsverträge, sechs Seiten (hier gekürzt): Grundvertrag, Komfortvertrag, Anfahrt …',
+              token: 3000,
+              fest: false,
+            },
+            {
+              id: 'frage',
+              rolle: 'user',
+              titel: 'Frage der Kundin',
+              text: 'Mein Heizkörper gluckert. Was kann ich tun, und welcher Druck ist richtig?',
+              token: 40,
+              fest: true,
+            },
+          ],
+          bedarf: [
+            {
+              einerVon: ['handbuch', 'abschnitt'],
+              antwort: {
+                text: 'Dazu finde ich in den mitgeschickten Unterlagen keine Angabe. Bitte schauen Sie im Handbuch Ihrer Anlage nach.',
+                token: 34,
+              },
+              hinweis:
+                'Günstig, aber ohne Wert: Den richtigen Druck deiner Anlage kann das Modell nur nennen, wenn er in der Anfrage steht.',
+            },
+          ],
+          antwort: {
+            text: 'Im Heizkörper ist vermutlich Luft. Schalten Sie die Pumpe ab, öffnen Sie das Ventil eine halbe Umdrehung und schließen Sie es, sobald Wasser kommt. Der richtige Druck Ihrer Anlage ist 1,5 bar (Abschnitt 7.2).',
+            token: 60,
+          },
+          zuSchwach: [],
+          budget: 1,
+          start: {
+            modell: 'modell-klein-2026-05',
+            maxToken: 300,
+            mitgeschickt: ['handbuch'],
+          },
+          loesung: {
+            modell: 'modell-klein-2026-05',
+            maxToken: 300,
+            mitgeschickt: ['abschnitt'],
+          },
+        },
+        {
+          id: 'modellwahl',
+          titel: 'Welches Modell genügt?',
+          auftrag:
+            'Das Modell soll zwei Angebote über drei Jahre vergleichen. 1.000 solche Vergleiche dürfen höchstens 15,00 € kosten. Die Startanfrage ist günstig, aber rechne das Ergebnis einmal nach.',
+          tipp: 'Bringe zuerst die Antwort in Ordnung und erst dann die Kosten. Nicht alles, was mitgeschickt wird, hilft beim Vergleich.',
+          fazit:
+            'Das große Modell kostet je Token zehnmal so viel und ist hier trotzdem die richtige Wahl, weil das kleine falsch rechnet. In Aufgabe 3 hat das kleine genügt. Welches Modell reicht, zeigt nur der Versuch mit eigenen Beispielen.',
+          bausteine: [
+            {
+              id: 'regeln',
+              rolle: 'system',
+              titel: 'Regeln für den Vergleich',
+              text: 'Vergleiche Angebote über die ganze Laufzeit und nenne den Rechenweg.',
+              token: 80,
+              fest: true,
+            },
+            {
+              id: 'angebote',
+              rolle: 'user',
+              titel: 'Die beiden Angebote',
+              text: 'Angebot A: 900 € Kaufpreis, 30 € Wartung im Monat. Angebot B: 1.500 € Kaufpreis, 10 € Wartung im Monat. Dazu die Lieferbedingungen (hier gekürzt) …',
+              token: 1500,
+              fest: false,
+            },
+            {
+              id: 'schriftwechsel',
+              rolle: 'user',
+              titel: 'Schriftwechsel mit den Anbietern',
+              text: 'E-Mails aus drei Monaten (hier gekürzt): Terminabsprachen, Rückfragen zur Anfahrt, Grußformeln …',
+              token: 9000,
+              fest: false,
+            },
+            {
+              id: 'frage',
+              rolle: 'user',
+              titel: 'Frage der Einkäuferin',
+              text: 'Welches Angebot ist über drei Jahre günstiger?',
+              token: 20,
+              fest: true,
+            },
+          ],
+          bedarf: [
+            {
+              einerVon: ['angebote'],
+              antwort: {
+                text: 'Für den Vergleich brauche ich beide Angebote mit Kaufpreis und laufenden Kosten.',
+                token: 24,
+              },
+              hinweis: 'Ohne die Angebote gibt es nichts zu vergleichen.',
+            },
+          ],
+          antwort: {
+            text: 'Angebot B ist günstiger. A: 900 € + 36 × 30 € = 1.980 €. B: 1.500 € + 36 × 10 € = 1.860 €. Über drei Jahre spart ihr mit B 120 €.',
+            token: 80,
+          },
+          zuSchwach: [
+            {
+              modell: 'modell-klein-2026-05',
+              antwort: {
+                text: 'Angebot A ist günstiger, denn der Kaufpreis beträgt nur 900 € statt 1.500 €.',
+                token: 30,
+              },
+              hinweis:
+                'Vollständig, aber falsch: Das kleine Modell vergleicht nur den Kaufpreis und lässt die Wartung über 36 Monate weg. Für diese Aufgabe genügt es nicht.',
+            },
+          ],
+          budget: 15,
+          start: {
+            modell: 'modell-klein-2026-05',
+            maxToken: 300,
+            mitgeschickt: ['angebote', 'schriftwechsel'],
+          },
+          loesung: {
+            modell: 'modell-gross-2026-05',
+            maxToken: 300,
+            mitgeschickt: ['angebote'],
+          },
+        },
+      ],
+    },
+    estimatedMinutes: 15,
+    relatedConceptSlugs: [
+      'ki-api-anfrage',
+      'gespraechsverlauf-mitschicken',
+      'stoppgrund',
+      'token-abrechnung',
+      'modellversion-festlegen',
+    ],
+  },
 ];

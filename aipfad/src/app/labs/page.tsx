@@ -16,6 +16,7 @@ const KIND_LABELS: Record<string, string> = {
   RAG_PIPELINE: 'RAG-Pipeline',
   TOOL_CALLING: 'Tool-Calling (offline)',
   HTTP_API: 'HTTP & APIs (offline)',
+  AI_API: 'KI-APIs (offline)',
 };
 
 export default async function LabsPage(): Promise<React.ReactElement> {

@@ -11,6 +11,7 @@ import { semanticRetrievalConfigSchema } from '../labs/semantic-retrieval-config
 import { ragPipelineConfigSchema } from '../labs/rag-pipeline-config';
 import { toolCallingConfigSchema } from '../labs/tool-calling-config';
 import { httpApiConfigSchema } from '../labs/http-api-config';
+import { kiApiConfigSchema } from '@/domain/labs/ki-api-config';
 
 /**
  * Zod-Schemata für redaktionelle Inhalte. Muster aus PythonPfad/SQLPfad
@@ -157,6 +158,7 @@ export const labKindSchema = z.enum([
   'RAG_PIPELINE',
   'TOOL_CALLING',
   'HTTP_API',
+  'AI_API',
 ]);
 
 /**
@@ -176,6 +178,7 @@ const labConfigSchemas = {
   RAG_PIPELINE: ragPipelineConfigSchema,
   TOOL_CALLING: toolCallingConfigSchema,
   HTTP_API: httpApiConfigSchema,
+  AI_API: kiApiConfigSchema,
 } as const;
 
 export const labSchema = z.object({

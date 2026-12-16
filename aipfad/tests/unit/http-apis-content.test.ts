@@ -6,12 +6,12 @@ import {
   validateCourseGraph,
   type ExerciseContent,
 } from '@/domain/content/schema';
-import type { ExercisePayload, Submission } from '@/domain/content/exercise-payload';
 import { gradeSubmission } from '@/domain/grading/grade';
 import { httpApiConfigSchema, toHttpApiClientConfig } from '@/domain/labs/http-api-config';
 import { course } from '@/content/course';
 import { concepts as conceptDrafts } from '@/content/concepts';
 import { labs as labDrafts } from '@/content/labs';
+import { abgabe } from './musterabgabe';
 
 /**
  * Stufe 6 „HTTP & APIs“: Stellung im Kurs, lösbare Aufgaben, spielbares Labor.
@@ -36,57 +36,15 @@ const modul = kurs.modules.find((m) => m.slug === 'http-und-apis');
 const aufgaben: ExerciseContent[] = modul?.lessons.flatMap((l) => l.exercises) ?? [];
 const lab = labs.find((l) => l.kind === 'HTTP_API');
 
-function abgabe(p: ExercisePayload, richtig: boolean): Submission {
-  switch (p.kind) {
-    case 'singleChoice':
-      return {
-        kind: p.kind,
-        optionId: p.options.find((o) => (o.id === p.correctOptionId) === richtig)?.id ?? '',
-      };
-    case 'multipleChoice':
-      return {
-        kind: p.kind,
-        optionIds: richtig ? p.correctOptionIds : p.options.map((o) => o.id),
-      };
-    case 'ordering':
-      return {
-        kind: p.kind,
-        orderedItemIds: richtig ? p.correctOrder : [...p.correctOrder].reverse(),
-      };
-    case 'fillIn':
-      return {
-        kind: p.kind,
-        values: Object.fromEntries(
-          p.blanks.map((b) => [b.id, richtig ? (b.accepted[0] ?? '') : 'falsch']),
-        ),
-      };
-    case 'scenarioDecision':
-      return {
-        kind: p.kind,
-        optionId:
-          p.options.find((o) => o.quality === (richtig ? 'optimal' : 'problematic'))?.id ?? '',
-      };
-    case 'classification':
-      return {
-        kind: p.kind,
-        zuordnung: Object.fromEntries(
-          p.items.map((i) => [i.id, richtig ? i.correctCategoryId : (p.categories[0]?.id ?? '')]),
-        ),
-      };
-    default:
-      throw new Error(`Unerwartete Aufgabenform ${p.kind}`);
-  }
-}
-
 describe('Modul „HTTP & APIs“', () => {
-  it('ist veröffentlicht und steht zwischen RAG und Tool Calling', () => {
+  it('ist veröffentlicht und steht zwischen RAG und den KI-APIs', () => {
     expect(modul?.status).toBe('PUBLISHED');
     const reihenfolge = kurs.modules.map((m) => m.slug);
     const position = reihenfolge.indexOf('http-und-apis');
     expect(reihenfolge.slice(position - 1, position + 2)).toEqual([
       'rag-wissen-mit-quellen',
       'http-und-apis',
-      'structured-outputs-tool-calling',
+      'ki-apis-und-sdks',
     ]);
   });
 

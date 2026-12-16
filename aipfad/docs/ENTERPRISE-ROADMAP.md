@@ -1404,7 +1404,7 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 | Gruppe | Inhalt                     | Didaktisch abhängig von  |
 | ------ | -------------------------- | ------------------------ |
 | C1     | 6 HTTP & APIs (fertig)     | —                        |
-| C2     | 7 AI-APIs & SDKs           | C1                       |
+| C2     | 7 AI-APIs & SDKs (fertig)  | C1                       |
 | C3     | 8 Structured Outputs/Tools | C2                       |
 | C4     | 9 Embeddings-Tiefe, 10 RAG | Stufe 4 (fertig)         |
 | C5     | 11 Agents, 12 MCP          | C3                       |
@@ -1417,8 +1417,8 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 | C12    | 20 Enterprise AI           | C9                       |
 | C13    | 19 Advanced                | — (LEHRPLAN nennt keine) |
 
-**Sofort beginnbar: C2 (C1 ist seit 16.12.2026 gebaut), C4, C6, C9, C11, C13** — ihre Voraussetzungen sind
-entweder gebaut oder es gibt keine. Die vorige Fassung führte C4 unter C3;
+**Sofort beginnbar: C3 (C1 und C2 sind seit 16.12.2026 gebaut), C4, C6, C9,
+C11, C13** — ihre Voraussetzungen sind entweder gebaut oder es gibt keine. Die vorige Fassung führte C4 unter C3;
 das war falsch, siehe Bestandsaufnahme M.
 
 Für Stufe 17 gilt die Quellenpflicht aus `docs/CONTENT-POLICY.md`: aktuelle
