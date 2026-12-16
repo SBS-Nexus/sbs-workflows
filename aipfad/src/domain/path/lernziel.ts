@@ -40,11 +40,20 @@ const SCHNITTSTELLEN = ['http-und-apis', 'ki-apis-und-sdks'];
 const WERKZEUGE = ['structured-outputs-tool-calling'];
 /** Die Werkzeugschleife samt Rechten und Bestätigung; setzt `SCHNITTSTELLEN` voraus. */
 const WERKZEUGPRAXIS = ['tool-calling-praxis'];
+/** Auftrag, Grenzen und Prüfung eigenständiger Abläufe; setzt `WERKZEUGPRAXIS` voraus. */
+const AGENTEN = ['ki-agenten'];
 
 /** `null` heißt: alle Module des Kurses. */
 const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
   DEVELOPER: null,
-  PRODUCT_ROLE: [...KERN, ...WISSEN, ...SCHNITTSTELLEN, ...WERKZEUGE, ...WERKZEUGPRAXIS],
+  PRODUCT_ROLE: [
+    ...KERN,
+    ...WISSEN,
+    ...SCHNITTSTELLEN,
+    ...WERKZEUGE,
+    ...WERKZEUGPRAXIS,
+    ...AGENTEN,
+  ],
   GOVERNANCE_ROLE: [...KERN, ...WISSEN, ...WERKZEUGE],
   GENERAL: [...KERN, ...WISSEN],
   LEADERSHIP: KERN,
@@ -52,9 +61,10 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
 
 /** Wofür der Zuschnitt steht, in einem Satz für die Pfadseite. */
 const ZUSCHNITT: Record<Lernziel, string> = {
-  DEVELOPER: 'Er enthält alle Module, vom Terminal über Git und RAG bis zu APIs und Tool Calling.',
+  DEVELOPER:
+    'Er enthält alle Module, vom Terminal über Git und RAG bis zu Tool Calling und KI-Agenten.',
   PRODUCT_ROLE:
-    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs und Tool Calling, also zu dem, was du für KI-Produkte verstehen musst.',
+    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs, Tool Calling und KI-Agenten, also zu dem, was du für KI-Produkte verstehen musst.',
   GOVERNANCE_ROLE:
     'Er führt ohne Terminal und Git von den Grundlagen über die KI-Verordnung bis zu belegten Antworten und Werkzeugberechtigungen, also zu dem, was du für die Bewertung von KI-Systemen brauchst.',
   GENERAL:

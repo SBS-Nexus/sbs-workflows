@@ -1,11 +1,13 @@
 /**
- * Ablauf der Werkzeugschleife für das Werkzeug-Labor (Stufe 8, Praxisteil).
+ * Ablauf der Werkzeugschleife für das Werkzeug-Labor (Stufe 8, Praxisteil) und
+ * das Agenten-Labor (Stufe 11).
  *
  * Reine Auswahl: gleiche Einstellungen, gleicher Verlauf. Es antwortet KEIN
  * Sprachmodell, kein Werkzeug läuft, und nichts verlässt den Browser. Die
  * Verläufe sind redaktionell vorgegeben. Nachgebildet ist, was mehrere Anbieter
  * übereinstimmend dokumentieren: Aufruf mit Kennung, Ergebnis zu jeder Kennung,
- * jede Runde eine eigene Anfrage (docs/QUELLEN.md, Stufe 8, Praxisteil).
+ * jede Runde eine eigene Anfrage (docs/QUELLEN.md, Stufe 8, Praxisteil, und
+ * Stufe 11).
  */
 
 export interface Werkzeugaufruf {

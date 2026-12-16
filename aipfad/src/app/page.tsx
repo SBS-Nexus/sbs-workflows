@@ -118,7 +118,7 @@ export default function LandingPage(): React.ReactElement {
             </dl>
             <p className="mt-6 max-w-2xl text-sm text-[var(--fg-muted)]">
               Dein Lernziel bestimmt, welche dieser Module dein geführter Pfad enthält. Alle übrigen
-              bleiben für dich offen. Geplant sind außerdem Agents, MCP und Evaluationen.
+              bleiben für dich offen. Geplant sind außerdem MCP und Evaluationen.
             </p>
           </div>
         </section>

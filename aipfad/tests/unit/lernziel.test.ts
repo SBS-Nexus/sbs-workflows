@@ -55,7 +55,7 @@ describe('Lernziel bestimmt den Zuschnitt des Pfads', () => {
     expect(pfadModulSlugs('PRODUCT_ROLE', alle)).toContain('structured-outputs-tool-calling');
     expect(pfadModulSlugs('GOVERNANCE_ROLE', alle)).toContain('structured-outputs-tool-calling');
     // Diese Module brauchen kein Terminal, sind aber nur für KI-Produkte nötig.
-    for (const slug of ['http-und-apis', 'ki-apis-und-sdks', 'tool-calling-praxis']) {
+    for (const slug of ['http-und-apis', 'ki-apis-und-sdks', 'tool-calling-praxis', 'ki-agenten']) {
       expect(pfadModulSlugs('PRODUCT_ROLE', alle)).toContain(slug);
       expect(pfadModulSlugs('GOVERNANCE_ROLE', alle)).not.toContain(slug);
     }
