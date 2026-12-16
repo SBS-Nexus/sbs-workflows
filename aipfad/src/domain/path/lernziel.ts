@@ -38,11 +38,13 @@ const WISSEN = ['embeddings-semantische-suche', 'rag-wissen-mit-quellen'];
 const SCHNITTSTELLEN = ['http-und-apis', 'ki-apis-und-sdks'];
 /** Strukturierte Ausgaben und Werkzeugaufrufe, offline und ohne Code. */
 const WERKZEUGE = ['structured-outputs-tool-calling'];
+/** Die Werkzeugschleife samt Rechten und Bestätigung; setzt `SCHNITTSTELLEN` voraus. */
+const WERKZEUGPRAXIS = ['tool-calling-praxis'];
 
 /** `null` heißt: alle Module des Kurses. */
 const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
   DEVELOPER: null,
-  PRODUCT_ROLE: [...KERN, ...WISSEN, ...SCHNITTSTELLEN, ...WERKZEUGE],
+  PRODUCT_ROLE: [...KERN, ...WISSEN, ...SCHNITTSTELLEN, ...WERKZEUGE, ...WERKZEUGPRAXIS],
   GOVERNANCE_ROLE: [...KERN, ...WISSEN, ...WERKZEUGE],
   GENERAL: [...KERN, ...WISSEN],
   LEADERSHIP: KERN,

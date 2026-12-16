@@ -491,6 +491,80 @@ export const concepts: ConceptDraft[] = [
     prerequisiteSlugs: ['tool-berechtigung', 'belegte-antwort'],
   },
 
+  // --- Stufe 8, Praxisteil: Tool Calling in der Praxis ------------------------
+  {
+    slug: 'antwortschema-vorgeben',
+    name: 'Antwortschema vorgeben',
+    description:
+      'Viele Anbieter nehmen mit der Anfrage ein Schema entgegen und sorgen dafür, dass die Antwort diese Form hat. Das sichert Felder und Typen. Ob die Werte stimmen und ob die Antwort vollständig ist, prüft weiterhin das Programm.',
+    difficulty: 3,
+    prerequisiteSlugs: ['schema-validierung', 'stoppgrund'],
+  },
+  {
+    slug: 'werkzeug-beschreibung',
+    name: 'Werkzeugbeschreibung',
+    description:
+      'Ein Modell wählt ein Werkzeug nur nach Name, Beschreibung und Parametern. Eine gute Beschreibung sagt, was das Werkzeug tut, wann es passt, wann nicht und was es nicht liefert.',
+    difficulty: 2,
+    prerequisiteSlugs: ['tool-aufruf'],
+  },
+  {
+    slug: 'werkzeug-parameter',
+    name: 'Parameter eng fassen',
+    description:
+      'Feste Wertelisten und genannte Formate verhindern unbrauchbare Angaben. Was das Programm schon weiß, etwa die angemeldete Person, fragt es nicht beim Modell ab.',
+    difficulty: 3,
+    prerequisiteSlugs: ['werkzeug-beschreibung', 'schema-validierung'],
+  },
+  {
+    slug: 'werkzeugschleife',
+    name: 'Werkzeugschleife',
+    description:
+      'Das Modell schlägt einen Aufruf vor, das Programm führt ihn aus und schickt den ganzen Verlauf samt Ergebnis zurück. Das wiederholt sich, bis das Modell mit einem anderen Stoppgrund endet. Jede Runde ist eine eigene Anfrage.',
+    difficulty: 3,
+    prerequisiteSlugs: ['tool-aufruf', 'stoppgrund', 'gespraechsverlauf-mitschicken'],
+  },
+  {
+    slug: 'schleifengrenze',
+    name: 'Grenze der Werkzeugschleife',
+    description:
+      'Ein Modell kann Werkzeuge beliebig oft aufrufen. Eine Höchstzahl an Runden und eine Zeitgrenze im Programm begrenzen Kosten und Wartezeit. Ist eine Grenze erreicht, erfährt die Person, was offen geblieben ist.',
+    difficulty: 3,
+    prerequisiteSlugs: ['werkzeugschleife', 'token-abrechnung'],
+  },
+  {
+    slug: 'mehrere-werkzeugaufrufe',
+    name: 'Mehrere Aufrufe auf einmal',
+    description:
+      'Eine Antwort kann mehrere Werkzeugaufrufe enthalten. Unabhängige, lesende Aufrufe dürfen gleichzeitig laufen, abhängige und ändernde laufen nacheinander. Jeder Aufruf bekommt ein Ergebnis mit seiner Kennung.',
+    difficulty: 3,
+    prerequisiteSlugs: ['werkzeugschleife'],
+  },
+  {
+    slug: 'werkzeugfehler-melden',
+    name: 'Werkzeugfehler zurückmelden',
+    description:
+      'Scheitert ein Aufruf, geht das als Fehler an das Modell zurück: was passiert ist und was jetzt sinnvoll wäre. Ein leeres Ergebnis liest das Modell als „nichts vorhanden“ und antwortet falsch.',
+    difficulty: 3,
+    prerequisiteSlugs: ['werkzeugschleife', 'werkzeug-parameter'],
+  },
+  {
+    slug: 'rechte-der-person',
+    name: 'Werkzeuge mit den Rechten der Person',
+    description:
+      'Ein Werkzeug darf nur, was die angemeldete Person selbst darf. Wer das ist, weiß das Programm aus der Anmeldung. Eine Kennung, die das Modell nennt, verleiht keine Rechte.',
+    difficulty: 3,
+    prerequisiteSlugs: ['tool-berechtigung'],
+  },
+  {
+    slug: 'bestaetigung-vor-wirkung',
+    name: 'Bestätigung vor der Wirkung',
+    description:
+      'Bevor ein Aufruf etwas ändert, das sich schlecht zurücknehmen lässt, hält das Programm an, zeigt die genauen Angaben und wartet auf ein Ja. Die Bitte an das Modell, vorher nachzufragen, ersetzt das nicht.',
+    difficulty: 4,
+    prerequisiteSlugs: ['rechte-der-person', 'tool-resultat-untrusted'],
+  },
+
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {
     slug: 'vertrauliche-eingaben',

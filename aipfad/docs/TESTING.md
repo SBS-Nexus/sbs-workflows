@@ -738,3 +738,18 @@ Aufgaben ab, deren Kostenrahmen auch ohne Weglassen eingehalten wäre.
 Konto durch, weil ein voller Lauf sonst an die Grenze von 60 Registrierungen je
 Stunde käme. Die Migration `20261216230000_ki_api_lab` ergänzt `LabKind` nur um
 den Wert `AI_API`.
+
+## Stufe 8, Praxisteil – Tool Calling in der Praxis
+
+`tests/unit/werkzeugschleife.test.ts` prüft die Auswahl der Abläufe und die
+Zählung der Anfragen. `tests/unit/tool-calling-praxis-content.test.ts` prüft
+Stellung im Kurs, Konzepte, Musterlösungen und das Labor: Von jeder Musterlösung
+aus führt jede andere Wahl eines Schalters zurück in eine ungelöste Aufgabe.
+Die Labor-Konfiguration (`src/domain/labs/werkzeugschleife-config.ts`) spielt
+beim Seed und beim Laden alle Kombinationen durch. Sie lehnt fehlende und
+unerreichbare Abläufe ab, ebenso Ergebnisse ohne Aufruf und Aufrufe ohne
+Ergebnis, die die API nicht beanstandet.
+`tests/integration/werkzeug-labor.test.ts` prüft Seed und Abschluss, auch dass
+der Abschluss nicht auf das Vertragslabor derselben Lab-Art übergeht.
+`e2e/stage8-offline-tools.spec.ts` spielt beide Labore der Stufe mit einem Konto
+durch; die Zahl der Registrierungen je Lauf bleibt gleich.

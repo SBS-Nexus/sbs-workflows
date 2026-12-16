@@ -9,7 +9,7 @@ import { LabRunner } from '@/components/labs/lab-runner';
 import { ExerciseRunner } from '@/components/exercise/exercise-runner';
 import { recordLabCompletionAction } from '@/server/actions/lab-actions';
 import { promptRepairConfigSchema } from '@/domain/labs/prompt-repair-config';
-import { toToolCallingClientConfig } from '@/domain/labs/tool-calling-config';
+import { toWerkzeugLaborClientConfig } from '@/domain/labs/werkzeugschleife-config';
 import { toHttpApiClientConfig } from '@/domain/labs/http-api-config';
 import { toKiApiClientConfig } from '@/domain/labs/ki-api-config';
 
@@ -65,7 +65,7 @@ export default async function LabPage({ params }: LabPageProps): Promise<React.R
 
 /** Redaktionelle Prüfdaten (Erwartungen, Musterlösungen) bleiben am Server. */
 function clientConfig(kind: string, config: unknown): unknown {
-  if (kind === 'TOOL_CALLING') return toToolCallingClientConfig(config);
+  if (kind === 'TOOL_CALLING') return toWerkzeugLaborClientConfig(config);
   if (kind === 'HTTP_API') return toHttpApiClientConfig(config);
   if (kind === 'AI_API') return toKiApiClientConfig(config);
   return config;

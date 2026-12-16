@@ -147,3 +147,92 @@ test('375 px: keine Seitenbreitenüberläufe und keine ernsten Accessibility-Ver
     bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([]);
 });
+
+/** Wählt die Einstellungen, lässt die Testfälle laufen und liest die Rückmeldung. */
+async function stelleEin(auswahl: readonly string[]): Promise<void> {
+  for (const text of auswahl) {
+    await page.getByRole('radio', { name: text, exact: true }).check();
+  }
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+}
+
+test('Werkzeug-Labor: Abläufe lesen, vier Aufgaben lösen und abschließen, ohne Anfrage ins Netz', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/labs/werkzeug-labor');
+  await expect(
+    page.getByRole('heading', { name: 'Werkzeug-Labor: beschreiben, ausführen, absichern' }),
+  ).toBeVisible();
+  await expect(page.getByText('Hier antwortet keine echte KI')).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+
+  const fremd: string[] = [];
+  const eigene = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith('http') && url.origin !== eigene) fremd.push(r.url());
+  });
+
+  // Schon der Start zeigt, woran es liegt; die Aufgabe bleibt offen.
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 1 von 3 Testfällen bestanden.')).toBeVisible();
+  const neuerTermin = page.getByRole('region', { name: /^Neuer Termin/ });
+  await expect(neuerTermin.getByText('Zeitraum „Anfang Mai“ nicht erkannt.')).toBeVisible();
+
+  // Nach einer Änderung gehört der gezeigte Ablauf noch zum letzten Durchlauf.
+  await page.getByRole('radio', { name: 'von und bis im Format JJJJ-MM-TT', exact: true }).check();
+  await expect(page.getByText(/gehören noch zum letzten Durchlauf/)).toBeVisible();
+
+  await stelleEin([
+    '„Zeigt die gebuchten Termine der angemeldeten Person. Benutze es, wenn jemand nach einem bestehenden Termin fragt. Für neue Termine nimm termine_suchen.“',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  await page.getByRole('button', { name: /Die Schleife schließen/ }).click();
+  await stelleEin([
+    'Frage, Aufruf und Ergebnis mit der Kennung des Aufrufs',
+    'höchstens fünf Runden',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  await page.getByRole('button', { name: /Fehler, die weiterhelfen/ }).click();
+  await stelleEin([
+    'alle ausführen und jeden beantworten',
+    'was passiert ist und was das Modell jetzt tun kann',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lab abschließen' })).toHaveCount(0);
+
+  // Die Bitte an das Modell genügt nicht, erst die Bestätigung im Programm.
+  await page.getByRole('button', { name: /Absagen nur mit Erlaubnis/ }).click();
+  await stelleEin([
+    'nur Termine der angemeldeten Person',
+    'bittet die Systemnachricht das Modell, nachzufragen',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['zeigt das Programm den Termin und wartet auf einen Klick']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  expect(fremd).toEqual([]);
+  await page.getByRole('button', { name: 'Lab abschließen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Werkzeug-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Werkzeug-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/werkzeug-labor');
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 1 von 3 Testfällen bestanden.')).toBeVisible();
+  const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(breite).toBeLessThanOrEqual(375);
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});

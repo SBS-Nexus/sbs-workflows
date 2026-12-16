@@ -1401,23 +1401,23 @@ erneut, weil sie nicht verfallen dürfen.
 
 Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 
-| Gruppe | Inhalt                     | Didaktisch abhängig von  |
-| ------ | -------------------------- | ------------------------ |
-| C1     | 6 HTTP & APIs (fertig)     | —                        |
-| C2     | 7 AI-APIs & SDKs (fertig)  | C1                       |
-| C3     | 8 Structured Outputs/Tools | C2                       |
-| C4     | 9 Embeddings-Tiefe, 10 RAG | Stufe 4 (fertig)         |
-| C5     | 11 Agents, 12 MCP          | C3                       |
-| C6     | 13 AI-Coding, 14 CI/CD     | Stufe 2 (fertig)         |
-| C7     | 15 Evaluationen            | C4, C5                   |
-| C8     | 16 AI-Sicherheit           | C5                       |
-| C9     | 17 DACH-Governance         | —                        |
-| C10    | 18 Production AI/LLMOps    | — (Umsetzung: Gateway)   |
-| C11    | 3 AI/ML-Vertiefung         | Stufe 4 (fertig)         |
-| C12    | 20 Enterprise AI           | C9                       |
-| C13    | 19 Advanced                | — (LEHRPLAN nennt keine) |
+| Gruppe | Inhalt                              | Didaktisch abhängig von  |
+| ------ | ----------------------------------- | ------------------------ |
+| C1     | 6 HTTP & APIs (fertig)              | —                        |
+| C2     | 7 AI-APIs & SDKs (fertig)           | C1                       |
+| C3     | 8 Structured Outputs/Tools (fertig) | C2                       |
+| C4     | 9 Embeddings-Tiefe, 10 RAG          | Stufe 4 (fertig)         |
+| C5     | 11 Agents, 12 MCP                   | C3                       |
+| C6     | 13 AI-Coding, 14 CI/CD              | Stufe 2 (fertig)         |
+| C7     | 15 Evaluationen                     | C4, C5                   |
+| C8     | 16 AI-Sicherheit                    | C5                       |
+| C9     | 17 DACH-Governance                  | —                        |
+| C10    | 18 Production AI/LLMOps             | — (Umsetzung: Gateway)   |
+| C11    | 3 AI/ML-Vertiefung                  | Stufe 4 (fertig)         |
+| C12    | 20 Enterprise AI                    | C9                       |
+| C13    | 19 Advanced                         | — (LEHRPLAN nennt keine) |
 
-**Sofort beginnbar: C3 (C1 und C2 sind seit 16.12.2026 gebaut), C4, C6, C9,
+**Sofort beginnbar: C4, C5 (C1 bis C3 sind seit 16.12.2026 gebaut), C6, C9,
 C11, C13** — ihre Voraussetzungen sind entweder gebaut oder es gibt keine. Die vorige Fassung führte C4 unter C3;
 das war falsch, siehe Bestandsaufnahme M.
 

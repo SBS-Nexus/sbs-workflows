@@ -87,6 +87,17 @@ wo mindestens zwei Anbieterdokumentationen es tragen oder der Satz mit „je nac
 Anbieter“, „viele“ oder „manche“ eingeschränkt ist. Einstufung `EVOLVING`,
 Fundstellen und Prüftermin in [`QUELLEN.md`](QUELLEN.md).
 
+## Stufe 8, Praxisteil – Werkzeug-Labor ohne Modell und ohne Werkzeuge
+
+Im Werkzeug-Labor antwortet kein Modell, und kein Werkzeug läuft. Jede
+Einstellung zeigt einen redaktionell vorgegebenen Ablauf mit einer typischen
+Reaktion; das Labor sagt dazu, dass ein echtes Modell nicht jedes Mal gleich
+antwortet. Werkstatt, Termine, Artikel und Bestände sind erfunden. Für Aussagen
+über Anbieter gilt dieselbe Regel wie bei Stufe 7, ebenso Einstufung und
+Prüftermin. Die eingeschleuste Anweisung in der Terminnotiz ist ein harmloses
+Beispiel ohne übertragbare Angriffstechnik. Die Musterlösungen bleiben am Server
+(`toWerkzeugLaborClientConfig`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.
