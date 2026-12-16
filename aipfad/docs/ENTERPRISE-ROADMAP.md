@@ -501,8 +501,9 @@ _Schritte, je ein PR._
    Ereignis und der Lauf, der nur zählt. Code zum Löschen des Lernstands gibt
    es noch nicht. Der erste Lauf in PythonPfad und SQLPfad fand keine
    Vormerkung; in AIPfad zählt der nächtliche Aufbewahrungslauf.
-2. Gebaut am 14.12.2026, noch nicht ausgerollt: Abgleich nach dem Muster des
-   Hubs, Runbook R7 und R4.
+2. Live seit 16.12.2026 in Hub und Apps (#197, ausgerollt `2d361b4`): Abgleich
+   nach dem Muster des Hubs, Runbook R7 und R4. Der erste Lauf prüfte drei
+   Kennungen und merkte niemanden vor.
    - **Ablauf:** Jede App nennt dem Hub unter `/auth/konto-abgleich` die
      Kennungen ihrer verbundenen, noch nicht vorgemerkten Personen. Der Hub
      schlägt jede einmal beim Konto nach und meldet der App die belegt
@@ -514,9 +515,9 @@ _Schritte, je ein PR._
    - **Frist:** Die 14 Tage beginnen mit dem Vormerken, nicht mit der Löschung.
      Sonst wäre ein spät gefundenes Konto sofort fällig, ohne Zeit für einen
      Irrtum.
-   - **Reihenfolge beim Ausrollen:** erst die drei Apps, dann der Hub. Dazu
-     braucht `lernpfade-plattform` die Rolle `ORG_OWNER_VIEWER`; bis dahin meldet
-     der Lauf „Berechtigung“ und merkt niemanden vor.
+   - **Berechtigung:** `lernpfade-plattform` hat die Rolle `ORG_OWNER_VIEWER`
+     seit 16.12.2026. Fehlt sie, meldet der Lauf „Berechtigung“ und merkt
+     niemanden vor.
    - **Prüfungen:** `zentral-abgleich.test.ts` und
      `zentrale-anmeldung.integration.test.ts` je App, `app-abgleich.test.ts` im
      Hub, Hub mit AIPfad und echtem ZITADEL in
@@ -615,10 +616,10 @@ von selbst. Der stündliche Aufräumlauf lief eine Minute nach dem Start
 („Abgelaufene Sperrvermerke gelöscht“, Anzahl 0). Echte Konten wurden nicht
 berührt.
 
-**Mitgliedschaften gelöschter Konten (14.12.2026, noch nicht ausgerollt).**
-Bisher beendete `user.removed` im Hub nur die Sitzungen. Die Mitgliedschaften
-blieben stehen, mit `sub`, Anzeigename, Teams und bei Admins der Adresse.
-Jetzt enden sie mit dem Konto (`beendeMitgliedschaften` in
+**Mitgliedschaften gelöschter Konten (gebaut 14.12.2026, live seit 16.12.2026
+mit `2d361b4`).** Bisher beendete `user.removed` im Hub nur die Sitzungen. Die
+Mitgliedschaften blieben stehen, mit `sub`, Anzeigename, Teams und bei Admins
+der Adresse. Jetzt enden sie mit dem Konto (`beendeMitgliedschaften` in
 `lernpfade/src/server/organisation/dienst.ts`):
 
 - **Je Organisation eine Transaktion:** Mitgliedschaft löschen (Teams und
@@ -640,10 +641,10 @@ Prüfungen: `konto-geloescht.integration.test.ts` und
 `pruefpflicht.integration.test.ts` gegen Postgres, `konto-ereignis.test.ts`,
 dazu ein echtes gelöschtes Konto in `e2e-konto/hub-konto-ereignis.spec.ts`.
 
-**Konto-Abgleich (14.12.2026, noch nicht ausgerollt).** ZITADEL stellt jedes
-Ereignis nur einmal zu. Deshalb schlägt der Hub alle sechs Stunden jede Person
-mit Mitgliedschaft beim Konto nach und holt verpasste Löschungen nach
-(`lernpfade/src/server/konto/konto-abgleich.ts`):
+**Konto-Abgleich (gebaut 14.12.2026, live seit 16.12.2026 mit `2d361b4`).**
+ZITADEL stellt jedes Ereignis nur einmal zu. Deshalb schlägt der Hub alle sechs
+Stunden jede Person mit Mitgliedschaft beim Konto nach und holt verpasste
+Löschungen nach (`lernpfade/src/server/konto/konto-abgleich.ts`):
 
 - **Zwei Belege:** Das Konto antwortet mit der Kennung `QUERY-Dfbg2`, und das
   jüngste Ereignis der Person ist `user.removed`. Ein 404 allein reicht nicht.
@@ -655,8 +656,10 @@ mit Mitgliedschaft beim Konto nach und holt verpasste Löschungen nach
   und an Sentry, ohne `sub`; was dann zu tun ist, steht in R6.
 - **Berechtigung:** `lernpfade-plattform` braucht `ORG_OWNER_VIEWER` in der
   Standard-Organisation. `konto/einrichtung/einrichten.mjs --anwendungen` setzt
-  die Rolle. In der echten Instanz fehlt sie noch; bis dahin löscht der
-  Abgleich nichts und meldet „Berechtigung“.
+  die Rolle. In der echten Instanz ist sie seit 16.12.2026 vergeben, von Hand
+  in der Konsole. Fehlt sie, löscht der Abgleich nichts und meldet
+  „Berechtigung“.
+- **Erster Lauf (16.12.2026, 12:44 UTC):** eine Person geprüft, nichts gelöscht.
 
 Prüfungen: `konto-auskunft.test.ts`, `konto-abgleich.test.ts`,
 `konto-abgleich.integration.test.ts` (acht Störungen, keine kostet eine
@@ -1066,23 +1069,23 @@ Löschen ohne Bedingung machen je einen Test rot. Die ersten Einträge stammen
 aus E5.1 (25.11.2026); gelöscht wird also frühestens Ende November 2027, lange
 nach dem Beginn der Sicherungen.
 
-Frist der Einladungen (14.12.2026, noch nicht ausgerollt): Bisher blieb jede
-Einladung so lange wie ihre Organisation, mit der gebundenen E-Mail-Adresse.
-Jetzt fällt die Adresse weg, sobald die Einladung eingelöst, zurückgezogen oder
-abgelaufen ist, und die ganze Einladung 30 Tage nach ihrem Ablauf, also
-spätestens 44 Tage nach dem Erstellen. Bis dahin erklärt die Einladungsseite,
-warum der Link nicht mehr gilt. Offene Einladungen rührt der Lauf nicht an: Ohne
-Adresse könnte sie jeder einlösen, der den Link kennt. Darum gilt „abgelaufen“
-für das Löschen der Adresse erst eine Stunde nach dem Ablauf. Der Lauf ist
-stündlich wie beim Prüfprotokoll
-(`lernpfade/src/server/organisation/einladungsfrist.ts`), ohne Migration.
-Belege: `einladungsfrist.integration.test.ts` und `einladungsfrist.test.ts`;
-zwölf eingebaute Fehler machen je mindestens einen Test rot. Der Eintrag
-`invitation.created` im Prüfprotokoll nennt die Adresse weiterhin, bis er nach
-365 Tagen wegfällt.
+Frist der Einladungen (gebaut 14.12.2026, live seit 16.12.2026 mit `2d361b4`;
+der erste Lauf fand nichts zu löschen): Bisher blieb jede Einladung so lange
+wie ihre Organisation, mit der gebundenen E-Mail-Adresse. Jetzt fällt die
+Adresse weg, sobald die Einladung eingelöst, zurückgezogen oder abgelaufen ist,
+und die ganze Einladung 30 Tage nach ihrem Ablauf, also spätestens 44 Tage nach
+dem Erstellen. Bis dahin erklärt die Einladungsseite, warum der Link nicht mehr
+gilt. Offene Einladungen rührt der Lauf nicht an: Ohne Adresse könnte sie jeder
+einlösen, der den Link kennt. Darum gilt „abgelaufen“ für das Löschen der
+Adresse erst eine Stunde nach dem Ablauf. Der Lauf ist stündlich wie beim
+Prüfprotokoll (`lernpfade/src/server/organisation/einladungsfrist.ts`), ohne
+Migration. Belege: `einladungsfrist.integration.test.ts` und
+`einladungsfrist.test.ts`; zwölf eingebaute Fehler machen je mindestens einen
+Test rot. Der Eintrag `invitation.created` im Prüfprotokoll nennt die Adresse
+weiterhin, bis er nach 365 Tagen wegfällt.
 
-Einladungen enden mit ihrem Ersteller (15.12.2026; wann es live ist, steht im
-Betriebsprotokoll): Eine offene Einladung gilt nur, solange die Person, die sie
+Einladungen enden mit ihrem Ersteller (gebaut 15.12.2026, live seit 16.12.2026
+mit `2d361b4`): Eine offene Einladung gilt nur, solange die Person, die sie
 erstellt hat, Mitglied ist und mit ihrer heutigen Rolle so einladen dürfte
 (`erstellerDarfNoch` in `lernpfade/src/domain/organisation/regeln.ts`).
 
