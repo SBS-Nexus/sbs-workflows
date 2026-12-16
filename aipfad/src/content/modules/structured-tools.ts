@@ -2,8 +2,8 @@ import type { ModuleDraft } from '@/domain/content/schema';
 
 /**
  * Stufe 8, ausdrücklich nur Offline-Grundlagen. Die Stufen 6 und 7 (HTTP,
- * KI-APIs) stehen im Kurs direkt davor; der Praxisteil mit echten Aufrufen
- * ist Gruppe C3. Keine Provider- oder Tool-Ausführung.
+ * KI-APIs) stehen im Kurs direkt davor, der Praxisteil direkt dahinter
+ * (`tool-calling-praxis.ts`). Keine Provider- oder Tool-Ausführung.
  */
 export const structuredToolsModule: ModuleDraft = {
   slug: 'structured-outputs-tool-calling',

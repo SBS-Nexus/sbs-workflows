@@ -30,8 +30,8 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | 2 — Git & GitHub                      | **In Ausbaustufe 2 umgesetzt.** Zwei Module (Git-Grundlagen, Zusammenarbeit) mit 13 Lektionen und drei Labs: Git-State, Branch, Merge-Konflikt. Siehe unten "Stand der Umsetzung".                                                              |
 | 3 — AI/ML/Deep-Learning-Grundlagen    | Baut auf Stufe 4 auf, nicht umgekehrt — folgt sinnvoll danach.                                                                                                                                                                                  |
 | 6 — HTTP & APIs                       | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 6"). Grundlage für Stufe 7.                                                                                                                                                              |
-| 7 — AI-APIs & SDKs                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 7"), anbieterneutral und mit Anbieterdokumentation belegt. Damit ist der Praxisteil von Stufe 8 beginnbar.                                                                               |
-| 8 — Structured Outputs & Tool Calling | Offline-Grundlagen umgesetzt (LP-11A). Der Praxisteil baut auf Stufe 7 auf.                                                                                                                                                                     |
+| 7 — AI-APIs & SDKs                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 7"), anbieterneutral und mit Anbieterdokumentation belegt. Grundlage für den Praxisteil von Stufe 8.                                                                                     |
+| 8 — Structured Outputs & Tool Calling | **Umgesetzt**: Offline-Grundlagen (LP-11A) und Praxisteil (siehe unten "Stand der Umsetzung: Stufe 8, Praxisteil"). Damit ist Stufe 11 (Agents) beginnbar.                                                                                      |
 | 9 — Embeddings (volle Tiefe)          | **In LP-10A umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 9"). RAG bleibt bewusst Stufe 10.                                                                                                                                              |
 | 10 — RAG                              | **In LP-10B umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 10"). Didaktische Pipeline ohne Modell, Embedding-API oder Vektordatenbank.                                                                                                    |
 | 11 — Agents                           | Baut auf Tool Calling (Stufe 8) auf.                                                                                                                                                                                                            |
@@ -68,7 +68,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 
 3. ~~**Stufe 2 (Git & GitHub).**~~ **Erledigt in Ausbaustufe 2.** Größter fachlicher Hebel: Voraussetzung für
    AI-Coding, CI/CD und einen Großteil der praktischen Übungen.
-4. **Stufe 3 und der Praxisteil von 8** — die Infrastruktur (Content-Modell, Mastery,
+4. **Stufe 3 sowie die Stufen 11 (Agents) und 12 (MCP)** — die Infrastruktur (Content-Modell, Mastery,
    Übungstypen) trägt das bereits vollständig, es fehlt nur der Inhalt.
 5. **AI-Sicherheit als eigene Stufe**, sobald Agents/MCP existieren.
 6. ~~**Governance/EU-AI-Act**~~ **Grundlagen erledigt in LP-12** („KI
@@ -254,13 +254,46 @@ reine Rechnung; es antwortet kein Modell.
 Keine echten Aufrufe, kein Beispielcode für ein bestimmtes SDK, keine Bilder oder
 Audio, keine Stapelverarbeitung, keine Preisliste und kein Modellvergleich. Echte
 Modellnamen und Preise veralten in Wochen; die Lektionen sagen stattdessen, wo
-man sie nachliest. Aufrufe mit Werkzeugen gehören zum Praxisteil von Stufe 8.
+man sie nachliest. Aufrufe mit Werkzeugen behandelt der Praxisteil von Stufe 8.
+
+## Stand der Umsetzung: Stufe 8, Praxisteil (Tool Calling in der Praxis)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben direkt hinter den
+Offline-Grundlagen. Es setzt „KI-APIs & SDKs“ und die Offline-Grundlagen voraus,
+braucht aber weder Terminal noch Programmierkenntnisse noch ein Konto bei einem
+Anbieter. Es gehört deshalb auch in den Pfad für Product- und Business-Rollen.
+
+1. **Die Antwortform vorgeben** — Schema in der Anfrage statt Bitte im Prompt;
+   Form, Vollständigkeit und Inhalt sind drei verschiedene Prüfungen.
+2. **Ein Werkzeug gut beschreiben** — wann es passt und wann nicht, feste Werte,
+   genannte Formate, nichts abfragen, was das Programm schon weiß.
+3. **Die Werkzeugschleife** — Aufruf, Ausführung, Ergebnis mit Kennung, nächste
+   Anfrage; Grenze für Runden und Zeit.
+4. **Mehrere Aufrufe und Fehler** — gleichzeitig oder nacheinander, zu jedem
+   Aufruf ein Ergebnis, Fehler mit einem Satz, der weiterhilft.
+5. **Aufrufe mit Wirkung absichern** — Rechte der angemeldeten Person,
+   Bestätigung im Programm, Kennung gegen doppelte Ausführung.
+
+Neun neue Konzepte, von `antwortschema-vorgeben` bis `bestaetigung-vor-wirkung`.
+Dazu das **Werkzeug-Labor** (`werkzeug-labor`): vier Aufgaben, in denen die
+Lernenden das Programm zwischen Modell und Werkzeugen einstellen und an
+Testfällen ablesen, was noch schiefgeht. Die Abläufe sind redaktionell
+vorgegeben (`src/domain/tool-calling/schleife.ts`); kein Modell antwortet und
+kein Werkzeug läuft. Das Labor nutzt die vorhandene Lab-Art `TOOL_CALLING` und
+unterscheidet sich über `betriebsart`. Es braucht keine Migration.
+
+### Bewusst noch nicht enthalten
+
+Keine echten Aufrufe und kein Beispielcode für ein bestimmtes SDK. Werkzeuge, die
+der Anbieter selbst ausführt (etwa Websuche), kommen nur in einem Satz vor.
+Längere eigenständige Abläufe gehören zu Stufe 11 (Agents), angebundene
+Werkzeugserver zu Stufe 12 (MCP).
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 
-**Stand:** LP-11A ist im Integrationsbranch umgesetzt; die drei Lektionen und das Offline-Lab haben den redaktionellen Status `PUBLISHED`. Das bedeutet **nicht**, dass der Integrationsbranch produktiv ausgerollt oder die Enum-Migration in einer Produktionsdatenbank angewendet wurde. Die Stufen 6 (HTTP & APIs) und 7 (KI-APIs & SDKs) sind seit 16.12.2026 umgesetzt, der Praxisteil von Stufe 8 noch nicht. Dieses Modul ist daher nur die Offline-Grundlage von Stufe 8, keine vollständige Anbieter-/SDK-Integration.
+**Stand:** LP-11A ist im Integrationsbranch umgesetzt; die drei Lektionen und das Offline-Lab haben den redaktionellen Status `PUBLISHED`. Das bedeutet **nicht**, dass der Integrationsbranch produktiv ausgerollt oder die Enum-Migration in einer Produktionsdatenbank angewendet wurde. Die Stufen 6 (HTTP & APIs) und 7 (KI-APIs & SDKs) sowie der Praxisteil von Stufe 8 sind seit 16.12.2026 umgesetzt. Dieses Modul ist die Offline-Grundlage von Stufe 8, keine Anbieter-/SDK-Integration.
 
-Das Modul enthält drei einführende Lektionen zu JSON-Ausgabeverträgen, Tool-Aufruf-Vorschlägen sowie der Vertrauensgrenze von Tool-Ergebnissen. Das interaktive Vertragslabor validiert Beispiel-JSON und erlaubte, ausschließlich lesende Werkzeugaufrufe; es führt **keine** echte Funktion aus. Es nutzt die bestehende Lab-Persistenz und ein zusätzliches Prisma-Enum `TOOL_CALLING`, dessen additive Migration vor einer späteren produktiven Bereitstellung notwendig wäre. Alle Ergebnisse sind deterministisch. Die reguläre Behandlung von Authentifizierung, Berechtigung, Fehlern und Kosten einer realen Provider-Integration bleibt für einen späteren praktischen Stufe-8-Slice offen; die Grundlagen dazu vermitteln die Stufen 6 und 7.
+Das Modul enthält drei einführende Lektionen zu JSON-Ausgabeverträgen, Tool-Aufruf-Vorschlägen sowie der Vertrauensgrenze von Tool-Ergebnissen. Das interaktive Vertragslabor validiert Beispiel-JSON und erlaubte, ausschließlich lesende Werkzeugaufrufe; es führt **keine** echte Funktion aus. Es nutzt die bestehende Lab-Persistenz und ein zusätzliches Prisma-Enum `TOOL_CALLING`, dessen additive Migration vor einer späteren produktiven Bereitstellung notwendig wäre. Alle Ergebnisse sind deterministisch. Berechtigung, Fehler, Kosten und Bestätigung in der Werkzeugschleife behandelt der Praxisteil; eine reale Provider-Integration bleibt außerhalb des Lehrplans.
 
 ## LP-11B.2 – Nacharbeit am Offline-Vertragslabor
 
@@ -275,8 +308,8 @@ die Gültigkeitskennzeichen für Seed und Inhaltstest, der Browser
 erhält jedoch nur die Projektionsfassung ohne erwartetGueltig.
 Die erklärenden Beispieltexte sind bewusst öffentlich, nicht geheim.
 
-Die vollständige Stufe 8 mit echten Provider-APIs bleibt außerhalb des
-Scopes. Ihre Voraussetzungen (Stufen 6 und 7) sind seit 16.12.2026 gebaut.
+Echte Aufrufe an Provider-APIs bleiben außerhalb des Scopes. Den Ablauf dazu
+lehrt der Praxisteil von Stufe 8, ebenfalls ohne echtes Modell.
 
 ## LP-12 – KI verantwortungsvoll einsetzen
 
