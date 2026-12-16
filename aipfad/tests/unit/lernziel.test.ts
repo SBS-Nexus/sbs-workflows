@@ -54,6 +54,9 @@ describe('Lernziel bestimmt den Zuschnitt des Pfads', () => {
     expect(pfadModulSlugs('GENERAL', alle)).not.toContain('structured-outputs-tool-calling');
     expect(pfadModulSlugs('PRODUCT_ROLE', alle)).toContain('structured-outputs-tool-calling');
     expect(pfadModulSlugs('GOVERNANCE_ROLE', alle)).toContain('structured-outputs-tool-calling');
+    // HTTP & APIs braucht kein Terminal, ist aber nur für KI-Produkte nötig.
+    expect(pfadModulSlugs('PRODUCT_ROLE', alle)).toContain('http-und-apis');
+    expect(pfadModulSlugs('GOVERNANCE_ROLE', alle)).not.toContain('http-und-apis');
   });
 
   it('meldet eine Lektion, deren Begriff nur ein ausgelassenes Modul einführt', () => {

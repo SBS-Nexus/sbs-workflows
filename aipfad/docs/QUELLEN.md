@@ -72,6 +72,26 @@ Anwendungsregel als das Standardverhalten von JavaScript JSON.parse
 (letzter Objektwert gewinnt). Sie behauptet nicht, dass jeder JSON-Parser
 oder API-Anbieter doppelte Schlüssel zwingend ablehnen muss.
 
+## Stufe 6 – HTTP & APIs
+
+Einstufung `STABLE`: Die Normen ändern sich selten. Die Werkstatt-API, ihre
+Felder, Regeln und Schlüssel sind erfunden; der Name `api.werkstatt.example`
+liegt in der für Beispiele reservierten Zone `.example` (RFC 2606). Die
+Prüfreihenfolge des Simulators (401 vor 405, 403, 404, 415, 400, 422) ist eine
+didaktische Festlegung, keine Vorgabe der Norm.
+
+| Quelle                                                                                | Verwendet für                                                                                                                                                                                                                                                                | Abgerufen  | Nächste Prüfung |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------- |
+| [RFC 9110, HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)               | Zustandslosigkeit (3.3), sichere und idempotente Methoden (9.2.1, 9.2.2), GET, POST, PUT, DELETE (9.3), Retry-After (10.2.3), Authorization (11.6.2), Statuscodes 200, 201, 204, 400, 401, 403, 404, 405, 415, 422, 503 (15), keine vertraulichen Angaben in Adressen (17.9) | 16.12.2026 | 16.12.2027      |
+| [RFC 6585, Additional HTTP Status Codes](https://www.rfc-editor.org/rfc/rfc6585.html) | 429 Too Many Requests (4)                                                                                                                                                                                                                                                    | 16.12.2026 | 16.12.2027      |
+| [RFC 8259, JSON](https://www.rfc-editor.org/rfc/rfc8259.html)                         | Bausteine und Schreibweise von JSON                                                                                                                                                                                                                                          | 16.12.2026 | 16.12.2027      |
+| [RFC 3986, URI Generic Syntax](https://www.rfc-editor.org/rfc/rfc3986.html)           | Schema, Host, Pfad, Query (3)                                                                                                                                                                                                                                                | 16.12.2026 | 16.12.2027      |
+| [RFC 6750, Bearer Token Usage](https://www.rfc-editor.org/rfc/rfc6750.html)           | Schlüssel im Authorization-Header statt in der Adresse (2.1, 2.3)                                                                                                                                                                                                            | 16.12.2026 | 16.12.2027      |
+
+Länger werdende Pausen mit Zufallsanteil, selbst gewählte Kennungen gegen
+Doppel (Idempotenz-Schlüssel) und der Umgang mit veröffentlichten Schlüsseln
+sind verbreitete, anbieterneutrale Praxis und keine Vorgabe dieser Normen.
+
 ## LP-12 – KI verantwortungsvoll einsetzen
 
 Erste Governance-Inhalte. Einstufung `EVOLVING`: Bei jeder Änderung der

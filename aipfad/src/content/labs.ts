@@ -824,4 +824,155 @@ export const labs: LabDraft[] = [
       'tool-resultat-untrusted',
     ],
   },
+  {
+    slug: 'http-api-lab',
+    kind: 'HTTP_API',
+    title: 'HTTP-Labor: Anfragen zusammensetzen',
+    summary:
+      'Setze Anfragen an eine erfundene Auftrags-API zusammen, lies die Antworten und bringe vier fehlerhafte Anfragen zum Erfolg.',
+    instructions:
+      'Jede Aufgabe startet mit einer Anfrage, die noch nicht zum Ziel führt. Schick sie ab, lies Statuscode und Body und ändere, was nicht stimmt.',
+    config: {
+      betriebsart: 'offline-deterministisch',
+      startbestand: [
+        { id: 15, titel: 'Aufzug warten', prioritaet: 'normal', status: 'erledigt' },
+        { id: 16, titel: 'Heizung entlüften', prioritaet: 'hoch', status: 'offen' },
+        { id: 17, titel: 'Altes Regal abbauen', prioritaet: 'normal', status: 'offen' },
+      ],
+      aufgaben: [
+        {
+          id: 'offene-auftraege-lesen',
+          titel: 'Offene Aufträge lesen',
+          auftrag:
+            'Hole die Liste der offenen Aufträge, und nur diese. Die Startanfrage scheitert schon an der ersten Prüfung des Servers.',
+          tipp: 'Der Server muss zuerst wissen, wer fragt. Danach grenzt die Query hinter dem Fragezeichen die Liste ein: name=wert, hier mit dem Feld status.',
+          fazit:
+            'Zum Lesen genügt der Leseschlüssel. Die Query hat die Liste auf die offenen Aufträge eingegrenzt.',
+          start: {
+            methode: 'GET',
+            ziel: '/v1/auftraege',
+            schluessel: 'keiner',
+            inhaltstyp: 'keiner',
+            body: '',
+          },
+          ziel: {
+            art: 'antwort',
+            methode: 'GET',
+            pfad: '/v1/auftraege',
+            query: { status: 'offen' },
+            status: 200,
+          },
+          loesung: [
+            {
+              methode: 'GET',
+              ziel: '/v1/auftraege?status=offen',
+              schluessel: 'lesen',
+              inhaltstyp: 'keiner',
+              body: '',
+            },
+          ],
+        },
+        {
+          id: 'auftrag-anlegen',
+          titel: 'Einen Auftrag anlegen',
+          auftrag:
+            'Lege den Auftrag „Lampe tauschen“ mit hoher Priorität an. In der Startanfrage stecken mehrere Fehler. Der Server meldet sie einen nach dem anderen.',
+          tipp: 'Arbeite die Antworten der Reihe nach ab: erst der Content-Type, dann das JSON (doppelte Anführungszeichen, kein Komma am Ende), dann der Wert von prioritaet.',
+          fazit:
+            'Drei Codes haben dich geführt: 415 zum Content-Type, 400 zum JSON, 422 zum Inhalt der Felder. 201 bestätigt den neuen Auftrag, der Location-Header nennt seine Adresse.',
+          start: {
+            methode: 'POST',
+            ziel: '/v1/auftraege',
+            schluessel: 'schreiben',
+            inhaltstyp: 'text/plain',
+            body: "{\n  'titel': 'Lampe tauschen',\n  'prioritaet': 'dringend',\n}",
+          },
+          ziel: {
+            art: 'antwort',
+            methode: 'POST',
+            pfad: '/v1/auftraege',
+            felder: { titel: 'Lampe tauschen', prioritaet: 'hoch' },
+            status: 201,
+          },
+          loesung: [
+            {
+              methode: 'POST',
+              ziel: '/v1/auftraege',
+              schluessel: 'schreiben',
+              inhaltstyp: 'application/json',
+              body: '{ "titel": "Lampe tauschen", "prioritaet": "hoch" }',
+            },
+          ],
+        },
+        {
+          id: 'auftrag-loeschen',
+          titel: 'Einen Auftrag löschen',
+          auftrag:
+            'Auftrag 17 hat sich erledigt und soll ganz verschwinden. Die Startanfrage nennt den richtigen Auftrag, kommt aber nicht durch.',
+          tipp: 'Unterscheide: 401 heißt, der Server kennt dich nicht. 403 heißt, er kennt dich, aber dein Schlüssel darf das nicht.',
+          fazit:
+            '204 ist ein Erfolg ohne Inhalt. Schick dieselbe Anfrage ruhig noch einmal: Du bekommst 404, der Auftrag bleibt gelöscht. Die Wirkung ist dieselbe wie beim ersten Mal.',
+          start: {
+            methode: 'DELETE',
+            ziel: '/v1/auftraege/17',
+            schluessel: 'lesen',
+            inhaltstyp: 'keiner',
+            body: '',
+          },
+          ziel: { art: 'antwort', methode: 'DELETE', pfad: '/v1/auftraege/17', status: 204 },
+          loesung: [
+            {
+              methode: 'DELETE',
+              ziel: '/v1/auftraege/17',
+              schluessel: 'schreiben',
+              inhaltstyp: 'keiner',
+              body: '',
+            },
+          ],
+        },
+        {
+          id: 'antwort-verloren',
+          titel: 'Wenn die Antwort ausbleibt',
+          auftrag:
+            'Lege „Filter wechseln“ an. Diesmal ist die Startanfrage richtig, aber die Verbindung ist schlecht. Am Ende soll der Auftrag genau einmal in der Liste stehen, und du sollst es nachgesehen haben.',
+          tipp: 'Bevor du noch einmal sendest: Lies die Liste. Steht der Auftrag schon drin, hat der erste Versuch geklappt. Ein doppelter Eintrag lässt sich über seine Nummer löschen.',
+          fazit:
+            'Der erste Versuch war angekommen, nur die Antwort ging verloren. Wer nach einer Zeitüberschreitung erst nachsieht, legt nichts doppelt an.',
+          start: {
+            methode: 'POST',
+            ziel: '/v1/auftraege',
+            schluessel: 'schreiben',
+            inhaltstyp: 'application/json',
+            body: '{ "titel": "Filter wechseln", "prioritaet": "normal" }',
+          },
+          ziel: { art: 'genau-einmal', titel: 'Filter wechseln' },
+          loesung: [
+            {
+              methode: 'POST',
+              ziel: '/v1/auftraege',
+              schluessel: 'schreiben',
+              inhaltstyp: 'application/json',
+              body: '{ "titel": "Filter wechseln", "prioritaet": "normal" }',
+            },
+            {
+              methode: 'GET',
+              ziel: '/v1/auftraege',
+              schluessel: 'schreiben',
+              inhaltstyp: 'keiner',
+              body: '',
+            },
+          ],
+        },
+      ],
+    },
+    estimatedMinutes: 20,
+    relatedConceptSlugs: [
+      'http-anfrage-und-antwort',
+      'http-methoden',
+      'http-statuscodes',
+      'json-aufbau',
+      'api-schluessel',
+      'sicher-wiederholen',
+    ],
+  },
 ];

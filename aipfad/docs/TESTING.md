@@ -703,3 +703,15 @@ produktive Anwendung von `20261109190000_tool_calling_lab` bleibt offen.
 Alle Änderungen sind ohne externe Modell- oder Werkzeugaufrufe konzipiert.
 Es wird keine neue Prisma-Migration benötigt. Vollständige CI-Nachweise
 gelten erst nach einem erfolgreichen Run auf dem finalen Feature-Tree.
+
+## Stufe 6 – HTTP & APIs
+
+`tests/unit/http-api-simulator.test.ts` prüft den Simulator gegen RFC 9110:
+Statuscodes, die vorgesehenen Header (WWW-Authenticate, Allow, Location),
+Idempotenz von DELETE gegen POST und die Aufgabe mit der verlorenen Antwort.
+`tests/unit/http-apis-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen und dass das Labor unlösbare Aufgaben ablehnt.
+`tests/integration/http-api-lab.test.ts` prüft Seed und Abschluss,
+`e2e/stage6-http-apis.spec.ts` spielt alle vier Aufgaben im Browser durch und
+stellt sicher, dass dabei keine Anfrage ins Netz geht. Die Migration
+`20261216190000_http_api_lab` ergänzt `LabKind` nur um den Wert `HTTP_API`.
