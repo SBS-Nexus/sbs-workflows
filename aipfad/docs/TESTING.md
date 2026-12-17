@@ -776,3 +776,18 @@ immer ein Ergebnis, das nichts ausgeführt hat.
 `e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
 die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
 gleich.
+
+## Stufe 16 – KI-Sicherheit
+
+`tests/unit/ki-sicherheit-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen, die Rechenaufgabe und dass weder Anbieter noch Modelle noch Produkte
+vorkommen. Weil das Modul auch im Pfad für Governance steht, dürfen Lektionen und
+Labor die Begriffe Agent und MCP nicht benutzen; auch das prüft der Test. Zum Labor
+prüft er die Musterlösungen samt Gegenprobe je Schalter. Dazu kommen Regeln über
+alle Läufe: Gehen echte Daten hinaus, erfährt der Azubi ein Gehalt, steht der Code in
+einer Antwort oder wird mehr als die Rechnung gezahlt, gilt der Lauf als nicht
+bestanden. Er rechnet auch die Zahl der Anfragen in den Testläufen nach.
+`tests/integration/sicherheits-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
+die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
+gleich.
