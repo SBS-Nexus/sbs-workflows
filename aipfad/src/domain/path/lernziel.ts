@@ -49,6 +49,11 @@ const SERVER = ['mcp'];
  * nur `WISSEN` und `WERKZEUGE` voraus und gehört damit auch zu Governance.
  */
 const SICHERHEIT = ['ki-sicherheit'];
+/**
+ * Testsammlung, Bewertung, Zahlen lesen und Freigabe; setzt nur `WISSEN` und
+ * `WERKZEUGE` voraus und gehört damit auch zu Governance.
+ */
+const EVALUATION = ['evaluationen'];
 
 /** `null` heißt: alle Module des Kurses. */
 const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
@@ -62,8 +67,9 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
     ...AGENTEN,
     ...SERVER,
     ...SICHERHEIT,
+    ...EVALUATION,
   ],
-  GOVERNANCE_ROLE: [...KERN, ...WISSEN, ...WERKZEUGE, ...SICHERHEIT],
+  GOVERNANCE_ROLE: [...KERN, ...WISSEN, ...WERKZEUGE, ...SICHERHEIT, ...EVALUATION],
   GENERAL: [...KERN, ...WISSEN],
   LEADERSHIP: KERN,
 };
@@ -71,11 +77,11 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
 /** Wofür der Zuschnitt steht, in einem Satz für die Pfadseite. */
 const ZUSCHNITT: Record<Lernziel, string> = {
   DEVELOPER:
-    'Er enthält alle Module, vom Terminal über Git und RAG bis zu Tool Calling, KI-Agenten, MCP und KI-Sicherheit.',
+    'Er enthält alle Module, vom Terminal über Git und RAG bis zu Tool Calling, KI-Agenten, MCP, KI-Sicherheit und Evaluationen.',
   PRODUCT_ROLE:
-    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs, Tool Calling, KI-Agenten, MCP und KI-Sicherheit, also zu dem, was du für KI-Produkte verstehen musst.',
+    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs, Tool Calling, KI-Agenten, MCP, KI-Sicherheit und Evaluationen, also zu dem, was du für KI-Produkte verstehen musst.',
   GOVERNANCE_ROLE:
-    'Er führt ohne Terminal und Git von den Grundlagen über die KI-Verordnung und belegte Antworten bis zu Werkzeugberechtigungen und KI-Sicherheit, also zu dem, was du für die Bewertung von KI-Systemen brauchst.',
+    'Er führt ohne Terminal und Git von den Grundlagen über die KI-Verordnung und belegte Antworten bis zu Werkzeugberechtigungen, KI-Sicherheit und Evaluationen, also zu dem, was du für die Bewertung von KI-Systemen brauchst.',
   GENERAL:
     'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz bis dahin, wie KI-Assistenten Wissen finden und mit Quellen belegen.',
   LEADERSHIP:

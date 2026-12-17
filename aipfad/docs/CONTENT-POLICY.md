@@ -139,6 +139,24 @@ vorgegebene Läufe, kein Modell, keine Verbindung, erfundene Betriebe, Namen und
 Adressen. Lektionen und Labor nennen weder Anbieter noch Modelle noch Produkte; ein
 Unit-Test prüft die Namen (`tests/unit/ki-sicherheit-content.test.ts`).
 
+## Stufe 15 – Evaluationen ohne falsche Genauigkeit
+
+Wer lehrt, wie man Zahlen liest, muss die eigenen sauber halten:
+
+- Alle Messwerte sind erfunden und gehen auf. Unit-Tests rechnen sie nach, samt der
+  Entscheidungen im Labor.
+- Keine Zahl erscheint als allgemeingültig. Was 20 oder 200 Fälle leisten, gilt für das
+  jeweilige Beispiel. Die Faustregel für null Fehler heißt auch so.
+- Schwächen eines Modells als Prüfer stehen nur so da, wie die Quellen sie belegen:
+  „manche Modelle“, nicht „alle“.
+- Beispiele mit echten Anfragen sagen immer dazu, dass Namen und andere Hinweise auf
+  Personen ersetzt werden.
+
+Für das Mess-Labor gilt dasselbe wie für die anderen Labore dieser Technik:
+vorgegebene Läufe, kein Modell, keine Verbindung, erfundene Betriebe. Lektionen und
+Labor nennen weder Anbieter noch Modelle noch Produkte; ein Unit-Test prüft die Namen
+(`tests/unit/evaluationen-content.test.ts`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

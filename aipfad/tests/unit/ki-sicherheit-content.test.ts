@@ -61,7 +61,7 @@ describe('Modul „KI-Sicherheit“', () => {
       'GOVERNANCE_ROLE',
       kurs.modules.map((m) => m.slug),
     );
-    expect(pfad.slice(-2)).toEqual(['structured-outputs-tool-calling', 'ki-sicherheit']);
+    expect(pfad[pfad.indexOf('ki-sicherheit') - 1]).toBe('structured-outputs-tool-calling');
     expect(JSON.stringify([modul, lab])).not.toMatch(/\bMCP\b|\bAgent/);
   });
 

@@ -122,13 +122,13 @@ Das Ziel aus dem Onboarding (`learningGoal`) bestimmt, **welche Module** der
 geführte Pfad enthält (`src/domain/path/lernziel.ts`); die Einstufung
 bestimmt das nie. Innerhalb des Pfads wird keine Lektion übersprungen.
 
-| Ziel                             | Module im Pfad                                                                                                                                                                                                        |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Als Entwickler:in                | alle, in Kursreihenfolge                                                                                                                                                                                              |
-| Als Product- oder Business-Rolle | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen, Embeddings, RAG, HTTP & APIs, KI-APIs & SDKs, Structured Outputs & Tool Calling, Tool Calling in der Praxis, KI-Agenten, MCP, KI-Sicherheit |
-| Governance und Compliance        | wie oben, ohne HTTP & APIs, KI-APIs & SDKs, Tool Calling in der Praxis, KI-Agenten und MCP                                                                                                                            |
-| Allgemeines Verständnis          | wie Governance und Compliance, ohne Structured Outputs & Tool Calling und ohne KI-Sicherheit                                                                                                                          |
-| Als Entscheider:in               | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen                                                                                                                                              |
+| Ziel                             | Module im Pfad                                                                                                                                                                                                                      |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Als Entwickler:in                | alle, in Kursreihenfolge                                                                                                                                                                                                            |
+| Als Product- oder Business-Rolle | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen, Embeddings, RAG, HTTP & APIs, KI-APIs & SDKs, Structured Outputs & Tool Calling, Tool Calling in der Praxis, KI-Agenten, MCP, KI-Sicherheit, Evaluationen |
+| Governance und Compliance        | wie oben, ohne HTTP & APIs, KI-APIs & SDKs, Tool Calling in der Praxis, KI-Agenten und MCP                                                                                                                                          |
+| Allgemeines Verständnis          | wie Governance und Compliance, ohne Structured Outputs & Tool Calling, KI-Sicherheit und Evaluationen                                                                                                                               |
+| Als Entscheider:in               | Orientierung, LLM-Grundlagen, Prompting, KI verantwortungsvoll einsetzen                                                                                                                                                            |
 
 Module außerhalb des Pfads stehen auf der Pfadseite unter „Weitere Module“
 und bleiben offen. `lernzielBefunde()` prüft in den Unit-Tests, dass jeder
