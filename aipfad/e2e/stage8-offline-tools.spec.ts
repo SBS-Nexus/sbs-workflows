@@ -4,7 +4,8 @@ import { registriere, onboardingAbschliessen } from './helfer';
 
 /**
  * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11), das
- * MCP-Labor (Stufe 12), das Mess-Labor (Stufe 15) und das Sicherheits-Labor (Stufe 16).
+ * MCP-Labor (Stufe 12), das Mess-Labor (Stufe 15), das Sicherheits-Labor (Stufe 16)
+ * und das Governance-Labor (Stufe 17).
  * Ein Konto für die gesamte serielle Datei: kein Rate-Limit-Bypass.
  */
 test.describe.configure({ mode: 'serial' });
@@ -567,6 +568,99 @@ test('Mess-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Vers
   await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
   await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
   await expect(page.getByText('Durchlauf 1: 2 von 4 Testfällen bestanden.')).toBeVisible();
+  const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(breite).toBeLessThanOrEqual(375);
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
+
+test('Governance-Labor: Abläufe lesen, vier Aufgaben lösen und abschließen, ohne Anfrage ins Netz', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', {
+      name: 'KI-Governance in Deutschland, Österreich und der Schweiz',
+    }),
+  ).toBeVisible();
+
+  await page.goto('/labs/governance-labor');
+  await expect(
+    page.getByRole('heading', {
+      name: 'Governance-Labor: einstufen, prüfen, beteiligen, dranbleiben',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Rechtsstand: 17\. Dezember 2026, keine Rechtsberatung/),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+
+  const fremd: string[] = [];
+  const eigene = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith('http') && url.origin !== eigene) fremd.push(r.url());
+  });
+
+  // Nach der Abteilung eingestuft, fällt die Einschätzung an der Kasse durch.
+  await stelleEin(['nach der Abteilung, die es nutzt', 'nur, wenn die KI keine Menschen bewertet']);
+  await expect(page.getByText('Durchlauf 1: 3 von 4 Testfällen bestanden.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: /^Raten an der Kasse/ }).getByText('✗ nicht bestanden'),
+  ).toBeVisible();
+  await stelleEin(['nach dem Zweck, für den das Ergebnis gebraucht wird']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Auch jede Zusage zu prüfen hält nur auf.
+  await page.getByRole('button', { name: /Wirklich entscheiden/ }).click();
+  await stelleEin([
+    'prüft eine geschulte Person den Fall, und genauso jede Zusage',
+    'die wichtigsten Gründe in einfachen Worten und einen Weg, zu widersprechen',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['prüft eine geschulte Person den Fall und darf anders entscheiden']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Wer den Betriebsrat jedem Einsatz zustimmen lässt, hält einen Aushang auf.
+  await page.getByRole('button', { name: /Vor dem Start fragen/ }).click();
+  await stelleEin([
+    'muss jedem KI-Einsatz zustimmen, auch dem kleinsten',
+    'vor dem Start, wenn Menschen ein hohes Risiko droht',
+    'steht in der ersten Nachricht',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 3 von 4 Testfällen bestanden.')).toBeVisible();
+  await stelleEin([
+    'erfährt früh von jedem Plan und bestimmt mit, wenn ein Werkzeug Leistung oder Verhalten erfassen kann',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lab abschließen' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Drei Länder, ein Einsatz/ }).click();
+  await stelleEin([
+    'ein gemeinsamer strenger Standard, dazu ein Blatt mit den Unterschieden je Land',
+    'jeden Monat mit 20 Bewertungen und sofort nach jedem Update',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  expect(fremd).toEqual([]);
+  await page.getByRole('button', { name: 'Lab abschließen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Governance-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Governance-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/governance-labor');
+  await page.getByRole('button', { name: /Vor dem Start fragen/ }).click();
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 1 von 4 Testfällen bestanden.')).toBeVisible();
   const breite = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(breite).toBeLessThanOrEqual(375);
   const bericht = await new AxeBuilder({ page })

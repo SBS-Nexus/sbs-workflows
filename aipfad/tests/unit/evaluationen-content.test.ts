@@ -60,10 +60,10 @@ describe('Modul „Evaluationen“', () => {
       'GOVERNANCE_ROLE',
       kurs.modules.map((m) => m.slug),
     );
-    expect(pfad.slice(-3)).toEqual([
+    const stelle = pfad.indexOf('evaluationen');
+    expect(pfad.slice(stelle - 2, stelle)).toEqual([
       'structured-outputs-tool-calling',
       'ki-sicherheit',
-      'evaluationen',
     ]);
     expect(JSON.stringify([modul, lab])).not.toMatch(/\bMCP\b|\bAgent/);
   });

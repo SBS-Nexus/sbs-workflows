@@ -805,3 +805,16 @@ nach, dazu gekippte Fälle, Anfragen und die Nacht mit 500 Antworten.
 `e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
 die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
 gleich.
+
+## Stufe 17 – KI-Governance
+
+`tests/unit/ki-governance-content.test.ts` prüft Stellung im Kurs und in den Pfaden,
+Konzepte, Musterlösungen und die Prüfzeiten. Dazu kommen Regeln für Rechtsinhalte: In
+jeder Lektion und im Labor steht der Rechtsstand, jedes ausgearbeitete Beispiel trennt
+Fakt, Auslegung und Empfehlung, und für Anhang III steht die Frist nach der Änderung vom
+Juli 2026 da. Ob eine Aussage rechtlich stimmt, kann kein Test prüfen; dafür gibt es die
+Tabellen und den Prüftermin in `docs/QUELLEN.md`. Zum Labor prüft er die Musterlösungen
+samt Gegenprobe je Schalter und dass in jeder Aufgabe auch eine zu strenge oder zu teure
+Regel scheitert. `tests/integration/governance-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie die
+anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt gleich.

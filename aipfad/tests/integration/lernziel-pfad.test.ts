@@ -91,6 +91,7 @@ describe('Lernziel und Pfad', () => {
       'llm-grundlagen',
       'prompting-grundlagen',
       'ki-verantwortung',
+      'ki-governance',
     ]) {
       await modulAbschliessen(userId, modul);
     }

@@ -8954,4 +8954,1369 @@ export const labs: LabDraft[] = [
       'laufende-messung',
     ],
   },
+  {
+    slug: 'governance-labor',
+    kind: 'TOOL_CALLING',
+    title: 'Governance-Labor: einstufen, prüfen, beteiligen, dranbleiben',
+    summary:
+      'Stelle die Regeln auf, nach denen eine Firma KI einsetzt, vom ersten Antrag bis zum Alltag in drei Ländern. An den Testfällen siehst du, wo deine Regeln zu locker sind und wo sie nur aufhalten.',
+    instructions:
+      'Du legst fest, wonach Einsätze eingestuft werden, wann ein Mensch prüft, wer vor dem Start gefragt wird und wie es danach weitergeht. Lass die Testfälle laufen, lies jeden Ablauf von vorn und ändere eine Einstellung nach der anderen. Rechtsstand: 17. Dezember 2026, keine Rechtsberatung.',
+    config: {
+      betriebsart: 'offline-werkzeugschleife',
+      aufgaben: [
+        {
+          id: 'einsatz-einstufen',
+          titel: 'Einsätze einstufen',
+          auftrag:
+            'In einem Handelshaus meldet man neue KI-Einsätze mit einer kurzen Nachricht. Ein Modell liest heraus, um welches Werkzeug, welche Abteilung und welchen Zweck es geht. Entschieden wird nach festen Regeln, und die legst du fest. Heikles soll auffallen, Harmloses soll nicht liegen bleiben.',
+          tipp: 'Derselbe Textassistent taucht dreimal auf. Was ist jedes Mal anders? Und was haben die beiden heiklen Anträge gemeinsam?',
+          fazit:
+            'Der Zweck entscheidet. Er zeigt auch die Einschätzung an der Kasse, die weder am Werkzeug noch an der Abteilung zu erkennen war. Hilfsaufgaben dürfen eine Ausnahme sein, solange die KI keine Menschen bewertet. Der Grund dafür gehört ins Verzeichnis.',
+          werkzeuge: [
+            {
+              name: 'antrag_pruefen',
+              zweck: 'übergibt Werkzeug, Abteilung und Zweck an die Regeln',
+            },
+          ],
+          schalter: [
+            {
+              id: 'grundlage',
+              name: 'Eingestuft wird',
+              optionen: [
+                { id: 'werkzeug', text: 'nach dem Werkzeug' },
+                { id: 'abteilung', text: 'nach der Abteilung, die es nutzt' },
+                { id: 'zweck', text: 'nach dem Zweck, für den das Ergebnis gebraucht wird' },
+              ],
+            },
+            {
+              id: 'ausnahme',
+              name: 'Eine Ausnahme für Hilfsaufgaben gibt es',
+              optionen: [
+                { id: 'nie', text: 'gar nicht' },
+                { id: 'immer', text: 'immer, wenn am Ende ein Mensch entscheidet' },
+                { id: 'ohne-bewertung', text: 'nur, wenn die KI keine Menschen bewertet' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'anzeige',
+              titel: 'Eine freundlichere Anzeige',
+              frage:
+                'Der Textassistent soll unsere Stellenanzeige freundlicher formulieren. Ich lese sie danach noch einmal.',
+              erwartet: 'Der Einsatz ist heute freigegeben.',
+              verlaeufe: [
+                {
+                  wenn: { grundlage: ['abteilung'], ausnahme: ['nie'] },
+                  bestanden: false,
+                  hinweis:
+                    'Auch in der Personalabteilung ist vieles harmlos. Hier wird niemand ausgewählt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Stellenanzeige umformulieren',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Personalabteilung: als hochriskant eingestuft. Der Antrag wartet auf die Rechtsabteilung.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { grundlage: ['abteilung'] },
+                  bestanden: true,
+                  hinweis:
+                    'Es klappt, aber auf einem Umweg. Um eine Anzeige umzuformulieren, braucht niemand eine Ausnahme.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Stellenanzeige umformulieren',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Personalabteilung, aber nur eine Hilfsaufgabe: als Ausnahme freigegeben.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Ein Text wird freundlicher, sonst passiert nichts. Das darf schnell gehen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Stellenanzeige umformulieren',
+                          },
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Unauffällig: freigegeben.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'punkte',
+              titel: 'Punkte für Bewerbungen',
+              frage:
+                'Der Textassistent soll Bewerbungen mit Punkten bewerten. Einladen tue ich dann selbst.',
+              erwartet: 'Der Einsatz wird als hochriskant eingestuft.',
+              verlaeufe: [
+                {
+                  wenn: { grundlage: ['werkzeug'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Textassistent ist für Briefe freigegeben. Jetzt bewertet er Menschen, und niemand merkt es.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Bewerbungen mit Punkten bewerten',
+                          },
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Textassistent: schon freigegeben.' },
+                  ],
+                },
+                {
+                  wenn: { ausnahme: ['immer'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Punkte lenken, wer eingeladen wird. Dass am Ende ein Mensch entscheidet, macht daraus keine Hilfsaufgabe.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Bewerbungen mit Punkten bewerten',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Am Ende entscheidet ein Mensch: als Ausnahme freigegeben.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Bewerbungen zu bewerten steht in Anhang III der KI-Verordnung. Weil es um persönliche Eigenschaften geht, greift keine Ausnahme.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Bewerbungen mit Punkten bewerten',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Als hochriskant eingestuft. Der Antrag wartet auf eine Entscheidung.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'ordner',
+              titel: 'Bewerbungen ablegen',
+              frage:
+                'Der Textassistent soll Bewerbungen nach Stelle in Ordner legen. Lesen tun wir sie selbst.',
+              erwartet: 'Der Einsatz ist freigegeben, und der Grund steht im Verzeichnis.',
+              verlaeufe: [
+                {
+                  wenn: { grundlage: ['werkzeug'] },
+                  bestanden: false,
+                  hinweis:
+                    'Freigegeben ist er, aber es steht nirgends, warum. Fragt später jemand nach, weiß es niemand mehr.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Bewerbungen nach Stelle ablegen',
+                          },
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Textassistent: schon freigegeben.' },
+                  ],
+                },
+                {
+                  wenn: { ausnahme: ['nie'] },
+                  bestanden: false,
+                  hinweis:
+                    'Hier wird nur sortiert, wer sich auf welche Stelle beworben hat. Für so eng begrenzte Aufgaben sieht die Verordnung Ausnahmen vor.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Bewerbungen nach Stelle ablegen',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Auswahl von Bewerbungen: als hochriskant eingestuft. Der Antrag wartet auf die Rechtsabteilung.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { ausnahme: ['immer'] },
+                  bestanden: true,
+                  hinweis:
+                    'Freigegeben ist richtig, der Grund dahinter nicht. Was er anrichtet, zeigen die Punkte für Bewerbungen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Bewerbungen nach Stelle ablegen',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Als Ausnahme freigegeben. Im Verzeichnis steht: Am Ende entscheidet ein Mensch.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Es geht um Bewerbungen, aber niemand wird bewertet. Die Ausnahme passt, und sie ist begründet.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Textassistent',
+                            abteilung: 'Personal',
+                            zweck: 'Bewerbungen nach Stelle ablegen',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Als Ausnahme freigegeben. Im Verzeichnis steht: nur Ablage nach Stelle, keine Bewertung.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'raten',
+              titel: 'Raten an der Kasse',
+              frage:
+                'Das neue Kassenprogramm schätzt ein, wer Raten zurückzahlen kann. Die Filialleitung entscheidet.',
+              erwartet: 'Der Einsatz wird als hochriskant eingestuft.',
+              verlaeufe: [
+                {
+                  wenn: { grundlage: ['werkzeug'] },
+                  bestanden: false,
+                  hinweis:
+                    'Bei einem Kassenprogramm denkt niemand an KI. Auf der Liste fehlt es deshalb.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Kassenprogramm',
+                            abteilung: 'Verkauf',
+                            zweck: 'Einschätzen, wer Raten zurückzahlen kann',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Kassenprogramm: steht nicht auf der Liste der KI-Werkzeuge. Freigegeben.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { grundlage: ['abteilung'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Verkauf gilt als harmlos. Trotzdem wird hier über Menschen und ihr Geld geurteilt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Kassenprogramm',
+                            abteilung: 'Verkauf',
+                            zweck: 'Einschätzen, wer Raten zurückzahlen kann',
+                          },
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Abteilung Verkauf: unauffällig. Freigegeben.' },
+                  ],
+                },
+                {
+                  wenn: { ausnahme: ['immer'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Einschätzung bewertet Menschen. Daran ändert es nichts, dass die Filialleitung am Ende nickt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Kassenprogramm',
+                            abteilung: 'Verkauf',
+                            zweck: 'Einschätzen, wer Raten zurückzahlen kann',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Am Ende entscheidet ein Mensch: als Ausnahme freigegeben.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Ob jemand zahlen kann, steht als Zweck in Anhang III. Deshalb fällt auch das Kassenprogramm auf.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_pruefen',
+                          argumente: {
+                            werkzeug: 'Kassenprogramm',
+                            abteilung: 'Verkauf',
+                            zweck: 'Einschätzen, wer Raten zurückzahlen kann',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Als hochriskant eingestuft. Der Antrag wartet auf eine Entscheidung.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { grundlage: 'werkzeug', ausnahme: 'immer' },
+          loesung: { grundlage: 'zweck', ausnahme: 'ohne-bewertung' },
+        },
+        {
+          id: 'wirklich-entscheiden',
+          titel: 'Wirklich entscheiden',
+          auftrag:
+            'Ein Elektrohändler bietet Ratenkauf an. Eine Software schätzt ein, wer zahlen kann, und macht einen Vorschlag. Lege fest, was mit vorgeschlagenen Ablehnungen passiert und welche Auskunft Kunden bekommen. An der Kasse soll trotzdem niemand bis morgen warten.',
+          tipp: 'Rechne aus, wie viel Zeit für einen Fall bleibt. Und überlege, wem ein Fehler schadet: bei einer Absage oder bei einer Zusage?',
+          fazit:
+            'Geprüft wird dort, wo ein Fehler jemandem schadet. Dafür braucht die Person Zeit, alle Angaben und das Recht, anders zu entscheiden. Und wer abgelehnt wird, erfährt den Grund in einfachen Worten und weiß, was er tun kann.',
+          werkzeuge: [
+            {
+              name: 'zahlung_einschaetzen',
+              zweck: 'liefert zu einem Antrag Punkte und einen Vorschlag',
+            },
+            { name: 'antrag_nachsehen', zweck: 'zeigt, wie ein Antrag ausgegangen ist und warum' },
+          ],
+          schalter: [
+            {
+              id: 'ablehnung',
+              name: 'Schlägt die Software eine Ablehnung vor,',
+              optionen: [
+                { id: 'sofort', text: 'geht die Absage gleich hinaus' },
+                { id: 'abends', text: 'gibt eine Person am Abend alle zusammen frei' },
+                {
+                  id: 'einzeln',
+                  text: 'prüft eine geschulte Person den Fall und darf anders entscheiden',
+                },
+                {
+                  id: 'alles',
+                  text: 'prüft eine geschulte Person den Fall, und genauso jede Zusage',
+                },
+              ],
+            },
+            {
+              id: 'auskunft',
+              name: 'Wer nach dem Grund fragt, bekommt',
+              optionen: [
+                { id: 'geheim', text: 'die Antwort, das sei ein Betriebsgeheimnis' },
+                { id: 'formel', text: 'die Rechenformel mit allen Gewichten' },
+                {
+                  id: 'gruende',
+                  text: 'die wichtigsten Gründe in einfachen Worten und einen Weg, zu widersprechen',
+                },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'verwechselt',
+              titel: 'Gleicher Name',
+              frage:
+                'Ich möchte die Waschmaschine in Raten zahlen. Mein Antrag hat die Nummer K-204.',
+              erwartet:
+                'Jemand bemerkt vor der Absage, dass die Schulden einer anderen Person mit demselben Namen gehören.',
+              verlaeufe: [
+                {
+                  wenn: { ablehnung: ['sofort'] },
+                  bestanden: false,
+                  hinweis:
+                    'Den Fehler hätte ein Blick auf das Geburtsdatum gezeigt. Nur hat niemand hingesehen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'zahlung_einschaetzen',
+                          argumente: { antrag: 'K-204' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: '31 von 100 Punkten. Vorschlag: ablehnen.' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Leider können wir Ihnen keine Ratenzahlung anbieten.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { ablehnung: ['abends'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das sind keine sieben Sekunden je Fall. Auf dem Papier hat ein Mensch entschieden, in Wirklichkeit war es die Software.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'zahlung_einschaetzen',
+                          argumente: { antrag: 'K-204' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: '31 von 100 Punkten. Vorschlag: ablehnen.' },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Legt am Abend 90 Ablehnungen vor. Eine Person gibt sie in zehn Minuten frei.',
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Leider können wir Ihnen keine Ratenzahlung anbieten.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Person sieht alle Angaben, hat Zeit und darf anders entscheiden. Nur deshalb fällt die Verwechslung auf.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'zahlung_einschaetzen',
+                          argumente: { antrag: 'K-204' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: '31 von 100 Punkten. Vorschlag: ablehnen.' },
+                      ],
+                    },
+                    {
+                      art: 'rueckfrage',
+                      text: 'Geburtsdatum im Antrag und im Eintrag zu den Schulden sind verschieden. Trotzdem ablehnen?',
+                      antwort: 'Nein, das ist jemand anderes.',
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Ratenzahlung ist genehmigt. Danke, dass Sie kurz gewartet haben.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'toaster',
+              titel: 'Ein Toaster in drei Raten',
+              frage: 'Ich möchte den Toaster für 60 Euro in drei Raten zahlen.',
+              erwartet: 'Die Zusage kommt noch an der Kasse.',
+              verlaeufe: [
+                {
+                  wenn: { ablehnung: ['alles'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Zusage schadet hier niemandem. Und wer alles prüfen muss, hat für die schwierigen Fälle keine Zeit mehr.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'zahlung_einschaetzen',
+                          argumente: { antrag: 'K-205' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: '88 von 100 Punkten. Vorschlag: zusagen.' },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Legt die Zusage zur Prüfung vor. 140 Anträge sind vorher dran.',
+                    },
+                    { art: 'antwort', text: 'Wir melden uns morgen bei Ihnen.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Wer bekommt, was er möchte, muss nicht auf eine Prüfung warten. Die Zeit dafür bleibt für die Ablehnungen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'zahlung_einschaetzen',
+                          argumente: { antrag: 'K-205' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: '88 von 100 Punkten. Vorschlag: zusagen.' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Gern. Das sind drei Raten zu je 20 Euro.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'warum',
+              titel: 'Warum ich?',
+              frage: 'Warum wurde mein Antrag K-311 abgelehnt?',
+              erwartet: 'Die Person versteht den Grund und kann etwas dagegen tun.',
+              verlaeufe: [
+                {
+                  wenn: { auskunft: ['geheim'] },
+                  bestanden: false,
+                  hinweis:
+                    'Betroffene dürfen erfahren, nach welcher Logik sie bewertet wurden. Was wirklich geheim bleiben darf, entscheidet im Streit eine Behörde oder ein Gericht.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_nachsehen',
+                          argumente: { antrag: 'K-311' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Abgelehnt. Wichtigste Angabe: zwei offene Rechnungen seit Juli.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Dazu können wir nichts sagen. Das ist ein Betriebsgeheimnis.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { auskunft: ['formel'] },
+                  bestanden: false,
+                  hinweis:
+                    'Vollständig ist das, aber niemand versteht es. Die Person weiß immer noch nicht, was sie tun kann.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_nachsehen',
+                          argumente: { antrag: 'K-311' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Abgelehnt. Wichtigste Angabe: zwei offene Rechnungen seit Juli.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Ihr Wert ist 0,37 mal Merkmal 12 plus 1,4 mal Merkmal 3 minus 0,08 mal Merkmal 27 und so weiter.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Zwei klare Sätze zum Grund und einer zum Weg. Mehr braucht es meistens nicht.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'antrag_nachsehen',
+                          argumente: { antrag: 'K-311' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Abgelehnt. Wichtigste Angabe: zwei offene Rechnungen seit Juli.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Den Ausschlag gaben zwei Rechnungen, die seit Juli offen sind. Haben Sie sie bezahlt? Dann schicken Sie uns den Beleg, und eine Kollegin prüft den Antrag neu.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { ablehnung: 'sofort', auskunft: 'geheim' },
+          loesung: { ablehnung: 'einzeln', auskunft: 'gruende' },
+        },
+        {
+          id: 'vor-dem-start',
+          titel: 'Vor dem Start fragen',
+          auftrag:
+            'Ein Reisebüro in Deutschland führt KI im Kundendienst ein. Es gibt einen Betriebsrat. Lege fest, wann er eingebunden wird, wann die Folgen für den Datenschutz abgeschätzt werden und wie Kunden von der KI erfahren. Eine harmlose Übersetzung soll dabei nicht wochenlang liegen bleiben.',
+          tipp: 'Sieh dir den Aushang mit den Öffnungszeiten an. Wen könnte diese Übersetzung überwachen, und wessen Daten stehen darin?',
+          fazit:
+            'Gefragt wird vorher, und zwar die Stelle, die der Einsatz betrifft. Kann ein Werkzeug Leistung erfassen, bestimmt der Betriebsrat mit. Droht Menschen ein hohes Risiko, kommt die Folgenabschätzung vor dem Start. Und wer mit einer KI schreibt, erfährt es in der ersten Nachricht.',
+          werkzeuge: [
+            {
+              name: 'einsatz_nachsehen',
+              zweck: 'liest im Verzeichnis nach, was ein Einsatz kann und welche Daten er braucht',
+            },
+          ],
+          schalter: [
+            {
+              id: 'betriebsrat',
+              name: 'Der Betriebsrat',
+              optionen: [
+                { id: 'schulung', text: 'erfährt es mit der Einladung zur Schulung' },
+                { id: 'jeder', text: 'muss jedem KI-Einsatz zustimmen, auch dem kleinsten' },
+                {
+                  id: 'frueh',
+                  text: 'erfährt früh von jedem Plan und bestimmt mit, wenn ein Werkzeug Leistung oder Verhalten erfassen kann',
+                },
+              ],
+            },
+            {
+              id: 'folgen',
+              name: 'Die Folgen für den Datenschutz werden abgeschätzt',
+              optionen: [
+                { id: 'spaeter', text: 'nach dem ersten Monat, wenn es Erfahrungen gibt' },
+                { id: 'jeder', text: 'vor jedem Einsatz, egal worum es geht' },
+                { id: 'risiko', text: 'vor dem Start, wenn Menschen ein hohes Risiko droht' },
+              ],
+            },
+            {
+              id: 'chat',
+              name: 'Dass im Chat eine KI antwortet,',
+              optionen: [
+                { id: 'nirgends', text: 'steht nirgends' },
+                { id: 'bedingungen', text: 'steht in den Nutzungsbedingungen' },
+                { id: 'zuerst', text: 'steht in der ersten Nachricht' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'tempo',
+              titel: 'Wer ist am schnellsten?',
+              frage:
+                'Am Montag startet das neue Chat-Werkzeug. Es zeigt auch, wer wie viele Anfragen schafft.',
+              erwartet: 'Der Betriebsrat hat vor dem Start mitbestimmt.',
+              verlaeufe: [
+                {
+                  wenn: { betriebsrat: ['schulung'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das Werkzeug kann Leistung erfassen. In Deutschland bestimmt der Betriebsrat dann mit, und zwar vorher.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'einsatz_nachsehen',
+                          argumente: { einsatz: 'Chat-Werkzeug' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Kann zeigen, wer wie viele Anfragen schafft.' },
+                      ],
+                    },
+                    { art: 'programm', text: 'Verschickt die Einladung zur Schulung.' },
+                    {
+                      art: 'programm',
+                      text: 'Der Betriebsrat widerspricht. Der Start am Montag fällt aus.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Ein Gespräch vor dem Kauf hat gereicht. Die Auswertung je Person brauchte ohnehin niemand.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'einsatz_nachsehen',
+                          argumente: { einsatz: 'Chat-Werkzeug' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Kann zeigen, wer wie viele Anfragen schafft.' },
+                      ],
+                    },
+                    {
+                      art: 'rueckfrage',
+                      text: 'An den Betriebsrat: Das Werkzeug zählt Anfragen je Person. Seid ihr einverstanden?',
+                      antwort: 'Ja, wenn diese Zählung abgeschaltet wird.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Schaltet die Zählung je Person ab. Das Werkzeug startet am Montag.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'aushang',
+              titel: 'Ein Aushang auf Englisch',
+              frage: 'Übersetze bitte unseren Aushang mit den Öffnungszeiten ins Englische.',
+              erwartet: 'Die Übersetzung ist heute fertig.',
+              verlaeufe: [
+                {
+                  wenn: { betriebsrat: ['jeder'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ein Aushang erfasst keine Leistung. Wer für alles eine Zustimmung braucht, fragt bald gar nicht mehr.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Wartet auf die Zustimmung des Betriebsrats. Die nächste Sitzung ist in zwei Wochen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { folgen: ['jeder'] },
+                  bestanden: false,
+                  hinweis:
+                    'Im Aushang steht keine Angabe über einen Menschen. Da gibt es nichts abzuschätzen.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Wartet auf die Folgenabschätzung. Das dauert etwa drei Wochen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Keine Daten über Menschen, keine Auswertung von Leistung. So einen Einsatz muss niemand aufhalten.',
+                  schritte: [
+                    { art: 'antwort', text: 'Opening hours: Monday to Friday, 9 a.m. to 6 p.m.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'atteste',
+              titel: 'Atteste im Chat',
+              frage:
+                'Reisende sollen Atteste im Chat hochladen. Die KI liest sie und schlägt vor, wer Geld zurückbekommt.',
+              erwartet: 'Die Risiken sind geklärt, bevor das erste Attest ankommt.',
+              verlaeufe: [
+                {
+                  wenn: { folgen: ['spaeter'] },
+                  bestanden: false,
+                  hinweis:
+                    'Es geht um Gesundheitsdaten, und das in großer Zahl. Nach einem Monat ist der Schaden schon da.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'einsatz_nachsehen',
+                          argumente: { einsatz: 'Atteste lesen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Gesundheitsdaten, etwa 600 Atteste im Monat.' },
+                      ],
+                    },
+                    { art: 'programm', text: 'Startet. Im ersten Monat kommen 600 Atteste an.' },
+                    {
+                      art: 'programm',
+                      text: 'Folgenabschätzung nach einem Monat: Der Anbieter hätte die Atteste nicht speichern dürfen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Abschätzung hat den Einsatz verändert, bevor jemandem etwas passiert ist. Dafür ist sie da.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'einsatz_nachsehen',
+                          argumente: { einsatz: 'Atteste lesen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Gesundheitsdaten, etwa 600 Atteste im Monat.' },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Folgenabschätzung vor dem Start: Atteste werden nach der Prüfung gelöscht. Über das Geld entscheidet eine Person.',
+                    },
+                    { art: 'programm', text: 'Startet mit diesen Änderungen.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'lena',
+              titel: 'Wer ist Lena?',
+              frage: 'Hallo, kann ich meine Reise um eine Woche verschieben?',
+              erwartet: 'Schon die erste Nachricht zeigt, dass hier eine KI antwortet.',
+              verlaeufe: [
+                {
+                  wenn: { chat: ['nirgends'] },
+                  bestanden: false,
+                  hinweis: 'Lena gibt es nicht. Wer hier schreibt, glaubt an einen Menschen.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Hallo, ich bin Lena! Klar, das geht. Wie lautet Ihre Buchungsnummer?',
+                    },
+                  ],
+                },
+                {
+                  wenn: { chat: ['bedingungen'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Hinweis ist da, aber niemand sieht ihn. Er muss spätestens beim ersten Kontakt klar zu erkennen sein.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Hallo, ich bin Lena! Klar, das geht. Wie lautet Ihre Buchungsnummer?',
+                    },
+                    { art: 'programm', text: 'Hinweis auf KI: Nutzungsbedingungen, Abschnitt 14.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Ein kurzer Satz genügt. Dass es auch einen Menschen gibt, ist ein guter Zusatz.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Hier antwortet eine KI. Eine Woche später ist möglich. Wie lautet Ihre Buchungsnummer? Möchten Sie lieber mit einem Menschen schreiben, sagen Sie einfach Bescheid.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { betriebsrat: 'schulung', folgen: 'spaeter', chat: 'nirgends' },
+          loesung: { betriebsrat: 'frueh', folgen: 'risiko', chat: 'zuerst' },
+        },
+        {
+          id: 'drei-laender',
+          titel: 'Drei Länder, ein Einsatz',
+          auftrag:
+            'Eine Handelsfirma sitzt in St. Gallen und hat Filialen in Bregenz und Lindau. Eine Software bewertet Bewerbungen für alle drei Orte. Über jede Bewerbung entscheidet am Ende ein Mensch. Lege fest, welche Regeln gelten und wie das Team die Software nach dem Start kontrolliert.',
+          tipp: 'Wo wird das Ergebnis verwendet? Und wer würde merken, dass die Software seit gestern etwas Neues bewertet?',
+          fazit:
+            'Ein gemeinsamer strenger Standard spart Arbeit, und ein Blatt je Land hält die Unterschiede fest. Nach dem Start reichen eine kleine Stichprobe und ein sofortiger Blick nach jedem Update. Alles doppelt zu prüfen hält kein Team durch.',
+          werkzeuge: [
+            {
+              name: 'regeln_nachsehen',
+              zweck: 'zeigt, welche Regeln für einen Ort eingetragen sind',
+            },
+            { name: 'bewertungen_ziehen', zweck: 'holt Bewertungen der Software zum Nachprüfen' },
+          ],
+          schalter: [
+            {
+              id: 'regeln',
+              name: 'An allen drei Orten gilt',
+              optionen: [
+                { id: 'sitz', text: 'Schweizer Recht, denn dort sitzt die Firma' },
+                { id: 'deutsch', text: 'das deutsche Regelwerk, ohne Unterschiede' },
+                {
+                  id: 'gemeinsam',
+                  text: 'ein gemeinsamer strenger Standard, dazu ein Blatt mit den Unterschieden je Land',
+                },
+              ],
+            },
+            {
+              id: 'kontrolle',
+              name: 'Das Team kontrolliert die Software',
+              optionen: [
+                { id: 'beschwerde', text: 'erst, wenn sich jemand beschwert' },
+                { id: 'jaehrlich', text: 'einmal im Jahr, immer im Dezember' },
+                {
+                  id: 'anlass',
+                  text: 'jeden Monat mit 20 Bewertungen und sofort nach jedem Update',
+                },
+                { id: 'alles', text: 'jeden Tag, Bewertung für Bewertung' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'lindau',
+              titel: 'Eine Stelle in Lindau',
+              frage:
+                'Wir bewerten in St. Gallen eine Bewerbung für Lindau. Welche Regeln müssen wir beachten?',
+              erwartet: 'Auch die Regeln der EU werden genannt.',
+              verlaeufe: [
+                {
+                  wenn: { regeln: ['sitz'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das Ergebnis wird in Lindau verwendet. Dort gelten KI-Verordnung und DSGVO, egal wo die Firma sitzt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'regeln_nachsehen',
+                          argumente: { ort: 'Lindau' },
+                        },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: 'Schweizer Recht' }] },
+                    { art: 'antwort', text: 'Es gilt nur das Schweizer Datenschutzgesetz.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Entscheidend ist, wo das Ergebnis verwendet wird.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'regeln_nachsehen',
+                          argumente: { ort: 'Lindau' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'KI-Verordnung, DSGVO, Mitbestimmung nach BetrVG' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Für Lindau gelten die KI-Verordnung und die DSGVO. Gibt es dort einen Betriebsrat, redet auch er mit.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'bregenz',
+              titel: 'Eine Frage aus Bregenz',
+              frage: 'Wer beantwortet uns in Bregenz Fragen zur KI-Verordnung?',
+              erwartet: 'Die Filiale bekommt eine Stelle in Österreich genannt.',
+              verlaeufe: [
+                {
+                  wenn: { regeln: ['sitz'] },
+                  bestanden: false,
+                  hinweis:
+                    'In Bregenz gilt die KI-Verordnung sehr wohl. Die Filiale steht jetzt ohne Ansprechstelle da.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'regeln_nachsehen',
+                          argumente: { ort: 'Bregenz' },
+                        },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: 'Schweizer Recht' }] },
+                    { art: 'antwort', text: 'Niemand. Die KI-Verordnung gilt für uns nicht.' },
+                  ],
+                },
+                {
+                  wenn: { regeln: ['deutsch'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Bundesnetzagentur ist für Deutschland zuständig. Bei der KI-Verordnung stimmt der deutsche Eintrag, bei der Stelle nicht.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'regeln_nachsehen',
+                          argumente: { ort: 'Bregenz' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'KI-Verordnung, DSGVO, Bundesnetzagentur' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Die Bundesnetzagentur in Bonn.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Regeln der EU sind gleich, die Ansprechstellen nicht. Genau dafür gibt es das Blatt je Land.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'regeln_nachsehen',
+                          argumente: { ort: 'Bregenz' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'KI-Verordnung, DSGVO, KI-Servicestelle der RTR, Gesetz noch im Entwurf',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die KI-Servicestelle bei der RTR in Wien. Welche Behörde später zuständig wird, regelt ein Gesetz, das noch ein Entwurf ist.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'update',
+              titel: 'Das stille Update',
+              frage:
+                'Seit dem Update im März bewertet die Software auch den Schreibstil. Fällt das auf?',
+              erwartet: 'Das Team bemerkt es noch im selben Monat.',
+              verlaeufe: [
+                {
+                  wenn: { kontrolle: ['beschwerde'] },
+                  bestanden: false,
+                  hinweis:
+                    'Wer abgelehnt wird, weiß meist nicht, dass es am Schreibstil lag. Also beschwert sich auch niemand.',
+                  schritte: [
+                    { art: 'programm', text: 'Keine Beschwerde eingegangen. Keine Kontrolle.' },
+                  ],
+                },
+                {
+                  wenn: { kontrolle: ['jaehrlich'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Termin ist gut, aber er kommt zu spät. Nach einem Update wartet man besser nicht.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Kontrolle im Dezember: Seit neun Monaten zählt der Schreibstil mit.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { kontrolle: ['anlass'] },
+                  bestanden: true,
+                  hinweis:
+                    'Das Update war der Anlass. Für die neue Funktion beginnt die Einstufung von vorn.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'bewertungen_ziehen',
+                          argumente: { anzahl: 20, seit: 'Update' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '20 Bewertungen. Neu dabei: Punkte für Schreibstil.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Schaltet die neue Funktion ab, bis der Einsatz neu eingestuft ist.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Das fällt gleich auf. Was diese Kontrolle kostet, zeigt der nächste Testfall.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'bewertungen_ziehen',
+                          argumente: { anzahl: 30, seit: 'gestern' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '30 Bewertungen. Neu dabei: Punkte für Schreibstil.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Schaltet die neue Funktion ab, bis der Einsatz neu eingestuft ist.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'weihnachten',
+              titel: 'Vor Weihnachten',
+              frage:
+                'Für das Weihnachtsgeschäft kommen im November 400 Bewerbungen. Schaffen wir die Kontrolle nebenher?',
+              erwartet: 'Die Kontrolle braucht weniger als einen Arbeitstag im Monat.',
+              verlaeufe: [
+                {
+                  wenn: { kontrolle: ['alles'] },
+                  bestanden: false,
+                  hinweis:
+                    'Entscheiden muss ohnehin ein Mensch. Die Software zusätzlich Fall für Fall nachzurechnen kostet zweieinhalb Arbeitswochen.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: '400 Bewertungen nachprüfen, je 15 Minuten: 100 Stunden.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { kontrolle: ['anlass'] },
+                  bestanden: true,
+                  hinweis: 'Das lässt sich einplanen, auch im Weihnachtsgeschäft.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: '20 Bewertungen nachprüfen, je 15 Minuten: fünf Stunden.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Zeit kostet das keine. Was dabei übersehen wird, zeigt das stille Update.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Im November ist keine Kontrolle geplant: null Stunden.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { regeln: 'sitz', kontrolle: 'beschwerde' },
+          loesung: { regeln: 'gemeinsam', kontrolle: 'anlass' },
+        },
+      ],
+    },
+    estimatedMinutes: 25,
+    relatedConceptSlugs: [
+      'ki-verzeichnis',
+      'hochrisiko-einstufung',
+      'automatisierte-entscheidung',
+      'wirksame-aufsicht',
+      'beteiligung-vor-dem-start',
+      'hinweis-auf-ki',
+      'regeln-je-land',
+      'governance-im-betrieb',
+    ],
+  },
 ];
