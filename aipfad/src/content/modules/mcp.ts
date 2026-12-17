@@ -464,15 +464,15 @@ export const mcpModule: ModuleDraft = {
             context: 'Das Werkzeug gutschrift_erstellen schreibt Kunden Geld gut.',
             options: [
               {
-                id: 'hoehe',
-                text: 'Eine Gutschrift ist nie höher als die Rechnung.',
-                feedback: 'Ja. Ein Verstoß kostet Geld, und prüfen lässt es sich mit einer Zeile.',
-              },
-              {
                 id: 'wann',
                 text: 'Passt, wenn jemand eine falsche Rechnung reklamiert.',
                 feedback:
                   'Nein. Das hilft dem Modell beim Auswählen und gehört in die Beschreibung.',
+              },
+              {
+                id: 'hoehe',
+                text: 'Eine Gutschrift ist nie höher als die Rechnung.',
+                feedback: 'Ja. Ein Verstoß kostet Geld, und prüfen lässt es sich mit einer Zeile.',
               },
               {
                 id: 'leitung',
@@ -480,15 +480,15 @@ export const mcpModule: ModuleDraft = {
                 feedback: 'Ja. Sonst hängt die Zustimmung davon ab, dass das Modell daran denkt.',
               },
               {
+                id: 'nummer',
+                text: 'Die Rechnung muss zu diesem Kunden gehören.',
+                feedback: 'Ja. Eine erfundene oder vertauschte Nummer fällt nur so auf.',
+              },
+              {
                 id: 'liefert-nicht',
                 text: 'Liefert nicht den neuen Kontostand.',
                 feedback:
                   'Nein. Das ist ein Hinweis für das Modell. Verstoßen kann man dagegen nicht.',
-              },
-              {
-                id: 'nummer',
-                text: 'Die Rechnung muss zu diesem Kunden gehören.',
-                feedback: 'Ja. Eine erfundene oder vertauschte Nummer fällt nur so auf.',
               },
             ],
             correctOptionIds: ['hoehe', 'leitung', 'nummer'],
@@ -1004,12 +1004,6 @@ export const mcpModule: ModuleDraft = {
                 feedback: 'Ja. Sonst wirkt die neue Fassung, bevor sie jemand kennt.',
               },
               {
-                id: 'modell-fragen',
-                text: 'Das Modell fragen, ob die Änderung harmlos ist, und danach entscheiden.',
-                feedback:
-                  'Nein. Das Modell liest dabei genau den Text, der es täuschen könnte. Entscheiden soll ein Mensch.',
-              },
-              {
                 id: 'alles-vergleichen',
                 text: 'Alte und neue Fassung vergleichen, auch bei den Parametern.',
                 feedback:
@@ -1020,6 +1014,12 @@ export const mcpModule: ModuleDraft = {
                 text: 'Weiterarbeiten, solange die Liefertage stimmen.',
                 feedback:
                   'Nein. Richtige Liefertage sagen nichts darüber, was nebenbei mitgeschickt wird.',
+              },
+              {
+                id: 'modell-fragen',
+                text: 'Das Modell fragen, ob die Änderung harmlos ist, und danach entscheiden.',
+                feedback:
+                  'Nein. Das Modell liest dabei genau den Text, der es täuschen könnte. Entscheiden soll ein Mensch.',
               },
               {
                 id: 'neu-festhalten',
@@ -1255,20 +1255,20 @@ export const mcpModule: ModuleDraft = {
               'Der Betreiber eines angeschlossenen Servers meldet, dass bei ihm Zugänge gestohlen wurden.',
             options: [
               {
-                id: 'rechte',
-                text: 'Welche Rechte der Server bei euch hat',
-                feedback: 'Ja. Daran seht ihr sofort, was jemand mit dem Zugang tun konnte.',
-              },
-              {
                 id: 'geheimnis',
                 text: 'Der geheime Schlüssel selbst, damit ihn jeder schnell findet',
                 feedback:
                   'Nein. Geheimnisse gehören in keine gemeinsame Liste. Sonst ist das Nächste, was gestohlen wird, diese Liste.',
               },
               {
-                id: 'zurueckziehen',
-                text: 'Wo sich der Zugang zurückziehen lässt',
-                feedback: 'Ja. Im Ernstfall soll niemand erst danach suchen.',
+                id: 'rechte',
+                text: 'Welche Rechte der Server bei euch hat',
+                feedback: 'Ja. Daran seht ihr sofort, was jemand mit dem Zugang tun konnte.',
+              },
+              {
+                id: 'verantwortlich',
+                text: 'Wer bei euch verantwortlich ist',
+                feedback: 'Ja. Diese Person weiß, wofür der Server da ist und wer ihn vermisst.',
               },
               {
                 id: 'beliebtheit',
@@ -1276,9 +1276,9 @@ export const mcpModule: ModuleDraft = {
                 feedback: 'Nein. Das hilft weder beim Einschätzen noch beim Abschalten.',
               },
               {
-                id: 'verantwortlich',
-                text: 'Wer bei euch verantwortlich ist',
-                feedback: 'Ja. Diese Person weiß, wofür der Server da ist und wer ihn vermisst.',
+                id: 'zurueckziehen',
+                text: 'Wo sich der Zugang zurückziehen lässt',
+                feedback: 'Ja. Im Ernstfall soll niemand erst danach suchen.',
               },
             ],
             correctOptionIds: ['rechte', 'zurueckziehen', 'verantwortlich'],

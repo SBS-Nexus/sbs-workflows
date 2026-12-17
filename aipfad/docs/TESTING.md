@@ -791,3 +791,17 @@ bestanden. Er rechnet auch die Zahl der Anfragen in den Testläufen nach.
 `e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
 die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
 gleich.
+
+## Stufe 15 – Evaluationen
+
+`tests/unit/evaluationen-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen, die Rechenaufgaben, die Zahlen der ausgearbeiteten Beispiele und dass
+weder Anbieter noch Modelle noch Produkte vorkommen. Agent und MCP dürfen auch hier
+nicht auftauchen. Zum Labor prüft er die Musterlösungen samt Gegenprobe je Schalter und
+dass in jeder Aufgabe auch eine zu strenge oder zu teure Wahl scheitert. Die
+Entscheidungen beim Vergleich zweier Fassungen rechnet er mit einem Vorzeichentest
+nach, dazu gekippte Fälle, Anfragen und die Nacht mit 500 Antworten.
+`tests/integration/mess-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
+die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
+gleich.

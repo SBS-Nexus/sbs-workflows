@@ -38,7 +38,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | 12 — MCP                              | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 12").                                                                                                                                                                            |
 | 13 — AI-Coding                        | Baut auf Git/GitHub (Stufe 2) auf — ergibt ohne diese keinen Sinn.                                                                                                                                                                      |
 | 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                          |
-| 15 — Evaluationen                     | Sinnvoll erst mit Agents/RAG als Prüfgegenstand.                                                                                                                                                                                        |
+| 15 — Evaluationen                     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 15"), mit eigenem Mess-Labor.                                                                                                                                                    |
 | 16 — AI-Sicherheit (eigene Stufe)     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 16"), mit eigenem Sicherheits-Labor.                                                                                                                                             |
 | 17 — DACH AI-Governance               | Explizit als volatil/rechtlich heikel markiert — braucht Primärquellen-Recherche zum jeweiligen Ausführungszeitpunkt, nicht aus dem Training erfunden.                                                                                  |
 | 18 — Production AI/LLMOps             | Baut auf einem funktionierenden AI-Gateway auf (siehe unten).                                                                                                                                                                           |
@@ -352,6 +352,43 @@ Kein echter Server, kein Beispielcode und keine Anleitung für ein bestimmtes
 Produkt. Nachrichtenformat, Transportwege und Einzelheiten der Anmeldung kommen
 nicht vor: Sie ändern sich mit den Fassungen des Standards und betreffen nur, wer
 selbst einen Server programmiert. Angriffe und ihre Abwehr vertieft Stufe 16.
+
+## Stand der Umsetzung: Stufe 15 (Evaluationen)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht im Kurs
+hinter „KI-Sicherheit“, setzt aber nur RAG und die Grundlagen des Tool Calling
+voraus. Wie dort kommen die Begriffe Agent und MCP in Lektionen und Labor nicht vor,
+damit das Modul auch in den Pfad für Governance und Compliance gehört.
+
+1. **Was heißt hier gut?** — echte Antworten lesen, Fehler sortieren, daraus
+   Prüffragen machen, auf die es nur Ja oder Nein gibt.
+2. **Die richtigen Fälle** — Alltag, seltene teure Fälle und unlösbare Fragen; ein
+   Teil bleibt bis zum Schluss zurückgelegt; was eine Bestenliste aussagt.
+3. **Wer bewertet?** — Programm, Mensch oder zweites Modell; ein Modell als Prüfer
+   zuerst mit Menschen vergleichen und schlechte Antworten getrennt zählen.
+4. **Zahlen richtig lesen** — Gruppen hinter dem Durchschnitt, Zufall bei wenigen
+   Fällen, gekippte Fälle in beide Richtungen, was null Fehler bedeuten.
+5. **Entscheiden und dranbleiben** — Schwelle vor der Messung, Stichprobe im
+   Betrieb, neue Fehler kommen in die Sammlung.
+
+Zehn neue Konzepte, von `fehleranalyse` bis `laufende-messung`. Dazu das
+**Mess-Labor** (`mess-labor`): vier Aufgaben zu Testsammlung, Bewertung, Vergleich
+zweier Fassungen und Freigabe. In jeder scheitert auch eine zu strenge, zu teure oder
+einseitige Wahl. Es besteht nur aus neuen Daten für die Technik des Werkzeug-Labors.
+Es braucht keine Migration, und die Fassung davor kann die Datenbank weiter lesen.
+
+### Abgrenzung
+
+Das Modul vertieft, was andere Stufen nur anreißen: Precision und Recall stehen in
+Stufe 10, wiederholte Läufe eigenständiger Abläufe in Stufe 11, der Angriffstest in
+Stufe 16.
+
+### Bewusst noch nicht enthalten
+
+Keine Formeln für Konfidenzintervalle und keine Rechnung zur nötigen Fallzahl, nur die
+Faustregel „drei geteilt durch die Zahl der Fälle“. Keine Werkzeuge oder Plattformen
+für Evaluationen und kein Code dafür. Automatische Läufe bei jeder Änderung gehören zu
+Stufe 14, Überwachung und Alarme im Betrieb zu Stufe 18.
 
 ## Stand der Umsetzung: Stufe 16 (KI-Sicherheit)
 

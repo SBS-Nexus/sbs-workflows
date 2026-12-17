@@ -65,12 +65,13 @@ describe('Lernziel bestimmt den Zuschnitt des Pfads', () => {
       expect(pfadModulSlugs('PRODUCT_ROLE', alle)).toContain(slug);
       expect(pfadModulSlugs('GOVERNANCE_ROLE', alle)).not.toContain(slug);
     }
-    // KI-Sicherheit gehört zu beiden: wer Produkte plant und wer Systeme bewertet.
+    // KI-Sicherheit und Evaluationen gehören zu beiden: wer Produkte plant und wer Systeme bewertet.
     for (const ziel of ['PRODUCT_ROLE', 'GOVERNANCE_ROLE'] as const) {
-      expect(pfadModulSlugs(ziel, alle).at(-1)).toBe('ki-sicherheit');
+      expect(pfadModulSlugs(ziel, alle).slice(-2)).toEqual(['ki-sicherheit', 'evaluationen']);
     }
     for (const ziel of ['GENERAL', 'LEADERSHIP'] as const) {
       expect(pfadModulSlugs(ziel, alle)).not.toContain('ki-sicherheit');
+      expect(pfadModulSlugs(ziel, alle)).not.toContain('evaluationen');
     }
   });
 

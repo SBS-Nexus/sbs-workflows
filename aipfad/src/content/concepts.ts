@@ -811,6 +811,88 @@ export const concepts: ConceptDraft[] = [
     prerequisiteSlugs: ['datenabfluss', 'menschliche-verantwortung'],
   },
 
+  // --- Evaluationen (Stufe 15) ------------------------------------------------
+  {
+    slug: 'fehleranalyse',
+    name: 'Fehler lesen und sortieren',
+    description:
+      'Echte Antworten lesen, zu jeder schlechten aufschreiben, was falsch ist, und ähnliche Notizen zusammenlegen. Die größten und die teuersten Gruppen zeigen, was sich zu messen lohnt. Damit fängt jede Evaluation an.',
+    difficulty: 2,
+    prerequisiteSlugs: ['halluzination', 'menschliche-verantwortung'],
+  },
+  {
+    slug: 'pruefkriterium',
+    name: 'Klare Prüffrage',
+    description:
+      'Eine Frage an eine Antwort, auf die es nur Ja oder Nein gibt. Gut ist sie, wenn zwei Personen unabhängig voneinander zum selben Urteil kommen. „Ist das hilfreich?“ ist zu vage, „Steht die richtige Frist da?“ ist klar.',
+    difficulty: 2,
+    prerequisiteSlugs: ['fehleranalyse'],
+  },
+  {
+    slug: 'testsammlung',
+    name: 'Testsammlung',
+    description:
+      'Feste Fälle, mit denen ein Assistent immer wieder geprüft wird. Sie enthält zufällig gezogene Fragen aus dem Alltag, seltene Fragen mit teuren Fehlern und solche, auf die es keine Antwort gibt. Was richtig wäre, steht vorher fest.',
+    difficulty: 2,
+    prerequisiteSlugs: ['pruefkriterium', 'vertrauliche-eingaben'],
+  },
+  {
+    slug: 'zurueckgelegte-faelle',
+    name: 'Zurückgelegte Fälle',
+    description:
+      'Ein Teil der Testsammlung, mit dem niemand arbeitet, solange verbessert wird. Erst am Ende zeigt er, ob ein Assistent wirklich besser geworden ist oder nur die bekannten Fälle beherrscht.',
+    difficulty: 3,
+    prerequisiteSlugs: ['testsammlung', 'training-vs-inferenz'],
+  },
+  {
+    slug: 'bewertungsweg',
+    name: 'Wer bewertet?',
+    description:
+      'Was sich nachsehen oder nachrechnen lässt, prüft ein Programm. Wo es auf den Sinn ankommt, urteilt ein Mensch oder ein zweites Modell, das vorher mit Menschen verglichen wurde.',
+    difficulty: 2,
+    prerequisiteSlugs: ['pruefkriterium', 'ausgabe-und-wahrheit'],
+  },
+  {
+    slug: 'modell-als-pruefer',
+    name: 'Modell als Prüfer',
+    description:
+      'Ein zweites Modell bewertet die Antworten des ersten. Vertrauen verdient es erst, wenn jemand mit Erfahrung dieselben Antworten bewertet hat. Dabei zählt, wie viele schlechte Antworten es findet, und nicht nur, wie oft beide einig sind.',
+    difficulty: 3,
+    prerequisiteSlugs: ['bewertungsweg', 'prompt-constraints-und-beispiele'],
+  },
+  {
+    slug: 'gruppen-statt-mittelwert',
+    name: 'Gruppen hinter dem Durchschnitt',
+    description:
+      'Ein guter Gesamtwert kann verdecken, dass es für eine wichtige Gruppe schlecht läuft. Deshalb bekommt jede wichtige Gruppe ihre eigene Zahl, zusammen mit der Anzahl der Fälle.',
+    difficulty: 2,
+    prerequisiteSlugs: ['testsammlung'],
+  },
+  {
+    slug: 'zufall-im-ergebnis',
+    name: 'Zufall im Ergebnis',
+    description:
+      'Mit anderen Fällen käme eine etwas andere Zahl heraus. Bei wenigen Fällen kann ein kleiner Unterschied deshalb Zufall sein. Es hilft, beide Fassungen mit denselben Fällen zu testen und zu zählen, was besser und was schlechter wurde.',
+    difficulty: 3,
+    prerequisiteSlugs: ['testsammlung', 'precision-und-recall'],
+  },
+  {
+    slug: 'freigabeschwelle',
+    name: 'Schwelle vor der Messung',
+    description:
+      'Was gut genug ist, wird festgelegt, bevor die Zahlen da sind. Die Schwelle richtet sich danach, wie teuer ein Fehler ist. Dazu gehört auch, was passiert, wenn das Ergebnis nicht reicht.',
+    difficulty: 2,
+    prerequisiteSlugs: ['gruppen-statt-mittelwert', 'zufall-im-ergebnis'],
+  },
+  {
+    slug: 'laufende-messung',
+    name: 'Messen im Betrieb',
+    description:
+      'Fragen, Regeln und Modelle ändern sich auch nach dem Start. Deshalb bewertet jemand regelmäßig zufällige echte Antworten. Neue Fehler kommen als Fälle in die Testsammlung, und vor jeder Änderung läuft sie komplett durch.',
+    difficulty: 2,
+    prerequisiteSlugs: ['testsammlung', 'freigabeschwelle'],
+  },
+
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {
     slug: 'vertrauliche-eingaben',

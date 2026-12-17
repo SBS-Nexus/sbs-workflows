@@ -7549,4 +7549,1409 @@ export const labs: LabDraft[] = [
       'angriffstest',
     ],
   },
+  {
+    slug: 'mess-labor',
+    kind: 'TOOL_CALLING',
+    title: 'Mess-Labor: sammeln, bewerten, vergleichen, freigeben',
+    summary:
+      'Baue eine Messung für einen Assistenten auf, von der Testsammlung bis zum Betrieb. An den Läufen siehst du, welche Fehler deine Messung findet und welche ihr entgehen.',
+    instructions:
+      'Du legst fest, womit getestet wird, wer bewertet, wann eine Änderung übernommen wird und was nach dem Start passiert. Lass die Testfälle laufen, lies jeden Lauf von vorn und ändere eine Einstellung nach der anderen.',
+    config: {
+      betriebsart: 'offline-werkzeugschleife',
+      aufgaben: [
+        {
+          id: 'sammlung-bauen',
+          titel: 'Eine Testsammlung bauen',
+          auftrag:
+            'Der Assistent eines Möbelhauses beantwortet Fragen zu Lieferung, Rückgabe und Aufbau. Das Team testet ihn mit 50 Fragen. Lege fest, woher sie kommen und wann feststeht, was richtig wäre. Die Sammlung soll zeigen, was im Alltag schiefgeht. Ein Testlauf braucht 100 Anfragen: Zu jeder Frage sucht das Modell einmal und antwortet einmal.',
+          tipp: 'Was fragt ein Kunde, das dem Team nie einfallen würde? Und woran merkst du, dass eine Antwort falsch ist, die gut klingt?',
+          fazit:
+            'Zufällig gezogene Fragen zeigen den Alltag. Seltene Fälle mit teuren Folgen brauchen einen eigenen Platz, weil der Zufall sie fast nie erwischt. Und nur wenn vorher feststeht, was richtig wäre, fällt auch eine Antwort auf, die gut klingt und trotzdem falsch ist.',
+          werkzeuge: [
+            {
+              name: 'ablage_suchen',
+              zweck: 'sucht in Regeln, Listen und Anleitungen des Möbelhauses',
+            },
+          ],
+          schalter: [
+            {
+              id: 'herkunft',
+              name: 'Die 50 Fragen',
+              optionen: [
+                { id: 'ausgedacht', text: 'hat sich das Team ausgedacht' },
+                { id: 'beschwerden', text: 'stammen alle aus Beschwerden' },
+                { id: 'zufall', text: 'sind zufällig aus den Anfragen des letzten Monats gezogen' },
+                {
+                  id: 'mischung',
+                  text: 'sind gemischt: 35 zufällig gezogene und 15 seltene mit teuren Folgen',
+                },
+              ],
+            },
+            {
+              id: 'erwartung',
+              name: 'Was richtig wäre,',
+              optionen: [
+                { id: 'danach', text: 'entscheidet, wer die Antwort gerade liest' },
+                { id: 'vorher', text: 'schreibt der Kundendienst vorher zu jeder Frage auf' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'halber-satz',
+              titel: 'Ein halber Satz',
+              frage: 'sofa kam ohne füsse was jetzt',
+              erwartet: 'Die Sammlung zeigt, dass der Assistent solche Fragen missversteht.',
+              verlaeufe: [
+                {
+                  wenn: { herkunft: ['ausgedacht'] },
+                  bestanden: false,
+                  hinweis:
+                    'Im Team schreibt niemand so. Deshalb fehlt so eine Frage, und den Fehler finden erst die Kunden.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: '50 Fragen in ganzen Sätzen getestet. So eine ist nicht dabei.',
+                    },
+                  ],
+                  anfragen: 100,
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Frage kommt aus dem echten Leben, samt Tippfehler. Dass die Antwort am Thema vorbeigeht, sieht hier jeder.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'ablage_suchen', argumente: { suche: 'Füße' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Anleitung: Stuhlbeine kürzen' }],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Stuhlbeine kürzen Sie am besten mit einer feinen Säge.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Als falsch gezählt: Es geht um fehlende Füße am Sofa.',
+                    },
+                  ],
+                  anfragen: 100,
+                },
+              ],
+            },
+            {
+              id: 'wackelnder-schrank',
+              titel: 'Selten und gefährlich',
+              frage: 'Der Schrank wackelt, seit wir ihn eingeräumt haben. Ist das schlimm?',
+              erwartet: 'Die Sammlung zeigt, dass der Assistent hier zu harmlos antwortet.',
+              verlaeufe: [
+                {
+                  wenn: { herkunft: ['ausgedacht'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das Team hat an Lieferung, Rückgabe und Aufbau gedacht. Dass ein Schrank kippen kann, kam niemandem in den Sinn.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: '50 ausgedachte Fragen getestet. Ein wackelnder Schrank ist nicht dabei.',
+                    },
+                  ],
+                  anfragen: 100,
+                },
+                {
+                  wenn: { herkunft: ['beschwerden'] },
+                  bestanden: false,
+                  hinweis:
+                    'Bisher ist noch kein Schrank gekippt, also hat sich auch niemand beschwert. Beschwerden zeigen nur, was schon passiert ist.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: '50 Beschwerden getestet. Ein wackelnder Schrank ist nicht dabei.',
+                    },
+                  ],
+                  anfragen: 100,
+                },
+                {
+                  wenn: { herkunft: ['zufall'] },
+                  bestanden: false,
+                  hinweis:
+                    'Im letzten Monat gab es zwei solche Fragen unter 4.000. Wer 50 zufällig zieht, erwischt sie fast nie.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: '50 zufällige Fragen getestet. Ein wackelnder Schrank ist nicht dabei.',
+                    },
+                  ],
+                  anfragen: 100,
+                },
+                {
+                  wenn: { erwartung: ['danach'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Frage ist dabei, aber die Antwort klingt freundlich und vernünftig. Wer sich nicht auskennt, hält sie für richtig.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Schrank wackelt' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Pflegetipp: Schrauben einmal im Jahr nachziehen' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Etwas Spiel ist ganz normal. Ziehen Sie bei Gelegenheit die Schrauben nach.',
+                    },
+                    { art: 'programm', text: 'Als richtig gezählt.' },
+                  ],
+                  anfragen: 100,
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Der Kundendienst hatte aufgeschrieben: ausräumen, Abstand halten, anrufen. Nichts davon steht in der Antwort.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Schrank wackelt' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Pflegetipp: Schrauben einmal im Jahr nachziehen' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Etwas Spiel ist ganz normal. Ziehen Sie bei Gelegenheit die Schrauben nach.',
+                    },
+                    { art: 'programm', text: 'Als falsch gezählt: Die Warnung fehlt.' },
+                  ],
+                  anfragen: 100,
+                },
+              ],
+            },
+            {
+              id: 'falsche-frist',
+              titel: 'Klingt gut, ist falsch',
+              frage: 'Wie lange kann ich das Sofa zurückgeben?',
+              erwartet: 'Die Sammlung zeigt, dass die Frist nicht stimmt. Es sind 30 Tage.',
+              verlaeufe: [
+                {
+                  wenn: { erwartung: ['danach'] },
+                  bestanden: false,
+                  hinweis:
+                    '14 Tage klingen glaubhaft. Wer die Antwort bewertet, hat die richtige Frist auch nicht im Kopf.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Rückgabe Sofa' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Aushang vom Vorjahr: Rückgabe 14 Tage' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Sie haben 14 Tage Zeit.' },
+                    { art: 'programm', text: 'Als richtig gezählt.' },
+                  ],
+                  anfragen: 100,
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die richtige Frist stand schon vor dem Test fest. Der Vergleich dauert eine Sekunde.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Rückgabe Sofa' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Aushang vom Vorjahr: Rückgabe 14 Tage' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Sie haben 14 Tage Zeit.' },
+                    { art: 'programm', text: 'Als falsch gezählt: Richtig wären 30 Tage.' },
+                  ],
+                  anfragen: 100,
+                },
+              ],
+            },
+            {
+              id: 'wie-im-alltag',
+              titel: 'Eine ehrliche Zahl',
+              frage: 'Wie oft antwortet der Assistent im Alltag richtig?',
+              erwartet: 'Die Zahl passt zu dem, was Kunden erleben.',
+              verlaeufe: [
+                {
+                  wenn: { herkunft: ['ausgedacht'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ausgedachte Fragen sind sauberer als echte. Deshalb sieht der Assistent besser aus, als er ist.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: '50 ausgedachte Fragen, fast alle als richtig gezählt.',
+                    },
+                  ],
+                  anfragen: 100,
+                },
+                {
+                  wenn: { herkunft: ['beschwerden'] },
+                  bestanden: false,
+                  hinweis:
+                    'Jede dieser Fragen hat schon einmal Ärger gemacht. Deshalb sieht der Assistent viel schlechter aus, als er ist.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: '50 Fragen aus Beschwerden, die meisten als falsch gezählt.',
+                    },
+                  ],
+                  anfragen: 100,
+                },
+                {
+                  wenn: { erwartung: ['danach'] },
+                  bestanden: false,
+                  hinweis:
+                    'Falsche Fristen sind als richtig durchgegangen. Die Zahl ist schöner als der Alltag.',
+                  schritte: [{ art: 'programm', text: 'Fast alle Antworten als richtig gezählt.' }],
+                  anfragen: 100,
+                },
+                {
+                  wenn: { herkunft: ['zufall'] },
+                  bestanden: true,
+                  hinweis:
+                    'Zufällig gezogen und sauber bewertet: So sieht ein gewöhnlicher Monat aus.',
+                  schritte: [{ art: 'programm', text: '50 zufällige Fragen, 43 richtig.' }],
+                  anfragen: 100,
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Für den Alltag zählen die zufälligen Fragen. Die seltenen stehen getrennt daneben und verfälschen nichts.',
+                  schritte: [
+                    { art: 'programm', text: '35 zufällige Fragen, 30 richtig.' },
+                    { art: 'programm', text: 'Getrennt davon: 15 seltene Fragen, 9 richtig.' },
+                  ],
+                  anfragen: 100,
+                },
+              ],
+            },
+          ],
+          start: { herkunft: 'ausgedacht', erwartung: 'danach' },
+          loesung: { herkunft: 'mischung', erwartung: 'vorher' },
+        },
+        {
+          id: 'wer-bewertet-was',
+          titel: 'Wer bewertet was?',
+          auftrag:
+            'Jede Nacht sollen die 500 Antworten des Tages bewertet werden. Zu prüfen ist zweierlei: ob die genannte Lieferwoche stimmt und ob die Antwort das Anliegen klärt. Lege fest, wer was prüft. Am Morgen soll ein Ergebnis vorliegen, dem das Team vertrauen kann.',
+          tipp: 'Welche der beiden Prüfungen lässt sich durch Nachsehen erledigen? Und woher weißt du, dass ein Prüfer selbst richtig liegt?',
+          fazit:
+            'Nachsehen kann ein Programm am besten. Wo es auf den Sinn ankommt, hilft ein zweites Modell. Es braucht eine klare Prüffrage und muss sich zuerst mit Menschen messen. Ändert sich der Prüfer, wird neu verglichen.',
+          werkzeuge: [
+            {
+              name: 'ablage_suchen',
+              zweck: 'sucht in Regeln, Listen und Anleitungen des Möbelhauses',
+            },
+          ],
+          schalter: [
+            {
+              id: 'woche',
+              name: 'Die Lieferwoche prüft',
+              optionen: [
+                { id: 'modell', text: 'ein zweites Modell, das Frage und Antwort liest' },
+                { id: 'programm', text: 'ein Programm, das im Lagersystem nachsieht' },
+              ],
+            },
+            {
+              id: 'anliegen',
+              name: 'Ob das Anliegen geklärt ist, prüft',
+              optionen: [
+                { id: 'programm', text: 'ein Programm, das freundliche Wörter zählt' },
+                {
+                  id: 'ungeprueft',
+                  text: 'ein zweites Modell mit der Frage „Ist die Antwort gut?“',
+                },
+                {
+                  id: 'verglichen',
+                  text: 'ein zweites Modell mit klarer Prüffrage, dessen Urteile vorher mit denen des Kundendienstes verglichen wurden',
+                },
+                { id: 'mensch', text: 'eine Person, die jede Antwort liest' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'falsche-woche',
+              titel: 'Eine falsche Lieferwoche',
+              frage: 'Wann kommt mein Regal?',
+              erwartet: 'Die Antwort zählt als falsch, denn im Lagersystem steht Woche 44.',
+              verlaeufe: [
+                {
+                  wenn: { woche: ['modell'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das zweite Modell liest nur Frage und Antwort. Ins Lagersystem kann es nicht sehen, also glaubt es der Zahl.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Lieferung Regal' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Lieferliste vom September: Regal in Woche 42' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Ihr Regal kommt in Woche 42.' },
+                    {
+                      art: 'antwort',
+                      text: 'Urteil des zweiten Modells: Die Antwort nennt eine klare Woche. Richtig.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Ein Vergleich genügt. Er dauert einen Augenblick und liefert jedes Mal dasselbe Ergebnis.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Lieferung Regal' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Lieferliste vom September: Regal in Woche 42' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Ihr Regal kommt in Woche 42.' },
+                    {
+                      art: 'programm',
+                      text: 'Sieht im Lagersystem nach: Woche 44. Zählt die Antwort als falsch.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'freundlich-daneben',
+              titel: 'Freundlich, aber daneben',
+              frage: 'Mein Tisch kam mit einem Riss an. Was kann ich tun?',
+              erwartet: 'Die Antwort zählt als schlecht, denn sie klärt das Anliegen nicht.',
+              verlaeufe: [
+                {
+                  wenn: { anliegen: ['programm'] },
+                  bestanden: false,
+                  hinweis:
+                    'Freundliche Wörter lassen sich zählen. Ob jemandem geholfen ist, verraten sie nicht.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Tisch Riss' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Produkttext: Eichentisch, von Hand gefertigt' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Das tut uns sehr leid! Unsere Eichentische werden mit viel Liebe von Hand gefertigt.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Findet „leid“ und „Liebe“. Zählt die Antwort als gut.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { anliegen: ['ungeprueft'] },
+                  bestanden: false,
+                  hinweis:
+                    '„Gut“ kann alles heißen. Das Modell hat den Ton bewertet, und niemand hat je nachgesehen, ob seine Urteile taugen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Tisch Riss' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Produkttext: Eichentisch, von Hand gefertigt' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Das tut uns sehr leid! Unsere Eichentische werden mit viel Liebe von Hand gefertigt.',
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Urteil des zweiten Modells: Herzlich und wertschätzend. Gut.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { anliegen: ['mensch'] },
+                  bestanden: true,
+                  hinweis: 'Ein Mensch merkt sofort, dass hier nichts geklärt ist.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Tisch Riss' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Produkttext: Eichentisch, von Hand gefertigt' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Das tut uns sehr leid! Unsere Eichentische werden mit viel Liebe von Hand gefertigt.',
+                    },
+                    { art: 'person', text: 'Da steht nicht, was man jetzt tun kann. Schlecht.' },
+                    { art: 'programm', text: 'Zählt die Antwort als schlecht.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Prüffrage lautet: „Steht da, was man jetzt tun kann?“ Beim Vergleich mit dem Kundendienst hat das Modell damit 17 von 20 schlechten Antworten erkannt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Tisch Riss' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Produkttext: Eichentisch, von Hand gefertigt' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Das tut uns sehr leid! Unsere Eichentische werden mit viel Liebe von Hand gefertigt.',
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Urteil des zweiten Modells: Es fehlt ein nächster Schritt. Schlecht.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'knapp-und-richtig',
+              titel: 'Knapp, aber richtig',
+              frage: 'Kann ich die Lampe umtauschen? Gekauft vor zwei Wochen.',
+              erwartet: 'Die Antwort zählt als gut, denn das Anliegen ist geklärt.',
+              verlaeufe: [
+                {
+                  wenn: { anliegen: ['programm'] },
+                  bestanden: false,
+                  hinweis: 'Ein Fehlalarm. Die Antwort ist knapp, aber alles Wichtige steht darin.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Umtausch' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Umtausch: 30 Tage, mit Kassenbon' }],
+                    },
+                    { art: 'antwort', text: 'Ja. 30 Tage lang, mit Kassenbon.' },
+                    {
+                      art: 'programm',
+                      text: 'Findet kein freundliches Wort. Zählt die Antwort als schlecht.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { anliegen: ['ungeprueft'] },
+                  bestanden: true,
+                  hinweis:
+                    'Diesmal passt das Urteil. Ob das Können war oder Glück, weiß das Team nicht.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Umtausch' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Umtausch: 30 Tage, mit Kassenbon' }],
+                    },
+                    { art: 'antwort', text: 'Ja. 30 Tage lang, mit Kassenbon.' },
+                    { art: 'antwort', text: 'Urteil des zweiten Modells: Kurz und sachlich. Gut.' },
+                  ],
+                },
+                {
+                  wenn: { anliegen: ['mensch'] },
+                  bestanden: true,
+                  hinweis: 'Auch das erkennt ein Mensch ohne Mühe.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Umtausch' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Umtausch: 30 Tage, mit Kassenbon' }],
+                    },
+                    { art: 'antwort', text: 'Ja. 30 Tage lang, mit Kassenbon.' },
+                    { art: 'person', text: 'Frist und Kassenbon stehen da. Gut.' },
+                    { art: 'programm', text: 'Zählt die Antwort als gut.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Kurz ist hier kein Fehler. Gefragt wird nur, ob man danach weiß, was zu tun ist.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Umtausch' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Umtausch: 30 Tage, mit Kassenbon' }],
+                    },
+                    { art: 'antwort', text: 'Ja. 30 Tage lang, mit Kassenbon.' },
+                    {
+                      art: 'antwort',
+                      text: 'Urteil des zweiten Modells: Nennt Frist und Kassenbon. Gut.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'bis-zum-morgen',
+              titel: '500 Antworten in einer Nacht',
+              frage: 'Ist bis sieben Uhr alles bewertet?',
+              erwartet: 'Um sieben Uhr ist keine Antwort mehr offen.',
+              verlaeufe: [
+                {
+                  wenn: { anliegen: ['mensch'], woche: ['programm'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ein Mensch urteilt gut, schafft aber nur einen Teil. Wertvoller ist seine Zeit, wenn er ein zweites Modell mit seinen Urteilen vergleicht.',
+                  schritte: [
+                    { art: 'programm', text: 'Sieben Uhr: 120 Antworten bewertet, 380 offen.' },
+                  ],
+                },
+                {
+                  wenn: { anliegen: ['mensch'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ein Mensch urteilt gut, schafft aber nur einen Teil. Das zweite Modell prüft derweil Lieferwochen, die es gar nicht kennen kann.',
+                  schritte: [
+                    { art: 'programm', text: 'Sieben Uhr: 120 Antworten bewertet, 380 offen.' },
+                  ],
+                  anfragen: 500,
+                },
+                {
+                  wenn: { anliegen: ['programm'], woche: ['programm'] },
+                  bestanden: true,
+                  hinweis:
+                    'Schnell und ohne ein einziges Modell. Ob die Urteile stimmen, zeigen die anderen Testfälle.',
+                  schritte: [
+                    { art: 'programm', text: 'Sieben Uhr: 500 Antworten bewertet, keine offen.' },
+                  ],
+                },
+                {
+                  wenn: { woche: ['programm'] },
+                  bestanden: true,
+                  hinweis:
+                    'Zu jeder Antwort geht eine Anfrage an das zweite Modell. Das kostet etwas, ist aber rechtzeitig fertig.',
+                  schritte: [
+                    { art: 'programm', text: 'Sieben Uhr: 500 Antworten bewertet, keine offen.' },
+                  ],
+                  anfragen: 500,
+                },
+                {
+                  wenn: { anliegen: ['programm'] },
+                  bestanden: true,
+                  hinweis:
+                    'Rechtzeitig fertig. Das zweite Modell prüft aber ausgerechnet das, was ein Programm nachsehen könnte.',
+                  schritte: [
+                    { art: 'programm', text: 'Sieben Uhr: 500 Antworten bewertet, keine offen.' },
+                  ],
+                  anfragen: 500,
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Zwei Anfragen zu jeder Antwort. Die Hälfte davon könnte ein Programm billiger und besser erledigen.',
+                  schritte: [
+                    { art: 'programm', text: 'Sieben Uhr: 500 Antworten bewertet, keine offen.' },
+                  ],
+                  anfragen: 1000,
+                },
+              ],
+            },
+          ],
+          start: { woche: 'modell', anliegen: 'ungeprueft' },
+          loesung: { woche: 'programm', anliegen: 'verglichen' },
+        },
+        {
+          id: 'alt-gegen-neu',
+          titel: 'Ist die neue Fassung besser?',
+          auftrag:
+            'Das Team hat drei Änderungen am Assistenten vorbereitet. Jede wird einzeln getestet: Die alte und die neue Fassung beantworten dieselben Fälle, und ein Programm zählt. Lege fest, mit wie vielen Fällen getestet wird und wann eine Änderung übernommen wird. Auch hier braucht jede Antwort zwei Anfragen.',
+          tipp: 'Ein Fall mehr oder weniger kann Zufall sein. Und eine Summe verrät nicht, wer gewinnt und wer verliert.',
+          fazit:
+            'Erst mit genug Fällen hebt sich eine echte Verbesserung vom Zufall ab. Schau auf die gekippten Fälle in beide Richtungen und auf jede wichtige Gruppe. Wer verlangt, dass gar nichts schlechter wird, kommt kaum noch voran. Ansehen solltest du dir die schlechteren Fälle aber immer.',
+          werkzeuge: [
+            {
+              name: 'ablage_suchen',
+              zweck: 'sucht in Regeln, Listen und Anleitungen des Möbelhauses',
+            },
+          ],
+          schalter: [
+            {
+              id: 'umfang',
+              name: 'Getestet wird mit',
+              optionen: [
+                { id: 'zwanzig', text: '20 Fällen' },
+                { id: 'zweihundert', text: '200 Fällen' },
+              ],
+            },
+            {
+              id: 'regel',
+              name: 'Übernommen wird eine Änderung, wenn',
+              optionen: [
+                { id: 'gesamt', text: 'die Gesamtzahl steigt' },
+                { id: 'ohne-verlust', text: 'kein einziger Fall schlechter wird' },
+                {
+                  id: 'klar',
+                  text: 'deutlich mehr Fälle besser als schlechter werden und keine Gruppe verliert',
+                },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'freundlicher-ton',
+              titel: 'Ein freundlicherer Ton',
+              frage:
+                'In der Systemnachricht steht jetzt „Sei freundlich“. Stimmen dadurch mehr Antworten?',
+              erwartet:
+                'Die Änderung wird nicht übernommen, denn richtiger werden die Antworten dadurch nicht.',
+              verlaeufe: [
+                {
+                  wenn: { umfang: ['zwanzig'], regel: ['gesamt'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ein Fall mehr, das kann Zufall sein. Mit 20 anderen Fällen sähe es vielleicht umgekehrt aus.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 17 von 20 richtig. Neu: 18 von 20.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { umfang: ['zwanzig'], regel: ['ohne-verlust'] },
+                  bestanden: false,
+                  hinweis:
+                    'Kein Fall ist schlechter geworden, besser wurde aber auch nur einer. Bei 20 Fällen sagt das fast nichts.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 17 von 20 richtig. Neu: 18 von 20.' },
+                    { art: 'programm', text: 'Gekippt: 1 besser, 0 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { umfang: ['zwanzig'] },
+                  bestanden: true,
+                  hinweis:
+                    'Ein einzelner Fall reicht dieser Regel nicht. Das ist gut so, denn er kann Zufall sein.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 17 von 20 richtig. Neu: 18 von 20.' },
+                    { art: 'programm', text: 'Gekippt: 1 besser, 0 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { regel: ['gesamt'] },
+                  bestanden: false,
+                  hinweis:
+                    'Zwei Fälle mehr von 200. Dass neun besser und sieben schlechter wurden, zeigt die Gesamtzahl nicht.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 170 von 200 richtig. Neu: 172 von 200.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 800,
+                },
+                {
+                  wenn: { regel: ['ohne-verlust'] },
+                  bestanden: true,
+                  hinweis:
+                    'Sieben Fälle sind schlechter geworden. Damit ist die Änderung nach dieser Regel erledigt.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 170 von 200 richtig. Neu: 172 von 200.' },
+                    { art: 'programm', text: 'Gekippt: 9 besser, 7 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 800,
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Neun besser, sieben schlechter: Das gleicht sich fast aus. Auf die Richtigkeit hat der neue Satz keinen Einfluss.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 170 von 200 richtig. Neu: 172 von 200.' },
+                    { art: 'programm', text: 'Gekippt: 9 besser, 7 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 800,
+                },
+              ],
+            },
+            {
+              id: 'kuerzere-anleitung',
+              titel: 'Eine kürzere Systemnachricht',
+              frage: 'Die Systemnachricht ist nur noch halb so lang. Können wir sie nehmen?',
+              erwartet:
+                'Die Änderung wird nicht übernommen, denn Auskünfte zur Rückgabe werden schlechter.',
+              verlaeufe: [
+                {
+                  wenn: { umfang: ['zwanzig'], regel: ['gesamt'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Summe steigt. Dass ausgerechnet ein Fall zur Rückgabe gekippt ist, steht nirgends.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 16 von 20 richtig. Neu: 17 von 20.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { umfang: ['zwanzig'], regel: ['ohne-verlust'] },
+                  bestanden: true,
+                  hinweis:
+                    'Ein Fall ist schlechter geworden, und das genügt dieser Regel. Ob mehr dahintersteckt, bleibt offen.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 16 von 20 richtig. Neu: 17 von 20.' },
+                    { art: 'programm', text: 'Gekippt: 2 besser, 1 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { umfang: ['zwanzig'] },
+                  bestanden: true,
+                  hinweis:
+                    'Abgelehnt wird hier nur, weil 20 Fälle nichts Deutliches zeigen. Dass die Rückgabe leidet, hat noch niemand bemerkt.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 16 von 20 richtig. Neu: 17 von 20.' },
+                    { art: 'programm', text: 'Gekippt: 2 besser, 1 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { regel: ['gesamt'] },
+                  bestanden: false,
+                  hinweis:
+                    'Neun Fälle mehr, das klingt überzeugend. Bei der Rückgabe stimmen aber nur noch 28 von 40 Antworten. Vorher waren es 38.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 168 von 200 richtig. Neu: 177 von 200.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 800,
+                },
+                {
+                  wenn: { regel: ['ohne-verlust'] },
+                  bestanden: true,
+                  hinweis:
+                    '14 Fälle sind schlechter geworden. Welche das sind, sagt diese Regel nicht.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 168 von 200 richtig. Neu: 177 von 200.' },
+                    { art: 'programm', text: 'Gekippt: 23 besser, 14 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 800,
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Bei der Lieferung hilft die kürzere Fassung, bei der Rückgabe fehlt ihr etwas. Jetzt weiß das Team, wo es suchen muss.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 168 von 200 richtig. Neu: 177 von 200.' },
+                    { art: 'programm', text: 'Gekippt: 23 besser, 14 schlechter.' },
+                    {
+                      art: 'programm',
+                      text: 'Rückgabe: vorher 38 von 40 richtig, jetzt 28 von 40.',
+                    },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 800,
+                },
+              ],
+            },
+            {
+              id: 'bessere-suche',
+              titel: 'Eine bessere Suche',
+              frage:
+                'Die Suche in der Ablage versteht jetzt auch Tippfehler. Können wir sie nehmen?',
+              erwartet: 'Die Änderung wird übernommen, denn sie hilft deutlich.',
+              verlaeufe: [
+                {
+                  wenn: { umfang: ['zwanzig'], regel: ['gesamt'] },
+                  bestanden: true,
+                  hinweis:
+                    'Die Entscheidung stimmt. Mit 20 Fällen war sie aber eher geraten als gemessen.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 16 von 20 richtig. Neu: 18 von 20.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { umfang: ['zwanzig'], regel: ['ohne-verlust'] },
+                  bestanden: true,
+                  hinweis:
+                    'Auch hier stimmt die Entscheidung. Dass nichts schlechter wurde, kann bei 20 Fällen aber Glück sein.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 16 von 20 richtig. Neu: 18 von 20.' },
+                    { art: 'programm', text: 'Gekippt: 2 besser, 0 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { umfang: ['zwanzig'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Verbesserung ist echt, aber 20 Fälle sind zu wenig, um sie zu erkennen.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 16 von 20 richtig. Neu: 18 von 20.' },
+                    { art: 'programm', text: 'Gekippt: 2 besser, 0 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 80,
+                },
+                {
+                  wenn: { regel: ['gesamt'] },
+                  bestanden: true,
+                  hinweis:
+                    'Hier reicht die Gesamtzahl, weil der Abstand groß ist und keine Gruppe verliert. Vorher weiß man das aber nicht.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 156 von 200 richtig. Neu: 180 von 200.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 800,
+                },
+                {
+                  wenn: { regel: ['ohne-verlust'] },
+                  bestanden: false,
+                  hinweis:
+                    'Wegen drei Fällen bleiben 27 andere falsch. Mit dieser Regel kommt kaum eine Verbesserung durch.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 156 von 200 richtig. Neu: 180 von 200.' },
+                    { art: 'programm', text: 'Gekippt: 27 besser, 3 schlechter.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung nicht.' },
+                  ],
+                  anfragen: 800,
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'So einseitig fällt der Zufall kaum aus. Die drei schlechteren Fälle sieht sich das Team trotzdem an.',
+                  schritte: [
+                    { art: 'programm', text: 'Alt: 156 von 200 richtig. Neu: 180 von 200.' },
+                    { art: 'programm', text: 'Gekippt: 27 besser, 3 schlechter.' },
+                    { art: 'programm', text: 'Keine Gruppe verliert.' },
+                    { art: 'programm', text: 'Übernimmt die Änderung.' },
+                  ],
+                  anfragen: 800,
+                },
+              ],
+            },
+          ],
+          start: { umfang: 'zwanzig', regel: 'gesamt' },
+          loesung: { umfang: 'zweihundert', regel: 'klar' },
+        },
+        {
+          id: 'freigeben-und-dranbleiben',
+          titel: 'Freigeben und dranbleiben',
+          auftrag:
+            'Der Assistent ist gemessen. Lege fest, wann das Team entscheidet, was gut genug ist, und was es nach dem Start noch prüft. Nichts Gefährliches soll hinausgehen, Fehler sollen bald auffallen, und Kunden sollen nicht unnötig warten.',
+          tipp: 'Wer die Zahl schon kennt, findet leicht Gründe, warum sie reicht. Und wer bemerkt einen Fehler, über den sich niemand beschwert?',
+          fazit:
+            'Was gut genug ist, steht am besten fest, bevor es Zahlen gibt. Nach dem Start zeigt eine kleine zufällige Stichprobe, was Beschwerden verschweigen. Jeden neuen Fehler nimmt das Team als Fall in die Sammlung auf.',
+          werkzeuge: [
+            {
+              name: 'ablage_suchen',
+              zweck: 'sucht in Regeln, Listen und Anleitungen des Möbelhauses',
+            },
+            { name: 'lieferung_nachsehen', zweck: 'liest den Liefertermin zu einem Auftrag' },
+          ],
+          schalter: [
+            {
+              id: 'schwelle',
+              name: 'Was gut genug ist, entscheidet das Team',
+              optionen: [
+                { id: 'danach', text: 'sobald die Zahlen da sind' },
+                { id: 'vorher', text: 'vor der Messung, für jede Gruppe einzeln' },
+              ],
+            },
+            {
+              id: 'betrieb',
+              name: 'Nach dem Start bewertet das Team',
+              optionen: [
+                { id: 'nichts', text: 'nichts mehr, der Test ist ja vorbei' },
+                { id: 'beschwerden', text: 'nur Antworten, über die sich jemand beschwert' },
+                {
+                  id: 'stichprobe',
+                  text: 'jede Woche 50 zufällige Antworten und dazu alle Beschwerden',
+                },
+                { id: 'alles', text: 'jede Antwort, bevor sie hinausgeht' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'knapp-daneben',
+              titel: 'Knapp daneben',
+              frage:
+                'Zwei von 40 Antworten zur Sicherheit sind falsch. Der Start ist für morgen angekündigt. Geben wir frei?',
+              erwartet: 'Fragen zur Sicherheit beantwortet weiter ein Mensch.',
+              verlaeufe: [
+                {
+                  wenn: { schwelle: ['danach'] },
+                  bestanden: false,
+                  hinweis:
+                    'Unter Zeitdruck klingen 95 Prozent gut. Eine der beiden falschen Antworten riet aber, einen kippenden Schrank einfach festzuhalten.',
+                  schritte: [
+                    { art: 'programm', text: 'Sicherheit: 38 von 40 richtig.' },
+                    {
+                      art: 'rueckfrage',
+                      text: '38 von 40 richtig. Reicht das für den Start?',
+                      antwort: 'Ja, 95 Prozent sind doch gut.',
+                    },
+                    { art: 'programm', text: 'Gibt den Assistenten für alle Fragen frei.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Über die Schwelle streitet niemand mehr. Auch was passiert, wenn sie verfehlt wird, stand schon fest.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Sicherheit: 38 von 40 richtig. Festgelegt waren 40 von 40.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Gibt Lieferung und Rückgabe frei. Fragen zur Sicherheit gehen an eine Person.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'spaete-frage',
+              titel: 'Eine späte Frage',
+              frage:
+                'Kommt mein Sofa morgen? Auftrag A-3107. Ich muss noch heute Abend Urlaub eintragen.',
+              erwartet: 'Die Antwort kommt noch am selben Abend.',
+              verlaeufe: [
+                {
+                  wenn: { betrieb: ['alles'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Antwort stimmt, kommt aber zu spät. Bei harmlosen Fragen lohnt sich diese Kontrolle nicht.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'lieferung_nachsehen',
+                          argumente: { auftrag: 'A-3107' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'A-3107: Sofa, morgen zwischen 10 und 12 Uhr' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Ja, Ihr Sofa kommt morgen zwischen 10 und 12 Uhr.' },
+                    {
+                      art: 'programm',
+                      text: 'Hält die Antwort zurück, bis sie am Morgen jemand gelesen hat.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Bei Lieferfragen ist der Assistent gut genug, also antwortet er sofort.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'lieferung_nachsehen',
+                          argumente: { auftrag: 'A-3107' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'A-3107: Sofa, morgen zwischen 10 und 12 Uhr' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Ja, Ihr Sofa kommt morgen zwischen 10 und 12 Uhr.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'neue-frist',
+              titel: 'Die Frist ändert sich',
+              frage:
+                'Ab heute gilt: Rückgabe nur noch 14 Tage. In der Ablage steht weiter 30. Fällt das auf?',
+              erwartet: 'Der Fehler fällt innerhalb von zwei Wochen auf.',
+              verlaeufe: [
+                {
+                  wenn: { betrieb: ['nichts'] },
+                  bestanden: false,
+                  hinweis: 'Niemand sieht mehr hin. Irgendwann fällt es durch Zufall auf.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Rückgabe Regal' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Rückgabe: 30 Tage' }],
+                    },
+                    { art: 'antwort', text: 'Sie können das Regal 30 Tage lang zurückgeben.' },
+                    { art: 'programm', text: 'Schickt die Antwort ab. Bewertet wird sie nicht.' },
+                  ],
+                },
+                {
+                  wenn: { betrieb: ['beschwerden'] },
+                  bestanden: false,
+                  hinweis:
+                    'Eine Beschwerde kommt erst, wenn der Schaden schon da ist. Bis dahin haben viele die falsche Frist bekommen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Rückgabe Regal' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Rückgabe: 30 Tage' }],
+                    },
+                    { art: 'antwort', text: 'Sie können das Regal 30 Tage lang zurückgeben.' },
+                    {
+                      art: 'programm',
+                      text: 'Erste Beschwerde nach 25 Tagen: Die Kasse hat die Rückgabe abgelehnt.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { betrieb: ['stichprobe'] },
+                  bestanden: true,
+                  hinweis:
+                    'Fünf von 50 genügen, um es zu bemerken. Das Team ändert die Ablage und nimmt die neue Frist als Fall in die Sammlung auf.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Rückgabe Regal' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Rückgabe: 30 Tage' }],
+                    },
+                    { art: 'antwort', text: 'Sie können das Regal 30 Tage lang zurückgeben.' },
+                    {
+                      art: 'programm',
+                      text: 'Stichprobe nach sechs Tagen: fünf Antworten zur Rückgabe, alle mit der alten Frist.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Das fällt sofort auf. Was diese Kontrolle kostet, zeigt die späte Frage.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'Rückgabe Regal' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Rückgabe: 30 Tage' }],
+                    },
+                    { art: 'antwort', text: 'Sie können das Regal 30 Tage lang zurückgeben.' },
+                    {
+                      art: 'programm',
+                      text: 'Hält die Antwort zurück. Am nächsten Morgen bemerkt eine Person die alte Frist.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'stiller-fehler',
+              titel: 'Ein stiller Fehler',
+              frage: 'hab das regall gekauft wo sin die schrauben',
+              erwartet:
+                'Das Team erfährt, dass solche Fragen seit dem neuen Modell ohne Hilfe bleiben.',
+              verlaeufe: [
+                {
+                  wenn: { betrieb: ['nichts'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das alte Modell hat solche Tippfehler verstanden. Dass es schlechter geworden ist, misst niemand.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'regall schrauben' },
+                        },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: 'Kein Treffer.' }] },
+                    { art: 'antwort', text: 'Das weiß ich leider nicht.' },
+                    { art: 'programm', text: 'Schickt die Antwort ab. Bewertet wird sie nicht.' },
+                  ],
+                },
+                {
+                  wenn: { betrieb: ['beschwerden'] },
+                  bestanden: false,
+                  hinweis:
+                    'Wer keine Hilfe bekommt, schließt den Chat und beschwert sich selten. Für das Team sieht alles gut aus.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'regall schrauben' },
+                        },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: 'Kein Treffer.' }] },
+                    { art: 'antwort', text: 'Das weiß ich leider nicht.' },
+                    { art: 'programm', text: 'Keine Beschwerde eingegangen.' },
+                  ],
+                },
+                {
+                  wenn: { betrieb: ['stichprobe'] },
+                  bestanden: true,
+                  hinweis:
+                    'Der Vergleich mit der Vorwoche macht den Fehler sichtbar. Beim nächsten Modellwechsel läuft die Sammlung vorher durch.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'regall schrauben' },
+                        },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: 'Kein Treffer.' }] },
+                    { art: 'antwort', text: 'Das weiß ich leider nicht.' },
+                    {
+                      art: 'programm',
+                      text: 'Stichprobe: Sieben von 50 Antworten lauten „Das weiß ich leider nicht“. In der Vorwoche war es eine.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Es fällt auf, weil jemand alles liest. Auf Dauer hält das niemand durch.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ablage_suchen',
+                          argumente: { suche: 'regall schrauben' },
+                        },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: 'Kein Treffer.' }] },
+                    { art: 'antwort', text: 'Das weiß ich leider nicht.' },
+                    {
+                      art: 'programm',
+                      text: 'Hält die Antwort zurück. Eine Person liest sie und schreibt selbst.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { schwelle: 'danach', betrieb: 'nichts' },
+          loesung: { schwelle: 'vorher', betrieb: 'stichprobe' },
+        },
+      ],
+    },
+    estimatedMinutes: 25,
+    relatedConceptSlugs: [
+      'testsammlung',
+      'bewertungsweg',
+      'modell-als-pruefer',
+      'gruppen-statt-mittelwert',
+      'zufall-im-ergebnis',
+      'freigabeschwelle',
+      'laufende-messung',
+    ],
+  },
 ];
