@@ -1411,19 +1411,19 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 | C6     | 13 AI-Coding, 14 CI/CD              | Stufe 2 (fertig)         |
 | C7     | 15 Evaluationen (fertig)            | C4, C5                   |
 | C8     | 16 AI-Sicherheit (fertig)           | C5                       |
-| C9     | 17 DACH-Governance                  | —                        |
+| C9     | 17 DACH-Governance (fertig)         | —                        |
 | C10    | 18 Production AI/LLMOps             | — (Umsetzung: Gateway)   |
 | C11    | 3 AI/ML-Vertiefung                  | Stufe 4 (fertig)         |
 | C12    | 20 Enterprise AI                    | C9                       |
 | C13    | 19 Advanced                         | — (LEHRPLAN nennt keine) |
 
-**Sofort beginnbar: C6, C9, C11, C13** (C1 bis C3 sind seit 16.12.2026 gebaut, C5,
-C7 und C8 seit 17.12.2026; C4 ist seit LP-10A und LP-10B gebaut und stand hier
+**Sofort beginnbar: C6, C11, C12, C13** (C1 bis C3 sind seit 16.12.2026 gebaut, C5 und
+C7 bis C9 seit 17.12.2026; C4 ist seit LP-10A und LP-10B gebaut und stand hier
 versehentlich noch als offen) — ihre Voraussetzungen sind entweder gebaut oder es gibt
 keine. Eine frühere Fassung führte C4 unter C3; das war falsch, siehe
 Bestandsaufnahme M.
 
-Für Stufe 17 gilt die Quellenpflicht aus `docs/CONTENT-POLICY.md`: aktuelle
+Für Stufe 17 gilt, auch bei jeder Änderung, die Quellenpflicht aus `docs/CONTENT-POLICY.md`: aktuelle
 Primärquellen zum Umsetzungszeitpunkt, kein Abschreiben von Rechtstexten,
 keine erfundenen Fundstellen, und **FAKT**, **AUSLEGUNG** und
 **HANDLUNGSEMPFEHLUNG** getrennt ausgewiesen.

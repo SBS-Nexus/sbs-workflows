@@ -893,6 +893,92 @@ export const concepts: ConceptDraft[] = [
     prerequisiteSlugs: ['testsammlung', 'freigabeschwelle'],
   },
 
+  // --- KI-Governance (Stufe 17) ------------------------------------------------
+  {
+    slug: 'fakt-auslegung-empfehlung',
+    name: 'Fakt, Auslegung und Empfehlung',
+    description:
+      'Drei Arten von Aussagen über Regeln. Ein Fakt steht im Gesetz, samt Fundstelle. Eine Auslegung sagt, wie Gerichte oder Behörden den Text verstehen. Eine Empfehlung ist ein guter Rat, den kein Gesetz verlangt. Wer sie trennt, weiß, was Pflicht ist und was eine Entscheidung.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-verordnung-risikostufen'],
+  },
+  {
+    slug: 'ki-verzeichnis',
+    name: 'KI-Verzeichnis',
+    description:
+      'Eine Liste aller KI-Einsätze einer Firma mit einer Zeile je Zweck. Darin stehen die Art der Daten, die betroffenen Menschen, eine verantwortliche Person und der nächste Prüftermin. Die KI-Verordnung verlangt so eine Liste von Betreibern nicht. Ohne sie lässt sich aber kaum prüfen, welche Pflichten gelten.',
+    difficulty: 2,
+    prerequisiteSlugs: ['fakt-auslegung-empfehlung', 'vertrauliche-eingaben'],
+  },
+  {
+    slug: 'rollenwechsel-zum-anbieter',
+    name: 'Vom Betreiber zum Anbieter',
+    description:
+      'Eine Firma kann ungewollt die Rolle wechseln. Nach Art. 25 der KI-Verordnung gilt sie als Anbieter eines Hochrisiko-Systems, wenn sie ihren Namen daraufsetzt, es wesentlich verändert oder einem harmlosen System einen hochriskanten Zweck gibt.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ki-verordnung-risikostufen', 'ki-verzeichnis'],
+  },
+  {
+    slug: 'hochrisiko-einstufung',
+    name: 'Einstufung nach dem Zweck',
+    description:
+      'Ob ein Einsatz hochriskant ist, hängt am Zweck und nicht am Werkzeug. Anhang III der KI-Verordnung nennt zum Beispiel Bewerbungen, Prüfungen und Kredite. Für kleine Hilfsaufgaben gibt es Ausnahmen (Art. 6 Abs. 3). Sie greifen nie, wenn das System persönliche Eigenschaften von Menschen bewertet.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ki-verordnung-risikostufen', 'ki-verzeichnis'],
+  },
+  {
+    slug: 'automatisierte-entscheidung',
+    name: 'Automatisierte Entscheidung',
+    description:
+      'Eine Entscheidung mit schweren Folgen, die allein ein Computer trifft. Art. 22 DSGVO lässt sie nur in Ausnahmen zu. Auch dann dürfen Betroffene einen Menschen einschalten und die Entscheidung anfechten. Schon ein Punktwert kann darunterfallen, wenn sich jemand maßgeblich darauf stützt.',
+    difficulty: 3,
+    prerequisiteSlugs: ['menschliche-verantwortung', 'fakt-auslegung-empfehlung'],
+  },
+  {
+    slug: 'wirksame-aufsicht',
+    name: 'Echte menschliche Prüfung',
+    description:
+      'Ein Mensch prüft nur dann wirklich, wenn er genug Zeit hat, alle wichtigen Angaben sieht, sich auskennt und anders entscheiden darf. Fehlt eines davon, bestätigt er nur, was die Software vorgibt.',
+    difficulty: 2,
+    prerequisiteSlugs: ['automatisierte-entscheidung'],
+  },
+  {
+    slug: 'beteiligung-vor-dem-start',
+    name: 'Beteiligung vor dem Start',
+    description:
+      'Vor einem KI-Einsatz klären, wer gefragt werden muss. Dazu gehören der Vertrag mit dem Anbieter (Art. 28 DSGVO), bei hohem Risiko eine Datenschutz-Folgenabschätzung (Art. 35 DSGVO) und der Betriebsrat, wenn ein Werkzeug Verhalten oder Leistung der Beschäftigten erfassen kann.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-verzeichnis', 'vertrauliche-eingaben'],
+  },
+  {
+    slug: 'hinweis-auf-ki',
+    name: 'Hinweis auf KI',
+    description:
+      'Menschen sollen wissen, wenn sie mit einer KI sprechen oder täuschend echte KI-Bilder sehen (Art. 50 der KI-Verordnung). Bei veröffentlichten Texten zu öffentlichen Themen entfällt der Hinweis, wenn jemand sie wirklich geprüft hat und verantwortet.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-verordnung-risikostufen', 'menschliche-verantwortung'],
+  },
+  {
+    slug: 'regeln-je-land',
+    name: 'Regeln in Deutschland, Österreich und der Schweiz',
+    description:
+      'In Deutschland und Österreich gelten KI-Verordnung und DSGVO direkt. Die Schweiz hat kein eigenes KI-Gesetz, dort gilt das DSG. Wird ein Ergebnis in der EU verwendet, kann die KI-Verordnung auch Schweizer Firmen treffen. Unterschiede gibt es vor allem bei Behörden und Mitbestimmung. Rechtsstand: 17. Dezember 2026.',
+    difficulty: 3,
+    prerequisiteSlugs: [
+      'fakt-auslegung-empfehlung',
+      'hochrisiko-einstufung',
+      'automatisierte-entscheidung',
+    ],
+  },
+  {
+    slug: 'governance-im-betrieb',
+    name: 'Nach dem Start dranbleiben',
+    description:
+      'Jemand liest regelmäßig Ergebnisse nach, und jeder Einsatz hat einen Prüftermin. Nach einem Update, bei einem neuen Zweck oder einem neuen Gesetz wird sofort neu geprüft. Geht etwas schief, wird zuerst angehalten und dann gemeldet.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-verzeichnis', 'wirksame-aufsicht'],
+  },
+
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {
     slug: 'vertrauliche-eingaben',

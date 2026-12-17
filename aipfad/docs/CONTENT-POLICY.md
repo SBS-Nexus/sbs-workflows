@@ -157,6 +157,26 @@ vorgegebene Läufe, kein Modell, keine Verbindung, erfundene Betriebe. Lektionen
 Labor nennen weder Anbieter noch Modelle noch Produkte; ein Unit-Test prüft die Namen
 (`tests/unit/evaluationen-content.test.ts`).
 
+## Stufe 17 – Recht lehren, ohne zu beraten
+
+Zusätzlich zu „Keine Rechtsberatung“ gilt für das Modul KI-Governance:
+
+- Jeder Schritt eines ausgearbeiteten Beispiels, der eine Regel nennt, beginnt mit
+  „Fakt“ (steht so im Gesetz), „Auslegung“ (so lesen es Gerichte oder Behörden, oder so
+  liest es das Team im Beispiel) oder „Empfehlung“ (klug, aber keine Pflicht).
+- Ein Fakt nennt seine Fundstelle. Gesetzestexte werden in eigenen Worten
+  wiedergegeben, nicht abgeschrieben.
+- Entwürfe und Ankündigungen heißen auch so. Was noch nicht gilt, steht mit dem Datum
+  da, ab dem es gelten soll.
+- Jede Lektion und das Labor nennen den Rechtsstand.
+- Alle Betriebe und Fälle sind erfunden. Keine Aufgabe verlangt ein Urteil über einen
+  Fall, den auch Fachleute verschieden sehen würden.
+
+Für das Governance-Labor gilt dasselbe wie für die anderen Labore dieser Technik:
+vorgegebene Abläufe, kein Modell, keine Verbindung. Weder Anbieter noch Modelle noch
+Produkte kommen vor; ein Unit-Test prüft die Namen, den Rechtsstand und die drei
+Kennzeichnungen (`tests/unit/ki-governance-content.test.ts`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

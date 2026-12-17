@@ -49,7 +49,9 @@ describe('Lernziel bestimmt den Zuschnitt des Pfads', () => {
   );
 
   it('Entscheider:innen bleiben kompakt, Product und Governance reichen bis Tool Calling', () => {
-    expect(pfadModulSlugs('LEADERSHIP', alle)).toHaveLength(4);
+    // Vier Grundlagenmodule und die Regeln für die eigene Firma.
+    expect(pfadModulSlugs('LEADERSHIP', alle)).toHaveLength(5);
+    expect(pfadModulSlugs('LEADERSHIP', alle).at(-1)).toBe('ki-governance');
     expect(pfadModulSlugs('GENERAL', alle)).toContain('rag-wissen-mit-quellen');
     expect(pfadModulSlugs('GENERAL', alle)).not.toContain('structured-outputs-tool-calling');
     expect(pfadModulSlugs('PRODUCT_ROLE', alle)).toContain('structured-outputs-tool-calling');
@@ -67,12 +69,17 @@ describe('Lernziel bestimmt den Zuschnitt des Pfads', () => {
     }
     // KI-Sicherheit und Evaluationen gehören zu beiden: wer Produkte plant und wer Systeme bewertet.
     for (const ziel of ['PRODUCT_ROLE', 'GOVERNANCE_ROLE'] as const) {
-      expect(pfadModulSlugs(ziel, alle).slice(-2)).toEqual(['ki-sicherheit', 'evaluationen']);
+      expect(pfadModulSlugs(ziel, alle).slice(-3)).toEqual([
+        'ki-sicherheit',
+        'evaluationen',
+        'ki-governance',
+      ]);
     }
     for (const ziel of ['GENERAL', 'LEADERSHIP'] as const) {
       expect(pfadModulSlugs(ziel, alle)).not.toContain('ki-sicherheit');
       expect(pfadModulSlugs(ziel, alle)).not.toContain('evaluationen');
     }
+    expect(pfadModulSlugs('GENERAL', alle)).not.toContain('ki-governance');
   });
 
   it('meldet eine Lektion, deren Begriff nur ein ausgelassenes Modul einführt', () => {

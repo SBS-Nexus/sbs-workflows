@@ -40,7 +40,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                          |
 | 15 — Evaluationen                     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 15"), mit eigenem Mess-Labor.                                                                                                                                                    |
 | 16 — AI-Sicherheit (eigene Stufe)     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 16"), mit eigenem Sicherheits-Labor.                                                                                                                                             |
-| 17 — DACH AI-Governance               | Explizit als volatil/rechtlich heikel markiert — braucht Primärquellen-Recherche zum jeweiligen Ausführungszeitpunkt, nicht aus dem Training erfunden.                                                                                  |
+| 17 — DACH AI-Governance               | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 17"), mit eigenem Governance-Labor. Rechtsstand 17.12.2026, nächste Prüfung 17.03.2027.                                                                                          |
 | 18 — Production AI/LLMOps             | Baut auf einem funktionierenden AI-Gateway auf (siehe unten).                                                                                                                                                                           |
 | 19 — Advanced                         | Ausdrücklich optional, kein Anfänger-Kern.                                                                                                                                                                                              |
 | 20 — Enterprise AI                    | Baut auf Governance (17) auf.                                                                                                                                                                                                           |
@@ -74,9 +74,9 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
    („KI-Sicherheit“).
 6. ~~**Governance/EU-AI-Act**~~ **Grundlagen erledigt in LP-12** („KI
    verantwortungsvoll einsetzen“, Primärquellen geprüft am 02.12.2026).
-   Offen bleibt eine Vertiefung für Rollen mit Hochrisiko-Einsätzen
-   (Personal, Kredit, Bildung), sobald die Pflichten ab 02.12.2027 näher
-   rücken.
+   Die Vertiefung für Einsätze in Personal, Kredit und Bildung ist Stufe 17.
+   Offen bleiben die Pflichten für Anbieter und die Einzelheiten ab 02.12.2027,
+   sobald die Leitlinien der Kommission dazu beschlossen sind.
 7. **Organisationen/Kohorten**, wenn ein Unternehmenseinsatz ansteht.
 
 ## Stand der Umsetzung: Ausbaustufe 2 (Git & GitHub)
@@ -425,6 +425,41 @@ Angriffe auf das Training, vergiftete Trainingsdaten und die Lieferkette von
 Modellen kommen nicht vor: Sie betreffen vor allem, wer selbst Modelle trainiert
 oder betreibt. Welche Meldepflicht im Einzelfall gilt, sagt die Lektion nicht,
 sondern wer darüber entscheidet. Kennzahlen und Messreihen gehören zu Stufe 15.
+
+## Stand der Umsetzung: Stufe 17 (DACH AI-Governance)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht am Ende des
+Kurses, setzt aber nur „KI verantwortungsvoll einsetzen“ voraus. Begriffe aus späteren
+Modulen kommen nicht vor. Deshalb gehört es auch in den kurzen Pfad für
+Entscheider:innen, der damit von vier auf fünf Module wächst.
+
+1. **Was gilt, und was ist nur ein Rat?** — Fakt, Auslegung und Empfehlung trennen,
+   ein KI-Verzeichnis anlegen, Behauptungen an der Fundstelle prüfen.
+2. **Rolle und Risiko bestimmen** — der Zweck entscheidet, nicht das Werkzeug; die
+   Ausnahmen für Hilfsaufgaben; wann aus einem Betreiber ein Anbieter wird.
+3. **Wer entscheidet wirklich?** — automatisierte Entscheidungen nach Art. 22 DSGVO,
+   Prüfung oder bloßer Stempel, verständliche Gründe.
+4. **Vor dem Start die Richtigen fragen** — Vertrag mit dem Anbieter,
+   Folgenabschätzung, Betriebsrat, Hinweis auf KI.
+5. **Drei Länder und der Alltag danach** — Deutschland, Österreich und Schweiz im
+   Vergleich, Zuständige, Stichproben, Vorgehen bei Fehlern.
+
+Jedes ausgearbeitete Beispiel kennzeichnet seine Schritte mit „Fakt“, „Auslegung“ oder
+„Empfehlung“. Jede Lektion und das Labor nennen den Rechtsstand. Zehn neue Konzepte, von
+`fakt-auslegung-empfehlung` bis `governance-im-betrieb`.
+
+Dazu das **Governance-Labor** (`governance-labor`): vier Aufgaben zu Einstufung, Prüfung
+durch Menschen, Beteiligung vor dem Start und drei Ländern. In jeder scheitert auch eine
+zu strenge oder zu teure Regel. Es besteht nur aus neuen Daten für die Technik des
+Werkzeug-Labors. Es braucht keine Migration, und die Fassung davor kann die Datenbank
+weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Keine Pflichten für Anbieter im Einzelnen, keine Vorlagen für Verträge oder
+Folgenabschätzungen, keine Branchenregeln (Banken, Medizin, öffentlicher Dienst) und kein
+Landesrecht. Das österreichische Durchführungsgesetz und die Schweizer Vorlage sind erst
+angekündigt; die Lektionen nennen sie nur mit diesem Stand.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 
