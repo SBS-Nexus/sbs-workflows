@@ -31,6 +31,25 @@ KONTO_E2E_SYSTEMAPIUSERS=$(node -e '
 ' < <(openssl rsa -in "$DIR/einrichtung.pem" -pubout 2>/dev/null))
 export KONTO_E2E_SYSTEMAPIUSERS
 
+# Die Image-Spiegel weisen Abrufe kurz ab, wenn mehrere Jobs zugleich laden:
+# In der CI (17.12.2026) kam „toomanyrequests: Rate exceeded“ nach unter einer
+# Sekunde, der Job brach ab. Darum getrennt vom Start laden und wiederholen.
+# Der Start selbst bekommt keinen zweiten Versuch: Scheitert er, soll das
+# auffallen. Schon vorhandene Images lädt `--policy missing` nicht neu.
+echo "== Images laden"
+for versuch in 1 2 3 4 5; do
+  if "${COMPOSE[@]}" pull --quiet --policy missing konto-db konto; then
+    break
+  fi
+  if [ "$versuch" -eq 5 ]; then
+    echo "FEHLER: Die Images ließen sich in 5 Versuchen nicht laden." >&2
+    exit 1
+  fi
+  pause=$((versuch * 15))
+  echo "   Versuch $versuch gescheitert, neuer Versuch in $pause s"
+  sleep "$pause"
+done
+
 echo "== ZITADEL starten"
 "${COMPOSE[@]}" up -d --wait --wait-timeout 300 konto-db konto
 
