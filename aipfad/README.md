@@ -75,8 +75,7 @@ Details und aktueller Stand: [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Was diese Ausbaustufe bewusst nicht enthält
 
-ML/DL-Grundlagen, HTTP/APIs, RAG, Agents, MCP, AI-Coding, Evals,
-AI-Sicherheit als eigene Stufe, DACH-Governance/EU-AI-Act,
+ML/DL-Grundlagen, AI-Coding, Evals, DACH-Governance/EU-AI-Act in voller Tiefe,
 Organisationen/Kohorten, Live-AI-Gateway, vollständiges Admin-Content-Studio.
 Vollständig aufgelistet mit Begründung in
 [`docs/LEHRPLAN.md`](docs/LEHRPLAN.md).

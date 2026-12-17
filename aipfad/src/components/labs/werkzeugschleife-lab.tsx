@@ -283,7 +283,7 @@ function Werkbank({
 }
 
 /**
- * Werkzeug-Labor, Agenten-Labor und MCP-Labor: das Programm zwischen Modell und
+ * Werkzeug-, Agenten-, MCP- und Sicherheits-Labor: das Programm zwischen Modell und
  * Werkzeugen einstellen und an vorgegebenen Abläufen prüfen. Es antwortet kein
  * Modell, und kein Werkzeug läuft (`domain/tool-calling/schleife.ts`).
  */

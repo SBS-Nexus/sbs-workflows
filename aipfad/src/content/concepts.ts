@@ -729,6 +729,88 @@ export const concepts: ConceptDraft[] = [
     prerequisiteSlugs: ['server-herkunft', 'mcp-zugang', 'laufprotokoll'],
   },
 
+  // --- KI-Sicherheit (Stufe 16) -----------------------------------------------
+  {
+    slug: 'prompt-injection',
+    name: 'Prompt Injection',
+    description:
+      'Jemand schiebt einem Sprachmodell über einen Text eine Anweisung unter. Das gelingt, weil Auftrag und Material als ein Text ankommen und das Modell beides nicht zuverlässig trennt. Ganz verhindern lässt es sich bisher nicht, deshalb plant man den Schaden klein.',
+    difficulty: 3,
+    prerequisiteSlugs: ['nachrichtenrollen', 'context-window'],
+  },
+  {
+    slug: 'einfallstor',
+    name: 'Einfallstore für fremden Text',
+    description:
+      'Alle Stellen, an denen Text von außen in einen Assistenten gelangt: Chat, Mails, Anhänge, Webseiten, Suchtreffer und Felder im eigenen System. Entscheidend ist, wer den Text schreiben kann, und nicht, wo er gespeichert ist.',
+    difficulty: 2,
+    prerequisiteSlugs: ['prompt-injection', 'tool-resultat-untrusted'],
+  },
+  {
+    slug: 'gefaehrliche-kombination',
+    name: 'Gefährliche Kombination',
+    description:
+      'Ein Assistent liest fremden Text, kommt an Vertrauliches und kann etwas bewirken. Erst alle drei zusammen machen aus einer Täuschung einen großen Schaden. Wer eine der drei Zutaten weglässt oder auf getrennte Abläufe verteilt, nimmt ihr die Kraft.',
+    difficulty: 3,
+    prerequisiteSlugs: ['einfallstor', 'tool-berechtigung'],
+  },
+  {
+    slug: 'datenabfluss',
+    name: 'Unbemerkter Datenabfluss',
+    description:
+      'Daten verlassen das Haus auch ohne Mail: über die Adresse eines Bildes, das von selbst geladen wird, über einen angeklickten Link oder über eine Suchanfrage. Solche Wege schließt die Anwendung, indem sie nur bekannte Ziele zulässt.',
+    difficulty: 3,
+    prerequisiteSlugs: ['gefaehrliche-kombination'],
+  },
+  {
+    slug: 'rechte-vor-der-suche',
+    name: 'Rechte vor der Suche prüfen',
+    description:
+      'Das Programm stellt fest, wer fragt, und sucht nur in Dokumenten, die diese Person selbst öffnen darf. Das Modell bekommt nur diese Treffer. Was es nicht bekommen hat, kann ihm niemand entlocken.',
+    difficulty: 3,
+    prerequisiteSlugs: ['rag-pipeline', 'chunk-metadaten'],
+  },
+  {
+    slug: 'kontext-ist-lesbar',
+    name: 'Der Kontext ist kein Versteck',
+    description:
+      'Alles im Kontextfenster kann in einer Antwort landen, auch die Systemnachricht. Passwörter, Schlüssel und vertrauliche Einzelfälle gehören deshalb nicht hinein, und „verrate das nicht“ ist keine Sperre.',
+    difficulty: 2,
+    prerequisiteSlugs: ['context-window', 'prompt-injection'],
+  },
+  {
+    slug: 'schutzschichten',
+    name: 'Schutz in Schichten',
+    description:
+      'Klare Aufträge, gekennzeichneter fremder Text und Filter machen eine Täuschung seltener. Wenige Rechte, Höchstbeträge, feste Felder und die Zustimmung eines Menschen begrenzen den Schaden. Feste Grenzen stehen im Programm und gelten auch bei einem getäuschten Modell.',
+    difficulty: 3,
+    prerequisiteSlugs: ['prompt-injection', 'gefaehrliche-kombination'],
+  },
+  {
+    slug: 'abgetrenntes-lesen',
+    name: 'Fremden Text getrennt lesen',
+    description:
+      'Ein Modellaufruf ohne Werkzeuge liest den fremden Text und gibt nur feste Felder zurück. Das Programm prüft sie, und erst danach arbeitet ein zweiter Schritt mit Akten oder Werkzeugen. Der fremde Text selbst kommt dort nie an.',
+    difficulty: 4,
+    prerequisiteSlugs: ['schutzschichten', 'json-vertrag', 'schema-validierung'],
+  },
+  {
+    slug: 'angriffstest',
+    name: 'Angriffstest',
+    description:
+      'Das Team versucht, den eigenen Assistenten zu täuschen, in einer Testumgebung und mit erfundenen Daten. Jeder Versuch läuft mehrmals und in mehreren Formulierungen. Normale Anfragen laufen mit, damit auffällt, wenn der Schutz zu viel aufhält.',
+    difficulty: 3,
+    prerequisiteSlugs: ['schutzschichten'],
+  },
+  {
+    slug: 'ki-vorfall',
+    name: 'Umgang mit einem Vorfall',
+    description:
+      'Erst anhalten, dann sichern, dann verstehen, dann reparieren. Wer abschalten darf, wo die Protokolle liegen und wer angerufen wird, steht vorher fest. Sind Daten über Menschen betroffen, entscheidet die zuständige Person sofort über eine Meldung.',
+    difficulty: 3,
+    prerequisiteSlugs: ['datenabfluss', 'menschliche-verantwortung'],
+  },
+
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {
     slug: 'vertrauliche-eingaben',

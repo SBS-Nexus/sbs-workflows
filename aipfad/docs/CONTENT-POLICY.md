@@ -121,6 +121,24 @@ Anbieter noch Modelle noch Produkte; ein Unit-Test prüft die Namen
 steht mit „viele“ oder „nicht jede Anwendung“. Nummern von Fassungen stehen nur in
 [`QUELLEN.md`](QUELLEN.md).
 
+## Stufe 16 – KI-Sicherheit ohne Angriffsanleitung
+
+Wer Angriffe erklärt, darf keine Anleitung liefern. Deshalb gilt hier strenger als
+in den anderen Stufen:
+
+- Angriffe stehen nur als harmlose Beispielsätze da, in einfacher Sprache und ohne
+  Verschleierung. Techniken zum Umgehen eines Schutzes werden nicht beschrieben.
+- Jeder Angriff steht neben der Maßnahme, die seinen Schaden begrenzt.
+- Getestet wird in Lektion und Labor nur der eigene Assistent, in einer Testumgebung
+  und mit erfundenen Daten.
+- Kein Satz verspricht vollständigen Schutz. Wo eine Maßnahme nur meistens wirkt,
+  steht das dabei.
+
+Für das Sicherheits-Labor gilt dasselbe wie für die anderen Labore dieser Technik:
+vorgegebene Läufe, kein Modell, keine Verbindung, erfundene Betriebe, Namen und
+Adressen. Lektionen und Labor nennen weder Anbieter noch Modelle noch Produkte; ein
+Unit-Test prüft die Namen (`tests/unit/ki-sicherheit-content.test.ts`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

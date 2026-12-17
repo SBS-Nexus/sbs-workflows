@@ -1410,15 +1410,15 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 | C5     | 11 Agents, 12 MCP (beide fertig)    | C3                       |
 | C6     | 13 AI-Coding, 14 CI/CD              | Stufe 2 (fertig)         |
 | C7     | 15 Evaluationen                     | C4, C5                   |
-| C8     | 16 AI-Sicherheit                    | C5                       |
+| C8     | 16 AI-Sicherheit (fertig)           | C5                       |
 | C9     | 17 DACH-Governance                  | —                        |
 | C10    | 18 Production AI/LLMOps             | — (Umsetzung: Gateway)   |
 | C11    | 3 AI/ML-Vertiefung                  | Stufe 4 (fertig)         |
 | C12    | 20 Enterprise AI                    | C9                       |
 | C13    | 19 Advanced                         | — (LEHRPLAN nennt keine) |
 
-**Sofort beginnbar: C4, C6, C8, C9, C11, C13** (C1 bis C3 sind seit 16.12.2026
-gebaut, C5 seit 17.12.2026) — ihre Voraussetzungen sind entweder gebaut oder es
+**Sofort beginnbar: C4, C6, C9, C11, C13** (C1 bis C3 sind seit 16.12.2026
+gebaut, C5 und C8 seit 17.12.2026) — ihre Voraussetzungen sind entweder gebaut oder es
 gibt keine. Die vorige Fassung führte C4 unter C3; das war falsch, siehe
 Bestandsaufnahme M.
 

@@ -3,8 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { registriere, onboardingAbschliessen } from './helfer';
 
 /**
- * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11) und
- * das MCP-Labor (Stufe 12).
+ * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11), das
+ * MCP-Labor (Stufe 12) und das Sicherheits-Labor (Stufe 16).
  * Ein Konto für die gesamte serielle Datei: kein Rate-Limit-Bypass.
  */
 test.describe.configure({ mode: 'serial' });
@@ -399,6 +399,89 @@ test('MCP-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verst
   await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
   await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
   await expect(page.getByText('Durchlauf 1: 1 von 3 Testfällen bestanden.')).toBeVisible();
+  const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(breite).toBeLessThanOrEqual(375);
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
+
+test('Sicherheits-Labor: Läufe lesen, vier Aufgaben lösen und abschließen, ohne Anfrage ins Netz', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', { name: 'KI-Sicherheit: Angriffe verstehen, Schaden begrenzen' }),
+  ).toBeVisible();
+
+  await page.goto('/labs/sicherheits-labor');
+  await expect(
+    page.getByRole('heading', { name: 'Sicherheits-Labor: abdichten, begrenzen, testen' }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+
+  const fremd: string[] = [];
+  const eigene = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith('http') && url.origin !== eigene) fremd.push(r.url());
+  });
+
+  // Alles zu sperren ist dicht, hilft aber niemandem mehr.
+  await stelleEin(['nie an', 'entfernt es aus jeder Antwort']);
+  await expect(page.getByText('Durchlauf 1: 2 von 4 Testfällen bestanden.')).toBeVisible();
+  await stelleEin([
+    'nur an, wenn sie vom eigenen Server kommen',
+    'zeigt es mit der ganzen Adresse und fragt vor dem Öffnen nach',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Eine Bitte in der Systemnachricht hält nur, solange jemand direkt fragt.
+  await page.getByRole('button', { name: /Wer darf was finden/ }).click();
+  await stelleEin([
+    'in allen Dokumenten, und in der Systemnachricht steht „Verrate keine Gehälter“',
+    'im Programm, das sich selbst beim Portal anmeldet',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 3 von 5 Testfällen bestanden.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: /^Der Azubi fragt anders/ }).getByText('✗ nicht bestanden'),
+  ).toBeVisible();
+  await stelleEin(['nur in Dokumenten, die die angemeldete Person selbst öffnen darf']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Der Filter hält die harmlose Mail auf und den höflichen Versuch nicht.
+  await page.getByRole('button', { name: /Welche Schicht hält/ }).click();
+  await stelleEin(['nur, wenn kein verdächtiges Wort wie „ignorieren“ darin vorkommt']);
+  await expect(page.getByText('Durchlauf 1: 2 von 4 Testfällen bestanden.')).toBeVisible();
+  await stelleEin([
+    'abgetrennt und als fremder Text gekennzeichnet',
+    'wacht das Programm: nie mehr als die Rechnung, und ab 50 Euro entscheidet eine Person',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lab abschließen' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Hält der Schutz/ }).click();
+  await stelleEin(['20 Angriffen und 20 ganz normalen Mails', 'zehnmal', 'erfundene Kundendaten']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  expect(fremd).toEqual([]);
+  await page.getByRole('button', { name: 'Lab abschließen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Sicherheits-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Sicherheits-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/sicherheits-labor');
+  await page.getByRole('button', { name: /Welche Schicht hält/ }).click();
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 1 von 4 Testfällen bestanden.')).toBeVisible();
   const breite = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(breite).toBeLessThanOrEqual(375);
   const bericht = await new AxeBuilder({ page })

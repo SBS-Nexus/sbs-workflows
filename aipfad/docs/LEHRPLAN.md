@@ -25,32 +25,32 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 
 ## Bewusst nicht gebaut (mit Begründung)
 
-| Stufe/Bereich                         | Warum noch nicht                                                                                                                                                                                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2 — Git & GitHub                      | **In Ausbaustufe 2 umgesetzt.** Zwei Module (Git-Grundlagen, Zusammenarbeit) mit 13 Lektionen und drei Labs: Git-State, Branch, Merge-Konflikt. Siehe unten "Stand der Umsetzung".                                                                                 |
-| 3 — AI/ML/Deep-Learning-Grundlagen    | Baut auf Stufe 4 auf, nicht umgekehrt — folgt sinnvoll danach.                                                                                                                                                                                                     |
-| 6 — HTTP & APIs                       | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 6"). Grundlage für Stufe 7.                                                                                                                                                                                 |
-| 7 — AI-APIs & SDKs                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 7"), anbieterneutral und mit Anbieterdokumentation belegt. Grundlage für den Praxisteil von Stufe 8.                                                                                                        |
-| 8 — Structured Outputs & Tool Calling | **Umgesetzt**: Offline-Grundlagen (LP-11A) und Praxisteil (siehe unten "Stand der Umsetzung: Stufe 8, Praxisteil"). Grundlage für Stufe 11.                                                                                                                        |
-| 9 — Embeddings (volle Tiefe)          | **In LP-10A umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 9"). RAG bleibt bewusst Stufe 10.                                                                                                                                                                 |
-| 10 — RAG                              | **In LP-10B umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 10"). Didaktische Pipeline ohne Modell, Embedding-API oder Vektordatenbank.                                                                                                                       |
-| 11 — Agents                           | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 11"). Grundlage für Stufe 12.                                                                                                                                                                               |
-| 12 — MCP                              | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 12"). Damit ist Stufe 16 (AI-Sicherheit) beginnbar.                                                                                                                                                         |
-| 13 — AI-Coding                        | Baut auf Git/GitHub (Stufe 2) auf — ergibt ohne diese keinen Sinn.                                                                                                                                                                                                 |
-| 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                                                     |
-| 15 — Evaluationen                     | Sinnvoll erst mit Agents/RAG als Prüfgegenstand.                                                                                                                                                                                                                   |
-| 16 — AI-Sicherheit (eigene Stufe)     | Sicherheitsprinzipien sind in dieser Runde bereits in `docs/SECURITY.md` und in der Terminal-Lektion (gefährliche Befehle) verankert; eine eigene Stufe mit Prompt-Injection-Lab kann jetzt folgen, denn Agents und MCP, auf die sie sich bezieht, sind umgesetzt. |
-| 17 — DACH AI-Governance               | Explizit als volatil/rechtlich heikel markiert — braucht Primärquellen-Recherche zum jeweiligen Ausführungszeitpunkt, nicht aus dem Training erfunden.                                                                                                             |
-| 18 — Production AI/LLMOps             | Baut auf einem funktionierenden AI-Gateway auf (siehe unten).                                                                                                                                                                                                      |
-| 19 — Advanced                         | Ausdrücklich optional, kein Anfänger-Kern.                                                                                                                                                                                                                         |
-| 20 — Enterprise AI                    | Baut auf Governance (17) auf.                                                                                                                                                                                                                                      |
-| Organisationen/Kohorten               | Bewusst gestaffelt: ohne Unternehmenseinsatz gibt es nichts zu verwalten. Siehe `docs/ENTERPRISE-ROADMAP.md` (E08, E08B, E11A–C).                                                                                                                                  |
-| Live-AI-Gateway/Playground            | Bewusst kein Live-Aufruf in Runde 1 (siehe `docs/CONTENT-POLICY.md`) — vermeidet Kosten, Secrets und Datenübertragung, bis eine dedizierte Gateway-Architektur (Provider-Abstraktion, Rate-Limits, Kostenbudget, Einwilligung) ansteht.                            |
-| Vollständiges Admin-Content-Studio    | Nur Lesebereich/Validator vorbereitet (`domain/content/schema.ts#validateCourseGraph`); Bearbeitungsformulare sind ein späterer Schritt.                                                                                                                           |
-| Rollenbasierte Tracks                 | Setzt mehr Inhalt über mehrere Stufen voraus, um sinnvoll zu filtern.                                                                                                                                                                                              |
-| Projekte/Capstone                     | `Project`/`ProjectSubmission` sind bewusst nicht modelliert — ergeben erst ab mehreren Modulen Sinn.                                                                                                                                                               |
-| Nicht-macOS Setup-Center              | Diese Runde deckt macOS ab (Entwicklungsumgebung); Windows/Linux folgen.                                                                                                                                                                                           |
-| PWA                                   | Nicht übernommen — noch keine Offline-relevante Funktion in dieser Ausbaustufe.                                                                                                                                                                                    |
+| Stufe/Bereich                         | Warum noch nicht                                                                                                                                                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2 — Git & GitHub                      | **In Ausbaustufe 2 umgesetzt.** Zwei Module (Git-Grundlagen, Zusammenarbeit) mit 13 Lektionen und drei Labs: Git-State, Branch, Merge-Konflikt. Siehe unten "Stand der Umsetzung".                                                      |
+| 3 — AI/ML/Deep-Learning-Grundlagen    | Baut auf Stufe 4 auf, nicht umgekehrt — folgt sinnvoll danach.                                                                                                                                                                          |
+| 6 — HTTP & APIs                       | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 6"). Grundlage für Stufe 7.                                                                                                                                                      |
+| 7 — AI-APIs & SDKs                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 7"), anbieterneutral und mit Anbieterdokumentation belegt. Grundlage für den Praxisteil von Stufe 8.                                                                             |
+| 8 — Structured Outputs & Tool Calling | **Umgesetzt**: Offline-Grundlagen (LP-11A) und Praxisteil (siehe unten "Stand der Umsetzung: Stufe 8, Praxisteil"). Grundlage für Stufe 11.                                                                                             |
+| 9 — Embeddings (volle Tiefe)          | **In LP-10A umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 9"). RAG bleibt bewusst Stufe 10.                                                                                                                                      |
+| 10 — RAG                              | **In LP-10B umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 10"). Didaktische Pipeline ohne Modell, Embedding-API oder Vektordatenbank.                                                                                            |
+| 11 — Agents                           | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 11"). Grundlage für Stufe 12.                                                                                                                                                    |
+| 12 — MCP                              | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 12").                                                                                                                                                                            |
+| 13 — AI-Coding                        | Baut auf Git/GitHub (Stufe 2) auf — ergibt ohne diese keinen Sinn.                                                                                                                                                                      |
+| 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                          |
+| 15 — Evaluationen                     | Sinnvoll erst mit Agents/RAG als Prüfgegenstand.                                                                                                                                                                                        |
+| 16 — AI-Sicherheit (eigene Stufe)     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 16"), mit eigenem Sicherheits-Labor.                                                                                                                                             |
+| 17 — DACH AI-Governance               | Explizit als volatil/rechtlich heikel markiert — braucht Primärquellen-Recherche zum jeweiligen Ausführungszeitpunkt, nicht aus dem Training erfunden.                                                                                  |
+| 18 — Production AI/LLMOps             | Baut auf einem funktionierenden AI-Gateway auf (siehe unten).                                                                                                                                                                           |
+| 19 — Advanced                         | Ausdrücklich optional, kein Anfänger-Kern.                                                                                                                                                                                              |
+| 20 — Enterprise AI                    | Baut auf Governance (17) auf.                                                                                                                                                                                                           |
+| Organisationen/Kohorten               | Bewusst gestaffelt: ohne Unternehmenseinsatz gibt es nichts zu verwalten. Siehe `docs/ENTERPRISE-ROADMAP.md` (E08, E08B, E11A–C).                                                                                                       |
+| Live-AI-Gateway/Playground            | Bewusst kein Live-Aufruf in Runde 1 (siehe `docs/CONTENT-POLICY.md`) — vermeidet Kosten, Secrets und Datenübertragung, bis eine dedizierte Gateway-Architektur (Provider-Abstraktion, Rate-Limits, Kostenbudget, Einwilligung) ansteht. |
+| Vollständiges Admin-Content-Studio    | Nur Lesebereich/Validator vorbereitet (`domain/content/schema.ts#validateCourseGraph`); Bearbeitungsformulare sind ein späterer Schritt.                                                                                                |
+| Rollenbasierte Tracks                 | Setzt mehr Inhalt über mehrere Stufen voraus, um sinnvoll zu filtern.                                                                                                                                                                   |
+| Projekte/Capstone                     | `Project`/`ProjectSubmission` sind bewusst nicht modelliert — ergeben erst ab mehreren Modulen Sinn.                                                                                                                                    |
+| Nicht-macOS Setup-Center              | Diese Runde deckt macOS ab (Entwicklungsumgebung); Windows/Linux folgen.                                                                                                                                                                |
+| PWA                                   | Nicht übernommen — noch keine Offline-relevante Funktion in dieser Ausbaustufe.                                                                                                                                                         |
 
 ## Nächste sinnvolle Ausbauschritte (Reihenfolge nach Nutzen)
 
@@ -70,8 +70,8 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
    AI-Coding, CI/CD und einen Großteil der praktischen Übungen.
 4. **Stufe 3** — die Infrastruktur (Content-Modell, Mastery,
    Übungstypen) trägt das bereits vollständig, es fehlt nur der Inhalt.
-5. **AI-Sicherheit als eigene Stufe** — beginnbar, seit Agents (Stufe 11) und
-   MCP (Stufe 12) umgesetzt sind.
+5. ~~**AI-Sicherheit als eigene Stufe**~~ **Erledigt** als Stufe 16
+   („KI-Sicherheit“).
 6. ~~**Governance/EU-AI-Act**~~ **Grundlagen erledigt in LP-12** („KI
    verantwortungsvoll einsetzen“, Primärquellen geprüft am 02.12.2026).
    Offen bleibt eine Vertiefung für Rollen mit Hochrisiko-Einsätzen
@@ -319,7 +319,7 @@ und die Fassung davor kann die Datenbank weiter lesen.
 Kein Framework, kein Beispielcode und kein echter Agent. Mehrere Agenten kommen
 nur als abgegebener Teilauftrag vor; weitere Formen ihrer Zusammenarbeit sind
 bisher keiner Stufe zugeordnet. Angebundene Werkzeugserver behandelt Stufe 12 (MCP),
-Angriffe auf Agenten zu Stufe 16, Messreihen mit Kennzahlen zu Stufe 15.
+Angriffe auf Assistenten Stufe 16. Messreihen mit Kennzahlen gehören zu Stufe 15.
 
 ## Stand der Umsetzung: Stufe 12 (MCP)
 
@@ -352,6 +352,42 @@ Kein echter Server, kein Beispielcode und keine Anleitung für ein bestimmtes
 Produkt. Nachrichtenformat, Transportwege und Einzelheiten der Anmeldung kommen
 nicht vor: Sie ändern sich mit den Fassungen des Standards und betreffen nur, wer
 selbst einen Server programmiert. Angriffe und ihre Abwehr vertieft Stufe 16.
+
+## Stand der Umsetzung: Stufe 16 (KI-Sicherheit)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht im Kurs
+hinter „MCP“, setzt aber nur RAG und die Grundlagen des Tool Calling voraus. Die
+Begriffe Agent und MCP kommen in Lektionen und Labor nicht vor. So gehört das Modul
+in den Pfad für Product- und Business-Rollen und auch in den für Governance und
+Compliance. Terminal und Programmierkenntnisse braucht es nicht.
+
+1. **Anweisung oder Inhalt?** — warum ein Modell Anweisungen aus fremdem Text
+   befolgt, warum sich das nicht ganz verhindern lässt, wo fremder Text hereinkommt.
+2. **Drei Zutaten, ein Schaden** — fremder Text, Vertrauliches und eine Wirkung
+   zusammen sind gefährlich; Daten gehen auch über Bilder, Links und Suchanfragen
+   hinaus.
+3. **Was das Modell weiß, kann es verraten** — Rechte vor der Suche prüfen, keine
+   Geheimnisse in der Systemnachricht.
+4. **Schutz in Schichten** — was eine Täuschung seltener macht und was ihren Schaden
+   begrenzt; fremden Text getrennt lesen und nur feste Felder weitergeben.
+5. **Testen und vorbereitet sein** — Angriffstest mit Wiederholungen und normalen
+   Anfragen, danach der Ablauf bei einem Vorfall: anhalten, sichern, verstehen,
+   reparieren.
+
+Zehn neue Konzepte, von `prompt-injection` bis `ki-vorfall`. Dazu das
+**Sicherheits-Labor** (`sicherheits-labor`): vier Aufgaben zu versteckten Ausgängen,
+Rechten bei der Suche, Schutzschichten und Angriffstest. In jeder scheitert auch ein
+zu strenger oder einseitiger Schutz. Es nutzt Technik, Lab-Art und Konfiguration des
+Werkzeug-Labors und besteht nur aus neuen Daten. Es braucht keine Migration, und die
+Fassung davor kann die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Keine echten Angriffstexte und keine Anleitung zum Umgehen von Schutzmaßnahmen.
+Angriffe auf das Training, vergiftete Trainingsdaten und die Lieferkette von
+Modellen kommen nicht vor: Sie betreffen vor allem, wer selbst Modelle trainiert
+oder betreibt. Welche Meldepflicht im Einzelfall gilt, sagt die Lektion nicht,
+sondern wer darüber entscheidet. Kennzahlen und Messreihen gehören zu Stufe 15.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 
