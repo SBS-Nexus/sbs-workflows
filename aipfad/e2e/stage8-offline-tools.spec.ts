@@ -4,8 +4,8 @@ import { registriere, onboardingAbschliessen } from './helfer';
 
 /**
  * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11), das
- * MCP-Labor (Stufe 12), das Mess-Labor (Stufe 15), das Sicherheits-Labor (Stufe 16)
- * und das Governance-Labor (Stufe 17).
+ * MCP-Labor (Stufe 12), das Mess-Labor (Stufe 15), das Sicherheits-Labor (Stufe 16),
+ * das Governance-Labor (Stufe 17) und das Enterprise-Labor (Stufe 20).
  * Ein Konto für die gesamte serielle Datei: kein Rate-Limit-Bypass.
  */
 test.describe.configure({ mode: 'serial' });
@@ -658,6 +658,99 @@ test('Governance-Labor bei 375 px: kein Überlauf und keine ernsten Accessibilit
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/labs/governance-labor');
   await page.getByRole('button', { name: /Vor dem Start fragen/ }).click();
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 1 von 4 Testfällen bestanden.')).toBeVisible();
+  const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(breite).toBeLessThanOrEqual(375);
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
+
+test('Enterprise-Labor: Abläufe lesen, vier Aufgaben lösen und abschließen, ohne Anfrage ins Netz', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', { name: 'Enterprise AI: auswählen, einkaufen, einführen, steuern' }),
+  ).toBeVisible();
+
+  await page.goto('/labs/enterprise-labor');
+  await expect(
+    page.getByRole('heading', { name: 'Enterprise-Labor: auswählen, prüfen, erproben, steuern' }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+
+  const fremd: string[] = [];
+  const eigene = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith('http') && url.origin !== eigene) fremd.push(r.url());
+  });
+
+  // Die Idee ohne jedes Risiko nimmt niemandem Arbeit ab.
+  await stelleEin([
+    'bei der überhaupt nichts schiefgehen kann',
+    'überlegt das Team bei jeder Idee ein paar Minuten lang',
+    'misst das Team vor dem Start eine normale Woche lang',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: /^Womit fangen wir an/ }).getByText('✗ nicht bestanden'),
+  ).toBeVisible();
+  await stelleEin(['die bei Nutzen, Aufwand und Risiko zusammen am besten abschneidet']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // 200 Fragen für einen gemalten Apfel sind zu viel.
+  await page.getByRole('button', { name: /Den Anbieter prüfen/ }).click();
+  await stelleEin([
+    'immer denselben Fragebogen mit 200 Fragen',
+    'wenn sie im Vertrag steht oder die Schule sie selbst ausprobiert hat',
+    'bevor sie unterschreibt, mit einem Probeexport',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['drei Grundfragen, und bei Personendaten noch weitere']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Mit allen 300 zu erproben macht aus einem kleinen Fehler einen großen.
+  await page.getByRole('button', { name: /Erproben und einführen/ }).click();
+  await stelleEin([
+    'nach sechs Wochen, mit einem Ziel zum Nachmessen',
+    'alle 300 vom ersten Tag an',
+    'die Teams nacheinander einen Zugang, mit Übung und Ansprechperson',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 3 von 4 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['zwölf Leute, von begeistert bis skeptisch']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lab abschließen' })).toHaveCount(0);
+
+  // Jede Anfrage freizugeben lässt die Küche warten.
+  await page.getByRole('button', { name: /Alle Einsätze im Blick/ }).click();
+  await stelleEin([
+    'stoppt die Firma das und bietet schnell ein geprüftes Werkzeug an',
+    'indem jemand jede einzelne Anfrage freigibt',
+    'alle drei Monate, mit einer Entscheidung für jeden',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 3 von 4 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['mit einer Grenze je Einsatz und einer Nachricht, bevor sie erreicht ist']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  expect(fremd).toEqual([]);
+  await page.getByRole('button', { name: 'Lab abschließen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Enterprise-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Enterprise-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/enterprise-labor');
+  await page.getByRole('button', { name: /Erproben und einführen/ }).click();
   await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
   await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
   await expect(page.getByText('Durchlauf 1: 1 von 4 Testfällen bestanden.')).toBeVisible();
