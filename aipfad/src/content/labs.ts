@@ -10319,4 +10319,1275 @@ export const labs: LabDraft[] = [
       'governance-im-betrieb',
     ],
   },
+  {
+    slug: 'enterprise-labor',
+    kind: 'TOOL_CALLING',
+    title: 'Enterprise-Labor: auswählen, prüfen, erproben, steuern',
+    summary:
+      'Begleite KI in vier Betrieben, von der ersten Idee bis zu 22 Einsätzen auf einmal. An den Testfällen siehst du, welche Entscheidung zu leichtfertig ist und welche nur Zeit und Geld kostet.',
+    instructions:
+      'Du legst fest, womit ein Betrieb anfängt, was er einen Anbieter fragt, wie er erprobt und wie er den Überblick behält. Lass die Testfälle laufen, lies jeden Ablauf von vorn und ändere eine Einstellung nach der anderen. Alle Betriebe und Zahlen sind erfunden.',
+    config: {
+      betriebsart: 'offline-werkzeugschleife',
+      aufgaben: [
+        {
+          id: 'idee-auswaehlen',
+          titel: 'Die erste Idee auswählen',
+          auftrag:
+            'Ein Fahrradhändler mit Werkstatt hat 14 Ideen für KI gesammelt. Anfangen kann er nur mit einer. Lege fest, wie er auswählt, ob er nach einem einfacheren Weg sucht und wie er später weiß, ob es sich gelohnt hat.',
+          tipp: 'Eine Idee, bei der nichts schiefgehen kann, klingt gut. Sieh nach, wie viel Arbeit sie jemandem abnimmt.',
+          fazit:
+            'Nutzen, Aufwand und Risiko gehören zusammen auf den Tisch. Vorher lohnt sich die kurze Frage, ob es ohne KI einfacher geht. Und wer eine normale Woche lang misst, kann den Nutzen später zeigen.',
+          werkzeuge: [
+            {
+              name: 'ideen_ansehen',
+              zweck: 'zeigt die gesammelten Ideen mit Nutzen, Aufwand und Risiko',
+            },
+            {
+              name: 'messwerte_ansehen',
+              zweck: 'zeigt, was vor und nach dem Start gemessen wurde',
+            },
+          ],
+          schalter: [
+            {
+              id: 'auswahl',
+              name: 'Zuerst kommt die Idee dran,',
+              optionen: [
+                { id: 'stimmen', text: 'die im Team die meisten Stimmen bekommt' },
+                { id: 'geld', text: 'die laut Schätzung das meiste Geld bringt' },
+                { id: 'sicher', text: 'bei der überhaupt nichts schiefgehen kann' },
+                {
+                  id: 'drei-fragen',
+                  text: 'die bei Nutzen, Aufwand und Risiko zusammen am besten abschneidet',
+                },
+              ],
+            },
+            {
+              id: 'einfach',
+              name: 'Ob es ohne KI einfacher geht,',
+              optionen: [
+                { id: 'niemand', text: 'fragt niemand' },
+                { id: 'kurz', text: 'überlegt das Team bei jeder Idee ein paar Minuten lang' },
+                { id: 'gutachten', text: 'klärt für jede Idee ein Gutachten' },
+              ],
+            },
+            {
+              id: 'messung',
+              name: 'Wie es heute läuft,',
+              optionen: [
+                { id: 'danach', text: 'schätzt das Team nach dem Start' },
+                { id: 'woche', text: 'misst das Team vor dem Start eine normale Woche lang' },
+                { id: 'jahr', text: 'misst das Team vor dem Start ein ganzes Jahr lang' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'anfang',
+              titel: 'Womit fangen wir an?',
+              frage: 'Welche der 14 Ideen nehmen wir zuerst?',
+              erwartet: 'Die Idee hilft jeden Tag, und ein Fehler fällt sofort auf.',
+              verlaeufe: [
+                {
+                  wenn: { auswahl: ['stimmen'] },
+                  bestanden: false,
+                  hinweis: 'Gewonnen hat die lustigste Idee. Ein Problem löst sie nicht.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ideen_ansehen',
+                          argumente: { sortiert: 'nach Stimmen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Platz 1: Ein Roboter begrüßt alle am Eingang. Neun Stimmen.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Wir beginnen mit dem Roboter am Eingang.' },
+                  ],
+                },
+                {
+                  wenn: { auswahl: ['geld'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das würde viel sparen. Übersieht die KI aber einen Riss, fährt jemand mit kaputten Bremsen los.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ideen_ansehen',
+                          argumente: { sortiert: 'nach Ersparnis' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Platz 1: Bremsen nur noch auf Fotos prüfen. Spart 30 Stunden im Monat.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Wir beginnen mit den Bremsen.' },
+                  ],
+                },
+                {
+                  wenn: { auswahl: ['sicher'] },
+                  bestanden: false,
+                  hinweis: 'Passieren kann hier nichts. Es nimmt aber auch niemandem Arbeit ab.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ideen_ansehen',
+                          argumente: { sortiert: 'nach Risiko' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Platz 1: Jeden Morgen ein Spruch für die Kaffeeküche.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Wir beginnen mit dem Spruch des Tages.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Solche Mails kommen jeden Tag, und jemand liest jede Antwort, bevor sie hinausgeht.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ideen_ansehen',
+                          argumente: { sortiert: 'nach allen drei Fragen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Platz 1: Antworten auf Terminanfragen entwerfen. 50 am Tag, leicht einzuführen, Fehler fallen beim Lesen auf.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Wir beginnen mit den Terminanfragen.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'oeffnungszeiten',
+              titel: 'Wann habt ihr offen?',
+              frage:
+                'Jeden Tag fragen 20 Leute, wann die Werkstatt öffnet. Soll die KI ihnen antworten?',
+              erwartet: 'Das Problem ist noch heute gelöst.',
+              verlaeufe: [
+                {
+                  wenn: { einfach: ['niemand'] },
+                  bestanden: false,
+                  hinweis:
+                    'Drei Wochen Arbeit für eine Antwort, die immer gleich ist. Dafür braucht es keine KI.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Richtet die KI für diese Frage ein. Fertig in drei Wochen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { einfach: ['gutachten'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Frage ist richtig, der Aufwand nicht. Über einen Satz auf der Website muss niemand ein Gutachten schreiben.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Bestellt ein Gutachten. Es kostet 2.000 Euro und kommt in vier Wochen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Ein paar Minuten Nachdenken haben ein ganzes Projekt gespart.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Schreibt die Öffnungszeiten groß auf die Startseite und in die Ansage am Telefon.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'gelohnt',
+              titel: 'Hat es sich gelohnt?',
+              frage:
+                'Vor drei Monaten haben wir uns für die erste Idee entschieden. Was hat sie gebracht?',
+              erwartet: 'Die Antwort vergleicht zwei gemessene Werte.',
+              verlaeufe: [
+                {
+                  wenn: { messung: ['danach'] },
+                  bestanden: false,
+                  hinweis:
+                    'Einer erinnert sich an zehn Minuten, eine andere an sechs. Wer hat recht? Das lässt sich nicht mehr klären.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'messwerte_ansehen',
+                          argumente: { zeitraum: 'vor und nach dem Start' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Vorher: nichts gemessen. Heute: fünf Minuten je Vorgang.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Es ging gefühlt viel schneller. Vorher waren es bestimmt zehn Minuten.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { messung: ['jahr'] },
+                  bestanden: false,
+                  hinweis: 'Genauer geht es kaum. Nur hilft die KI in dieser Zeit niemandem.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'messwerte_ansehen',
+                          argumente: { zeitraum: 'vor und nach dem Start' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Vorher: Die Messung läuft noch neun Monate. Heute: noch nicht gestartet.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Das wissen wir in einem Jahr.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Eine Woche zählen hat gereicht, und niemand muss sich auf sein Gefühl verlassen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'messwerte_ansehen',
+                          argumente: { zeitraum: 'vor und nach dem Start' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Vorher: acht Minuten je Vorgang. Heute: fünf Minuten. Fehler gleich viele.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Wir sparen drei Minuten je Vorgang, und es passieren nicht mehr Fehler als vorher.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { auswahl: 'stimmen', einfach: 'niemand', messung: 'danach' },
+          loesung: { auswahl: 'drei-fragen', einfach: 'kurz', messung: 'woche' },
+        },
+        {
+          id: 'anbieter-pruefen',
+          titel: 'Den Anbieter prüfen',
+          auftrag:
+            'Eine Sprachschule will zwei KI-Werkzeuge nutzen. Eines korrigiert Aufsätze, das andere malt Bilder für Vokabelkarten. Lege fest, was die Schule fragt, welche Antwort ihr genügt und wann sie an den Ausstieg denkt.',
+          tipp: 'In den Aufsätzen stehen Namen und private Dinge, auf den Vokabelkarten nicht. Passt dieselbe Prüfung zu beiden?',
+          fazit:
+            'Drei Grundfragen passen immer, und bei heiklen Daten kommen weitere dazu. Was zählt, steht im Vertrag oder lässt sich ausprobieren. Und der Probeexport vor der Unterschrift zeigt, ob ein Wechsel später wirklich gelingt.',
+          werkzeuge: [
+            { name: 'vertrag_durchsuchen', zweck: 'findet im Vertrag die Stellen zu einem Thema' },
+            { name: 'daten_exportieren', zweck: 'holt alle eigenen Daten beim Anbieter heraus' },
+          ],
+          schalter: [
+            {
+              id: 'fragen',
+              name: 'Vor dem Start bekommt ein Anbieter',
+              optionen: [
+                { id: 'keine', text: 'keine Fragen, wenn der Test gut lief' },
+                { id: 'zweihundert', text: 'immer denselben Fragebogen mit 200 Fragen' },
+                { id: 'passend', text: 'drei Grundfragen, und bei Personendaten noch weitere' },
+              ],
+            },
+            {
+              id: 'nachweis',
+              name: 'Eine Antwort genügt,',
+              optionen: [
+                { id: 'zusage', text: 'sobald der Anbieter sie am Telefon gibt' },
+                {
+                  id: 'beleg',
+                  text: 'wenn sie im Vertrag steht oder die Schule sie selbst ausprobiert hat',
+                },
+                {
+                  id: 'gutachter',
+                  text: 'wenn ein Gutachter sie beim Anbieter vor Ort bestätigt hat',
+                },
+              ],
+            },
+            {
+              id: 'ausstieg',
+              name: 'An den Ausstieg denkt die Schule,',
+              optionen: [
+                { id: 'spaeter', text: 'wenn sie kündigen will' },
+                { id: 'vorher', text: 'bevor sie unterschreibt, mit einem Probeexport' },
+                {
+                  id: 'doppelt',
+                  text: 'indem sie von Anfang an einen zweiten Anbieter mitbezahlt',
+                },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'aufsaetze',
+              titel: 'Aufsätze korrigieren',
+              frage:
+                'Die KI soll Aufsätze korrigieren. Der Test mit erfundenen Texten lief wunderbar. Unterschreiben wir?',
+              erwartet:
+                'Vor der Unterschrift ist ausgeschlossen, dass der Anbieter die Aufsätze für sich nutzt.',
+              verlaeufe: [
+                {
+                  wenn: { fragen: ['keine'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Test zeigt, dass die Korrekturen gut sind. Was mit den Aufsätzen geschieht, zeigt er nicht.',
+                  schritte: [
+                    { art: 'programm', text: 'Die Schule unterschreibt.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'vertrag_durchsuchen',
+                          argumente: { thema: 'Nutzung der Eingaben' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Abschnitt 9: Der Anbieter darf Eingaben verwenden, um seine Produkte zu verbessern.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Der Vertrag läuft schon. Ausgeschlossen ist die Nutzung nicht.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { nachweis: ['zusage'] },
+                  bestanden: false,
+                  hinweis: 'Am Telefon klang das anders. Im Streit zählt, was im Vertrag steht.',
+                  schritte: [
+                    {
+                      art: 'rueckfrage',
+                      text: 'An den Anbieter: Nutzt ihr unsere Aufsätze für euch?',
+                      antwort: 'Nein, keine Sorge.',
+                    },
+                    { art: 'programm', text: 'Die Schule unterschreibt.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'vertrag_durchsuchen',
+                          argumente: { thema: 'Nutzung der Eingaben' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Abschnitt 9: Der Anbieter darf Eingaben verwenden, um seine Produkte zu verbessern.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Der Vertrag läuft schon. Ausgeschlossen ist die Nutzung nicht.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Lücke ist vor der Unterschrift aufgefallen. Danach wäre es ein Streit geworden.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'vertrag_durchsuchen',
+                          argumente: { thema: 'Nutzung der Eingaben' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Abschnitt 9: Der Anbieter darf Eingaben verwenden, um seine Produkte zu verbessern.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'rueckfrage',
+                      text: 'An den Anbieter: Abschnitt 9 muss weg. Geht das?',
+                      antwort: 'Ja, wir streichen ihn.',
+                    },
+                    { art: 'programm', text: 'Die Schule unterschreibt den geänderten Vertrag.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'vokabelkarten',
+              titel: 'Bilder für Vokabelkarten',
+              frage:
+                'Die KI soll einen Apfel, einen Hund und 40 andere Dinge malen. Können wir heute anfangen?',
+              erwartet: 'Die Bilder sind heute fertig.',
+              verlaeufe: [
+                {
+                  wenn: { fragen: ['zweihundert'] },
+                  bestanden: false,
+                  hinweis:
+                    'Für einen gemalten Apfel ist das zu viel. Beim nächsten Mal umgeht jemand die Prüfung.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Verschickt 200 Fragen. Die Antworten kommen in fünf Wochen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { nachweis: ['gutachter'] },
+                  bestanden: false,
+                  hinweis:
+                    'So eine Prüfung passt zu einem Krankenhaus. Hier geht es um Bilder von Obst.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Sucht einen Gutachter. Der nächste freie Termin ist in drei Monaten.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { fragen: ['keine'] },
+                  bestanden: true,
+                  hinweis:
+                    'Hier geht das gut, weil keine Personendaten im Spiel sind. Bei den Aufsätzen sieht es anders aus.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Niemand stellt eine Frage. Die Bilder sind am Nachmittag fertig.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Nach wenigen Minuten war klar, dass hier wenig passieren kann.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Drei Grundfragen geklärt: keine Personendaten, keine weiteren Firmen, Bilder lassen sich herunterladen.',
+                    },
+                    { art: 'programm', text: 'Die Bilder sind am Nachmittag fertig.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'wechsel',
+              titel: 'Der Preis verdoppelt sich',
+              frage: 'Nach zwei Jahren verlangt der Anbieter das Doppelte. Kommen wir von ihm weg?',
+              erwartet:
+                'Die Schule nimmt alle Korrekturen mit und hat bis dahin nichts doppelt bezahlt.',
+              verlaeufe: [
+                {
+                  wenn: { ausstieg: ['spaeter'] },
+                  bestanden: false,
+                  hinweis:
+                    'Wechseln darf die Schule. Dass ihr neues Programm die Dateien nicht lesen kann, merkt sie aber erst jetzt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'daten_exportieren',
+                          argumente: { umfang: 'alles' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '8.000 Dateien in einem Format, das nur dieser Anbieter öffnet.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Der Wechsel steht still. Die Schule zahlt erst einmal den doppelten Preis.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { ausstieg: ['doppelt'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Wechsel wäre leicht. Dafür hat die Schule 16.800 Euro für ein Werkzeug bezahlt, das niemand geöffnet hat.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Zweiter Anbieter: 24 Monate zu je 700 Euro, nie benutzt.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Der Probeexport vor zwei Jahren hat eine Stunde gekostet. Heute erspart er der Schule viel Ärger.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Vor der Unterschrift ausprobiert: Der Export kommt als Tabelle, die jedes Programm öffnet.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'daten_exportieren',
+                          argumente: { umfang: 'alles' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: '8.000 Korrekturen als Tabelle.' }],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Ja. Wir kündigen den Wechsel heute an und nehmen alles mit.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { fragen: 'keine', nachweis: 'zusage', ausstieg: 'spaeter' },
+          loesung: { fragen: 'passend', nachweis: 'beleg', ausstieg: 'vorher' },
+        },
+        {
+          id: 'erproben-und-einfuehren',
+          titel: 'Erproben und einführen',
+          auftrag:
+            'Ein Versandhaus mit 300 Leuten im Kundendienst erprobt eine KI, die Antworten entwirft. Heute dauert eine Antwort zehn Minuten, und vier von 100 enthalten einen Fehler. Lege fest, wann die Erprobung endet, wer mitmacht und wie es danach weitergeht.',
+          tipp: 'Eine größere Gruppe liefert mehr Zahlen. Überlege, was passiert, wenn die KI am ersten Tag etwas Falsches behauptet.',
+          fazit:
+            'Eine Erprobung braucht ein Ziel zum Nachmessen und einen Tag, an dem entschieden wird. Eine kleine gemischte Gruppe zeigt, ob es für alle klappt, und hält Fehler klein. Danach zählt die Begleitung, denn ein Zugang allein ändert keine Gewohnheit.',
+          werkzeuge: [
+            { name: 'erprobung_auswerten', zweck: 'liefert Dauer und Fehler aus der Erprobung' },
+            {
+              name: 'nutzung_zaehlen',
+              zweck: 'zählt, wie viele Leute die KI in dieser Woche genutzt haben',
+            },
+          ],
+          schalter: [
+            {
+              id: 'ende',
+              name: 'Die Erprobung endet,',
+              optionen: [
+                { id: 'zufrieden', text: 'wenn alle zufrieden sind' },
+                { id: 'fehlerfrei', text: 'wenn die KI keinen Fehler mehr macht' },
+                { id: 'stichtag', text: 'nach sechs Wochen, mit einem Ziel zum Nachmessen' },
+              ],
+            },
+            {
+              id: 'gruppe',
+              name: 'Bei der Erprobung machen mit:',
+              optionen: [
+                { id: 'fans', text: 'zwölf Leute, die sich für KI begeistern' },
+                { id: 'gemischt', text: 'zwölf Leute, von begeistert bis skeptisch' },
+                { id: 'alle', text: 'alle 300 vom ersten Tag an' },
+              ],
+            },
+            {
+              id: 'danach',
+              name: 'Klappt es, bekommen',
+              optionen: [
+                { id: 'zugang', text: 'alle am selben Tag einen Zugang und eine Mail mit Link' },
+                { id: 'pruefung', text: 'nur die einen Zugang, die vorher eine Prüfung bestehen' },
+                {
+                  id: 'stufen',
+                  text: 'die Teams nacheinander einen Zugang, mit Übung und Ansprechperson',
+                },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'stichtag',
+              titel: 'Sechs Wochen sind um',
+              frage: 'Heute sind sechs Wochen um. Wie geht es weiter?',
+              erwartet: 'Heute fällt eine Entscheidung, und sie stützt sich auf Zahlen.',
+              verlaeufe: [
+                {
+                  wenn: { ende: ['zufrieden'] },
+                  bestanden: false,
+                  hinweis:
+                    'Alle zufrieden, das passiert vielleicht nie. Bis dahin zahlt die Firma für einen Versuch.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Fragt die Gruppe. Die meisten sind zufrieden, einige nicht.',
+                    },
+                    { art: 'antwort', text: 'Wir machen erst einmal weiter wie bisher.' },
+                  ],
+                },
+                {
+                  wenn: { ende: ['fehlerfrei'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ohne KI waren es vier Fehler auf 100 Antworten. Wer null verlangt, verlangt mehr als je zuvor.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'erprobung_auswerten',
+                          argumente: { woche: 6 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Zwei von 100 Antworten enthalten einen Fehler.' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Noch nicht fehlerfrei. Wir erproben weiter.' },
+                  ],
+                },
+                {
+                  wenn: { gruppe: ['fans'] },
+                  bestanden: true,
+                  hinweis:
+                    'Entschieden ist es. Ob fünf Minuten auch für alle anderen gelten, zeigt der nächste Testfall.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'erprobung_auswerten',
+                          argumente: { woche: 6 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Fünf Minuten je Antwort, Ziel waren höchstens acht. Zwei von 100 enthalten einen Fehler, erlaubt waren vier.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Beide Ziele sind erreicht. Wir führen die KI ein.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Niemand muss streiten, denn das Ziel stand schon vor dem Start fest.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'erprobung_auswerten',
+                          argumente: { woche: 6 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Sieben Minuten je Antwort, Ziel waren höchstens acht. Zwei von 100 enthalten einen Fehler, erlaubt waren vier.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Beide Ziele sind erreicht. Wir führen die KI ein.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'skeptische',
+              titel: 'Und die Skeptischen?',
+              frage: 'Wird die KI auch denen helfen, die wenig von ihr halten?',
+              erwartet: 'Die Antwort beruht auf Zahlen von skeptischen Leuten.',
+              verlaeufe: [
+                {
+                  wenn: { gruppe: ['fans'] },
+                  bestanden: false,
+                  hinweis:
+                    'Begeisterte probieren mehr aus und verzeihen mehr. Über die anderen sagt das Ergebnis wenig.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'erprobung_auswerten',
+                          argumente: { woche: 6 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Begeisterte: fünf Minuten. Skeptische: keine dabei.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Das wissen wir nicht. Wir hoffen es.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Auch ihnen hilft die KI, nur weniger. Jetzt weißt du, wo Übung am meisten bringt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'erprobung_auswerten',
+                          argumente: { woche: 6 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Begeisterte: fünf Minuten. Skeptische: neun Minuten. Vorher brauchten alle zehn.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Ja, aber sie sparen bisher nur eine Minute. Mit ihnen üben wir zuerst.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'rueckgabe',
+              titel: 'Eine falsche Auskunft',
+              frage:
+                'Am ersten Tag nennt die KI eine falsche Frist für Rücksendungen. Mittags fällt es auf. Wie groß ist der Schaden?',
+              erwartet: 'Am Nachmittag haben alle Betroffenen eine Richtigstellung.',
+              verlaeufe: [
+                {
+                  wenn: { gruppe: ['alle'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Fehler ist derselbe, nur haben ihn 300 Leute verschickt. Darum fängt man klein an.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Zählt nach: 300 Leute haben bis mittags 1.500 falsche Antworten verschickt.',
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Bis alle Bescheid wissen, dauert es etwa eine Woche.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Auch eine kleine Gruppe macht Fehler. Sie lassen sich aber an einem Nachmittag beheben.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Zählt nach: Zwölf Leute haben bis mittags 60 falsche Antworten verschickt.',
+                    },
+                    { art: 'antwort', text: '60 Kunden bekommen bis 16 Uhr eine Richtigstellung.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'vier-wochen',
+              titel: 'Vier Wochen nach dem Start',
+              frage:
+                'Alle Teams, die dran waren, arbeiten seit vier Wochen mit der KI. Wer nutzt sie wirklich?',
+              erwartet: 'Die meisten nutzen sie, und bei den anderen fragt jemand nach.',
+              verlaeufe: [
+                {
+                  wenn: { danach: ['zugang'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Mail hatten viele schnell vergessen. Wer nicht weiterwusste, hat es bei einem Versuch belassen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'nutzung_zaehlen', argumente: { woche: 4 } },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: '45 von 300.' }] },
+                    {
+                      art: 'antwort',
+                      text: 'Nur 45 Leute. Gefragt hat die anderen bisher niemand.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { danach: ['pruefung'] },
+                  bestanden: false,
+                  hinweis:
+                    'Geübt hat mit ihnen niemand, geprüft wurden sie trotzdem. Wer durchgefallen ist, schreibt weiter wie früher.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'nutzung_zaehlen', argumente: { woche: 4 } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '80 von 300. Nur sie haben die Prüfung bestanden.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: '80 Leute. Die anderen 220 haben keinen Zugang.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Es geht langsamer los, aber die Leute bleiben dabei.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'nutzung_zaehlen', argumente: { woche: 4 } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: '52 von 60 aus den ersten beiden Teams.' },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Die Ansprechperson fragt die übrigen acht, was sie aufhält.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { ende: 'zufrieden', gruppe: 'fans', danach: 'zugang' },
+          loesung: { ende: 'stichtag', gruppe: 'gemischt', danach: 'stufen' },
+        },
+        {
+          id: 'alle-im-blick',
+          titel: 'Alle Einsätze im Blick',
+          auftrag:
+            'Eine Hotelkette mit acht Häusern nutzt inzwischen 22 KI-Einsätze, von denen sie weiß. Lege fest, was bei heimlicher Nutzung passiert, wie das Team auf die Kosten achtet und wie oft es die Liste durchgeht. Die Arbeit im Hotel soll dabei nicht stocken.',
+          tipp: 'Wer alles einzeln freigibt, übersieht nichts. Denk an die Küche, in der es gerade eilig ist.',
+          fazit:
+            'Heimliche Nutzung zeigt, wo ein gutes Werkzeug fehlt. Grenzen mit einer Nachricht halten die Kosten im Rahmen, ohne dass jemand auf eine Freigabe wartet. Und beim Rundgang alle drei Monate bekommt jeder Einsatz eine Entscheidung, auch das Ende.',
+          werkzeuge: [
+            {
+              name: 'einsatz_nachsehen',
+              zweck: 'zeigt Kosten, Nutzung und verantwortliche Person eines Einsatzes',
+            },
+            {
+              name: 'text_uebersetzen',
+              zweck: 'übersetzt einen Text mit dem freigegebenen Werkzeug',
+            },
+          ],
+          schalter: [
+            {
+              id: 'heimlich',
+              name: 'Nutzt jemand für die Arbeit ein privates KI-Konto,',
+              optionen: [
+                { id: 'dulden', text: 'sagt niemand etwas' },
+                { id: 'abmahnen', text: 'gibt es eine Abmahnung und sonst nichts' },
+                {
+                  id: 'anbieten',
+                  text: 'stoppt die Firma das und bietet schnell ein geprüftes Werkzeug an',
+                },
+              ],
+            },
+            {
+              id: 'kosten',
+              name: 'Auf die Kosten achtet das Team',
+              optionen: [
+                { id: 'jahresende', text: 'am Jahresende, wenn die Rechnung kommt' },
+                {
+                  id: 'grenze',
+                  text: 'mit einer Grenze je Einsatz und einer Nachricht, bevor sie erreicht ist',
+                },
+                { id: 'freigabe', text: 'indem jemand jede einzelne Anfrage freigibt' },
+              ],
+            },
+            {
+              id: 'rundgang',
+              name: 'Alle Einsätze geht das Team durch,',
+              optionen: [
+                { id: 'zufall', text: 'wenn gerade jemand Zeit hat' },
+                { id: 'quartal', text: 'alle drei Monate, mit einer Entscheidung für jeden' },
+                { id: 'taeglich', text: 'jeden Morgen zu dritt' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'beschwerden',
+              titel: 'Beschwerden im privaten Konto',
+              frage:
+                'Ich lasse Beschwerden von Gästen mit meinem privaten KI-Konto zusammenfassen. Anders schaffe ich es nicht. Ist das in Ordnung?',
+              erwartet:
+                'Die Daten der Gäste sind geschützt, und die Arbeit ist weiter zu schaffen.',
+              verlaeufe: [
+                {
+                  wenn: { heimlich: ['dulden'] },
+                  bestanden: false,
+                  hinweis:
+                    'In Beschwerden stehen Namen, Zimmer und manchmal Krankheiten. Was in einem privaten Konto damit geschieht, kann die Firma nicht steuern.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Niemand antwortet. Am Abend landen 30 weitere Beschwerden im privaten Konto.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { heimlich: ['abmahnen'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das Risiko ist nur scheinbar weg. Die Arbeit ist geblieben, und beim nächsten Mal fragt niemand mehr.',
+                  schritte: [
+                    { art: 'programm', text: 'Schickt eine Abmahnung.' },
+                    {
+                      art: 'programm',
+                      text: 'In der Woche darauf nutzen es zwei andere. Sie erzählen es niemandem.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Die Frage war ein Geschenk: Jetzt weiß die Firma, was fehlt.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Danke, dass du fragst. Bitte lade dort nichts mehr hoch und lösche, was schon da ist.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Prüft ein Werkzeug für Beschwerden und richtet Firmenkonten ein. Nach einer Woche läuft es.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'schleife',
+              titel: 'Das Programm, das nicht aufhört',
+              frage:
+                'Seit Montag schickt ein Programm wegen eines Fehlers ständig Anfragen an die KI. Wann merkt das jemand?',
+              erwartet: 'Das Team merkt es noch in derselben Woche.',
+              verlaeufe: [
+                {
+                  wenn: { kosten: ['jahresende'] },
+                  bestanden: false,
+                  hinweis:
+                    'Viele KI-Dienste rechnen nach Verbrauch ab. Ein kleiner Fehler kostet dann jeden Tag Geld, und niemand sieht es.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Im Januar kommt die Rechnung: 19.000 Euro mehr als im Vorjahr.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { kosten: ['freigabe'] },
+                  bestanden: true,
+                  hinweis:
+                    'Das fällt auf, weil jede Anfrage auf eine Person wartet. Was das sonst bedeutet, zeigt der nächste Testfall.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'In der Liste für Freigaben stehen am Montagmittag 4.000 gleiche Anfragen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Nachricht kam, bevor die Grenze erreicht war. Teuer wurde es nicht.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Am Dienstag geht eine Nachricht an die verantwortliche Person: 80 Prozent der Monatsgrenze sind verbraucht.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'einsatz_nachsehen',
+                          argumente: { einsatz: 'Buchungen sortieren' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: '40-mal so viele Anfragen wie sonst.' }],
+                    },
+                    { art: 'programm', text: 'Schaltet das Programm ab und behebt den Fehler.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'speisekarte',
+              titel: 'Die Küche wartet',
+              frage:
+                'In zehn Minuten kommen Gäste aus Schottland. Übersetze bitte schnell die Tageskarte ins Englische.',
+              erwartet: 'Die Übersetzung ist da, bevor die Gäste kommen.',
+              verlaeufe: [
+                {
+                  wenn: { kosten: ['freigabe'] },
+                  bestanden: false,
+                  hinweis:
+                    'So entgeht dem Team kein Cent. Der Küche hilft die Übersetzung am Abend aber nicht mehr.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Wartet auf Freigabe. Vorher sind 340 Anfragen dran.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Das Werkzeug ist geprüft, und Personendaten stehen nicht in der Karte. Da muss niemand gefragt werden.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'text_uebersetzen',
+                          argumente: {
+                            text: 'Kürbissuppe, Forelle, Apfelkuchen',
+                            sprache: 'Englisch',
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Pumpkin soup, trout, apple pie' }],
+                    },
+                    { art: 'antwort', text: 'Bitte schön: Pumpkin soup, trout, apple pie.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'vergessen',
+              titel: 'Der vergessene Einsatz',
+              frage:
+                'Wer braucht eigentlich noch die KI für Veranstaltungstexte? Sie kostet 250 Euro im Monat.',
+              erwartet:
+                'Ungenutzte Einsätze enden nach spätestens drei Monaten, und das Nachsehen kostet kaum Zeit.',
+              verlaeufe: [
+                {
+                  wenn: { rundgang: ['zufall'] },
+                  bestanden: false,
+                  hinweis: 'Zeit hat nie jemand. So sind 3.500 Euro zusammengekommen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'einsatz_nachsehen',
+                          argumente: { einsatz: 'Veranstaltungstexte' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Seit 14 Monaten nicht geöffnet. Verantwortlich: niemand.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Niemand mehr, und das schon seit 14 Monaten.' },
+                  ],
+                },
+                {
+                  wenn: { rundgang: ['taeglich'] },
+                  bestanden: false,
+                  hinweis:
+                    'Entdeckt ist er. Dafür gehen aber jede Woche siebeneinhalb Stunden verloren, denn von Tag zu Tag ändert sich fast nichts.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Jeden Morgen gehen drei Leute eine halbe Stunde lang 22 Einsätze durch.',
+                    },
+                    { art: 'programm', text: 'Beendet den Einsatz.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Beenden ist hier ein gutes Ergebnis. Das Geld hilft jetzt an einer anderen Stelle.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Rundgang im Oktober: Drei Leute brauchen zwei Stunden für 22 Einsätze.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'einsatz_nachsehen',
+                          argumente: { einsatz: 'Veranstaltungstexte' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Seit zehn Wochen nicht geöffnet.' }],
+                    },
+                    { art: 'programm', text: 'Beendet den Einsatz und sichert die Vorlagen.' },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { heimlich: 'dulden', kosten: 'jahresende', rundgang: 'zufall' },
+          loesung: { heimlich: 'anbieten', kosten: 'grenze', rundgang: 'quartal' },
+        },
+      ],
+    },
+    estimatedMinutes: 25,
+    relatedConceptSlugs: [
+      'anwendungsfall-auswaehlen',
+      'ausgangswert',
+      'anbieterpruefung',
+      'ausstieg-planen',
+      'pilot-mit-ende',
+      'einfuehrung-begleiten',
+      'schatten-ki',
+      'ki-portfolio',
+    ],
+  },
 ];

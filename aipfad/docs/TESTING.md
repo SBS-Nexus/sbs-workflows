@@ -818,3 +818,16 @@ samt Gegenprobe je Schalter und dass in jeder Aufgabe auch eine zu strenge oder 
 Regel scheitert. `tests/integration/governance-labor.test.ts` prüft Seed und Abschluss.
 `e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie die
 anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt gleich.
+
+## Stufe 20 – Enterprise AI
+
+`tests/unit/enterprise-ai-content.test.ts` prüft Stellung im Kurs und in den Pfaden,
+Konzepte und Musterlösungen. Er rechnet jede Zahl aus Rechenaufgaben, ausgearbeiteten
+Beispielen und Labor nach, etwa die Kosten über drei Jahre und die Zeiten der
+Erprobung. Rechtsaussagen dürfen nur in der Lektion zur Anbieterprüfung stehen, dort
+mit Rechtsstand und Kennzeichnung jedes Schritts. Zum Labor prüft er die
+Musterlösungen samt Gegenprobe je Schalter und dass in jeder Aufgabe jede zu strenge
+oder zu teure Wahl auch dann scheitert, wenn alles andere stimmt.
+`tests/integration/enterprise-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie die
+anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt gleich.

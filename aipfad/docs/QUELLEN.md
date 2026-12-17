@@ -287,6 +287,45 @@ Prüfpunkte beim nächsten Termin:
 - EU: Ist die geplante Änderung der DSGVO (COM(2025) 837) beschlossen? Am 17.12.2026 war
   sie es nicht. Betroffen wäre vor allem Art. 22.
 
+## Stufe 20 – Enterprise AI
+
+Einstufung `EVOLVING` für die Lektion „Den Anbieter prüfen, bevor du unterschreibst“,
+Rechtsstand 17.12.2026. Die übrigen Lektionen enthalten keine Rechtsaussagen.
+Informations- und Lerninhalt, keine individuelle Rechtsberatung. Betriebe, Personen,
+Preise und Messwerte in Lektionen und Labor sind erfunden.
+
+| Fakt (steht im Gesetz)                                                                                                                          | Quellen                                                                                                          | Abgerufen  | Nächste Prüfung |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------- | --------------- |
+| Auftragsverarbeiter handeln nur nach Weisung; andere Firmen nur mit Genehmigung; wer Zwecke selbst bestimmt, gilt insoweit als Verantwortlicher | [DSGVO](https://eur-lex.europa.eu/eli/reg/2016/679/oj/deu), Art. 28 Abs. 2, Abs. 3 Buchst. a und Abs. 10         | 17.12.2026 | 17.03.2027      |
+| Übermittlung in Länder außerhalb der EU nur unter zusätzlichen Bedingungen                                                                      | DSGVO, Art. 44 ff.                                                                                               | 17.12.2026 | 17.03.2027      |
+| Wechsel von Cloud-Diensten: Kündigungsfrist höchstens zwei Monate, Übergang höchstens 30 Kalendertage, Daten exportierbar                       | [Datenverordnung (EU) 2023/2854](https://eur-lex.europa.eu/eli/reg/2023/2854/oj/deu), Art. 23 und Art. 25 Abs. 2 | 17.12.2026 | 17.03.2027      |
+| Ab 12.01.2027 keine Entgelte für den Wechsel selbst; Strafen für vorzeitiges Kündigen bleiben möglich                                           | Datenverordnung, Art. 2 Nr. 36, Art. 29 Abs. 1, 2 und 4                                                          | 17.12.2026 | 17.03.2027      |
+| Ausnahmen: weitgehend für einen Kunden gebaute Dienste teilweise, Testversionen für begrenzte Zeit ganz                                         | Datenverordnung, Art. 31 Abs. 1 und 2                                                                            | 17.12.2026 | 17.03.2027      |
+| Die Regeln zum Wechsel gelten auch für Software, die als Dienst angeboten wird                                                                  | Datenverordnung, Erwägungsgrund 81                                                                               | 17.12.2026 | 17.03.2027      |
+
+| Auslegung (Behörden)                                                                                                                                  | Quellen                                                                                                                                                                    | Abgerufen  | Nächste Prüfung |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------- |
+| Firmenkonten und Firmengeräte statt privater Konten; Eingaben nicht für Training und Verlauf nutzen; Dienste ohne Training mit den Eingaben vorziehen | [DSK, Orientierungshilfe KI und Datenschutz](https://datenschutzkonferenz-online.de/media/oh/20240506_DSK_Orientierungshilfe_KI_und_Datenschutz.pdf), Nr. 1.9, 2.4 und 2.5 | 17.12.2026 | 17.03.2027      |
+
+| Empfehlung (Leitfäden, keine Pflicht)                                                                                                                            | Quellen                                                                                                                                                                                                 | Abgerufen  | Nächste Prüfung |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------- |
+| Mit dem Bedarf anfangen, nicht mit der Technik; Ausgangswerte messen; fertig kaufen oder bauen abwägen; versteckte Kosten und Abhängigkeit vom Anbieter bedenken | [UK Government, AI Playbook](https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government/artificial-intelligence-playbook-for-the-uk-government-html)                                  | 17.12.2026 | 17.03.2027      |
+| Ausgangswert vor dem Start, zuerst klein testen; Ergebnisse aus kleinen Tests gelten nicht von selbst im Großen                                                  | [UK Government, Magenta Book, Bewertung von KI-Einsätzen](https://www.gov.uk/government/publications/the-magenta-book/guidance-on-the-impact-evaluation-of-ai-interventions-html), Abschnitte 2.3 und 3 | 17.12.2026 | 17.03.2027      |
+| Verzeichnis aller KI-Systeme, geordnetes Abschalten, Nutzen und Kosten auch ohne Geldwert, Risiken durch Dritte                                                  | [NIST AI RMF, Core](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/), Govern 1.6, 1.7 und 6, Map 3.1 und 3.2, Manage 2.4                                                                        | 17.12.2026 | 17.03.2027      |
+| Unverbindliche Musterklauseln der Kommission, auch für Anbieterwechsel und Ausstieg                                                                              | [Empfehlung (EU) 2026/2394](https://eur-lex.europa.eu/eli/reco/2026/2394/oj/deu), Amtsblatt vom 06.11.2026                                                                                              | 17.12.2026 | 17.03.2027      |
+
+Die Lektionen nennen keine Zahlen darüber, wie oft KI-Projekte scheitern oder was sie
+im Durchschnitt bringen. Zu den Prüfberichten von Anbietern sagt die Lektion nur, dass
+ein aktueller Bericht besser ist als ein Siegel; einzelne Prüfstandards nennt sie nicht.
+
+Prüfpunkte beim nächsten Termin:
+
+- EU: Ist die geplante Änderung von Datenverordnung und DSGVO (COM(2025) 837,
+  Verfahren 2025/0360(COD)) beschlossen? Am 17.12.2026 wartete sie auf die Entscheidung
+  des Ausschusses.
+- EU: Gelten die Regeln zum Wechsel weiter für Software, die als Dienst angeboten wird,
+  und bleibt es beim Wegfall der Entgelte?
+
 ## LP-12 – KI verantwortungsvoll einsetzen
 
 Erste Governance-Inhalte. Einstufung `EVOLVING`: Bei jeder Änderung der

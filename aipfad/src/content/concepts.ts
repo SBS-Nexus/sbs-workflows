@@ -978,6 +978,86 @@ export const concepts: ConceptDraft[] = [
     difficulty: 2,
     prerequisiteSlugs: ['ki-verzeichnis', 'wirksame-aufsicht'],
   },
+  {
+    slug: 'anwendungsfall-auswaehlen',
+    name: 'Den richtigen Einsatz auswählen',
+    description:
+      'Eine KI-Idee vom Problem her beurteilen und nicht vom Werkzeug. Verglichen werden Nutzen, Aufwand und das, was bei einem Fehler passiert. Für den Anfang passt eine häufige Aufgabe, bei der Fehler schnell auffallen. Manchmal zeigt der Vergleich, dass es ohne KI einfacher geht.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-faehigkeiten-und-grenzen', 'ki-verzeichnis'],
+  },
+  {
+    slug: 'ausgangswert',
+    name: 'Ausgangswert',
+    description:
+      'Die Messung vor dem Start: Wie oft kommt eine Aufgabe vor, wie lange dauert sie, und wie viele Fehler gibt es heute? Erst der Vergleich mit diesem Stand zeigt, ob die KI etwas verbessert hat.',
+    difficulty: 1,
+    prerequisiteSlugs: ['anwendungsfall-auswaehlen'],
+  },
+  {
+    slug: 'kaufen-oder-bauen',
+    name: 'Kaufen, anpassen oder bauen',
+    description:
+      'Drei Wege zu einer KI-Lösung. Fertig kaufen passt zu Aufgaben, die alle haben. Anpassen passt, wenn eigene Begriffe oder Unterlagen dazugehören. Selbst bauen lohnt sich vor allem bei etwas, das die Firma von anderen unterscheidet.',
+    difficulty: 2,
+    prerequisiteSlugs: ['anwendungsfall-auswaehlen'],
+  },
+  {
+    slug: 'gesamtkosten',
+    name: 'Gesamtkosten',
+    description:
+      'Alles, was eine Lösung über mehrere Jahre kostet. Zum Preis kommen Einrichtung, Schulung, Verbrauch, Pflege, die Zeit zum Prüfen und der Ausstieg. Der Vergleich über etwa drei Jahre fällt oft anders aus als der Vergleich der Angebote.',
+    difficulty: 2,
+    prerequisiteSlugs: ['kaufen-oder-bauen'],
+  },
+  {
+    slug: 'anbieterpruefung',
+    name: 'Den Anbieter prüfen',
+    description:
+      'Vor der Unterschrift klären, was ein Anbieter mit den Daten tut, welche anderen Firmen mitarbeiten und wie man wieder herauskommt. Die Tiefe richtet sich nach dem Einsatz. Nachweise und Vertragsstellen zählen mehr als Versprechen.',
+    difficulty: 2,
+    prerequisiteSlugs: ['beteiligung-vor-dem-start', 'vertrauliche-eingaben'],
+  },
+  {
+    slug: 'ausstieg-planen',
+    name: 'Den Ausstieg planen',
+    description:
+      'Schon vor dem Einstieg dafür sorgen, dass eine Firma den Anbieter wechseln kann. Dazu gehört, den Export der eigenen Daten einmal auszuprobieren. Für viele Cloud-Dienste in der EU regelt die Datenverordnung (Data Act) Fristen und Kosten des Wechsels.',
+    difficulty: 3,
+    prerequisiteSlugs: ['anbieterpruefung'],
+  },
+  {
+    slug: 'pilot-mit-ende',
+    name: 'Erprobung mit Enddatum',
+    description:
+      'Ein Versuch mit wenigen Leuten, einem messbaren Ziel, einem Grund zum Abbrechen und einem Tag, an dem entschieden wird. Die Gruppe ist gemischt, denn Begeisterte allein liefern ein zu schönes Ergebnis.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ausgangswert'],
+  },
+  {
+    slug: 'einfuehrung-begleiten',
+    name: 'Die Einführung begleiten',
+    description:
+      'Ein neues Werkzeug in Stufen einführen, statt nur Zugänge zu verteilen. Die Leute üben an eigenen Aufgaben, haben eine Ansprechperson und werden nach einigen Wochen gefragt, was sie noch aufhält.',
+    difficulty: 2,
+    prerequisiteSlugs: ['pilot-mit-ende', 'ki-kompetenz'],
+  },
+  {
+    slug: 'schatten-ki',
+    name: 'Schatten-KI',
+    description:
+      'KI, die Beschäftigte ohne Wissen der Firma nutzen, oft über private Konten. Meist fehlt ein erlaubtes Werkzeug für eine echte Aufgabe. Ein Verbot allein macht die Nutzung nur unsichtbar. Es hilft ein guter erlaubter Weg und danach eine klare Regel.',
+    difficulty: 2,
+    prerequisiteSlugs: ['ki-verzeichnis', 'vertrauliche-eingaben'],
+  },
+  {
+    slug: 'ki-portfolio',
+    name: 'Alle Einsätze gemeinsam steuern',
+    description:
+      'Alle KI-Einsätze einer Firma in festem Abstand vergleichen: Kosten, Nutzen und wer sich kümmert. Für jeden fällt eine Entscheidung. Er wird ausgebaut, bleibt so, wird geändert oder endet. Was er früher gekostet hat, spielt dabei keine Rolle.',
+    difficulty: 3,
+    prerequisiteSlugs: ['gesamtkosten', 'governance-im-betrieb'],
+  },
 
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {

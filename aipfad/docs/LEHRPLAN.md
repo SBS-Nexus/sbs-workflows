@@ -43,7 +43,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | 17 — DACH AI-Governance               | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 17"), mit eigenem Governance-Labor. Rechtsstand 17.12.2026, nächste Prüfung 17.03.2027.                                                                                          |
 | 18 — Production AI/LLMOps             | Baut auf einem funktionierenden AI-Gateway auf (siehe unten).                                                                                                                                                                           |
 | 19 — Advanced                         | Ausdrücklich optional, kein Anfänger-Kern.                                                                                                                                                                                              |
-| 20 — Enterprise AI                    | Baut auf Governance (17) auf.                                                                                                                                                                                                           |
+| 20 — Enterprise AI                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 20"), mit eigenem Enterprise-Labor. Rechtsstand des Abschnitts zum Anbieter 17.12.2026, nächste Prüfung 17.03.2027.                                                              |
 | Organisationen/Kohorten               | Bewusst gestaffelt: ohne Unternehmenseinsatz gibt es nichts zu verwalten. Siehe `docs/ENTERPRISE-ROADMAP.md` (E08, E08B, E11A–C).                                                                                                       |
 | Live-AI-Gateway/Playground            | Bewusst kein Live-Aufruf in Runde 1 (siehe `docs/CONTENT-POLICY.md`) — vermeidet Kosten, Secrets und Datenübertragung, bis eine dedizierte Gateway-Architektur (Provider-Abstraktion, Rate-Limits, Kostenbudget, Einwilligung) ansteht. |
 | Vollständiges Admin-Content-Studio    | Nur Lesebereich/Validator vorbereitet (`domain/content/schema.ts#validateCourseGraph`); Bearbeitungsformulare sind ein späterer Schritt.                                                                                                |
@@ -460,6 +460,46 @@ Keine Pflichten für Anbieter im Einzelnen, keine Vorlagen für Verträge oder
 Folgenabschätzungen, keine Branchenregeln (Banken, Medizin, öffentlicher Dienst) und kein
 Landesrecht. Das österreichische Durchführungsgesetz und die Schweizer Vorlage sind erst
 angekündigt; die Lektionen nennen sie nur mit diesem Stand.
+
+## Stand der Umsetzung: Stufe 20 (Enterprise AI)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht hinter
+„KI-Governance“ und setzt nur dieses Modul voraus. Begriffe aus den technischen Modulen
+kommen nicht vor. Deshalb steht es in denselben Pfaden wie „KI-Governance“, auch im
+kurzen Pfad für Entscheider:innen, der damit von fünf auf sechs Module wächst.
+
+1. **Den richtigen Anfang wählen** — vom Problem her denken, Nutzen, Aufwand und Risiko
+   zusammen vergleichen, prüfen, ob es ohne KI einfacher geht, vorher messen.
+2. **Kaufen, anpassen oder selbst bauen?** — drei Wege, Gesamtkosten über drei Jahre
+   samt Arbeitszeit, Verbrauch und Ausstieg.
+3. **Den Anbieter prüfen, bevor du unterschreibst** — Nutzung der Daten, beteiligte
+   Firmen, Nachweise statt Versprechen, den Ausstieg vor dem Einstieg ausprobieren.
+4. **Klein erproben, dann für alle** — Ziel, Abbruchgrund und Stichtag vor dem Start,
+   eine gemischte Gruppe, Einführung in Stufen mit Übung.
+5. **Viele Einsätze im Blick behalten** — Schatten-KI mit einem besseren erlaubten Weg
+   beantworten, Kosten je Einsatz, ein fester Rundgang, auch Beenden als Ergebnis.
+
+Rechtliche Aussagen stehen nur in Lektion 3. Dort trägt jeder Schritt des
+ausgearbeiteten Beispiels „Fakt“, „Auslegung“ oder „Empfehlung“, und die Lektion nennt
+den Rechtsstand. Lektion 3 setzt auf „Vor dem Start die Richtigen fragen“ aus Stufe 17
+auf und wiederholt den Vertrag nach Art. 28 DSGVO nicht. Zehn neue Konzepte, von
+`anwendungsfall-auswaehlen` bis `ki-portfolio`. Alle Betriebe und Zahlen sind erfunden;
+Unit-Tests rechnen jede Zahl nach.
+
+Dazu das **Enterprise-Labor** (`enterprise-labor`): vier Aufgaben zu Auswahl,
+Anbieterprüfung, Erprobung und Steuerung vieler Einsätze. In jeder scheitert neben der
+zu lockeren auch eine zu strenge oder zu teure Wahl. Es besteht nur aus neuen Daten für
+die Technik des Werkzeug-Labors. Es braucht keine Migration, und die Fassung davor kann
+die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Keine Vorlagen für Ausschreibungen, Verträge oder Business Cases, keine Vergabe im
+öffentlichen Dienst, keine Bilanzierung von Software und keine Preise echter Anbieter.
+Wie viel KI-Projekte im Durchschnitt bringen oder wie oft sie scheitern, steht bewusst
+nicht in den Lektionen: Dafür gibt es keine belastbaren Zahlen, die für jeden Betrieb
+gelten. Die Aufsicht über KI im laufenden Betrieb (Kosten je Anfrage, Ausfälle,
+Modellwechsel) gehört zu Stufe 18.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 

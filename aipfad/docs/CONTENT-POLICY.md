@@ -177,6 +177,27 @@ vorgegebene Abläufe, kein Modell, keine Verbindung. Weder Anbieter noch Modelle
 Produkte kommen vor; ein Unit-Test prüft die Namen, den Rechtsstand und die drei
 Kennzeichnungen (`tests/unit/ki-governance-content.test.ts`).
 
+## Stufe 20 – Einkauf und Einführung ohne Werbung und ohne erfundene Erfolge
+
+Für das Modul Enterprise AI gilt zusätzlich:
+
+- Rechtliche Aussagen stehen nur in der Lektion zur Anbieterprüfung. Dort gelten die
+  Regeln von Stufe 17: Kennzeichnung als Fakt, Auslegung oder Empfehlung, Fundstelle,
+  Rechtsstand. Ein Unit-Test prüft, dass keine andere Lektion und nicht das Labor
+  Artikel oder Gesetze nennt.
+- Keine Zahlen über Erfolg oder Scheitern von KI-Projekten im Allgemeinen. Jede Zahl
+  gehört zu einem erfundenen Betrieb und geht rechnerisch auf; Unit-Tests rechnen sie
+  nach.
+- Keine Empfehlung für einen bestimmten Anbieter, keine echten Preise. Ob Kaufen oder
+  Bauen besser ist, entscheidet in jeder Aufgabe der Fall, nicht eine Grundhaltung.
+- Wer heimlich KI nutzt, wird nicht als Täter dargestellt. Die Aufgaben zeigen, dass
+  das Risiko sofort endet und die Firma den Bedarf ernst nimmt.
+
+Für das Enterprise-Labor gilt dasselbe wie für die anderen Labore dieser Technik:
+vorgegebene Abläufe, kein Modell, keine Verbindung. Weder Anbieter noch Modelle noch
+Produkte kommen vor; ein Unit-Test prüft die Namen
+(`tests/unit/enterprise-ai-content.test.ts`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

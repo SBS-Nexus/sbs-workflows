@@ -1,14 +1,15 @@
 /**
  * Ablauf der Werkzeugschleife für das Werkzeug-Labor (Stufe 8, Praxisteil), das
  * Agenten-Labor (Stufe 11), das MCP-Labor (Stufe 12), das Mess-Labor (Stufe 15),
- * das Sicherheits-Labor (Stufe 16) und das Governance-Labor (Stufe 17).
+ * das Sicherheits-Labor (Stufe 16), das Governance-Labor (Stufe 17) und das
+ * Enterprise-Labor (Stufe 20).
  *
  * Reine Auswahl: gleiche Einstellungen, gleicher Verlauf. Es antwortet KEIN
  * Sprachmodell, kein Werkzeug läuft, und nichts verlässt den Browser. Die
  * Verläufe sind redaktionell vorgegeben. Nachgebildet ist, was mehrere Anbieter
  * übereinstimmend dokumentieren: Aufruf mit Kennung, Ergebnis zu jeder Kennung,
  * jede Runde eine eigene Anfrage (docs/QUELLEN.md, Stufe 8, Praxisteil,
- * sowie Stufen 11, 12, 15, 16 und 17).
+ * sowie Stufen 11, 12, 15, 16, 17 und 20).
  */
 
 export interface Werkzeugaufruf {
