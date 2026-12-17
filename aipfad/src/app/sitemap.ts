@@ -7,6 +7,11 @@ import { absoluteUrl } from '@/server/site';
  * einbetoniert. Enthält nur öffentlich sinnvolle Adressen; die
  * Lernbibliothek ist – anders als bei PythonPfad – ohne Anmeldung lesbar
  * und gehört deshalb mit hinein (siehe robots.ts).
+ *
+ * Anmelden und Registrieren stehen nicht darin. Beide leiten seit dem
+ * gemeinsamen Konto mit 307 zur Anmeldung im Hub weiter (`/auth/anmelden`),
+ * und ein Verzeichniseintrag, der weiterleitet, ist genau der Fehler, vor dem
+ * dieser Kommentar warnt. Gefunden von `pruefe-auslieferung.mts` (SQLPfad).
  */
 export const dynamic = 'force-dynamic';
 
@@ -40,17 +45,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.5,
     },
     { url: absoluteUrl('/setup'), lastModified: jetzt, changeFrequency: 'monthly', priority: 0.5 },
-    {
-      url: absoluteUrl('/registrieren'),
-      lastModified: jetzt,
-      changeFrequency: 'yearly',
-      priority: 0.6,
-    },
-    {
-      url: absoluteUrl('/anmelden'),
-      lastModified: jetzt,
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
   ];
 }

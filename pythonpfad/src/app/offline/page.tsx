@@ -36,9 +36,9 @@ export default function OfflinePage(): React.ReactElement {
 
         <h2 className="mt-4 text-base font-semibold">Warum wird nichts zwischengespeichert?</h2>
         <p className="mt-1 text-[0.9375rem]">
-          Deine Lernseiten enthalten deinen Fortschritt, deinen Namen und deine Kohorten. Solche
-          Daten legen wir absichtlich nicht im Browser-Cache ab – dort blieben sie auch nach dem
-          Abmelden und auf geteilten Geräten liegen.
+          Deine Lernseiten enthalten deinen Fortschritt und deinen Namen. Solche Daten legen wir
+          absichtlich nicht im Browser-Cache ab – dort blieben sie auch nach dem Abmelden und auf
+          geteilten Geräten liegen.
         </p>
 
         <h2 className="mt-4 text-base font-semibold">Was trotzdem funktioniert</h2>

@@ -49,6 +49,12 @@ export interface RetentionRule {
   cutoffAt(now: Date, retentionDays: number): Date;
   /** Wie viele Zeilen wären betroffen? Verändert nichts. */
   countCandidates(cutoff: Date): Promise<number>;
+  /**
+   * Wie viele Zeilen hat die Datenart insgesamt? Grundlage der
+   * Sicherheitsbremse (`limit.ts`). Pflicht, damit keine Regel ohne Bremse
+   * angemeldet werden kann.
+   */
+  countTotal(): Promise<number>;
   /** Löscht die betroffenen Zeilen und meldet, wie viele es waren. */
   deleteCandidates(cutoff: Date): Promise<number>;
 }
@@ -61,7 +67,15 @@ export interface RetentionRuleResult {
   /** Fehlt, wenn die Regel abgeschaltet war oder scheiterte. */
   cutoff?: string;
   candidateCount: number;
+  /** Zeilen der Datenart insgesamt; 0, wenn es nicht bis zum Zählen kam. */
+  totalCount: number;
   deletedCount: number;
+  /**
+   * Die Menge liegt über der Sicherheitsbremse und ist nicht bestätigt. Im
+   * Ernstfall wurde deshalb nichts gelöscht; im Trockenlauf ist es die
+   * Ankündigung, dass der Ernstfall hier anhielte.
+   */
+  confirmationRequired: boolean;
   durationMs: number;
   /**
    * Nur die Fehlerart, nie die Meldung. Eine Datenbankmeldung kann

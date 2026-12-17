@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import localFont from 'next/font/local';
 import './globals.css';
 import { getCurrentUser } from '@/server/auth/session';
 import { BRAND } from '@/lib/brand';
 import { siteUrl } from '@/server/site';
+import { NONCE_HEADER } from '@/server/security/csp';
 import { LearningPlatformBar } from '@/components/app/learning-platform-bar';
+import { LearningLegalFooter } from '@/components/app/learning-legal-footer';
 
 /*
  * Schriften. IBM Plex wird selbst ausgeliefert statt über ein Schriftennetz:
@@ -65,7 +68,11 @@ export const viewport: Viewport = {
   ],
 };
 
-/** Setzt Farbschema, bevor React hydratisiert – sonst blitzt kurz das falsche Schema auf. */
+/**
+ * Setzt Farbschema, bevor React hydratisiert – sonst blitzt kurz das falsche
+ * Schema auf. Läuft nur mit dem Nonce der Anfrage (E05D): Die CSP erlaubt
+ * kein Inline-Skript ohne ihn.
+ */
 const themeScript = `
 (function () {
   try {
@@ -86,6 +93,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }): Promise<React.ReactElement> {
   const user = await getCurrentUser();
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
 
   return (
     <html
@@ -97,7 +105,7 @@ export default async function RootLayout({
       className={`${plexSans.variable} ${plexMono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
         <a href="#hauptinhalt" className="skip-link">
@@ -105,6 +113,7 @@ export default async function RootLayout({
         </a>
         <LearningPlatformBar app="ai" />
         {children}
+        <LearningLegalFooter app="ai" />
       </body>
     </html>
   );

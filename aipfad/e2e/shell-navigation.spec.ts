@@ -6,6 +6,7 @@ import {
   erwarteBrauchbarenFokus,
   erwarteKeineSchwerenAxeBefunde,
   erwarteMenueImBild,
+  erwarteAnderePfade,
   erwartePlattformleiste,
   erwarteSichtbarenFokus,
   erwarteWirklichSichtbar,
@@ -15,6 +16,7 @@ import {
   sichtbareHauptnavigation,
   stil,
   tabBis,
+  uebergaengeAbwarten,
 } from './shell-pruefung';
 
 /**
@@ -31,7 +33,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 const LANGER_NAME = 'Maximiliane-Alexandra von Testhausen-Langenberg';
 const VERTRAG = ['Überblick', 'Lernen', 'Labs', 'Wiederholen', 'Fortschritt'];
-const MEHR = ['Wissenslandkarte', 'Nachschlagen', 'Glossar', 'Setup'];
+const MEHR = ['Wissenslandkarte', 'Nachschlagen', 'Glossar', 'Setup', 'Profil'];
 const BREITEN = [375, 639, 640, 700, 900, 1279, 1280];
 const SHOTS = 'test-results/screenshots';
 
@@ -74,6 +76,7 @@ test('Vertrag auf jeder Breite: gleiche Bereiche, „Mehr" und Abmelden erreichb
         'page',
       );
       await erwartePlattformleiste(page);
+      await erwarteAnderePfade(page, 'ai');
 
       const knopf = mehr(page);
       await expect(knopf).toHaveCount(1);
@@ -125,7 +128,21 @@ test('„Mehr"-Ziel öffnen: Wissenslandkarte auf Desktop und Telefon', async ({
  * (sm 640, xl 1280) schließt es, der Fokus bleibt brauchbar; innerhalb eines
  * Breakpoints bleibt es offen und wird neu ausgerichtet. Vorher blieb es nach
  * 1280 → 640 und 700 → 640 rechtsbündig offen und ragte links aus dem Bild.
+ *
+ * Der Browser löst `resize` erst im nächsten Rendering-Schritt aus, nicht
+ * schon, wenn `setViewportSize` zurückkehrt. Gemessen wird deshalb erst nach
+ * diesem Schritt (`nachDemNaechstenBild`); vorher zeigte die Messung noch die
+ * Ausrichtung der alten Breite (CI-Lauf 44753717160, linke Kante −103 px).
  */
+async function nachDemNaechstenBild(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((fertig) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => fertig()));
+      }),
+  );
+}
+
 test('Offenes „Mehr" bei Breitenwechsel: zu über Breakpoints, sonst im Bild', async ({ page }) => {
   await anmelden(page);
 
@@ -169,6 +186,7 @@ test('Offenes „Mehr" bei Breitenwechsel: zu über Breakpoints, sonst im Bild',
   await test.step('700 → 640 px (kein Breakpoint): bleibt offen, ganz im Bild', async () => {
     await oeffneMitFokusImMenue(700);
     await page.setViewportSize({ width: 640, height: 860 });
+    await nachDemNaechstenBild(page);
     await expect(mehr(page)).toHaveAttribute('aria-expanded', 'true');
     await erwarteMenueImBild(page, '700 → 640 px');
     for (const name of MEHR) {
@@ -271,8 +289,15 @@ test('Dunkles Systemschema, Bewegung und Fokusfarbe der Shell; axe ohne schwere 
     const nav = await sichtbareHauptnavigation(page);
     const ruhig = nav.getByRole('link', { name: 'Lernen' });
     const aktiv = nav.getByRole('link', { name: 'Überblick' });
-    const flaeche = await stil(kopf, 'background-color');
-    expect(flaeche).toBe(schema === 'dark' ? 'rgb(21, 26, 36)' : 'rgb(255, 255, 255)');
+    /*
+     * Unter „Bewegung reduzieren" erreichen die Farben ihren Endstand erst nach
+     * einem 0,01-ms-Übergang (siehe `uebergaengeAbwarten`). Deshalb die
+     * Kopffläche wartend prüfen und erst danach die Kontraste messen.
+     */
+    // Learning-OS-Tinte und -Papier aus dem Token-Vertrag (--los-ton-900, --los-surface).
+    const flaeche = schema === 'dark' ? 'rgb(21, 27, 25)' : 'rgb(251, 251, 246)';
+    await expect(kopf, `${schema}: Kopffläche`).toHaveCSS('background-color', flaeche);
+    await uebergaengeAbwarten(page);
     expect(
       kontrast(await stil(ruhig, 'color'), flaeche),
       `${schema}: ruhiger Eintrag`,

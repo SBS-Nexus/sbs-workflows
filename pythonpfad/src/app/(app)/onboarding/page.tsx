@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { prisma } from '@/server/db/prisma';
 import { OnboardingForm } from './onboarding-form';
 import { Schrittanzeige } from '@/components/ui/schrittanzeige';
@@ -10,7 +10,7 @@ import { EckStufen } from '@/components/ui/zierformen';
 export const metadata: Metadata = { title: 'Willkommen' };
 
 export default async function OnboardingPage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   const profile = await prisma.user.findUniqueOrThrow({
     where: { id: user.id },

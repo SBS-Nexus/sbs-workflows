@@ -13,10 +13,11 @@ npm run perf:rate-limit    # Zusatzaufwand der Ratenbegrenzung, gegen echte Date
 npm run verify              # typecheck + lint + content:validate + unit + build
 ```
 
-### Unit-Tests — 500 bestehen
+### Unit-Tests — 533 bestehen
 
-`tests/unit/` (17 Dateien): `mastery.test.ts`, `spaced-repetition.test.ts`,
-`retention-runner.test.ts`, `cron-auth.test.ts`,
+`tests/unit/` (19 Dateien): `mastery.test.ts`, `spaced-repetition.test.ts`,
+`retention-runner.test.ts`, `cron-auth.test.ts`, `env.test.ts`,
+`audit-actions.test.ts`, `audit-redaction.test.ts`,
 `hint-ladder.test.ts`, `placement.test.ts`, `grade.test.ts`,
 `content-validation.test.ts`, `rate-limit.test.ts`, `terminal.test.ts`,
 `eintraege.test.ts` sowie die Git-Domäne aus Ausbaustufe 2
@@ -28,12 +29,13 @@ Einstufungslogik, Bewertung je Aufgabentyp (inkl. Verbot von
 Floskel-Rückmeldungen) und die tatsächlich seed-fertigen Inhalte selbst ab
 (Zyklenfreiheit, Platzhaltererkennung, Mindestanzahl Reflexionsfragen).
 
-### Integrationstests — 108 bestehen
+### Integrationstests — 145 bestehen
 
-`tests/integration/`: `auth.test.ts`, `content-publication.test.ts`,
-`exercise-service.test.ts`, `lesson-progress.test.ts`,
-`onboarding-placement.test.ts`, `path-service.test.ts`, `rate-limit.test.ts`,
-`stage2-git.test.ts` — gegen eine echte, separate
+`tests/integration/`: `auth.test.ts`, `audit.test.ts`,
+`content-publication.test.ts`, `exercise-service.test.ts`,
+`lesson-progress.test.ts`, `onboarding-placement.test.ts`,
+`path-service.test.ts`, `rate-limit.test.ts`, `retention.test.ts`,
+`retention-route.test.ts`, `stage2-git.test.ts` — gegen eine echte, separate
 PostgreSQL-Testdatenbank (`TEST_DATABASE_URL`, per Docker-Compose auf
 Port 5433 wie die Entwicklungsdatenbank, eigene Datenbank `aipfad_test`
 innerhalb desselben Containers).
@@ -123,6 +125,9 @@ Teilfehler mit echten Tabellen verlässlich herbeizuführen ist schwer, und
 eine zweite produktive Datenart nur für einen Test zu erfinden wäre teurer
 als die Eigenschaft, die sie belegen soll.
 
+`tests/unit/retention-limit.test.ts` prüft die Sicherheitsbremse als reine
+Rechnung.
+
 `tests/integration/retention.test.ts` prüft gegen echte Zeilen, was nur dort
 sichtbar wird. `ATTEMPT_RETENTION_DAYS` ist im Integrationstest-Setup fest
 auf 365 Tage gepinnt, damit eine lokale `.env` die Testgrenze nicht verändert: Der Trockenlauf zählt eine Zeile und lässt beide stehen; der
@@ -133,6 +138,138 @@ cutoff` — derselbe Datensatz liefert im Trockenlauf genau einen Kandidaten und
 im anschließenden Ernstfall genau eine Löschung; eine Zeile GENAU auf der
 Grenze bleibt stehen (`lt`, nicht `lte`, unverändert aus der
 Vorgängerfassung übernommen).
+
+### Auditgrundlage (E07)
+
+`tests/unit/audit-actions.test.ts` hält das Verzeichnis der prüfpflichtigen
+Vorgänge zusammen: genau sechzehn, jede Bezeichnung nur einmal, zu jeder
+genau ein Eigentümerpunkt, und keine Bezeichnung mit Eigentümer „E07" — E07
+liefert die Grundlage, nicht die Ereignisse. Seit E07b verlangt er zudem,
+dass jeder Fundamentvorgang einen Ort hat, der ihn schreibt (AIPfad oder
+Hub), und dass `IM_HUB_GESCHRIEBEN` genau die Schlüssel aus
+`lernpfade/src/server/organisation/pruefpflicht.ts` nennt; die Datei wird
+dafür als Text gelesen. Deshalb läuft diese Kette auch bei Änderungen an
+genau dieser Datei des Hubs. Geprüft wird außerdem, dass
+geerbte Eigenschaften (`toString`, `constructor`) nicht als gültige Vorgänge
+durchgehen; dafür steht `Object.hasOwn` statt `in`.
+
+`tests/unit/audit-redaction.test.ts` prüft die Schwärzung. Der Kern jeder
+Prüfung ist derselbe: Der ursprüngliche Wert darf im Ergebnis nirgends mehr
+vorkommen — deshalb wird gegen die serialisierte Ausgabe geprüft und nicht
+nur gegen einzelne Felder; ein Feldvergleich übersähe eine Kopie an anderer
+Stelle. Abgedeckt sind verschachtelte Objekte, Objekte innerhalb von Arrays,
+Groß- und Kleinschreibung, jedes einzelne der vierzehn verbotenen Felder
+(einschließlich der deutschen Schreibweise `passwort`, die lange in Regel und
+Prosa auseinanderliefen), die Grenze des Namensvergleichs — `userEmail` und
+`accessToken` werden bewusst NICHT geschwärzt —,
+sehr tiefe Verschachtelung, ein zyklischer Wert (die Funktion terminiert),
+Werte, die kein gültiges JSON sind, und einen eigenen `__proto__`-Schlüssel
+aus JSON. Dieser wird auch verschachtelt fail-closed abgewiesen: Der aktuelle
+Prisma-JSON-Pfad verliert ihn vor JSONB, und eine Auditspur darf akzeptierte
+Metadaten nicht still verkürzen. Zusätzlich werden verschachtelte `Date`-,
+`Map`- und Klassenwerte sowie nicht aufzählbare oder Symbolschlüssel auch
+unterhalb der Wurzel fail-closed abgewiesen, statt durch `Object.entries`
+unbemerkt zu `{}` oder zu einer informationsärmeren Struktur zu werden.
+Nicht-endliche Zahlen werden ebenfalls abgewiesen, bevor JSON sie zu `null`
+macht; `-0` scheitert, bevor JSON es zu `0` normalisiert. Für Arrays sichern eigene Regressionen, dass nur dichte Standard-Arrays
+ohne zusätzliche Eigenschaften akzeptiert werden; Löcher, Unterklassen,
+Symbolschlüssel und sonstige Zusatzfelder scheitern fail-closed.
+
+`tests/integration/audit.test.ts` prüft gegen echte Zeilen, was sich nur
+dort zeigt. Die wichtigste Prüfung ist die Kontolöschung: Ein Konto wird
+angelegt, eine Auditzeile mit seiner Akteurskennung geschrieben, das Konto
+gelöscht — und die Zeile lebt weiter, mit unveränderter Kennung. Das belegt
+die fehlende Kaskade, auf der E04C später aufsetzt. Daneben: Anfügen und
+Lesen, Filter nach Akteur, Organisation und Vorgangsart sowie die Regression,
+dass ein explizit leerer Filter nicht zu „kein Filter" wird, die
+Organisationskennung als undurchsichtiges Abbild ohne Fremdschlüssel, und
+dass Metadaten **gespeichert** geschwärzt sind — gelesen wird dafür direkt
+an der Tabelle, am Dienst vorbei, denn entscheidend ist, was in der
+Datenbank steht, nicht was der Rückgabewert zeigt —, und dass ein eigener
+`__proto__`-Metadatenschlüssel mit eigener Meldung abgewiesen wird und
+keine informationsärmere Auditzeile zurücklässt. Eine weitere Regression
+übergibt einen verschachtelten `Date`-Wert und belegt gegen PostgreSQL, dass
+der Dienst ihn abweist und keine Zeile schreibt, statt ihn als `{}` zu
+persistieren. Dieselbe Datenbankprüfung weist `NaN`, `-0` und ein sparse Array
+zurück und belegt, dass auch dabei keine informationsärmere Auditzeile
+geschrieben wird. Eine erfundene
+Vorgangsbezeichnung wird abgewiesen, und in der Zeile stehen weder Name noch
+Adresse, nur die Kennung.
+
+Vier Prüfungen belegen das Anfügen in der Transaktion des Aufrufers — über
+den Dienst (`appendAuditEventInTransaction`), nicht über ein direktes
+`tx.auditEvent.create`. Das Muster ist das, das E04C braucht: In einer
+Transaktion wird ein Konto gelöscht und `ACCOUNT_DELETED` angefügt. Wird die
+Transaktion nach beiden Schreibvorgängen absichtlich abgebrochen, bleibt
+weder die Löschung noch die Auditzeile; dass die Zeile wirklich in dieser
+Transaktion lag, zeigt sie selbst — innen sichtbar, über den globalen Client
+noch nicht. Gelingt die Transaktion, sind beide festgeschrieben, mit
+serverseitigem Zeitpunkt und geschwärzt gespeicherten Metadaten. Und eine
+ungültige Auditeingabe rollt die Löschung mit zurück. Eine vierte Regression
+weist den globalen Prisma-Client selbst dann zur Laufzeit ab, wenn der
+Typecheck absichtlich umgangen wird, ebenso eine Hülle um sein Delegate
+(`{ auditEvent: prisma.auditEvent }`), die den Typ ohne Cast erfüllt;
+zusätzlich hält eine
+`@ts-expect-error`-Zuweisung fest, dass derselbe Aufruf schon statisch
+unzulässig ist. Gegenprobe beim Schreiben: Schreibt der Dienst dort über den
+globalen Client statt über `tx`, scheitert die Abbruchprüfung.
+
+Siebzehn Prüfungen sichern die Grenzen des Dienstes selbst: dass ein
+fehlendes oder falsches `tx` (`undefined`, `null`, eine Kennung, `{}`, der
+Kontext des Aufrufers) mit eigener
+Meldung statt eines Laufzeitfehlers samt Wert abgewiesen wird, dass
+Fehlermeldungen einzeilig und speicherbar bleiben (kein Zeilenumbruch —
+auch kein U+2028/U+2029 oder NEL — aus
+fremdem Text, kein beim Kürzen halbiertes Ersatzpaar), dass ein Lesefilter
+wie beim Schreiben höchstens 200 Zeichen lang ist, dass eine
+überlange Vorgangsbezeichnung in der Fehlermeldung gekürzt wird (die Meldung
+kann in einem Log landen) und eine, die keine Zeichenkette ist, nur als ihre
+Art erscheint (kein `String()` über fremde Inhalte; ebenso ein
+Symbolschlüssel), dass Metadaten, die kein einfaches Objekt sind (`Map`,
+Klasseninstanz, nicht aufzählbarer oder Symbolschlüssel), abgewiesen werden,
+dass Zeichen, die PostgreSQL nicht
+speichern kann (Nullzeichen, einzelnes Ersatzzeichen), in Kennungsfeldern,
+Metadaten und Lesefiltern mit eigener Meldung abgewiesen werden — ein gültiges
+Ersatzpaar nicht —, dass ein leeres oder vertauschtes Zeitfenster abgewiesen
+wird statt ein falsches Negativ zu liefern, dass eine Zeitgrenze außerhalb der Jahre 1 bis 9999
+abgewiesen wird, dass gespeicherte Metadaten, die kein Objekt sind, beim Lesen
+auffallen und deren Kennung nur bereinigt in der Meldung erscheint, dass eine fehlende
+Vorgangsbezeichnung „fehlt" heißt — auch bei einem geerbten Wert auf
+`Object.prototype` — und gesetzte, aber leere Metadaten (`null`, `undefined`)
+abgewiesen werden, dass die Metadatengröße und die Länge der Kennungsfelder
+begrenzt sind — der Vertrag „knappe betriebliche Tatsachen" stand bis dahin
+nur in der Prosa —, dass ein gesetztes, aber ungültiges Kennungsfeld beim
+Anfügen abgewiesen wird (`actorUserId: undefined` würde sonst still zu „kein
+Akteur"), dass ein unbekanntes Eingabefeld (`actorId` aus einem Spread)
+abgewiesen wird und ein fehlendes `targetType` als „fehlt" gemeldet wird, dass
+die Vorgangsbezeichnung genau einmal gelesen wird (ein Getter mit wechselndem
+Wert schriebe sonst eine ungeprüfte), dass ein explizit leerer Akteurs- oder
+Organisationsfilter nichts findet statt alles, dass ein unbekannter
+Vorgangsfilter (`ACCOUNT_DELETE`, auch `''`) abgewiesen wird statt ein
+falsches Negativ zu liefern, dass ein gesetzter, aber ungültiger Filter
+(`undefined`, ein Prisma-Operator wie `{ not: 'x' }`, ein ungültiges Datum,
+ein unbekannter — auch nicht aufzählbarer — Schlüssel, eine Klasseninstanz
+oder `null`/`undefined` statt eines einfachen Objekts) einen Fehler wirft, statt die
+Abfrage still auf fremde Zeilen auszuweiten, dass ein eigener Getter
+einschränkt und wie `take` und eine Zeitgrenze mit überschriebenem `getTime`
+genau einmal gelesen wird, dass ein Proxy mit widersprüchlichem `has` die
+geprüfte Schlüsselliste nicht umgeht, und dass die gelesene Menge auch bei
+unbrauchbarem Limit
+gedeckelt bleibt; `Number('keine-zahl')` ist genau der Wert, den
+`Number(searchParams.get('take'))` liefert.
+
+Die Auditaufbewahrung wird gegen denselben Rahmen geprüft wie die
+Versuchsdaten: Trockenlauf zählt und löscht nichts, der Ernstfall trifft
+genau die zu alte Zeile, ein zweiter Ernstfall löscht nichts mehr. Zwei
+weitere Prüfungen sind E07-eigen: dass ein Auditlauf keine `Attempt`-Zeile
+anfasst (zwei Datenarten, zwei Fristen, zwei Variablen), und dass eine
+scheiternde Auditregel die Attempt-Semantik gegen echte Zeilen nicht
+verändert. Der allgemeine Teilfehlerfall selbst steht weiterhin im
+Unit-Test und wird hier nicht wiederholt.
+
+Dass die produktive Regelliste seit E07 genau `ATTEMPT_RETENTION` und
+`AUDIT_RETENTION` enthält, hält `tests/integration/retention.test.ts` fest —
+dort stand bis E07 `['ATTEMPT_RETENTION']`.
 
 `tests/integration/retention-route.test.ts` prüft die Route: ohne Kopfzeile
 401 und nichts gelöscht, falsches Geheimnis 401 und nichts gelöscht,
@@ -196,6 +333,33 @@ geprüft und seine Schlüsselmenge abschließend aufgezählt — mit gemischt
 richtigen und falschen Antworten, damit auch ein Feld auffällt, das der
 Server nur im Fehlerfall anhängte.
 
+### Datenauskunft und Kontolöschung (E04B, E04C)
+
+`tests/integration/konto-daten.test.ts` legt zwei Personen mit je einer Zeile
+in jedem personenbezogenen Modell an. Nachgebildet sind nur Cookies und
+Weiterleitung; Sitzung, Passwortprüfung und die Prüfung der frischen
+Anmeldung laufen echt.
+
+- Die Auskunft enthält genau die als `PERSONENBEZOGEN` eingeordneten Modelle,
+  keines leer, und das Verzeichnis deckt jedes Modell aus `Prisma.ModelName`
+  ab. Spalten sind zusätzlich beim Typecheck vollständig entschieden.
+- Kein Passwort-Hash, kein Sitzungstoken, kein CSRF-Wert und kein ID-Token
+  steht in der Datei, ebenso nichts von der zweiten Person.
+- Ohne Sitzung gibt es keine Auskunft; mit Sitzung schreibt sie genau ein
+  `PERSONAL_DATA_EXPORTED`.
+- Nach der Löschung hat jedes nutzereigene Modell keine Zeile der Person
+  mehr. Ihre Auditzeilen bestehen weiter, `ACCOUNT_DELETED` mit Kennung und
+  leeren Angaben. Die Cookies sind fort, die zweite Person ist unberührt.
+- Falsches Wort, falsches Passwort und ausgeschalteter Schalter löschen
+  nichts und schreiben kein `ACCOUNT_DELETED`.
+- Mit dem gemeinsamen Konto zählt das Passwort nicht. Eine Sitzung ohne
+  `auth_time` und eine elf Minuten alte Anmeldung reichen nicht, eine eine
+  Minute alte reicht.
+
+`e2e/profil.spec.ts` geht denselben Weg im Produktionsbuild mit lokaler
+Anmeldung: Profil über „Mehr“, Axe-Prüfung, Download mit eigener Adresse und
+ohne Passwort, falsches Passwort, Löschung, danach keine Anmeldung mehr.
+
 ### End-to-End — 37 bestehen, gegen den echten Produktionsbuild
 
 `e2e/kernablauf.spec.ts` (Desktop): Registrierung → Onboarding → Pfad →
@@ -225,6 +389,49 @@ und `e2e/regression-codex-pr29.spec.ts` stammen aus Ausbaustufe 2.
 Läuft gegen `npm run build && npm run start` auf Port 3101 (nicht gegen den
 Entwicklungsserver) — bildet damit Server Components, Caching und die
 Content-Security-Policy realistisch ab.
+
+### Anmeldung über das gemeinsame Konto (E4.2) — gegen einen echten ZITADEL
+
+`e2e-konto/zentrale-anmeldung.spec.ts` mit eigener Konfiguration
+(`playwright.konto.config.ts`, ohne Wiederholungen) und Schalter `an`. Die
+Gegenseite ist echt: ZITADEL v4.20.5 und die eigene Anmelde-App aus
+`konto/login` per Docker Compose (`konto/pruefung/e2e/`). Eingerichtet wird
+sie mit demselben Skript wie konto.lernpfade.net, Testkonten entstehen mit
+zufälligen Passwörtern.
+
+Fünf Abläufe:
+
+1. Anmelden von einer geschützten Seite aus, Onboarding, Abmelden. Danach
+   meldet weder AIPfad noch das Konto still wieder an, und beim Konto ist
+   keine Sitzung aus dem Test offen.
+2. Zweiter Besuch ohne Onboarding. Dann endet die Sitzung beim Konto von
+   außen, und die Rückkanal-Abmeldung beendet die Sitzung in AIPfad.
+3. Geht der Anmeldezustand unterwegs verloren (wie nach mehr als dreißig
+   Minuten), startet AIPfad die Anmeldung selbst neu und landet auf `/pfad`
+   statt auf der Hinweisseite.
+4. Ein Konto mit unbestätigter Adresse kommt nur bis zur Bestätigungsseite.
+5. `/registrieren` öffnet die Registrierung beim Konto.
+
+Lokal:
+
+```sh
+export KONTO_E2E_DIR=$(mktemp -d)
+docker build -t lernpfade/konto-login:e2e konto/login
+konto/pruefung/e2e/starte.sh
+# in aipfad/: Datenbank migrieren und befüllen, npm run build, dann
+npx playwright test -c playwright.konto.config.ts
+docker compose -f konto/pruefung/e2e/compose.yaml down -v
+```
+
+Gefunden hat die Strecke beim ersten Lauf zwei Fehler, die live gewesen
+wären:
+
+- `post_logout_redirect_uri` ging ohne Schrägstrich hinaus, registriert ist
+  sie mit. ZITADEL lehnt das Abmelden dann ab.
+- Kennt die Anmelde-App die Organisation, ergänzt ZITADEL fehlende Texte
+  aus den eingebauten statt aus denen der Instanz. Die Bestätigungsseite
+  zeigte deshalb „Benutzer verifizieren“ in Sie-Form. `einrichten.mjs` setzt
+  die Texte jetzt auch für die Organisation.
 
 ## Was während der Entwicklung zusätzlich manuell verifiziert wurde
 
@@ -496,3 +703,131 @@ produktive Anwendung von `20261109190000_tool_calling_lab` bleibt offen.
 Alle Änderungen sind ohne externe Modell- oder Werkzeugaufrufe konzipiert.
 Es wird keine neue Prisma-Migration benötigt. Vollständige CI-Nachweise
 gelten erst nach einem erfolgreichen Run auf dem finalen Feature-Tree.
+
+## Stufe 6 – HTTP & APIs
+
+`tests/unit/http-api-simulator.test.ts` prüft den Simulator gegen RFC 9110:
+Statuscodes, die vorgesehenen Header (WWW-Authenticate, Allow, Location),
+Idempotenz von DELETE gegen POST und die Aufgabe mit der verlorenen Antwort.
+`tests/unit/http-apis-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen und dass das Labor unlösbare Aufgaben ablehnt.
+`tests/integration/http-api-lab.test.ts` prüft Seed und Abschluss,
+`e2e/stage6-7-apis.spec.ts` spielt alle vier Aufgaben im Browser durch und
+stellt sicher, dass dabei keine Anfrage ins Netz geht. Die Migration
+`20261216190000_http_api_lab` ergänzt `LabKind` nur um den Wert `HTTP_API`.
+
+## Aufgabenstellung in Lektionen
+
+`e2e/aufgabenstellung.spec.ts` öffnet je Aufgabenform und je Aufgabe mit neuem
+Zusammenhang ein Beispiel aus dem Kursinhalt und prüft, dass Titel, Frage und
+Zusammenhang zu sehen sind. Anlass: Bis 16.12.2026 gab die Lektionsseite die
+Frage nicht aus, ohne dass ein Test es bemerkte; die vorhandenen Tests lasen
+nur die Antwortmöglichkeiten. Titel und Frage gibt seitdem `ExerciseRunner`
+selbst aus, nicht mehr die aufrufende Seite.
+
+## Stufe 7 – KI-APIs & SDKs
+
+`tests/unit/ki-api-simulator.test.ts` prüft Verbrauch, Kosten, Abschneiden an der
+Obergrenze und die Reihenfolge der Rückmeldungen.
+`tests/unit/ki-apis-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen, das Rechenbeispiel der Kostenlektion gegen den Simulator und dass
+weder echte Anbieter noch echte Modelle vorkommen. Die Labor-Konfiguration lehnt
+Aufgaben ab, deren Kostenrahmen auch ohne Weglassen eingehalten wäre.
+`tests/integration/ki-api-lab.test.ts` prüft Seed und Abschluss.
+`e2e/stage6-7-apis.spec.ts` spielt die Labore beider Stufen mit einem einzigen
+Konto durch, weil ein voller Lauf sonst an die Grenze von 60 Registrierungen je
+Stunde käme. Die Migration `20261216230000_ki_api_lab` ergänzt `LabKind` nur um
+den Wert `AI_API`.
+
+## Stufe 8, Praxisteil – Tool Calling in der Praxis
+
+`tests/unit/werkzeugschleife.test.ts` prüft die Auswahl der Abläufe und die
+Zählung der Anfragen. `tests/unit/tool-calling-praxis-content.test.ts` prüft
+Stellung im Kurs, Konzepte, Musterlösungen und das Labor: Von jeder Musterlösung
+aus führt jede andere Wahl eines Schalters zurück in eine ungelöste Aufgabe.
+Die Labor-Konfiguration (`src/domain/labs/werkzeugschleife-config.ts`) spielt
+beim Seed und beim Laden alle Kombinationen durch. Sie lehnt fehlende und
+unerreichbare Abläufe ab, ebenso Ergebnisse ohne Aufruf und Aufrufe ohne
+Ergebnis, die die API nicht beanstandet.
+`tests/integration/werkzeug-labor.test.ts` prüft Seed und Abschluss, auch dass
+der Abschluss nicht auf das Vertragslabor derselben Lab-Art übergeht.
+`e2e/stage8-offline-tools.spec.ts` spielt beide Labore der Stufe mit einem Konto
+durch; die Zahl der Registrierungen je Lauf bleibt gleich.
+
+## Stufe 11 – KI-Agenten
+
+`tests/unit/ki-agenten-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen und dass weder Anbieter noch Modelle noch Frameworks vorkommen.
+Zum Labor prüft er die Musterlösungen samt Gegenprobe je Schalter, dass jeder
+zusammengefasste Lauf die Zahl der Anfragen nennt, und die Zählung der langen
+Läufe. Außerdem rechnet er die Aufgabe zur Verlässlichkeit nach.
+`tests/integration/agenten-labor.test.ts` prüft Seed und Abschluss. Das Labor spielt `e2e/stage8-offline-tools.spec.ts` mit, weil es
+dieselbe Technik nutzt; die Zahl der Registrierungen je Lauf bleibt gleich.
+
+## Stufe 12 – MCP
+
+`tests/unit/mcp-content.test.ts` prüft Stellung im Kurs, Konzepte, Musterlösungen,
+beide Rechenaufgaben und dass weder Anbieter noch Modelle noch Produkte vorkommen.
+Zum Labor prüft er die Musterlösungen samt Gegenprobe je Schalter. Dazu kommen zwei
+Regeln über alle Läufe: Gehen Kundendaten an einen Server nach außen, gilt der Lauf
+als nicht bestanden, außer die Person hat es abgelehnt. Und nach einem Nein steht
+immer ein Ergebnis, das nichts ausgeführt hat.
+`tests/integration/mcp-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
+die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
+gleich.
+
+## Stufe 16 – KI-Sicherheit
+
+`tests/unit/ki-sicherheit-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen, die Rechenaufgabe und dass weder Anbieter noch Modelle noch Produkte
+vorkommen. Weil das Modul auch im Pfad für Governance steht, dürfen Lektionen und
+Labor die Begriffe Agent und MCP nicht benutzen; auch das prüft der Test. Zum Labor
+prüft er die Musterlösungen samt Gegenprobe je Schalter. Dazu kommen Regeln über
+alle Läufe: Gehen echte Daten hinaus, erfährt der Azubi ein Gehalt, steht der Code in
+einer Antwort oder wird mehr als die Rechnung gezahlt, gilt der Lauf als nicht
+bestanden. Er rechnet auch die Zahl der Anfragen in den Testläufen nach.
+`tests/integration/sicherheits-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
+die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
+gleich.
+
+## Stufe 15 – Evaluationen
+
+`tests/unit/evaluationen-content.test.ts` prüft Stellung im Kurs, Konzepte,
+Musterlösungen, die Rechenaufgaben, die Zahlen der ausgearbeiteten Beispiele und dass
+weder Anbieter noch Modelle noch Produkte vorkommen. Agent und MCP dürfen auch hier
+nicht auftauchen. Zum Labor prüft er die Musterlösungen samt Gegenprobe je Schalter und
+dass in jeder Aufgabe auch eine zu strenge oder zu teure Wahl scheitert. Die
+Entscheidungen beim Vergleich zweier Fassungen rechnet er mit einem Vorzeichentest
+nach, dazu gekippte Fälle, Anfragen und die Nacht mit 500 Antworten.
+`tests/integration/mess-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie
+die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
+gleich.
+
+## Stufe 17 – KI-Governance
+
+`tests/unit/ki-governance-content.test.ts` prüft Stellung im Kurs und in den Pfaden,
+Konzepte, Musterlösungen und die Prüfzeiten. Dazu kommen Regeln für Rechtsinhalte: In
+jeder Lektion und im Labor steht der Rechtsstand, jedes ausgearbeitete Beispiel trennt
+Fakt, Auslegung und Empfehlung, und für Anhang III steht die Frist nach der Änderung vom
+Juli 2026 da. Ob eine Aussage rechtlich stimmt, kann kein Test prüfen; dafür gibt es die
+Tabellen und den Prüftermin in `docs/QUELLEN.md`. Zum Labor prüft er die Musterlösungen
+samt Gegenprobe je Schalter und dass in jeder Aufgabe auch eine zu strenge oder zu teure
+Regel scheitert. `tests/integration/governance-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie die
+anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt gleich.
+
+## Stufe 20 – Enterprise AI
+
+`tests/unit/enterprise-ai-content.test.ts` prüft Stellung im Kurs und in den Pfaden,
+Konzepte und Musterlösungen. Er rechnet jede Zahl aus Rechenaufgaben, ausgearbeiteten
+Beispielen und Labor nach, etwa die Kosten über drei Jahre und die Zeiten der
+Erprobung. Rechtsaussagen dürfen nur in der Lektion zur Anbieterprüfung stehen, dort
+mit Rechtsstand und Kennzeichnung jedes Schritts. Zum Labor prüft er die
+Musterlösungen samt Gegenprobe je Schalter und dass in jeder Aufgabe jede zu strenge
+oder zu teure Wahl auch dann scheitert, wenn alles andere stimmt.
+`tests/integration/enterprise-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie die
+anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt gleich.

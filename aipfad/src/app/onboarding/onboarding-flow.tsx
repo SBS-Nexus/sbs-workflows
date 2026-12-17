@@ -16,6 +16,8 @@ const EINSTELLUNGEN = [
   {
     name: 'learningGoal',
     frage: 'Wofür möchtest du AIPfad vor allem nutzen?',
+    hinweis:
+      'Dein Ziel bestimmt, welche Module dein Pfad enthält. Ohne Programmierziel führt er ohne Terminal und Git direkt zu den KI-Themen. Du kannst es später auf der Pfadseite ändern.',
     optionen: [
       { value: 'GENERAL', label: 'Allgemeines Verständnis' },
       { value: 'DEVELOPER', label: 'Als Entwickler:in' },
@@ -297,6 +299,9 @@ function EinstellungsSchritt({
   return (
     <fieldset className="space-y-4">
       <legend className="text-lg font-semibold">{feld.frage}</legend>
+      {'hinweis' in feld && feld.hinweis ? (
+        <p className="text-sm text-[var(--fg-muted)]">{feld.hinweis}</p>
+      ) : null}
       <div className="grid gap-2">
         {feld.optionen.map((option) => (
           <label key={option.value} className={WAHL}>
@@ -337,8 +342,9 @@ function EntscheidungsSchritt({
         Antwort.
       </p>
       <p className="text-[var(--fg-muted)]">
-        Der Pfad enthält so oder so alle Lektionen. Es wird nichts ausgeblendet und nichts
-        übersprungen — die Einstufung ändert nur, wie er eingeordnet wird.
+        Welche Module dein Pfad enthält, bestimmt dein Ziel, nicht die Einschätzung. Innerhalb des
+        Pfads wird nichts ausgeblendet und nichts übersprungen — die Einstufung ändert nur, wie er
+        eingeordnet wird.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="button" onClick={onEinstufung}>
@@ -519,8 +525,8 @@ function Ergebnis({
 
       {platzierung ? (
         <Callout tone="info" title={`${platzierung.score} von 100 Punkten`}>
-          Der Pfad enthält weiterhin alle Lektionen — es wird nichts übersprungen. Die Einschätzung
-          ordnet nur ein, was dir davon schon vertraut sein dürfte.
+          Dein Pfad enthält weiterhin alle Lektionen, die dein Ziel vorsieht — es wird nichts
+          übersprungen. Die Einschätzung ordnet nur ein, was dir davon schon vertraut sein dürfte.
         </Callout>
       ) : null}
 

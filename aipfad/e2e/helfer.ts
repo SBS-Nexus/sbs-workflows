@@ -9,7 +9,7 @@ import { expect, type Page } from '@playwright/test';
  * würden wieder alle zugleich brechen.
  */
 
-const TESTPASSWORT = 'ein-sehr-sicheres-testpasswort-123';
+export const TESTPASSWORT = 'ein-sehr-sicheres-testpasswort-123';
 
 /** Legt ein frisches Konto an und bleibt im Onboarding stehen. */
 export async function registriere(page: Page, name = 'E2E Testperson'): Promise<string> {

@@ -1,8 +1,9 @@
 import type { ModuleDraft } from '@/domain/content/schema';
 
 /**
- * Stufe 8, ausdrücklich nur Offline-Grundlagen: Stufen 6/7 (HTTP/AI-APIs)
- * sind noch nicht verfügbar. Keine Provider- oder Tool-Ausführung.
+ * Stufe 8, ausdrücklich nur Offline-Grundlagen. Die Stufen 6 und 7 (HTTP,
+ * KI-APIs) stehen im Kurs direkt davor, der Praxisteil direkt dahinter
+ * (`tool-calling-praxis.ts`). Keine Provider- oder Tool-Ausführung.
  */
 export const structuredToolsModule: ModuleDraft = {
   slug: 'structured-outputs-tool-calling',
@@ -10,7 +11,7 @@ export const structuredToolsModule: ModuleDraft = {
   summary:
     'JSON-Ausgaben strikt prüfen, Funktionsaufrufe als Datenvertrag lesen, Berechtigungen und die Grenze zwischen Daten und Anweisungen verstehen.',
   rationale:
-    'Die vollständige API-Praxis folgt erst nach HTTP/API-Grundlagen und AI-APIs. Dieses Modul vermittelt die sicher prüfbaren Konzepte bereits offline, ohne Anbieter, Geheimnisse, Netzwerk oder tatsächliche Werkzeugausführung.',
+    'Wie ein Programm ein Sprachmodell anspricht, zeigt das Modul davor. Hier geht es darum, was das Programm mit strukturierten Antworten und vorgeschlagenen Werkzeugaufrufen macht: offline, ohne Anbieter, Geheimnisse, Netzwerk oder tatsächliche Werkzeugausführung.',
   prerequisiteModuleSlugs: ['prompting-grundlagen', 'rag-wissen-mit-quellen'],
   status: 'PUBLISHED',
   lessons: [

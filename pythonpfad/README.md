@@ -26,7 +26,7 @@ Lernverlauf.
 12. [Python-Codeausführung](#12-python-codeausführung)
 13. [KI-Tutor-Konfiguration](#13-ki-tutor-konfiguration)
 14. [Datenschutz- und Sicherheitsgrenzen](#14-datenschutz--und-sicherheitsgrenzen)
-15. [Organisationen und Kohorten](#15-organisationen-und-kohorten)
+15. [Organisationen](#15-organisationen)
 16. [Installation als App und Offlinebetrieb](#16-installation-als-app-und-offlinebetrieb)
 17. [Betrieb und Überwachung](#17-betrieb-und-überwachung)
 
@@ -95,9 +95,9 @@ abnehmender Hilfestellung → Reflexion → automatische Wiederholungsplanung.
   und Meilensteine, die an Fähigkeiten hängen statt an Regelmäßigkeit.
 - **Befehlspalette.** Strg/Cmd + K findet Lektionen, Projekte und Funktionen;
   die unscharfe Suche kommt mit deutschen Schreibweisen zurecht.
-- **Organisationen und Kohorten.** Für Schule, Volkshochschule oder Team.
-  Lehrkräfte sehen Summenwerte; namentlich erscheint nur, wer ausdrücklich
-  zustimmt.
+- **Für Unternehmen und Bildung über die Plattform.** Organisationen, Teams
+  und Lernpläne liegen seit E5.6 im Hub der Lernpfade. PythonPfad liefert dafür
+  Team- und Fortschrittsquelle.
 - **Installierbar und teiloffline.** Die Python-Laufzeit liegt nach dem ersten
   Besuch auf dem Gerät. Persönliche Seiten werden absichtlich nicht
   zwischengespeichert.
@@ -176,12 +176,11 @@ Vier Bereiche lassen sich ohne neue Fassung abschalten. Ohne gesetzte Variable
 gilt jeweils der Standard; nur die ausdrücklichen Werte `true` und `false`
 werden gelesen, alles andere führt zum Standard.
 
-| Variable                             | Standard | Wirkung                                                    |
-| ------------------------------------ | -------- | ---------------------------------------------------------- |
-| `FEATURE_AUSFUEHRUNGS_VISUALISIERER` | an       | Schaltfläche „Schritt für Schritt" in Editor und Lektion   |
-| `FEATURE_WISSENSLANDKARTE`           | an       | Konzeptgraph und Behaltensprognose im Fortschrittsbereich  |
-| `FEATURE_ORGANISATIONEN`             | an       | Organisationen, Kohorten, Lehrkraftbereich und Einladungen |
-| `FEATURE_EDITOR_VORSCHLAEGE`         | an       | Vorschlagsliste im Code-Editor (Strg + Leertaste)          |
+| Variable                             | Standard | Wirkung                                                   |
+| ------------------------------------ | -------- | --------------------------------------------------------- |
+| `FEATURE_AUSFUEHRUNGS_VISUALISIERER` | an       | Schaltfläche „Schritt für Schritt" in Editor und Lektion  |
+| `FEATURE_WISSENSLANDKARTE`           | an       | Konzeptgraph und Behaltensprognose im Fortschrittsbereich |
+| `FEATURE_EDITOR_VORSCHLAEGE`         | an       | Vorschlagsliste im Code-Editor (Strg + Leertaste)         |
 
 Die Schalter liegen bewusst in Umgebungsvariablen und nicht in der Datenbank:
 Ein Schalter, der selbst von der Datenbank abhängt, hilft genau dann nicht,
@@ -337,8 +336,8 @@ Aufzeichnung.
   Inhaltsvalidierung, Passwort-Hashing, Ratenbegrenzung, Pfadaufbau,
   Einstufung, Tutor-Leitplanken, Aufbereitung der Ausführungsaufzeichnung,
   unscharfe Suche mit deutscher Faltung, Kursvokabular, Lernrhythmus und
-  Meilensteine, Konzeptgraph und Behaltensprognose, Berechtigungen und
-  Kohortenauswertung, Funktionsschalter und Protokollierung.
+  Meilensteine, Konzeptgraph und Behaltensprognose, Funktionsschalter und
+  Protokollierung.
 - **Sprachprüfungen als Tests:** Mehrere Tests prüfen ausschließlich
   Formulierungen – dass keine Verlustsprache, keine künstliche Dringlichkeit
   und keine Beschämung auftaucht, und zwar in allen Zuständen einschließlich
@@ -515,10 +514,14 @@ Ausführlich in [docs/SICHERHEIT.md](docs/SICHERHEIT.md) und
 - **Sitzungen:** opake Zufallstoken; in der Datenbank liegt nur deren
   SHA-256-Hash. Cookies sind `httpOnly`, `SameSite=Lax` und in Produktion
   `secure`.
-- **CSRF:** Server Actions prüfen Origin gegen Host (Next.js), zusätzlich ein
-  Double-Submit-Token und eine Herkunftsprüfung in `src/proxy.ts`.
-- **Content Security Policy:** streng; `'wasm-unsafe-eval'` ausschließlich für
-  Pyodide, klassisches `unsafe-eval` ist nicht erlaubt. Dazu `X-Frame-Options`,
+- **CSRF:** `SameSite=Lax` auf dem Sitzungscookie, Server Actions prüfen
+  Origin gegen Host (Next.js), dazu eine Herkunftsprüfung in `src/proxy.ts`.
+  Ein Double-Submit-Token gibt es bewusst nicht (`docs/SICHERHEIT.md` §2.4).
+- **Content Security Policy:** Skripte nur mit dem Nonce der Anfrage, kein
+  `unsafe-inline` in `script-src` (E05D). Der Python-Worker hat eine eigene,
+  feste Richtlinie mit `connect-src 'self'`. `'wasm-unsafe-eval'`
+  ausschließlich für Pyodide, klassisches `unsafe-eval` ist nicht erlaubt
+  (`docs/SICHERHEIT.md` §2.6). Dazu `X-Frame-Options`,
   `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - **Ratenbegrenzung** für Anmeldung, Registrierung, Abgaben, Tutor und Export.
 - **Eingabevalidierung** mit Zod an jeder Server-Action-Grenze.
@@ -552,49 +555,21 @@ Ausführlich in [docs/SICHERHEIT.md](docs/SICHERHEIT.md) und
 
 ---
 
-## 15. Organisationen und Kohorten
+## 15. Organisationen
 
-Für Schule, Volkshochschule, Weiterbildung oder Team. Wer die Anwendung
-ausschließlich mit Einzelkonten betreibt, schaltet den Bereich über
-`FEATURE_ORGANISATIONEN="false"` ab.
+Seit E5.6 (02.12.2026) gibt es Organisationen nur noch auf der Lernplattform:
+eine Organisation für alle Pfade, mit Plätzen, Teams, Lernplänen und
+Einwilligung (`/organisation` im Hub, Plan in `docs/E5-PLAN.md`). PythonPfad
+liefert dafür die Team-Quelle (`/api/platform/team-source`) und die
+Fortschrittsquelle; was der Hub daraus zeigt, regelt der Hub.
 
-### Rollen
-
-| Rolle                  | Darf                                                                       |
-| ---------------------- | -------------------------------------------------------------------------- |
-| Inhaberin oder Inhaber | Organisation verwalten, Kohorten anlegen, einladen, Prüfprotokoll einsehen |
-| Lehrkraft              | Kohorten anlegen, einladen, Kohortenstand einsehen                         |
-| Lernende Person        | in Kohorten lernen; sieht ausschließlich die eigenen Daten                 |
-
-Die Rolle gilt je Organisation und ist von der globalen Kontorolle getrennt:
-Wer in einer Schule Lehrkraft ist, ist deswegen weder Administrator der
-Anwendung noch Lehrkraft anderswo.
-
-### Was eine Lehrkraft sieht
-
-- **Summenwerte:** Median der abgeschlossenen Lektionen und gelösten Aufgaben,
-  Anteil der zuletzt Aktiven, und vor allem die Konzepte, an denen die Gruppe
-  hängt.
-- **Erst ab drei Mitgliedern.** Bei weniger wären es keine Summenwerte mehr,
-  sondern Aussagen über einzelne Menschen.
-- **Namentlich nur mit Einwilligung.** Der Standard ist aus, die Einstellung
-  steht im Profil der lernenden Person neben Export und Löschung, und der
-  Widerruf wirkt sofort.
-- **Nie:** einzelne Versuche, Bearbeitungszeiten, Fehlermeldungen oder
-  eingereichter Code. Dafür gibt es keine Funktion – auch nicht mit
-  Einwilligung. Eine Lehrkraft sieht den Stand, nicht den Weg dorthin.
-
-### Einladungen
-
-Einladungslinks tragen ein zufälliges Token; in der Datenbank liegt nur dessen
-SHA-256-Hash. Der Link wird genau einmal angezeigt, gilt vierzehn Tage und
-lässt sich wahlweise an eine E-Mail-Adresse und an eine Kohorte binden.
-Unbekannte, abgelaufene und bereits eingelöste Token bekommen dieselbe
-Antwort – eine Unterscheidung verriete, ob ein geratenes Token je gültig war.
-
-Eingelöst wird erst auf Knopfdruck, nicht schon beim Öffnen des Links.
-Sonst würden Link-Vorschauen in Messengern die Einladung im Vorbeigehen
-verbrauchen.
+- **Alte Adressen:** `/organisation` und `/einladung/…` leiten vorübergehend
+  (307) zum Organisationsbereich im Hub weiter. Ohne `NEXT_PUBLIC_LEARNING_HUB_URL`
+  enden sie wie jede unbekannte Seite.
+- **Tabellen:** `organizations`, `memberships`, `cohorts`,
+  `cohort_memberships`, `invitations` und `audit_entries` bleiben vorerst
+  stehen. Bei der Zählung am 02.12.2026 waren alle leer. Abgebaut werden sie
+  erst mit Freigabe, in einer eigenen Migration.
 
 ---
 
@@ -610,8 +585,8 @@ ab:
 | statische Bausteine `/_next/static` | alle Antworten außer GET                  |
 | Offlineseite und Symbol             | alles von fremden Ursprüngen              |
 
-Der Grund für die zweite Spalte: Diese Seiten enthalten Lernstand, Namen und
-Kohortenzugehörigkeit. Im Browser-Cache blieben sie auch nach dem Abmelden und
+Der Grund für die zweite Spalte: Diese Seiten enthalten Lernstand und Namen.
+Im Browser-Cache blieben sie auch nach dem Abmelden und
 auf geteilten Geräten liegen. Lektionen offline lesen zu können wiegt das nicht
 auf.
 

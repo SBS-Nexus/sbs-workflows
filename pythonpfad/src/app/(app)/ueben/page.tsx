@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { prisma } from '@/server/db/prisma';
 import { getPublicExercise } from '@/server/services/exercise-service';
 import { PracticeRunner } from './practice-runner';
@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: 'Üben' };
  * stoßen, der noch nicht eingeführt wurde.
  */
 export default async function PracticePage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   const weakest = await prisma.conceptMastery.findMany({
     where: { userId: user.id, masteryScore: { lt: 80 } },

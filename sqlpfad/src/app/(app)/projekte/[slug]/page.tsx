@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { prisma } from '@/server/db/prisma';
 import { Lektionstext } from '@/components/inhalt/lektionstext';
 import { SchemaExplorer } from '@/components/sql/schema-explorer';
@@ -33,7 +33,7 @@ export default async function ProjektSeite({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
   const { slug } = await params;
 
   const projekt = await prisma.project.findUnique({

@@ -26,13 +26,18 @@ Die Dachleiste verwendet in allen Apps dieselben semantischen CSS-Tokens:
 Aktuelle Werte:
 
 ```text
-background     #111827
-foreground     #ffffff
-muted          #d1d5db
-subtle         #9ca3af
-hover          #c7d2fe
-border         #374151
+background     #0b0e0e   Learning-OS-Tinte
+foreground     #f1f1e9   Papierschrift
+muted          #d4dbd3
+subtle         #a2aba5
+hover          #d0fa83   Limette
+border         #26302b
 ```
+
+Seit dem 19.11.2026 (Roadmap E3) in der Farbfamilie des Learning OS. Vorher
+Grau `#111827` mit Indigo `#c7d2fe` beim Zeigen. Die Werte stehen im
+gemeinsamen Token-Vertrag `docs/learning-tokens/learning-tokens.css`; keine App
+notiert sie selbst.
 
 Diese Werte dürfen nicht pro Fachpfad überschrieben werden. Die Fachfarbe
 beginnt unterhalb der Plattformleiste.
@@ -66,6 +71,40 @@ Strukturell gleich, fachlich akzentuiert:
 - Fortschritt
 - Profil
 
+**Modul- und Bereichsfarben (Roadmap E3, 19.11.2026).** PythonPfad und SQLPfad
+verwenden dieselbe gedeckte Palette aus der Farbwelt des Learning OS; Modul 1
+hat in jedem Kurs dieselbe Farbe. Die Werte stehen je App in
+`docs/learning-tokens/learning-tokens.css` (`--los-modul-*`, in jeder App als
+bytegleiche Kopie), `src/app/globals.css` verweist darauf, die Zuordnung steht
+in `src/domain/design/module-theme.ts`
+(bytegleich in beiden Apps), die Prüfung in `tests/unit/farbkontrast.test.ts`.
+
+| Rolle       | Name       | hell voll / weich     | dunkel voll / weich   |
+| ----------- | ---------- | --------------------- | --------------------- |
+| Modul 1     | Pflaume    | `#5e4378` / `#ece5f1` | `#bda8d4` / `#2a2134` |
+| Modul 2     | Petrol     | `#1d6964` / `#dbece8` | `#9fd4cb` / `#132f2c` |
+| Modul 3     | Ocker      | `#95551d` / `#f6ebde` | `#ecc6a2` / `#33241a` |
+| Modul 4     | Taubenblau | `#34568a` / `#e0e7f1` | `#a3b9de` / `#1b2537` |
+| Modul 5     | Ziegel     | `#7f3224` / `#f5e2dd` | `#efb3a6` / `#361c18` |
+| Modul 6     | Tanne      | `#225029` / `#e0ebe1` | `#a8d2ae` / `#16261a` |
+| Modul 7     | Indigo     | `#383b7d` / `#e4e4f3` | `#b7b9e8` / `#1e1f37` |
+| Modul 8     | Schiefer   | `#2c4149` / `#e0e9ed` | `#a9c4cf` / `#19252a` |
+| Projekte    | Beere      | `#843856` / `#f2e0e7` | `#e4abc0` / `#331c26` |
+| Wiederholen | Moos       | `#4f6e2e` / `#e5edda` | `#bfd99d` / `#1f2b17` |
+
+Regeln:
+
+- Modulfarben stehen nur für Module und App-Bereiche. Ablaufschritte,
+  Kennzahlen ohne Modulbezug und Schmuck nutzen den Fachakzent.
+- Kopfbereiche stehen auf der Tinte des Learning OS. Die Bereichsfarbe kommt
+  nur als ein Lichtkegel dazu, nie als Fläche unter weißer Schrift.
+- Weiße Schrift auf der vollen hellen Farbe, die Farbe als Schrift auf Papier,
+  Karte und eigener weicher Fläche: jeweils mindestens 4,5 : 1. Im dunklen
+  Schema gilt dasselbe für die aufgehellte Farbe auf Tinte und dunkler Karte.
+- Die acht Modulfarben sind auch in der Helligkeit gestaffelt (seit 01.12.2026
+  acht, weil jeder Pfad acht Module trägt). Farbe allein
+  trägt trotzdem nie: Modulnummer und Name stehen immer dabei.
+
 ### Ebene C — Fachwerkzeug
 
 Bewusst unterschiedlich:
@@ -80,16 +119,16 @@ Bewusst unterschiedlich:
 
 Diese Bedeutungen dürfen nicht je App neu erfunden werden:
 
-| Zustand | Bedeutung |
-|---|---|
-| neutral | normale Information |
-| info | erklärender Hinweis |
-| success | erfolgreich abgeschlossen |
-| warning | Aufmerksamkeit erforderlich |
-| danger | Fehler / destruktive Aktion |
-| due | Wiederholung ist fällig |
+| Zustand     | Bedeutung                          |
+| ----------- | ---------------------------------- |
+| neutral     | normale Information                |
+| info        | erklärender Hinweis                |
+| success     | erfolgreich abgeschlossen          |
+| warning     | Aufmerksamkeit erforderlich        |
+| danger      | Fehler / destruktive Aktion        |
+| due         | Wiederholung ist fällig            |
 | in-progress | begonnen, noch nicht abgeschlossen |
-| locked | fachlich noch nicht verfügbar |
+| locked      | fachlich noch nicht verfügbar      |
 
 Farbe ist nie das einzige Signal. Text und/oder Symbol müssen die Bedeutung
 ebenfalls tragen.
@@ -166,13 +205,13 @@ zusammen mit „x von y"; es gibt kein Gesamtprozent über Pfade.
 
 Zustand einer Quelle immer als Text, nie als leere Karte oder 0:
 
-| Zustand | Darstellung |
-|---|---|
-| angemeldet, geprüft | `LIVE · <App>` und Kennzahlen; echte 0 nur hier |
-| nicht angemeldet | Callout `info` „Nicht angemeldet" und Weg „In <App> anmelden" |
-| nicht erreichbar / ungültig | Callout `warning` „Nicht erreichbar"; andere Pfade bleiben |
-| nicht verbunden | Callout `neutral` „Nicht verbunden", Weg „In <App> öffnen" |
-| lädt | Callout `neutral` „Wird geladen" (höflich angesagt), ohne Zahlen |
+| Zustand                     | Darstellung                                                      |
+| --------------------------- | ---------------------------------------------------------------- |
+| angemeldet, geprüft         | `LIVE · <App>` und Kennzahlen; echte 0 nur hier                  |
+| nicht angemeldet            | Callout `info` „Nicht angemeldet" und Weg „In <App> anmelden"    |
+| nicht erreichbar / ungültig | Callout `warning` „Nicht erreichbar"; andere Pfade bleiben       |
+| nicht verbunden             | Callout `neutral` „Nicht verbunden", Weg „In <App> öffnen"       |
+| lädt                        | Callout `neutral` „Wird geladen" (höflich angesagt), ohne Zahlen |
 
 Seit LP-03B kommen diese Hinweise aus dem gemeinsamen Statusvertrag
 (`docs/learning-feedback/README.md`, Zuordnung dort).
@@ -205,11 +244,11 @@ Die Antwort darf nicht vor dem Recall sichtbar sein.
 
 Herkunft einer Review-Karte ist immer als Text sichtbar, nie nur über Farbe:
 
-| Kennzeichnung | Bedeutung |
-|---|---|
-| `LIVE · <App>` | echte fällige Einträge einer App, nur Anzeige (LP-05B) |
-| `DEMO · <Bereich>` | lokales Beispiel-Deck, ändert keine App |
-| `EIGENES DECK · <Richtung>` | persönliche VokabelPfad-Karte, nur in diesem Browser (LP-06) |
+| Kennzeichnung                   | Bedeutung                                                              |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `LIVE · <App>`                  | echte fällige Einträge einer App, nur Anzeige (LP-05B)                 |
+| `DEMO · <Bereich>`              | lokales Beispiel-Deck, ändert keine App                                |
+| `EIGENES DECK · <Richtung>`     | persönliche VokabelPfad-Karte, nur in diesem Browser (LP-06)           |
 | `LOKAL · nur in diesem Browser` | VokabelPfad-Stand auf `/fortschritt`, nie an eine App gesendet (LP-07) |
 
 Destruktive Aktionen (Deck/Karte löschen, VokabelPfad zurücksetzen) nutzen
@@ -250,6 +289,19 @@ Monospace ist Fachtypografie für:
 
 AIPfad darf in Fachinhalten technisch bleiben; die globale Navigation folgt
 demselben Produktstil wie die übrigen Pfade.
+
+**Schrift (Roadmap E3, 19.11.2026).** Hub und alle Fach-Apps setzen **IBM Plex
+Sans** für Oberfläche und Fließtext und **IBM Plex Mono** für Quelltext,
+selbst ausgeliefert (`font-src 'self'`, kein Schriftennetz). Die Dateien
+liegen kanonisch in `docs/learning-tokens/schriften/` und bytegleich unter
+`src/app/schriften/` jeder App; geladen werden sie mit `next/font/local` als
+`--font-plex-sans` und `--font-plex-mono` am `<html>`. Die Stapel
+`--los-sans`, `--los-mono` und `--los-serif` stehen im Token-Vertrag; Apps
+und Hub verweisen nur darauf. Die Serife trägt ausschließlich die
+Akzentzeile und kommt aus dem System (Iowan Old Style, Palatino, Georgia).
+Vorher zeigte der Hub Helvetica oder Arial – sein Stapel begann mit „Inter",
+geladen wurde Inter nie. Lizenz: SIL Open Font License 1.1, Copyright IBM
+Corp. (`lernpfade/THIRD_PARTY_NOTICES.md`).
 
 ## 7. Motion
 
@@ -296,15 +348,16 @@ Ein echtes `packages/learning-ui` wird erst eingeführt, wenn:
 4. kein Fachpfad unnötig sein Bundle vergrößert.
 
 Bis dahin gilt: gemeinsame Semantik, kleine bewusst synchronisierte
-Plattformkomponenten, automatisierte Regressionen. Umgesetzt in drei
+Plattformkomponenten, automatisierte Regressionen. Umgesetzt in vier
 Verträgen mit je kanonischen Dateien, bytegleichen Kopien und eigenem
 Drift-Check in der CI:
 
-| Vertrag                          | Ordner                     | Drift-Check                                |
-| -------------------------------- | -------------------------- | ------------------------------------------ |
-| Shell und Navigation (LP-03A)    | `docs/learning-shell/`     | `node scripts/check-learning-shell.mjs`    |
-| Badges und Callouts (LP-03B)     | `docs/learning-feedback/`  | `node scripts/check-learning-feedback.mjs` |
-| Button, Card, ProgressBar, Empty-/ErrorState (LP-03C) | `docs/learning-components/` | `node scripts/check-learning-components.mjs` |
+| Vertrag                                                                    | Ordner                      | Drift-Check                                  |
+| -------------------------------------------------------------------------- | --------------------------- | -------------------------------------------- |
+| Shell und Navigation (LP-03A)                                              | `docs/learning-shell/`      | `node scripts/check-learning-shell.mjs`      |
+| Badges und Callouts (LP-03B)                                               | `docs/learning-feedback/`   | `node scripts/check-learning-feedback.mjs`   |
+| Button, Card, ProgressBar, Empty-/ErrorState (LP-03C)                      | `docs/learning-components/` | `node scripts/check-learning-components.mjs` |
+| Learning-OS-Tokens: Grundskala, Signalfarben, Dachleiste, Modulfarben (E3) | `docs/learning-tokens/`     | `node scripts/check-learning-tokens.mjs`     |
 
 ## 10. Review-Regel für neue UI
 

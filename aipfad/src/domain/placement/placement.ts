@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+  istGanzerKurs,
+  LERNZIEL_BEZEICHNUNG,
+  zuschnittText,
+  type Lernziel,
+} from '@/domain/path/lernziel';
 
 /**
  * Diagnostische Einstufung. Muster aus PythonPfad/SQLPfad (siehe
@@ -289,15 +295,20 @@ export function antwortFehler(
 /**
  * Begründungstext für den Lernpfad, abgeleitet aus dem Band.
  *
- * Der Pfad selbst bleibt vollständig — es wird nie eine Lektion
- * übersprungen (siehe docs/LERNMODELL.md). Die Einstufung ändert also
- * nicht, WAS im Pfad steht, sondern wie er eingeordnet wird. Ohne
- * Einstufung steht die neutrale Begründung.
+ * Die Einstufung ändert nie, WAS im Pfad steht, sondern nur, wie er
+ * eingeordnet wird (siehe docs/LERNMODELL.md). Was im Pfad steht, bestimmt
+ * allein das Lernziel (`domain/path/lernziel.ts`); innerhalb des Pfads wird
+ * nie eine Lektion übersprungen. Ohne Ziel steht die Begründung für den
+ * ganzen Kurs, ohne Einstufung die neutrale.
  */
-export function pfadBegruendung(band: PlacementBand | null): string {
+export function pfadBegruendung(band: PlacementBand | null, ziel?: Lernziel): string {
   const grundregel =
-    'Dieser Pfad enthält alle Lektionen dieser Ausbaustufe in der vorgesehenen Reihenfolge. ' +
-    'Es wird nie eine Lektion übersprungen — spätere Inhalte bauen darauf auf.';
+    ziel === undefined
+      ? 'Dieser Pfad enthält alle Lektionen dieser Ausbaustufe in der vorgesehenen Reihenfolge. ' +
+        'Es wird nie eine Lektion übersprungen — spätere Inhalte bauen darauf auf.'
+      : `Dieser Pfad ist auf dein Ziel „${LERNZIEL_BEZEICHNUNG[ziel]}“ zugeschnitten. ${zuschnittText(ziel)} ` +
+        'Innerhalb des Pfads wird nie eine Lektion übersprungen — spätere Inhalte bauen darauf auf.' +
+        (istGanzerKurs(ziel) ? '' : ' Alle weiteren Module bleiben offen.');
   if (band === null) return grundregel;
   return `${grundregel} ${MESSAGES[band]}`;
 }

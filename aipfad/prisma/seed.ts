@@ -30,6 +30,44 @@ if (!connectionString) {
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
+/**
+ * Positionen sind je Kurs (`course_modules_courseId_order_key`) und je Modul
+ * (`lessons_moduleId_order_key`) eindeutig. Wird ein Modul oder eine Lektion
+ * eingeschoben, stieße das Upsert sonst auf den Platz eines bestehenden
+ * Eintrags (so geschehen beim Ausrollen von LP-12, 02.12.2026). Deshalb
+ * werden die bestehenden Positionen vorab in einen freien Bereich geschoben:
+ * Der Versatz liegt über jeder alten Position und über jeder neuen, sodass
+ * weder das Verschieben selbst (PostgreSQL prüft je Zeile) noch die
+ * folgenden Upserts kollidieren. Die Reihenfolge untereinander bleibt dabei
+ * erhalten, auch falls der Lauf danach abbricht.
+ */
+async function positionenFreimachen(
+  courseId: string,
+  inhalt: { modules: { lessons: unknown[] }[] },
+): Promise<void> {
+  const modulMax = await prisma.courseModule.aggregate({
+    where: { courseId },
+    _max: { order: true },
+  });
+  const modulVersatz = Math.max((modulMax._max.order ?? -1) + 1, inhalt.modules.length);
+  const lektionen = await prisma.lesson.aggregate({
+    where: { module: { courseId } },
+    _max: { order: true },
+  });
+  const meisteLektionen = Math.max(...inhalt.modules.map((m) => m.lessons.length));
+  const lektionsVersatz = Math.max((lektionen._max.order ?? -1) + 1, meisteLektionen);
+  await prisma.$transaction([
+    prisma.courseModule.updateMany({
+      where: { courseId },
+      data: { order: { increment: modulVersatz } },
+    }),
+    prisma.lesson.updateMany({
+      where: { module: { courseId } },
+      data: { order: { increment: lektionsVersatz } },
+    }),
+  ]);
+}
+
 async function main(): Promise<void> {
   console.log('→ Inhalte werden geprüft …');
 
@@ -103,6 +141,8 @@ async function main(): Promise<void> {
       version: parsedCourse.version,
     },
   });
+
+  await positionenFreimachen(courseRow.id, parsedCourse);
 
   for (const [moduleIndex, mod] of parsedCourse.modules.entries()) {
     const moduleRow = await prisma.courseModule.upsert({

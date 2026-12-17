@@ -1,0 +1,14 @@
+name: Docker Hub anonym
+description: Lädt öffentliche Images ohne die auf der GitHub-Maschine hinterlegten Docker-Zugangsdaten.
+
+# Am 16.12.2026 lehnte Docker Hub die Zugangsdaten ab, die GitHub auf seinen Maschinen
+# hinterlegt ("incorrect username or password", danach 429). Alle Jobs mit `docker build`
+# scheiterten, ohne dass ein Test lief: https://github.com/actions/runner-images/issues/15549
+# Ein leerer Konfigurationsordner genügt, unsere Images sind öffentlich.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/docker-anonym"
+        echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-anonym" >> "$GITHUB_ENV"

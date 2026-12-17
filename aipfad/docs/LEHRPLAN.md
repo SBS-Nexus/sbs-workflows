@@ -25,32 +25,32 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 
 ## Bewusst nicht gebaut (mit Begründung)
 
-| Stufe/Bereich                         | Warum noch nicht                                                                                                                                                                                                                                |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2 — Git & GitHub                      | **In Ausbaustufe 2 umgesetzt.** Zwei Module (Git-Grundlagen, Zusammenarbeit) mit 13 Lektionen und drei Labs: Git-State, Branch, Merge-Konflikt. Siehe unten "Stand der Umsetzung".                                                              |
-| 3 — AI/ML/Deep-Learning-Grundlagen    | Baut auf Stufe 4 auf, nicht umgekehrt — folgt sinnvoll danach.                                                                                                                                                                                  |
-| 6 — HTTP & APIs                       | Voraussetzung für Stufe 7 (AI-APIs), noch nicht erreicht.                                                                                                                                                                                       |
-| 7 — AI-APIs & SDKs                    | Würde Provider-Beispielcode brauchen, aktuell gegen offizielle Doku zu verifizieren — bewusst zurückgestellt statt aus dem Gedächtnis erfunden.                                                                                                 |
-| 8 — Structured Outputs & Tool Calling | Baut auf Stufe 7 auf.                                                                                                                                                                                                                           |
-| 9 — Embeddings (volle Tiefe)          | **In LP-10A umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 9"). RAG bleibt bewusst Stufe 10.                                                                                                                                              |
-| 10 — RAG                              | **In LP-10B umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 10"). Didaktische Pipeline ohne Modell, Embedding-API oder Vektordatenbank.                                                                                                    |
-| 11 — Agents                           | Baut auf Tool Calling (Stufe 8) auf.                                                                                                                                                                                                            |
-| 12 — MCP                              | Baut auf Agents auf.                                                                                                                                                                                                                            |
-| 13 — AI-Coding                        | Baut auf Git/GitHub (Stufe 2) auf — ergibt ohne diese keinen Sinn.                                                                                                                                                                              |
-| 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                                  |
-| 15 — Evaluationen                     | Sinnvoll erst mit Agents/RAG als Prüfgegenstand.                                                                                                                                                                                                |
-| 16 — AI-Sicherheit (eigene Stufe)     | Sicherheitsprinzipien sind in dieser Runde bereits in `docs/SECURITY.md` und in der Terminal-Lektion (gefährliche Befehle) verankert; eine eigene Stufe mit Prompt-Injection-Lab folgt, sobald Agents/MCP existieren, auf die sie sich bezieht. |
-| 17 — DACH AI-Governance               | Explizit als volatil/rechtlich heikel markiert — braucht Primärquellen-Recherche zum jeweiligen Ausführungszeitpunkt, nicht aus dem Training erfunden.                                                                                          |
-| 18 — Production AI/LLMOps             | Baut auf einem funktionierenden AI-Gateway auf (siehe unten).                                                                                                                                                                                   |
-| 19 — Advanced                         | Ausdrücklich optional, kein Anfänger-Kern.                                                                                                                                                                                                      |
-| 20 — Enterprise AI                    | Baut auf Governance (17) auf.                                                                                                                                                                                                                   |
-| Organisationen/Kohorten               | Bewusst gestaffelt: ohne Unternehmenseinsatz gibt es nichts zu verwalten. Siehe `docs/ENTERPRISE-ROADMAP.md` (E08, E08B, E11A–C).                                                                                                               |
-| Live-AI-Gateway/Playground            | Bewusst kein Live-Aufruf in Runde 1 (siehe `docs/CONTENT-POLICY.md`) — vermeidet Kosten, Secrets und Datenübertragung, bis eine dedizierte Gateway-Architektur (Provider-Abstraktion, Rate-Limits, Kostenbudget, Einwilligung) ansteht.         |
-| Vollständiges Admin-Content-Studio    | Nur Lesebereich/Validator vorbereitet (`domain/content/schema.ts#validateCourseGraph`); Bearbeitungsformulare sind ein späterer Schritt.                                                                                                        |
-| Rollenbasierte Tracks                 | Setzt mehr Inhalt über mehrere Stufen voraus, um sinnvoll zu filtern.                                                                                                                                                                           |
-| Projekte/Capstone                     | `Project`/`ProjectSubmission` sind bewusst nicht modelliert — ergeben erst ab mehreren Modulen Sinn.                                                                                                                                            |
-| Nicht-macOS Setup-Center              | Diese Runde deckt macOS ab (Entwicklungsumgebung); Windows/Linux folgen.                                                                                                                                                                        |
-| PWA                                   | Nicht übernommen — noch keine Offline-relevante Funktion in dieser Ausbaustufe.                                                                                                                                                                 |
+| Stufe/Bereich                         | Warum noch nicht                                                                                                                                                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2 — Git & GitHub                      | **In Ausbaustufe 2 umgesetzt.** Zwei Module (Git-Grundlagen, Zusammenarbeit) mit 13 Lektionen und drei Labs: Git-State, Branch, Merge-Konflikt. Siehe unten "Stand der Umsetzung".                                                      |
+| 3 — AI/ML/Deep-Learning-Grundlagen    | Baut auf Stufe 4 auf, nicht umgekehrt — folgt sinnvoll danach.                                                                                                                                                                          |
+| 6 — HTTP & APIs                       | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 6"). Grundlage für Stufe 7.                                                                                                                                                      |
+| 7 — AI-APIs & SDKs                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 7"), anbieterneutral und mit Anbieterdokumentation belegt. Grundlage für den Praxisteil von Stufe 8.                                                                             |
+| 8 — Structured Outputs & Tool Calling | **Umgesetzt**: Offline-Grundlagen (LP-11A) und Praxisteil (siehe unten "Stand der Umsetzung: Stufe 8, Praxisteil"). Grundlage für Stufe 11.                                                                                             |
+| 9 — Embeddings (volle Tiefe)          | **In LP-10A umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 9"). RAG bleibt bewusst Stufe 10.                                                                                                                                      |
+| 10 — RAG                              | **In LP-10B umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 10"). Didaktische Pipeline ohne Modell, Embedding-API oder Vektordatenbank.                                                                                            |
+| 11 — Agents                           | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 11"). Grundlage für Stufe 12.                                                                                                                                                    |
+| 12 — MCP                              | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 12").                                                                                                                                                                            |
+| 13 — AI-Coding                        | Baut auf Git/GitHub (Stufe 2) auf — ergibt ohne diese keinen Sinn.                                                                                                                                                                      |
+| 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                          |
+| 15 — Evaluationen                     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 15"), mit eigenem Mess-Labor.                                                                                                                                                    |
+| 16 — AI-Sicherheit (eigene Stufe)     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 16"), mit eigenem Sicherheits-Labor.                                                                                                                                             |
+| 17 — DACH AI-Governance               | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 17"), mit eigenem Governance-Labor. Rechtsstand 17.12.2026, nächste Prüfung 17.03.2027.                                                                                          |
+| 18 — Production AI/LLMOps             | Baut auf einem funktionierenden AI-Gateway auf (siehe unten).                                                                                                                                                                           |
+| 19 — Advanced                         | Ausdrücklich optional, kein Anfänger-Kern.                                                                                                                                                                                              |
+| 20 — Enterprise AI                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 20"), mit eigenem Enterprise-Labor. Rechtsstand des Abschnitts zum Anbieter 17.12.2026, nächste Prüfung 17.03.2027.                                                              |
+| Organisationen/Kohorten               | Bewusst gestaffelt: ohne Unternehmenseinsatz gibt es nichts zu verwalten. Siehe `docs/ENTERPRISE-ROADMAP.md` (E08, E08B, E11A–C).                                                                                                       |
+| Live-AI-Gateway/Playground            | Bewusst kein Live-Aufruf in Runde 1 (siehe `docs/CONTENT-POLICY.md`) — vermeidet Kosten, Secrets und Datenübertragung, bis eine dedizierte Gateway-Architektur (Provider-Abstraktion, Rate-Limits, Kostenbudget, Einwilligung) ansteht. |
+| Vollständiges Admin-Content-Studio    | Nur Lesebereich/Validator vorbereitet (`domain/content/schema.ts#validateCourseGraph`); Bearbeitungsformulare sind ein späterer Schritt.                                                                                                |
+| Rollenbasierte Tracks                 | Setzt mehr Inhalt über mehrere Stufen voraus, um sinnvoll zu filtern.                                                                                                                                                                   |
+| Projekte/Capstone                     | `Project`/`ProjectSubmission` sind bewusst nicht modelliert — ergeben erst ab mehreren Modulen Sinn.                                                                                                                                    |
+| Nicht-macOS Setup-Center              | Diese Runde deckt macOS ab (Entwicklungsumgebung); Windows/Linux folgen.                                                                                                                                                                |
+| PWA                                   | Nicht übernommen — noch keine Offline-relevante Funktion in dieser Ausbaustufe.                                                                                                                                                         |
 
 ## Nächste sinnvolle Ausbauschritte (Reihenfolge nach Nutzen)
 
@@ -68,11 +68,15 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 
 3. ~~**Stufe 2 (Git & GitHub).**~~ **Erledigt in Ausbaustufe 2.** Größter fachlicher Hebel: Voraussetzung für
    AI-Coding, CI/CD und einen Großteil der praktischen Übungen.
-4. **Stufen 3, 6–9** — die Infrastruktur (Content-Modell, Mastery,
+4. **Stufe 3** — die Infrastruktur (Content-Modell, Mastery,
    Übungstypen) trägt das bereits vollständig, es fehlt nur der Inhalt.
-5. **AI-Sicherheit als eigene Stufe**, sobald Agents/MCP existieren.
-6. **Governance/EU-AI-Act**, mit dediziertem Primärquellen-Rechercheschritt
-   zum jeweiligen Umsetzungszeitpunkt.
+5. ~~**AI-Sicherheit als eigene Stufe**~~ **Erledigt** als Stufe 16
+   („KI-Sicherheit“).
+6. ~~**Governance/EU-AI-Act**~~ **Grundlagen erledigt in LP-12** („KI
+   verantwortungsvoll einsetzen“, Primärquellen geprüft am 02.12.2026).
+   Die Vertiefung für Einsätze in Personal, Kredit und Bildung ist Stufe 17.
+   Offen bleiben die Pflichten für Anbieter und die Einzelheiten ab 02.12.2027,
+   sobald die Leitlinien der Kommission dazu beschlossen sind.
 7. **Organisationen/Kohorten**, wenn ein Unternehmenseinsatz ansteht.
 
 ## Stand der Umsetzung: Ausbaustufe 2 (Git & GitHub)
@@ -187,11 +191,321 @@ Zugriffsrechte je Dokument, automatische Versionierung des Bestands, eine
 Evaluationsmenge aus echten Fragen und ein Schutz gegen Anweisungen in
 Dokumenttexten (Prompt Injection) gehören nicht zu diesem Lernmodul.
 
+## Stand der Umsetzung: Stufe 6 (HTTP & APIs)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben, eingeschoben
+zwischen Stufe 10 (RAG) und den Offline-Grundlagen des Tool Callings: Wer weiß,
+wie ein Programm ein anderes fragt, versteht danach, was ein Werkzeugaufruf
+auslöst. Es kommt ohne Terminal aus und gehört deshalb auch in den Pfad für
+Product- und Business-Rollen.
+
+1. **Anfrage und Antwort** — Client, Server, Aufbau einer URL, jede Anfrage
+   steht für sich.
+2. **Methoden und Statuscodes** — GET, POST, PUT, DELETE; Erfolg, Fehler der
+   Anfrage, Fehler des Servers.
+3. **Header und JSON lesen** — Content-Type, Aufbau von JSON, typische
+   Schreibfehler, 400 gegen 415 gegen 422.
+4. **API-Schlüssel sicher verwenden** — 401 gegen 403, Ablage, geringste
+   Rechte, Vorgehen nach einer Veröffentlichung.
+5. **Fehler, Grenzen, Wiederholungen** — 429 und Retry-After, längere Pausen,
+   Idempotenz, verlorene Antworten.
+
+Neun neue Konzepte, von `http-anfrage-und-antwort` bis `sicher-wiederholen`.
+Dazu das **HTTP-Labor** (`HTTP_API`, additive Migration
+`20261216190000_http_api_lab`): Anfragen an eine erfundene Auftrags-API
+zusammensetzen, die Antwort als HTTP-Text lesen und vier fehlerhafte Anfragen
+zum Erfolg bringen. In der vierten Aufgabe geht die Antwort auf ein POST
+verloren; wer blind wiederholt, legt den Auftrag doppelt an und räumt ihn
+wieder auf. Der Simulator (`src/domain/http-api/simulator.ts`) ist eine reine
+Rechnung ohne Netzwerk.
+
+### Bewusst noch nicht enthalten
+
+Keine echten Anfragen, kein Terminal-Werkzeug wie `curl`, kein OAuth, keine
+Webhooks. Streaming und KI-APIs behandelt Stufe 7.
+
+## Stand der Umsetzung: Stufe 7 (KI-APIs & SDKs)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben, zwischen Stufe 6
+und den Offline-Grundlagen des Tool Callings. Es braucht weder Terminal noch
+Programmierkenntnisse noch ein Konto bei einem Anbieter und gehört deshalb auch
+in den Pfad für Product- und Business-Rollen.
+
+1. **Eine Anfrage an ein Sprachmodell** — Modell, Nachrichten mit Rollen,
+   Obergrenze; der Verlauf geht jedes Mal mit.
+2. **Warum die Antwort endet** — Stoppgrund, abgeschnittene und abgelehnte
+   Antworten, 200 heißt nicht vollständig.
+3. **Token, Kosten und Grenzen** — Eingabe und Ausgabe getrennt rechnen,
+   gleichbleibender Anfang für den Zwischenspeicher, Token je Minute.
+4. **Antworten im Strom** — wann Streaming hilft, Fehler nach dem 200, erst
+   nach dem Abschluss weiterarbeiten.
+5. **SDK und Modellversion** — was ein SDK abnimmt, vervielfachte
+   Wiederholungen, Schlüssel nie im Browser, Modellwechsel mit eigenen
+   Beispielen.
+
+Acht neue Konzepte, von `ki-api-anfrage` bis `modellversion-festlegen`. Dazu das
+**KI-API-Labor** (`AI_API`, additive Migration `20261216230000_ki_api_lab`):
+vier Anfragen an ein erfundenes Sprachmodell in Ordnung bringen. Die Lernenden
+wählen Modell, Obergrenze und mitgeschickte Nachrichten und lesen Stoppgrund,
+Verbrauch und Kosten. Der Simulator (`src/domain/ki-api/simulator.ts`) ist eine
+reine Rechnung; es antwortet kein Modell.
+
+### Bewusst noch nicht enthalten
+
+Keine echten Aufrufe, kein Beispielcode für ein bestimmtes SDK, keine Bilder oder
+Audio, keine Stapelverarbeitung, keine Preisliste und kein Modellvergleich. Echte
+Modellnamen und Preise veralten in Wochen; die Lektionen sagen stattdessen, wo
+man sie nachliest. Aufrufe mit Werkzeugen behandelt der Praxisteil von Stufe 8.
+
+## Stand der Umsetzung: Stufe 8, Praxisteil (Tool Calling in der Praxis)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben direkt hinter den
+Offline-Grundlagen. Es setzt „KI-APIs & SDKs“ und die Offline-Grundlagen voraus,
+braucht aber weder Terminal noch Programmierkenntnisse noch ein Konto bei einem
+Anbieter. Es gehört deshalb auch in den Pfad für Product- und Business-Rollen.
+
+1. **Die Antwortform vorgeben** — Schema in der Anfrage statt Bitte im Prompt;
+   Form, Vollständigkeit und Inhalt sind drei verschiedene Prüfungen.
+2. **Ein Werkzeug gut beschreiben** — wann es passt und wann nicht, feste Werte,
+   genannte Formate, nichts abfragen, was das Programm schon weiß.
+3. **Die Werkzeugschleife** — Aufruf, Ausführung, Ergebnis mit Kennung, nächste
+   Anfrage; Grenze für Runden und Zeit.
+4. **Mehrere Aufrufe und Fehler** — gleichzeitig oder nacheinander, zu jedem
+   Aufruf ein Ergebnis, Fehler mit einem Satz, der weiterhilft.
+5. **Aufrufe mit Wirkung absichern** — Rechte der angemeldeten Person,
+   Bestätigung im Programm, Kennung gegen doppelte Ausführung.
+
+Neun neue Konzepte, von `antwortschema-vorgeben` bis `bestaetigung-vor-wirkung`.
+Dazu das **Werkzeug-Labor** (`werkzeug-labor`): vier Aufgaben, in denen die
+Lernenden das Programm zwischen Modell und Werkzeugen einstellen und an
+Testfällen ablesen, was noch schiefgeht. Die Abläufe sind redaktionell
+vorgegeben (`src/domain/tool-calling/schleife.ts`); kein Modell antwortet und
+kein Werkzeug läuft. Das Labor nutzt die vorhandene Lab-Art `TOOL_CALLING` und
+unterscheidet sich über `betriebsart`. Es braucht keine Migration.
+
+### Bewusst noch nicht enthalten
+
+Keine echten Aufrufe und kein Beispielcode für ein bestimmtes SDK. Werkzeuge, die
+der Anbieter selbst ausführt (etwa Websuche), kommen nur in einem Satz vor.
+Längere eigenständige Abläufe behandelt Stufe 11, angebundene Werkzeugserver
+behandelt Stufe 12 (MCP).
+
+## Stand der Umsetzung: Stufe 11 (KI-Agenten)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben direkt hinter „Tool
+Calling in der Praxis“, auf dem es aufbaut. Auch hier braucht es weder Terminal
+noch Programmierkenntnisse noch ein Konto bei einem Anbieter. Das Modul gehört
+deshalb auch in den Pfad für Product- und Business-Rollen.
+
+1. **Fester Ablauf oder Agent?** — wer den nächsten Schritt bestimmt, die
+   einfachste Lösung zuerst, nur die offene Stelle abgeben.
+2. **Ein Auftrag mit klarem Ende** — Ziel, Bedingungen, Grenzen, Ergebnis und
+   Ausweg; „fertig“ ist eine Behauptung, die etwas anderes prüft.
+3. **Lange Läufe im Griff behalten** — Zwischenstand außerhalb des Verlaufs,
+   Weitermachen nach einem Abbruch, Teilaufträge mit vollständigem Auftrag.
+4. **Grenzen, Freigaben und Abbruch** — Rechte und Budget im Programm, wenige
+   Freigaben an den richtigen Stellen, Zwischenstand statt Abbruch.
+5. **Läufe nachlesen und bewerten** — der erste falsche Schritt im Protokoll,
+   eine feste Sammlung echter Fälle, jeder mehrmals.
+
+Zehn neue Konzepte, von `fester-ablauf` bis `agenten-bewerten`. Dazu das
+**Agenten-Labor** (`agenten-labor`): vier Aufgaben zu Auftrag, langen Läufen,
+Rechten samt Budget und Freigaben. Es nutzt Technik, Lab-Art und Konfiguration
+des Werkzeug-Labors und besteht nur aus neuen Daten. Es braucht keine Migration,
+und die Fassung davor kann die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Kein Framework, kein Beispielcode und kein echter Agent. Mehrere Agenten kommen
+nur als abgegebener Teilauftrag vor; weitere Formen ihrer Zusammenarbeit sind
+bisher keiner Stufe zugeordnet. Angebundene Werkzeugserver behandelt Stufe 12 (MCP),
+Angriffe auf Assistenten Stufe 16. Messreihen mit Kennzahlen gehören zu Stufe 15.
+
+## Stand der Umsetzung: Stufe 12 (MCP)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben direkt hinter
+„KI-Agenten“, auf dem es aufbaut. Es erklärt das Model Context Protocol aus der
+Sicht von Menschen, die Server auswählen, zuschneiden und verantworten. Terminal,
+Programmierkenntnisse und ein Konto bei einem Anbieter braucht es nicht. Das Modul
+gehört deshalb auch in den Pfad für Product- und Business-Rollen.
+
+1. **Ein Anschluss für viele** — wozu der Standard dient, wer Anwendung, Modell und
+   Server ist, und dass MCP nichts über die Vertrauenswürdigkeit eines Servers sagt.
+2. **Was ein Server anbietet** — Werkzeuge, Ressourcen und Vorlagen; Werkzeuge nach
+   Aufgaben statt nach Schnittstellen; Regeln setzt der Server durch.
+3. **Auf deinem Rechner oder im Netz?** — wo der Server läuft, wohin die Daten
+   gehen, Anmeldung je Person und Rechte, die erst bei Bedarf wachsen.
+4. **Einen fremden Server prüfen** — Herkunft, was ein Verzeichniseintrag belegt,
+   Beschreibungen als fremder Text, Anhalten bei einer geänderten Werkzeugliste.
+5. **Viele Server, klare Regeln** — wenige Werkzeuge je Aufgabe, Vertrauliches und
+   Fremdes trennen, eine Liste freigegebener Server mit Verantwortlichen.
+
+Zehn neue Konzepte, von `mcp` bis `server-freigabeliste`. Dazu das **MCP-Labor**
+(`mcp-labor`): vier Aufgaben zu Zuschnitt, Anmeldung samt Rechten, geänderter
+Werkzeugliste und Trennung zweier Server. Es nutzt Technik, Lab-Art und
+Konfiguration des Werkzeug-Labors und besteht nur aus neuen Daten. Es braucht
+keine Migration, und die Fassung davor kann die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Kein echter Server, kein Beispielcode und keine Anleitung für ein bestimmtes
+Produkt. Nachrichtenformat, Transportwege und Einzelheiten der Anmeldung kommen
+nicht vor: Sie ändern sich mit den Fassungen des Standards und betreffen nur, wer
+selbst einen Server programmiert. Angriffe und ihre Abwehr vertieft Stufe 16.
+
+## Stand der Umsetzung: Stufe 15 (Evaluationen)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht im Kurs
+hinter „KI-Sicherheit“, setzt aber nur RAG und die Grundlagen des Tool Calling
+voraus. Wie dort kommen die Begriffe Agent und MCP in Lektionen und Labor nicht vor,
+damit das Modul auch in den Pfad für Governance und Compliance gehört.
+
+1. **Was heißt hier gut?** — echte Antworten lesen, Fehler sortieren, daraus
+   Prüffragen machen, auf die es nur Ja oder Nein gibt.
+2. **Die richtigen Fälle** — Alltag, seltene teure Fälle und unlösbare Fragen; ein
+   Teil bleibt bis zum Schluss zurückgelegt; was eine Bestenliste aussagt.
+3. **Wer bewertet?** — Programm, Mensch oder zweites Modell; ein Modell als Prüfer
+   zuerst mit Menschen vergleichen und schlechte Antworten getrennt zählen.
+4. **Zahlen richtig lesen** — Gruppen hinter dem Durchschnitt, Zufall bei wenigen
+   Fällen, gekippte Fälle in beide Richtungen, was null Fehler bedeuten.
+5. **Entscheiden und dranbleiben** — Schwelle vor der Messung, Stichprobe im
+   Betrieb, neue Fehler kommen in die Sammlung.
+
+Zehn neue Konzepte, von `fehleranalyse` bis `laufende-messung`. Dazu das
+**Mess-Labor** (`mess-labor`): vier Aufgaben zu Testsammlung, Bewertung, Vergleich
+zweier Fassungen und Freigabe. In jeder scheitert auch eine zu strenge, zu teure oder
+einseitige Wahl. Es besteht nur aus neuen Daten für die Technik des Werkzeug-Labors.
+Es braucht keine Migration, und die Fassung davor kann die Datenbank weiter lesen.
+
+### Abgrenzung
+
+Das Modul vertieft, was andere Stufen nur anreißen: Precision und Recall stehen in
+Stufe 10, wiederholte Läufe eigenständiger Abläufe in Stufe 11, der Angriffstest in
+Stufe 16.
+
+### Bewusst noch nicht enthalten
+
+Keine Formeln für Konfidenzintervalle und keine Rechnung zur nötigen Fallzahl, nur die
+Faustregel „drei geteilt durch die Zahl der Fälle“. Keine Werkzeuge oder Plattformen
+für Evaluationen und kein Code dafür. Automatische Läufe bei jeder Änderung gehören zu
+Stufe 14, Überwachung und Alarme im Betrieb zu Stufe 18.
+
+## Stand der Umsetzung: Stufe 16 (KI-Sicherheit)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht im Kurs
+hinter „MCP“, setzt aber nur RAG und die Grundlagen des Tool Calling voraus. Die
+Begriffe Agent und MCP kommen in Lektionen und Labor nicht vor. So gehört das Modul
+in den Pfad für Product- und Business-Rollen und auch in den für Governance und
+Compliance. Terminal und Programmierkenntnisse braucht es nicht.
+
+1. **Anweisung oder Inhalt?** — warum ein Modell Anweisungen aus fremdem Text
+   befolgt, warum sich das nicht ganz verhindern lässt, wo fremder Text hereinkommt.
+2. **Drei Zutaten, ein Schaden** — fremder Text, Vertrauliches und eine Wirkung
+   zusammen sind gefährlich; Daten gehen auch über Bilder, Links und Suchanfragen
+   hinaus.
+3. **Was das Modell weiß, kann es verraten** — Rechte vor der Suche prüfen, keine
+   Geheimnisse in der Systemnachricht.
+4. **Schutz in Schichten** — was eine Täuschung seltener macht und was ihren Schaden
+   begrenzt; fremden Text getrennt lesen und nur feste Felder weitergeben.
+5. **Testen und vorbereitet sein** — Angriffstest mit Wiederholungen und normalen
+   Anfragen, danach der Ablauf bei einem Vorfall: anhalten, sichern, verstehen,
+   reparieren.
+
+Zehn neue Konzepte, von `prompt-injection` bis `ki-vorfall`. Dazu das
+**Sicherheits-Labor** (`sicherheits-labor`): vier Aufgaben zu versteckten Ausgängen,
+Rechten bei der Suche, Schutzschichten und Angriffstest. In jeder scheitert auch ein
+zu strenger oder einseitiger Schutz. Es nutzt Technik, Lab-Art und Konfiguration des
+Werkzeug-Labors und besteht nur aus neuen Daten. Es braucht keine Migration, und die
+Fassung davor kann die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Keine echten Angriffstexte und keine Anleitung zum Umgehen von Schutzmaßnahmen.
+Angriffe auf das Training, vergiftete Trainingsdaten und die Lieferkette von
+Modellen kommen nicht vor: Sie betreffen vor allem, wer selbst Modelle trainiert
+oder betreibt. Welche Meldepflicht im Einzelfall gilt, sagt die Lektion nicht,
+sondern wer darüber entscheidet. Kennzahlen und Messreihen gehören zu Stufe 15.
+
+## Stand der Umsetzung: Stufe 17 (DACH AI-Governance)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht am Ende des
+Kurses, setzt aber nur „KI verantwortungsvoll einsetzen“ voraus. Begriffe aus späteren
+Modulen kommen nicht vor. Deshalb gehört es auch in den kurzen Pfad für
+Entscheider:innen, der damit von vier auf fünf Module wächst.
+
+1. **Was gilt, und was ist nur ein Rat?** — Fakt, Auslegung und Empfehlung trennen,
+   ein KI-Verzeichnis anlegen, Behauptungen an der Fundstelle prüfen.
+2. **Rolle und Risiko bestimmen** — der Zweck entscheidet, nicht das Werkzeug; die
+   Ausnahmen für Hilfsaufgaben; wann aus einem Betreiber ein Anbieter wird.
+3. **Wer entscheidet wirklich?** — automatisierte Entscheidungen nach Art. 22 DSGVO,
+   Prüfung oder bloßer Stempel, verständliche Gründe.
+4. **Vor dem Start die Richtigen fragen** — Vertrag mit dem Anbieter,
+   Folgenabschätzung, Betriebsrat, Hinweis auf KI.
+5. **Drei Länder und der Alltag danach** — Deutschland, Österreich und Schweiz im
+   Vergleich, Zuständige, Stichproben, Vorgehen bei Fehlern.
+
+Jedes ausgearbeitete Beispiel kennzeichnet seine Schritte mit „Fakt“, „Auslegung“ oder
+„Empfehlung“. Jede Lektion und das Labor nennen den Rechtsstand. Zehn neue Konzepte, von
+`fakt-auslegung-empfehlung` bis `governance-im-betrieb`.
+
+Dazu das **Governance-Labor** (`governance-labor`): vier Aufgaben zu Einstufung, Prüfung
+durch Menschen, Beteiligung vor dem Start und drei Ländern. In jeder scheitert auch eine
+zu strenge oder zu teure Regel. Es besteht nur aus neuen Daten für die Technik des
+Werkzeug-Labors. Es braucht keine Migration, und die Fassung davor kann die Datenbank
+weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Keine Pflichten für Anbieter im Einzelnen, keine Vorlagen für Verträge oder
+Folgenabschätzungen, keine Branchenregeln (Banken, Medizin, öffentlicher Dienst) und kein
+Landesrecht. Das österreichische Durchführungsgesetz und die Schweizer Vorlage sind erst
+angekündigt; die Lektionen nennen sie nur mit diesem Stand.
+
+## Stand der Umsetzung: Stufe 20 (Enterprise AI)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht hinter
+„KI-Governance“ und setzt nur dieses Modul voraus. Begriffe aus den technischen Modulen
+kommen nicht vor. Deshalb steht es in denselben Pfaden wie „KI-Governance“, auch im
+kurzen Pfad für Entscheider:innen, der damit von fünf auf sechs Module wächst.
+
+1. **Den richtigen Anfang wählen** — vom Problem her denken, Nutzen, Aufwand und Risiko
+   zusammen vergleichen, prüfen, ob es ohne KI einfacher geht, vorher messen.
+2. **Kaufen, anpassen oder selbst bauen?** — drei Wege, Gesamtkosten über drei Jahre
+   samt Arbeitszeit, Verbrauch und Ausstieg.
+3. **Den Anbieter prüfen, bevor du unterschreibst** — Nutzung der Daten, beteiligte
+   Firmen, Nachweise statt Versprechen, den Ausstieg vor dem Einstieg ausprobieren.
+4. **Klein erproben, dann für alle** — Ziel, Abbruchgrund und Stichtag vor dem Start,
+   eine gemischte Gruppe, Einführung in Stufen mit Übung.
+5. **Viele Einsätze im Blick behalten** — Schatten-KI mit einem besseren erlaubten Weg
+   beantworten, Kosten je Einsatz, ein fester Rundgang, auch Beenden als Ergebnis.
+
+Rechtliche Aussagen stehen nur in Lektion 3. Dort trägt jeder Schritt des
+ausgearbeiteten Beispiels „Fakt“, „Auslegung“ oder „Empfehlung“, und die Lektion nennt
+den Rechtsstand. Lektion 3 setzt auf „Vor dem Start die Richtigen fragen“ aus Stufe 17
+auf und wiederholt den Vertrag nach Art. 28 DSGVO nicht. Zehn neue Konzepte, von
+`anwendungsfall-auswaehlen` bis `ki-portfolio`. Alle Betriebe und Zahlen sind erfunden;
+Unit-Tests rechnen jede Zahl nach.
+
+Dazu das **Enterprise-Labor** (`enterprise-labor`): vier Aufgaben zu Auswahl,
+Anbieterprüfung, Erprobung und Steuerung vieler Einsätze. In jeder scheitert neben der
+zu lockeren auch eine zu strenge oder zu teure Wahl. Es besteht nur aus neuen Daten für
+die Technik des Werkzeug-Labors. Es braucht keine Migration, und die Fassung davor kann
+die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Keine Vorlagen für Ausschreibungen, Verträge oder Business Cases, keine Vergabe im
+öffentlichen Dienst, keine Bilanzierung von Software und keine Preise echter Anbieter.
+Wie viel KI-Projekte im Durchschnitt bringen oder wie oft sie scheitern, steht bewusst
+nicht in den Lektionen: Dafür gibt es keine belastbaren Zahlen, die für jeden Betrieb
+gelten. Die Aufsicht über KI im laufenden Betrieb (Kosten je Anfrage, Ausfälle,
+Modellwechsel) gehört zu Stufe 18.
+
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 
-**Stand:** LP-11A ist im Integrationsbranch umgesetzt; die drei Lektionen und das Offline-Lab haben den redaktionellen Status `PUBLISHED`. Das bedeutet **nicht**, dass der Integrationsbranch produktiv ausgerollt oder die Enum-Migration in einer Produktionsdatenbank angewendet wurde. Die Stufen 6 (HTTP & APIs) und 7 (AI-APIs) sind weiterhin offen. Dieses Modul ist daher nur die Offline-Grundlage von Stufe 8, keine vollständige Anbieter-/SDK-Integration.
+**Stand:** LP-11A ist im Integrationsbranch umgesetzt; die drei Lektionen und das Offline-Lab haben den redaktionellen Status `PUBLISHED`. Das bedeutet **nicht**, dass der Integrationsbranch produktiv ausgerollt oder die Enum-Migration in einer Produktionsdatenbank angewendet wurde. Die Stufen 6 (HTTP & APIs) und 7 (KI-APIs & SDKs) sowie der Praxisteil von Stufe 8 sind seit 16.12.2026 umgesetzt. Dieses Modul ist die Offline-Grundlage von Stufe 8, keine Anbieter-/SDK-Integration.
 
-Das Modul enthält drei einführende Lektionen zu JSON-Ausgabeverträgen, Tool-Aufruf-Vorschlägen sowie der Vertrauensgrenze von Tool-Ergebnissen. Das interaktive Vertragslabor validiert Beispiel-JSON und erlaubte, ausschließlich lesende Werkzeugaufrufe; es führt **keine** echte Funktion aus. Es nutzt die bestehende Lab-Persistenz und ein zusätzliches Prisma-Enum `TOOL_CALLING`, dessen additive Migration vor einer späteren produktiven Bereitstellung notwendig wäre. Alle Ergebnisse sind deterministisch. Die reguläre Behandlung von Authentifizierung, Berechtigung, Fehlern und Kosten einer realen Provider-Integration bleibt für die Stufen 6/7 und einen späteren praktischen Stufe-8-Slice offen.
+Das Modul enthält drei einführende Lektionen zu JSON-Ausgabeverträgen, Tool-Aufruf-Vorschlägen sowie der Vertrauensgrenze von Tool-Ergebnissen. Das interaktive Vertragslabor validiert Beispiel-JSON und erlaubte, ausschließlich lesende Werkzeugaufrufe; es führt **keine** echte Funktion aus. Es nutzt die bestehende Lab-Persistenz und ein zusätzliches Prisma-Enum `TOOL_CALLING`, dessen additive Migration vor einer späteren produktiven Bereitstellung notwendig wäre. Alle Ergebnisse sind deterministisch. Berechtigung, Fehler, Kosten und Bestätigung in der Werkzeugschleife behandelt der Praxisteil; eine reale Provider-Integration bleibt außerhalb des Lehrplans.
 
 ## LP-11B.2 – Nacharbeit am Offline-Vertragslabor
 
@@ -206,5 +520,32 @@ die Gültigkeitskennzeichen für Seed und Inhaltstest, der Browser
 erhält jedoch nur die Projektionsfassung ohne erwartetGueltig.
 Die erklärenden Beispieltexte sind bewusst öffentlich, nicht geheim.
 
-Die vollständige Stufe 8 mit echten Provider-APIs bleibt bis nach den
-offenen HTTP-/AI-API-Grundlagen außerhalb des Scopes.
+Echte Aufrufe an Provider-APIs bleiben außerhalb des Scopes. Den Ablauf dazu
+lehrt der Praxisteil von Stufe 8, ebenfalls ohne echtes Modell.
+
+## LP-12 – KI verantwortungsvoll einsetzen
+
+**Stand:** umgesetzt, Status `PUBLISHED`. Ein Modul mit vier Lektionen und
+zwölf bewertbaren Aufgaben, eingeschoben **direkt hinter das Prompting**
+(Position 5). Es kommt ohne Programmierkenntnisse aus und ist der
+AI-Schritt von Weg B („Fachbereich & Team“) auf der Lernpfade-Startseite.
+Gespeicherte Lernpfade sind Momentaufnahmen und bleiben unverändert; neue
+Lernpfade enthalten das Modul an dieser Stelle.
+
+1. **Was in den Prompt darf**: personenbezogene und besonders schutzwürdige
+   Daten, Zugangsdaten, Geschäftsgeheimnisse, Pseudonymisierung ist keine
+   Anonymisierung, nur freigegebene Werkzeuge.
+2. **Ergebnisse prüfen und verantworten**: Prüfaufwand nach Folgen, Zahlen,
+   Fristen und Zitate an der Quelle prüfen, Verantwortung bleibt beim
+   Menschen.
+3. **Die KI-Verordnung im Überblick**: Anbieter und Betreiber, verbotene
+   Praktiken (Emotionserkennung am Arbeitsplatz), Hochrisiko-Bereiche
+   (Anhang III, Pflichten ab 02.12.2027), Offenlegung von Deepfakes
+   (Art. 50 Abs. 4).
+4. **KI-Kompetenz im Unternehmen**: Art. 4 in der Fassung der Verordnung
+   (EU) 2026/1744, wirksame Maßnahmen statt Rundmail.
+
+Neue Konzepte: `vertrauliche-eingaben`, `menschliche-verantwortung`,
+`ki-verordnung-risikostufen`, `ki-kompetenz`. Quellen und Prüftermine:
+`docs/QUELLEN.md` (LP-12). Kein Lab: Die Inhalte sind Entscheidungen im
+Arbeitsalltag, keine Technik zum Ausprobieren.

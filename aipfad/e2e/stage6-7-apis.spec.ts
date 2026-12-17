@@ -1,0 +1,232 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { registriere, onboardingAbschliessen } from './helfer';
+
+/**
+ * End-to-End-Abdeckung von Stufe 6 (HTTP & APIs) und Stufe 7 (KI-APIs & SDKs).
+ * Ein Konto für die ganze serielle Datei: kein Rate-Limit-Bypass, und der volle
+ * Lauf bleibt unter der Grenze von 60 Registrierungen je Stunde.
+ */
+test.describe.configure({ mode: 'serial' });
+
+let kontext: BrowserContext;
+let page: Page;
+
+test.beforeAll(async ({ browser }, testInfo) => {
+  kontext = await browser.newContext({
+    ...testInfo.project.use,
+    baseURL: testInfo.project.use.baseURL,
+    locale: 'de-DE',
+    reducedMotion: 'reduce',
+  });
+  page = await kontext.newPage();
+  await registriere(page, 'API-Labore-Test');
+  await onboardingAbschliessen(page);
+});
+
+test.afterAll(async () => {
+  await kontext.close();
+});
+
+const senden = (): Promise<void> => page.getByRole('button', { name: 'Anfrage senden' }).click();
+const aufgabe = (name: string): Promise<void> =>
+  page
+    .getByRole('navigation', { name: 'Aufgaben des Labors' })
+    .getByRole('button', { name })
+    .click();
+
+test('Stufe 6: Modul und Labor sind erreichbar, vier gelöste Aufgaben ergeben einen gespeicherten Abschluss', async () => {
+  // Jede Anfrage des Labors entsteht im Browser. Kein Aufruf darf hinausgehen.
+  const fremd: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('werkstatt.example')) fremd.push(r.url());
+  });
+
+  await page.goto('/lernen');
+  await expect(page.getByRole('heading', { name: 'HTTP & APIs' })).toBeVisible();
+
+  await page.goto('/labs/http-api-lab');
+  await expect(
+    page.getByRole('heading', { name: 'HTTP-Labor: Anfragen zusammensetzen' }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+  const abschliessen = page.getByRole('button', { name: 'Lab abschließen' });
+
+  await test.step('1. Lesen: 401, dann ungefiltert, dann gelöst', async () => {
+    await senden();
+    await expect(page.getByText('401 Unauthorized', { exact: true })).toBeVisible();
+    await page.getByLabel('API-Schlüssel').selectOption('lesen');
+    await senden();
+    await expect(page.getByText('200 OK', { exact: true })).toBeVisible();
+    await expect(page.getByText(/noch nicht erreicht/)).toBeVisible();
+    await page.getByLabel('Pfad und Query').fill('/v1/auftraege?status=offen');
+    await senden();
+    await expect(page.getByText('Aufgabe gelöst', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 von 4 Aufgaben gelöst.')).toBeVisible();
+  });
+
+  await test.step('2. Anlegen: 415, 400, 422, gelöst', async () => {
+    await aufgabe('Einen Auftrag anlegen');
+    await senden();
+    await expect(page.getByText('415 Unsupported Media Type', { exact: true })).toBeVisible();
+    await page.getByLabel('Content-Type').selectOption('application/json');
+    await senden();
+    await expect(page.getByText('400 Bad Request', { exact: true })).toBeVisible();
+    const body = page.getByLabel('Body', { exact: true });
+    await body.fill('{ "titel": "Lampe tauschen", "prioritaet": "dringend" }');
+    await senden();
+    await expect(page.getByText('422 Unprocessable Content', { exact: true })).toBeVisible();
+    await body.fill('{ "titel": "Lampe tauschen", "prioritaet": "hoch" }');
+    await senden();
+    await expect(page.getByText('Aufgabe gelöst', { exact: true })).toBeVisible();
+  });
+
+  await test.step('3. Löschen: 403, gelöst', async () => {
+    await aufgabe('Einen Auftrag löschen');
+    await senden();
+    await expect(page.getByText('403 Forbidden', { exact: true })).toBeVisible();
+    await page.getByLabel('API-Schlüssel').selectOption('schreiben');
+    await senden();
+    await expect(page.getByText('Aufgabe gelöst', { exact: true })).toBeVisible();
+    await expect(abschliessen).toHaveCount(0);
+  });
+
+  await test.step('4. Verlorene Antwort: doppelt angelegt, aufgeräumt, gelöst', async () => {
+    await aufgabe('Wenn die Antwort ausbleibt');
+    await senden();
+    await expect(
+      page.getByText('Zeitüberschreitung, keine Antwort', { exact: true }),
+    ).toBeVisible();
+    await senden();
+    await expect(page.getByText('201 Created', { exact: true })).toBeVisible();
+    await page.getByLabel('Methode').selectOption('GET');
+    await senden();
+    await expect(page.getByText(/steht 2-mal in der Liste/)).toBeVisible();
+    await page.getByLabel('Methode').selectOption('DELETE');
+    await page.getByLabel('Pfad und Query').fill('/v1/auftraege/19');
+    await senden();
+    await expect(page.getByText('204 No Content', { exact: true })).toBeVisible();
+    await page.getByLabel('Methode').selectOption('GET');
+    await page.getByLabel('Pfad und Query').fill('/v1/auftraege');
+    await senden();
+    await expect(page.getByText('Aufgabe gelöst', { exact: true })).toBeVisible();
+  });
+
+  await abschliessen.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  expect(fremd).toEqual([]);
+
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /HTTP-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Stufe 6, 375 px: kein Überlauf und keine ernsten Barrierefreiheits-Verstöße, auch mit offener Antwort', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/http-api-lab');
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await senden();
+  await expect(page.getByText('401 Unauthorized', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
+
+test('Stufe 7: Modul und Labor sind erreichbar, vier gelöste Aufgaben ergeben einen gespeicherten Abschluss', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Es antwortet kein Modell, und keine Anfrage verlässt den Browser.
+  const fremd: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('sprachmodell.example')) fremd.push(r.url());
+  });
+
+  await page.goto('/lernen');
+  await expect(page.getByRole('heading', { name: 'KI-APIs & SDKs' })).toBeVisible();
+
+  await page.goto('/labs/ki-api-lab');
+  await expect(
+    page.getByRole('heading', { name: 'KI-API-Labor: Verlauf, Grenze, Kosten' }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+  const abschliessen = page.getByRole('button', { name: 'Lab abschließen' });
+  const geloest = page.getByText('Aufgabe gelöst', { exact: true });
+
+  await test.step('1. Abgeschnittene Antwort: 200, aber max_tokens', async () => {
+    await senden();
+    await expect(page.getByText(/"stop_reason": "max_tokens"/)).toBeVisible();
+    await expect(page.getByText(/die Antwort ist nicht vollständig/)).toBeVisible();
+    await page.getByLabel('Obergrenze der Antwort').selectOption('300');
+    await senden();
+    await expect(geloest).toBeVisible();
+    await expect(page.getByText(/"stop_reason": "end"/)).toBeVisible();
+    await expect(page.getByText('1 von 4 Aufgaben gelöst.')).toBeVisible();
+  });
+
+  await test.step('2. Rückfrage: erst nur ein Satz, dann der Verlauf', async () => {
+    await aufgabe('Die Rückfrage verstehen');
+    await senden();
+    await expect(page.getByText(/Das Modell sieht nur einen einzigen Satz/)).toBeVisible();
+    await page.getByRole('checkbox', { name: /Erste Frage des Kunden/ }).check();
+    await senden();
+    await expect(page.getByText(/Welchen Termin für die Heizungswartung/)).toBeVisible();
+    await page.getByRole('checkbox', { name: /Frühere Antwort des Modells/ }).check();
+    await senden();
+    await expect(geloest).toBeVisible();
+  });
+
+  await test.step('3. Handbuch: richtig, aber zu teuer, dann der Abschnitt', async () => {
+    await aufgabe('Nicht das ganze Handbuch');
+    await senden();
+    await expect(page.getByText(/kostet aber 12,20 € je 1.000 Anfragen/)).toBeVisible();
+    await page.getByRole('checkbox', { name: /Ganzes Handbuch/ }).uncheck();
+    await page.getByRole('checkbox', { name: /Nur Abschnitt 7.2/ }).check();
+    await expect(page.getByText('700 Token', { exact: true })).toBeVisible();
+    await senden();
+    await expect(geloest).toBeVisible();
+    await expect(abschliessen).toHaveCount(0);
+  });
+
+  await test.step('4. Modellwahl: klein rechnet falsch, groß ist erst zu teuer', async () => {
+    await aufgabe('Welches Modell genügt?');
+    await senden();
+    await expect(page.getByText(/Vollständig, aber falsch/)).toBeVisible();
+    await page.getByLabel('Modell', { exact: true }).selectOption('modell-gross-2026-05');
+    await senden();
+    await expect(page.getByText(/Erlaubt sind 15,00 €/)).toBeVisible();
+    await page.getByRole('checkbox', { name: /Schriftwechsel/ }).uncheck();
+    await senden();
+    await expect(geloest).toBeVisible();
+  });
+
+  await abschliessen.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  expect(fremd).toEqual([]);
+
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /KI-API-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Stufe 7, 375 px: kein Überlauf und keine ernsten Barrierefreiheits-Verstöße, auch mit offener Antwort', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/ki-api-lab');
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByText('Deine Anfrage als HTTP-Text').click();
+  await senden();
+  await expect(page.getByText('Noch nicht gelöst', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
