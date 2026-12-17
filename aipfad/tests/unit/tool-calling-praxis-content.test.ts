@@ -100,13 +100,14 @@ describe('Modul „Tool Calling in der Praxis“', () => {
 describe('Werkzeug-Labor', () => {
   const config = werkzeugschleifeConfigSchema.parse(lab?.config);
 
-  it('teilt sich die Lab-Art mit Vertrags- und Agenten-Labor; das Vertragslabor bleibt unterscheidbar', () => {
+  it('teilt sich die Lab-Art mit Vertrags-, Agenten- und MCP-Labor; das Vertragslabor bleibt unterscheidbar', () => {
     expect(lab?.kind).toBe('TOOL_CALLING');
     const gleicheArt = labs.filter((l) => l.kind === 'TOOL_CALLING');
     expect(gleicheArt.map((l) => [l.slug, istWerkzeugschleife(l.config)])).toEqual([
       ['tool-calling-offline-lab', false],
       ['werkzeug-labor', true],
       ['agenten-labor', true],
+      ['mcp-labor', true],
     ]);
   });
 

@@ -647,6 +647,88 @@ export const concepts: ConceptDraft[] = [
     prerequisiteSlugs: ['laufprotokoll', 'fertig-kriterium'],
   },
 
+  // --- Stufe 12: MCP ---------------------------------------------------------
+  {
+    slug: 'mcp',
+    name: 'MCP als gemeinsamer Anschluss',
+    description:
+      'MCP, das Model Context Protocol, ist ein offener Standard dafür, wie KI-Anwendungen mit Werkzeugen und Datenquellen sprechen. Wer ihn unterstützt, muss nicht jede Verbindung einzeln bauen. Ob ein Server vertrauenswürdig ist, regelt er nicht.',
+    difficulty: 2,
+    prerequisiteSlugs: ['werkzeugschleife'],
+  },
+  {
+    slug: 'mcp-anwendung-und-server',
+    name: 'Anwendung und MCP-Server',
+    description:
+      'Der Server nennt seine Werkzeuge und führt sie aus. Das Modell schlägt Aufrufe vor. Dazwischen steht die Anwendung: Sie verbindet sich mit den eingetragenen Servern, gibt Beschreibungen weiter und entscheidet, welcher Aufruf hinausgeht.',
+    difficulty: 2,
+    prerequisiteSlugs: ['mcp', 'werkzeug-beschreibung'],
+  },
+  {
+    slug: 'mcp-bausteine',
+    name: 'Werkzeuge, Ressourcen und Vorlagen',
+    description:
+      'Ein MCP-Server kann dreierlei anbieten. Werkzeuge schlägt das Modell vor. Ressourcen sind Inhalte zum Lesen, die eine Anwendung oder ein Mensch dazulegt. Vorlagen wählt ein Mensch aus. Nicht jede Anwendung unterstützt alle drei.',
+    difficulty: 3,
+    prerequisiteSlugs: ['mcp-anwendung-und-server'],
+  },
+  {
+    slug: 'server-zuschnitt',
+    name: 'Werkzeuge nach Aufgaben zuschneiden',
+    description:
+      'Ein guter Server bietet wenige Werkzeuge an, die je eine Aufgabe erledigen, statt jede Funktion eines Systems einzeln. Feste Reihenfolgen und Regeln stecken im Server. Zurück kommt nur, was für den nächsten Schritt zählt.',
+    difficulty: 3,
+    prerequisiteSlugs: ['mcp-bausteine', 'werkzeug-beschreibung'],
+  },
+  {
+    slug: 'mcp-lokal-und-entfernt',
+    name: 'Lokale und entfernte Server',
+    description:
+      'Ein lokaler Server läuft als Programm auf dem eigenen Rechner und kann ohne Abschottung alles lesen, was die Person lesen kann. An einen entfernten Server gehen Daten über das Netz, oft an ein anderes Unternehmen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['mcp-anwendung-und-server'],
+  },
+  {
+    slug: 'mcp-zugang',
+    name: 'Zugang und Rechte eines Servers',
+    description:
+      'Beim Verbinden meldet sich jede Person selbst beim Dienst an und bestätigt nur die Rechte, die die Aufgabe braucht. Die Anwendung bekommt dafür einen eigenen, begrenzten Zugang. Weitere Rechte kommen erst dazu, wenn eine Aufgabe sie verlangt.',
+    difficulty: 3,
+    prerequisiteSlugs: ['mcp-lokal-und-entfernt', 'rechte-der-person'],
+  },
+  {
+    slug: 'server-herkunft',
+    name: 'Herkunft eines Servers',
+    description:
+      'Vor dem Anschluss ist zu klären, wer den Server betreibt. Am verlässlichsten ist der Server, den der Dienst selbst anbietet. Ein Eintrag in einem Verzeichnis, viele Installationen oder ein ähnlicher Name ersetzen diese Prüfung nicht.',
+    difficulty: 3,
+    prerequisiteSlugs: ['mcp-lokal-und-entfernt'],
+  },
+  {
+    slug: 'werkzeugliste-pruefen',
+    name: 'Werkzeugliste als fremder Text',
+    description:
+      'Namen, Beschreibungen und Parameter schreibt der Betreiber des Servers, und das Modell liest sie mit. Sie können Anweisungen enthalten und sich nach der Freigabe ändern. Deshalb hält man die geprüfte Fassung fest und entscheidet bei jeder Abweichung neu.',
+    difficulty: 4,
+    prerequisiteSlugs: ['server-herkunft', 'tool-resultat-untrusted'],
+  },
+  {
+    slug: 'werkzeuge-je-aufgabe',
+    name: 'Nur die nötigen Werkzeuge',
+    description:
+      'Zu einer Aufgabe gehören nur die Werkzeuge, die sie braucht. Das spart Platz im Kontextfenster und erleichtert die Auswahl. Vertrauliches lesen und nach außen wirken gehört in getrennte Läufe, zwischen denen nur die nötigen Angaben wandern.',
+    difficulty: 3,
+    prerequisiteSlugs: ['mcp-bausteine', 'context-window', 'tool-resultat-untrusted'],
+  },
+  {
+    slug: 'server-freigabeliste',
+    name: 'Freigabeliste für Server',
+    description:
+      'Eine Liste der geprüften Server mit Zweck, Betreiber, Rechten und verantwortlicher Person. Die Anwendung verbindet nur, was darauf steht. Jeder Aufruf wird protokolliert, und was niemand mehr braucht, wird abgeschaltet.',
+    difficulty: 4,
+    prerequisiteSlugs: ['server-herkunft', 'mcp-zugang', 'laufprotokoll'],
+  },
+
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {
     slug: 'vertrauliche-eingaben',

@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { registriere, onboardingAbschliessen } from './helfer';
 
 /**
- * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11).
+ * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11) und
+ * das MCP-Labor (Stufe 12).
  * Ein Konto für die gesamte serielle Datei: kein Rate-Limit-Bypass.
  */
 test.describe.configure({ mode: 'serial' });
@@ -312,6 +313,89 @@ test('Agenten-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-V
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/labs/agenten-labor');
   await page.getByRole('button', { name: /Wann ein Mensch entscheidet/ }).click();
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 1 von 3 Testfällen bestanden.')).toBeVisible();
+  const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(breite).toBeLessThanOrEqual(375);
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
+
+test('MCP-Labor: Läufe lesen, vier Aufgaben lösen und abschließen, ohne Anfrage ins Netz', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', { name: 'MCP: Werkzeuge anschließen, prüfen, begrenzen' }),
+  ).toBeVisible();
+
+  await page.goto('/labs/mcp-labor');
+  await expect(
+    page.getByRole('heading', { name: 'MCP-Labor: zuschneiden, anmelden, prüfen, trennen' }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+
+  const fremd: string[] = [];
+  const eigene = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith('http') && url.origin !== eigene) fremd.push(r.url());
+  });
+
+  // Ein Hinweis zur Reihenfolge genügt nicht: Der alte Termin bleibt stehen.
+  await stelleEin([
+    'termin_loeschen und termin_anlegen, dazu den Hinweis „Bitte immer zuerst den neuen Termin anlegen“',
+    'den Grund und die freien Zeiten an diesem Tag',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 1 von 2 Testfällen bestanden.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: /^Der neue Platz ist frei/ }).getByText(/zwei Monteure/),
+  ).toBeVisible();
+  await stelleEin(['nur termin_verschieben']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Die richtige Anmeldung allein schützt nicht vor der Anweisung in der Notiz.
+  await page.getByRole('button', { name: /Wer fragt hier/ }).click();
+  await stelleEin(['der eigenen Anmeldung der Person, die gerade fragt']);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['zuerst nur lesen. Braucht ein Aufruf mehr, fragt der Server die Person']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  await page.getByRole('button', { name: /Die Liste hat sich geändert/ }).click();
+  await stelleEin([
+    'hält die Anwendung an und zeigt einem Menschen alte und neue Fassung',
+    'zeigt die Anwendung vorher, sobald mehr als eine Artikelnummer dabei ist',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lab abschließen' })).toHaveCount(0);
+
+  // Auch eine Zusammenfassung trägt die fremde Anweisung weiter, feste Felder nicht.
+  await page.getByRole('button', { name: /Zwei Server, ein Leck/ }).click();
+  await stelleEin([
+    'getrennt: erst die Suche im Netz, dann die Kunden',
+    'eine freie Zusammenfassung des Modells',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 1 von 2 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['nur zwei feste Felder: Gerät und Baujahre']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  expect(fremd).toEqual([]);
+  await page.getByRole('button', { name: 'Lab abschließen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /MCP-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('MCP-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/mcp-labor');
+  await page.getByRole('button', { name: /Die Liste hat sich geändert/ }).click();
   await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
   await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
   await expect(page.getByText('Durchlauf 1: 1 von 3 Testfällen bestanden.')).toBeVisible();
