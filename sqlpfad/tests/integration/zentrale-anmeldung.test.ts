@@ -233,7 +233,10 @@ describe('Gelöschtes gemeinsames Konto (Integration)', () => {
 
     const konto = await prisma.user.findUniqueOrThrow({ where: { id: ada } });
     expect(konto.kontoEntferntAm).toEqual(um);
-    expect(`${konto.name} ${konto.email}`).not.toMatch(/ada|lovelace/i);
+    // Nur ganze Wörter prüfen: Die Ersatzadresse enthält eine zufällige Kennung,
+    // in der „ada“ zufällig vorkommen kann.
+    expect(`${konto.name} ${konto.email}`).not.toMatch(/\b(ada|lovelace)\b/i);
+    expect(konto.email).not.toBe(`ada${DOMAIN}`);
     expect(konto.email).toMatch(/@konto\.invalid$/);
     expect(await prisma.learningSession.count({ where: { userId: ada } })).toBe(1);
 
