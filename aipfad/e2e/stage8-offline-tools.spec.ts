@@ -5,8 +5,8 @@ import { registriere, onboardingAbschliessen } from './helfer';
 /**
  * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11), das
  * MCP-Labor (Stufe 12), das Mess-Labor (Stufe 15), das Sicherheits-Labor (Stufe 16),
- * das Governance-Labor (Stufe 17), das Enterprise-Labor (Stufe 20) und das
- * Code-Labor (Stufe 13).
+ * das Governance-Labor (Stufe 17), das Enterprise-Labor (Stufe 20), das
+ * Code-Labor (Stufe 13) und das Pipeline-Labor (Stufe 14).
  * Ein Konto für die gesamte serielle Datei: kein Rate-Limit-Bypass.
  */
 test.describe.configure({ mode: 'serial' });
@@ -854,6 +854,102 @@ test('Code-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Vers
   await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
   await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
   await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(breite).toBeLessThanOrEqual(375);
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
+
+test('Pipeline-Labor: Abläufe lesen, vier Aufgaben lösen und abschließen, ohne Anfrage ins Netz', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', { name: 'CI/CD: automatisch prüfen und sicher ausliefern' }),
+  ).toBeVisible();
+
+  await page.goto('/labs/pipeline-labor');
+  await expect(
+    page.getByRole('heading', {
+      name: 'Pipeline-Labor: prüfen, reparieren, absichern, ausliefern',
+    }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+
+  const fremd: string[] = [];
+  const eigene = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith('http') && url.origin !== eigene) fremd.push(r.url());
+  });
+
+  // Ein Lasttest vor jedem Merge lässt kleine Änderungen stundenlang warten.
+  await stelleEin([
+    'in Stufen: schnelle zuerst, die Browsertests auf vier Rechnern, zusammen 20 Minuten',
+    'bei jedem Push, vor dem Merge',
+    'als Datei im Repository, Änderungen gehen durch die Durchsicht',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 4 von 5 Testfällen bestanden.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: /^Viel los am Freitag/ }).getByText('✗ nicht bestanden'),
+  ).toBeVisible();
+  await stelleEin(['jede Nacht und vor jedem Release']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Ein Merge-Stopp für alle hält das ganze Team auf.
+  await page.getByRole('button', { name: /Rot ernst nehmen/ }).click();
+  await stelleEin([
+    'darf niemand mergen, bis die Ursache ganz geklärt ist',
+    'wird er oft hintereinander gestartet, die Meldungen werden gelesen und die Ursache behoben',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await stelleEin([
+    'nimmt die Person, die zuletzt gemergt hat, ihre Änderung sofort zurück und repariert dann',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Wortgleiche Antworten verlangt, und keine gute Fassung kommt mehr durch.
+  await page.getByRole('button', { name: /Prüfungen einbauen/ }).click();
+  await stelleEin([
+    'in fester Version mit Prüfsumme, Updates kommen als eigener Pull Request',
+    'bei jeder Änderung, und jede Antwort muss wortgleich bleiben',
+    'steht vorher fest: 114 von 120',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['bei jeder Änderung an Prompt, Modellversion oder Einstellungen']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lab abschließen' })).toHaveCount(0);
+
+  // Zwanzig Kennzahlen stoppen auch die reparierte Fassung.
+  await page.getByRole('button', { name: /Sicher ausliefern/ }).click();
+  await stelleEin([
+    'für jeden Lauf einen neuen Zugang, nur fürs Ausliefern und 15 Minuten gültig',
+    'genau der Stand, der auf der Testumgebung geprüft wurde, mit Stückliste',
+    'erst an 5 Prozent für 30 Minuten, verglichen an zwanzig Kennzahlen',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 3 von 4 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['erst an 5 Prozent für 30 Minuten, verglichen an Fehlerquote und Antwortzeit']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  expect(fremd).toEqual([]);
+  await page.getByRole('button', { name: 'Lab abschließen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Pipeline-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Pipeline-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/pipeline-labor');
+  await page.getByRole('button', { name: /Prüfungen einbauen/ }).click();
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 1 von 3 Testfällen bestanden.')).toBeVisible();
   const breite = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(breite).toBeLessThanOrEqual(375);
   const bericht = await new AxeBuilder({ page })

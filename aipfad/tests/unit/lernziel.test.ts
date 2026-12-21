@@ -14,7 +14,13 @@ import { pfadBegruendung } from '@/domain/placement/placement';
 
 const kurs = courseSchema.parse(course);
 const alle = kurs.modules.map((m) => m.slug);
-const TECHNIK = ['technischer-arbeitsplatz', 'git-grundlagen', 'git-zusammenarbeit', 'ai-coding'];
+const TECHNIK = [
+  'technischer-arbeitsplatz',
+  'git-grundlagen',
+  'git-zusammenarbeit',
+  'ai-coding',
+  'ci-cd',
+];
 
 describe('Lernziel bestimmt den Zuschnitt des Pfads', () => {
   it('kennt genau die Ziele der Datenbank', () => {

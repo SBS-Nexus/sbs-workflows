@@ -834,6 +834,22 @@ und Abschluss. `e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben
 durch wie die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
 gleich.
 
+## Stufe 14 – CI/CD
+
+`tests/unit/ci-cd-content.test.ts` prüft Stellung im Kurs und im Pfad für
+Entwickler:innen, Konzepte und Musterlösungen. Er prüft, dass weder Plattform-, Werkzeug-
+noch Anbieternamen, Paketbefehle oder Rechtsbegriffe vorkommen und dass die Befragung so
+dasteht wie in der Quelle, als Zusammenhang und nicht als Ursache. Er rechnet die
+Beispiele nach: die Pipeline der Bäckerei, die Rechenaufgaben, die Schwelle der
+Testsammlung und die Anteile beim schrittweisen Ausliefern. Zum Labor prüft er die
+Musterlösungen samt Gegenprobe je Schalter, dass keine Starteinstellung schon löst und
+dass in jeder Aufgabe eine zu strenge Wahl auch dann scheitert, wenn alles andere stimmt.
+`tests/integration/pipeline-labor.test.ts` prüft Seed und Abschluss.
+`e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie die
+anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt gleich.
+`tests/unit/ai-coding-content.test.ts` prüft seitdem, dass AI-Coding direkt hinter
+Enterprise AI steht, und nicht mehr, dass es den Kurs abschließt.
+
 ## Stufe 20 – Enterprise AI
 
 `tests/unit/enterprise-ai-content.test.ts` prüft Stellung im Kurs und in den Pfaden,
