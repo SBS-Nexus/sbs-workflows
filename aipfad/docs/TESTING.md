@@ -819,6 +819,21 @@ Regel scheitert. `tests/integration/governance-labor.test.ts` prüft Seed und Ab
 `e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie die
 anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt gleich.
 
+## Stufe 13 – AI-Coding
+
+`tests/unit/ai-coding-content.test.ts` prüft Stellung im Kurs und im Pfad für
+Entwickler:innen, Konzepte und Musterlösungen. Er prüft, dass weder Werkzeug- noch
+Anbieternamen, Paketbefehle oder Rechtsbegriffe vorkommen und dass die Zahlen der Studie
+so dastehen wie in der Quelle. Er rechnet die Rechenaufgaben und das Labor nach und
+prüft die Behauptung, dass Uhrzeiten als Text falsch sortiert werden, mit echtem Code.
+Zum Labor prüft er die Musterlösungen samt Gegenprobe je Schalter, dass keine
+Starteinstellung schon löst und dass in jeder Aufgabe eine zu strenge Wahl auch dann
+scheitert, wenn alles andere stimmt. `tests/unit/musterabgabe.ts` kennt dafür jetzt auch
+`promptRepair` und `interpretation`. `tests/integration/code-labor.test.ts` prüft Seed
+und Abschluss. `e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto
+durch wie die anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt
+gleich.
+
 ## Stufe 20 – Enterprise AI
 
 `tests/unit/enterprise-ai-content.test.ts` prüft Stellung im Kurs und in den Pfaden,

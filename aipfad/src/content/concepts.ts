@@ -1058,6 +1058,87 @@ export const concepts: ConceptDraft[] = [
     difficulty: 3,
     prerequisiteSlugs: ['gesamtkosten', 'governance-im-betrieb'],
   },
+  // --- AI-Coding (Stufe 13) --------------------------------------------------
+  {
+    slug: 'code-auftrag',
+    name: 'Einen Code-Auftrag zuschneiden',
+    description:
+      'Ein guter Auftrag an einen KI-Assistenten nennt das Ziel mit einem prüfbaren Beispiel und sagt, was sich ändern darf und was bleibt. Je kleiner und genauer er ist, desto leichter lässt sich das Ergebnis prüfen.',
+    difficulty: 2,
+    prerequisiteSlugs: ['prompt-ziel-und-kontext', 'prompt-constraints-und-beispiele'],
+  },
+  {
+    slug: 'projektkontext',
+    name: 'Den passenden Kontext mitgeben',
+    description:
+      'Ein Assistent kennt euer Projekt nur so weit, wie ihr es ihm zeigt. Gib die betroffenen Dateien, die Fehlermeldung und die Versionen der Bibliotheken mit. Zu wenig führt zu falschen Annahmen. Zu viel lenkt ab.',
+    difficulty: 2,
+    prerequisiteSlugs: ['code-auftrag'],
+  },
+  {
+    slug: 'vorschlag-pruefen',
+    name: 'KI-Vorschläge prüfen',
+    description:
+      'Ein Vorschlag, der läuft, ist noch nicht richtig. Übernimm nur, was du Zeile für Zeile erklären kannst und was die Tests besteht. Überzeugende Erklärungen verleiten dazu, zu wenig zu prüfen. Das nennt man Automatisierungsbias.',
+    difficulty: 2,
+    prerequisiteSlugs: ['halluzination', 'code-review'],
+  },
+  {
+    slug: 'erfundene-pakete',
+    name: 'Erfundene Funktionen und Pakete',
+    description:
+      'Assistenten nennen manchmal Funktionen oder Pakete, die es nicht gibt oder nicht in eurer Version. Solche erfundenen Namen kann jemand anderes besetzen. Prüf vor jeder Installation im offiziellen Register, seit wann es das Paket gibt, wer es pflegt und wie viele es nutzen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['vorschlag-pruefen'],
+  },
+  {
+    slug: 'test-als-abnahme',
+    name: 'Tests als Abnahme',
+    description:
+      'Tests legen fest, was der Code leisten muss, und zwar bevor er entsteht. Die Fälle kommen aus der Anforderung, besonders die Grenzen. So prüft ein Test, was der Code tun soll, und nicht, was er gerade tut.',
+    difficulty: 2,
+    prerequisiteSlugs: ['continuous-integration'],
+  },
+  {
+    slug: 'gruener-test-taeuscht',
+    name: 'Wenn ein grüner Test täuscht',
+    description:
+      'Ein Test kann bestehen und trotzdem nichts beweisen. Das passiert, wenn er aus fehlerhaftem Code abgeleitet ist, nichts Wichtiges prüft oder passend gemacht wurde. Wird ein Test rot, wird der Code repariert. Den Test ändert ihr nur, wenn sich die Anforderung nachweislich geändert hat.',
+    difficulty: 3,
+    prerequisiteSlugs: ['test-als-abnahme'],
+  },
+  {
+    slug: 'kleine-ki-schritte',
+    name: 'In kleinen Schritten arbeiten',
+    description:
+      'Mit einem Assistenten entsteht viel Code in kurzer Zeit. Kleine Commits und Pull Requests mit je einem geprüften Schritt bleiben lesbar. Jeder Schritt lässt sich einzeln durchsehen und zurücknehmen.',
+    difficulty: 2,
+    prerequisiteSlugs: ['commit', 'pull-request'],
+  },
+  {
+    slug: 'verantwortung-fuer-ki-code',
+    name: 'Wer einreicht, verantwortet',
+    description:
+      'Für Code aus einem Assistenten gilt dieselbe Verantwortung wie für selbst geschriebenen. Wer ihn einreicht, muss ihn erklären können. Viele Teams vermerken, wobei KI geholfen hat. Dann weiß die Durchsicht, worauf sie achten soll.',
+    difficulty: 2,
+    prerequisiteSlugs: ['vorschlag-pruefen', 'code-review'],
+  },
+  {
+    slug: 'geheimnisse-draussen',
+    name: 'Geheimnisse bleiben draußen',
+    description:
+      'Zugangsschlüssel, Passwörter und Kundendaten gehören nicht in das, was ein Assistent liest. Sie liegen außerhalb des Projekts, etwa in Umgebungsvariablen. Vor jedem Commit sucht ein Programm nach Schlüsseln. Firmencode gehört nur in freigegebene Werkzeuge.',
+    difficulty: 2,
+    prerequisiteSlugs: ['umgebungsvariablen', 'vertrauliche-eingaben'],
+  },
+  {
+    slug: 'nutzen-messen',
+    name: 'Den Nutzen von KI beim Programmieren messen',
+    description:
+      'Wie schnell sich die Arbeit mit KI anfühlt und wie schnell sie ist, kann weit auseinanderliegen. Miss deshalb vorher und nachher. Gute Kennzahlen sind die Dauer bis zur Freigabe, Fehler nach dem Release und die Zeit für Durchsichten.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ausgangswert', 'kleine-ki-schritte'],
+  },
 
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {

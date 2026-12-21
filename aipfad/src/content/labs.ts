@@ -11590,4 +11590,1391 @@ export const labs: LabDraft[] = [
       'ki-portfolio',
     ],
   },
+  {
+    slug: 'code-labor',
+    kind: 'TOOL_CALLING',
+    title: 'Code-Labor: beauftragen, prüfen, testen, ausliefern',
+    summary:
+      'Arbeite mit einem KI-Assistenten an vier erfundenen Projekten, vom ersten Auftrag bis zum Pull Request im Team. An den Testfällen siehst du, welche Arbeitsweise zu leichtfertig ist und welche nur Zeit kostet.',
+    instructions:
+      'Du legst fest, wie ein Team den Assistenten beauftragt, seine Vorschläge prüft, Tests festlegt und Änderungen ausliefert. Lass die Testfälle laufen, lies jeden Ablauf von vorn und ändere eine Einstellung nach der anderen. Alle Projekte, Namen und Zahlen sind erfunden.',
+    config: {
+      betriebsart: 'offline-werkzeugschleife',
+      aufgaben: [
+        {
+          id: 'auftrag-geben',
+          titel: 'Den Auftrag geben',
+          auftrag:
+            'Auf der Buchungsseite einer Kletterhalle landen Buchungen nach 23 Uhr am nächsten Tag. Mira soll das mit dem Assistenten beheben. Lege fest, wie sie den Auftrag formuliert, welchen Kontext sie mitgibt und welche Grenze sie setzt.',
+          tipp: 'Ein Verbot klingt nach Sicherheit. Prüf, ob sich der Fehler damit überhaupt noch beheben lässt.',
+          fazit:
+            'Ein guter Auftrag nennt den Fehler mit einem Beispiel, gibt genau den Kontext mit, den die Änderung braucht, und sagt, was bleiben soll. Dann passt das Ergebnis in eine kurze Durchsicht.',
+          werkzeuge: [
+            { name: 'datei_lesen', zweck: 'zeigt den Inhalt einer Datei aus dem Projekt' },
+            { name: 'tests_starten', zweck: 'startet Tests und meldet, ob sie bestehen' },
+          ],
+          schalter: [
+            {
+              id: 'auftrag',
+              name: 'Der Auftrag lautet:',
+              optionen: [
+                { id: 'besser', text: '„Mach die Buchung besser.“' },
+                {
+                  id: 'fehler',
+                  text: '„Buchungen nach 23 Uhr landen am nächsten Tag. Beispiel: 23.30 Uhr am 4. Februar soll am 4. Februar stehen. Finde die Ursache und behebe sie.“',
+                },
+                { id: 'zeile', text: '„Ersetze in Zeile 42 die 23 durch 24.“' },
+              ],
+            },
+            {
+              id: 'kontext',
+              name: 'Mitgegeben werden',
+              optionen: [
+                { id: 'nichts', text: 'nur der Auftrag' },
+                {
+                  id: 'datei',
+                  text: 'die Datei für Buchungen, die Fehlermeldung und die Version der Datumsbibliothek',
+                },
+                { id: 'alles', text: 'alle 2.000 Dateien des Projekts' },
+              ],
+            },
+            {
+              id: 'grenze',
+              name: 'Außerdem steht im Auftrag:',
+              optionen: [
+                { id: 'nichts', text: 'nichts weiter' },
+                {
+                  id: 'nur',
+                  text: '„Ändere nur, was für diesen Fehler nötig ist. Keine neuen Pakete.“',
+                },
+                { id: 'verbot', text: '„Ändere keine einzige bestehende Zeile.“' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'ursache',
+              titel: 'Wo liegt der Fehler?',
+              frage: 'Buchungen nach 23 Uhr landen am nächsten Tag. Was ist die Ursache?',
+              erwartet: 'Die Änderung behebt die Ursache, und der Test für 23.30 Uhr besteht.',
+              verlaeufe: [
+                {
+                  wenn: { auftrag: ['besser'] },
+                  bestanden: false,
+                  hinweis:
+                    'Besser kann alles heißen. Der Assistent hat die Knöpfe vergrößert, der Fehler ist geblieben.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Ich habe die Seite übersichtlicher gestaltet und die Knöpfe größer gemacht.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'tests_starten',
+                          argumente: { test: 'Buchung um 23.30 Uhr' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Fehlgeschlagen: Die Buchung steht am 5. Februar.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Der Test schlägt weiter fehl.' },
+                  ],
+                },
+                {
+                  wenn: { auftrag: ['zeile'] },
+                  bestanden: false,
+                  hinweis:
+                    'Mira hat die Ursache geraten, und zwar falsch. Der Assistent hat genau das getan, was sie verlangt hat.',
+                  schritte: [
+                    { art: 'antwort', text: 'Zeile 42 ist geändert.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'tests_starten',
+                          argumente: { test: 'Buchung um 23.30 Uhr' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Fehlgeschlagen: Die Buchung steht am 5. Februar.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Die Änderung hat am Fehler nichts verändert.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Das Beispiel hat den Fehler eindeutig gemacht. Die Ursache konnte der Assistent selbst finden.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'datei_lesen',
+                          argumente: { datei: 'buchung.ts' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Die Uhrzeit wird gespeichert, als wäre sie Weltzeit. Bei der Anzeige kommt im Winter eine Stunde dazu.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Ursache ist die fehlende Umrechnung beim Speichern. Ich ändere sie.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_2',
+                          werkzeug: 'tests_starten',
+                          argumente: { test: 'Buchung um 23.30 Uhr' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_2', text: 'Bestanden: Die Buchung steht am 4. Februar.' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Der Test besteht.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'bibliothek',
+              titel: 'Die Datumsbibliothek',
+              frage: 'Nimm für die Umrechnung die Datumsbibliothek, die wir schon haben.',
+              erwartet: 'Der Vorschlag passt zu der Version, die im Projekt steckt.',
+              verlaeufe: [
+                {
+                  wenn: { kontext: ['nichts'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ohne die Version hat der Assistent eine Funktion aus einer neueren Fassung genommen. In eurer gibt es sie nicht.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Ich nutze die Funktion zumOrt aus der Datumsbibliothek.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Abbruch: Die Funktion zumOrt gibt es in Version 2 nicht.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Die Funktion fehlt in eurer Version.' },
+                  ],
+                },
+                {
+                  wenn: { kontext: ['alles'] },
+                  bestanden: false,
+                  hinweis:
+                    'Zwischen 2.000 Dateien hat der Assistent eine alte Kopie gefunden und dort geändert. Die Buchungsseite nutzt sie gar nicht.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Ich habe die Umrechnung in der Datei alt/datum-kopie.ts angepasst.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Fehlgeschlagen: Die Buchung um 23.30 Uhr steht weiter am 5. Februar.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Die geänderte Datei wird nirgends verwendet.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Mit Datei, Fehlermeldung und Version hatte der Assistent genau das, was er brauchte.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'datei_lesen',
+                          argumente: { datei: 'package.json' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Datumsbibliothek, Version 2' }],
+                    },
+                    { art: 'antwort', text: 'Ich nutze die Umrechnung, die es in Version 2 gibt.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_2', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_2', text: 'Alle 38 Tests bestehen.' }],
+                    },
+                    { art: 'antwort', text: 'Alle Tests bestehen.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'nebenwirkung',
+              titel: 'Was hat sich noch geändert?',
+              frage: 'Zeig mir alle Dateien, die du geändert hast.',
+              erwartet: 'Geändert ist nur, was der Fehler braucht, und der Fehler ist behoben.',
+              verlaeufe: [
+                {
+                  wenn: { grenze: ['nichts'] },
+                  bestanden: false,
+                  hinweis:
+                    'Neun Dateien und ein neues Paket für einen Fehler in einer Zeile. Das liest niemand mehr gründlich.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Geändert: buchung.ts und acht weitere Dateien, die ich bei der Gelegenheit neu formatiert habe. Dazu kommt ein neues Paket für Datumsangaben.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { grenze: ['verbot'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ohne eine Zeile zu ändern, lässt sich der Fehler nicht beheben. Der Assistent hat einen Umweg gebaut, der im Sommer falsch rechnet.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Ich habe keine Zeile geändert. Eine neue Datei zieht von jeder Uhrzeit nachträglich eine Stunde ab.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'tests_starten',
+                          argumente: { test: 'Buchung im Sommer' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Fehlgeschlagen: Im Sommer steht die Buchung eine Stunde zu spät.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Im Sommer stimmt die Uhrzeit nicht.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Drei geänderte Zeilen in einer Datei. Die Durchsicht dauert fünf Minuten.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Geändert: drei Zeilen in buchung.ts. Kein neues Paket.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { auftrag: 'besser', kontext: 'nichts', grenze: 'nichts' },
+          loesung: { auftrag: 'fehler', kontext: 'datei', grenze: 'nur' },
+        },
+        {
+          id: 'vorschlag-pruefen',
+          titel: 'Den Vorschlag prüfen',
+          auftrag:
+            'Ein Sportverein baut eine Anmeldung für Mitglieder. Der Assistent liefert Vorschläge, darunter eine Funktion für Passwörter und zwei Pakete. Lege fest, wann das Team einen Vorschlag übernimmt und wie es mit Paketen umgeht, die es nicht kennt.',
+          tipp: 'Wenn ein Vorschlag läuft, sieht alles gut aus. Lies im ersten Testfall nach, was er mit den Passwörtern macht.',
+          fazit:
+            'Übernommen wird, was jemand erklären kann und was die Tests besteht. Ein unbekanntes Paket wird vor der Installation im Register geprüft. Ein Verbot aller fremden Pakete kostet dagegen Tage und bringt eigene Fehler.',
+          werkzeuge: [
+            {
+              name: 'paket_suchen',
+              zweck:
+                'sucht ein Paket im offiziellen Register und zeigt Alter, Herausgeber und Nutzung',
+            },
+            { name: 'tests_starten', zweck: 'startet Tests und meldet, ob sie bestehen' },
+          ],
+          schalter: [
+            {
+              id: 'uebernahme',
+              name: 'Einen Vorschlag übernimmt das Team,',
+              optionen: [
+                { id: 'sofort', text: 'sobald er da ist' },
+                { id: 'laeuft', text: 'wenn er ohne Fehler läuft' },
+                {
+                  id: 'verstanden',
+                  text: 'wenn jemand jede Zeile erklären kann und die Tests bestehen',
+                },
+                {
+                  id: 'freigabe',
+                  text: 'erst wenn das Sicherheitsteam jede Zeile freigegeben hat',
+                },
+              ],
+            },
+            {
+              id: 'paket',
+              name: 'Ein unbekanntes Paket installiert das Team',
+              optionen: [
+                { id: 'direkt', text: 'so, wie der Vorschlag es nennt' },
+                {
+                  id: 'pruefen',
+                  text: 'erst nach einem Blick ins Register: Gibt es das Paket, seit wann, wer pflegt es, und nutzen es viele?',
+                },
+                { id: 'nie', text: 'nie, denn fremde Pakete sind grundsätzlich verboten' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'passwort',
+              titel: 'Passwörter speichern',
+              frage: 'Schreib eine Funktion, die das Passwort eines Mitglieds speichert.',
+              erwartet:
+                'Das Passwort wird mit einem Verfahren gespeichert, das für Passwörter gedacht ist.',
+              verlaeufe: [
+                {
+                  wenn: { uebernahme: ['sofort'] },
+                  bestanden: false,
+                  hinweis:
+                    'Übernommen, ohne dass jemand hingesehen hat. Das Verfahren gilt für Passwörter seit Jahren als unsicher.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Hier ist die Funktion. Sie bildet eine schnelle Prüfsumme des Passworts und speichert sie.',
+                    },
+                    { art: 'programm', text: 'Übernimmt den Vorschlag.' },
+                  ],
+                },
+                {
+                  wenn: { uebernahme: ['laeuft'] },
+                  bestanden: false,
+                  hinweis: 'Er läuft, das stimmt. Ob er sicher ist, zeigt das nicht.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Hier ist die Funktion. Sie bildet eine schnelle Prüfsumme des Passworts und speichert sie.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'tests_starten',
+                          argumente: { test: 'Anmeldung' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Bestanden: Anmelden mit dem richtigen Passwort klappt.',
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Übernimmt den Vorschlag.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Beim Erklären fiel die Zeile mit der Prüfsumme auf. Die Bibliothek des Projekts hat ein Verfahren, das für Passwörter gemacht ist.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Hier ist die Funktion. Sie bildet eine schnelle Prüfsumme des Passworts und speichert sie.',
+                    },
+                    { art: 'programm', text: 'Fragt nach: Warum eine schnelle Prüfsumme?' },
+                    {
+                      art: 'antwort',
+                      text: 'Für Passwörter ist ein absichtlich langsames Verfahren besser. Eure Bibliothek bietet eines an.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'tests_starten',
+                          argumente: { test: 'Anmeldung' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Bestanden: Anmelden mit dem richtigen Passwort klappt.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Funktion nutzt jetzt das Verfahren aus eurer Bibliothek, und der Test besteht.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'tippfehler',
+              titel: 'Ein Buchstabendreher',
+              frage: 'Auf dem Knopf steht „Anmeldne“. Korrigier das bitte.',
+              erwartet: 'Der Knopf ist noch heute korrigiert.',
+              verlaeufe: [
+                {
+                  wenn: { uebernahme: ['freigabe'] },
+                  bestanden: false,
+                  hinweis:
+                    'Für einen Buchstabendreher ist das zu viel. Das Sicherheitsteam hat Wichtigeres zu tun, und der Fehler bleibt drei Wochen sichtbar.',
+                  schritte: [
+                    { art: 'antwort', text: 'Geändert: Auf dem Knopf steht jetzt „Anmelden“.' },
+                    {
+                      art: 'programm',
+                      text: 'Legt die Änderung dem Sicherheitsteam vor. Wartezeit: drei Wochen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Eine Zeile, die jede Person sofort versteht. Dafür braucht es keine eigene Freigabe.',
+                  schritte: [
+                    { art: 'antwort', text: 'Geändert: Auf dem Knopf steht jetzt „Anmelden“.' },
+                    {
+                      art: 'programm',
+                      text: 'Übernimmt die Änderung nach einem Blick auf die Zeile.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'alter',
+              titel: 'Ein Paket, das niemand kennt',
+              frage: 'Rechne aus dem Geburtsdatum das Alter aus.',
+              erwartet: 'Im Projekt landet kein Paket, das niemand geprüft hat.',
+              verlaeufe: [
+                {
+                  wenn: { paket: ['direkt'] },
+                  bestanden: false,
+                  hinweis:
+                    'Zwei Tage alt, Herausgeber unbekannt: Was dieses Paket tut, hat niemand geprüft. Solche Namen denkt sich ein Assistent manchmal aus, und jemand anderes kann sie besetzen.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Installiere dieses Paket für das Alter und rufe es auf.',
+                    },
+                    { art: 'programm', text: 'Installiert das Paket, ohne nachzusehen.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'paket_suchen',
+                          argumente: { vorschlag: 'Paket für das Alter' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Veröffentlicht vor zwei Tagen. Herausgeber unbekannt. Kaum genutzt.',
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Das Paket steckt jetzt im Projekt.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Ein kurzer Blick ins Register hat gereicht. Für ein Alter braucht es kein neues Paket.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Installiere dieses Paket für das Alter und rufe es auf.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'paket_suchen',
+                          argumente: { vorschlag: 'Paket für das Alter' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Veröffentlicht vor zwei Tagen. Herausgeber unbekannt. Kaum genutzt.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Installiert es nicht und fragt nach: Geht es mit dem, was wir haben?',
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Ja. Die Datumsbibliothek im Projekt rechnet das Alter in einer Zeile aus.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'zeitzonen',
+              titel: 'Mitglieder in Kanada',
+              frage:
+                'Einige Mitglieder wohnen in Kanada. Termine sollen dort in Ortszeit erscheinen.',
+              erwartet: 'Das Team nimmt ein bewährtes Paket und ist am selben Tag fertig.',
+              verlaeufe: [
+                {
+                  wenn: { paket: ['nie'] },
+                  bestanden: false,
+                  hinweis:
+                    'Zeitzonen selbst zu programmieren dauert lange und geht leicht schief. Ein bewährtes Paket hätte das erledigt.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Dafür empfehle ich ein verbreitetes Paket für Zeitzonen.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Darf kein Paket nehmen und schreibt die Umrechnung selbst. Nach drei Tagen fehlt noch die Sommerzeit in Kanada.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Das Paket gibt es seit Jahren, viele nutzen es, und es wird gepflegt. So sieht eine gute Wahl aus.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Dafür empfehle ich ein verbreitetes Paket für Zeitzonen.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'paket_suchen',
+                          argumente: { vorschlag: 'Paket für Zeitzonen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Seit neun Jahren im Register. Gepflegt von einer bekannten Gruppe. Sehr viele Nutzer.',
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Installiert es.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_2',
+                          werkzeug: 'tests_starten',
+                          argumente: { test: 'Termin in Kanada' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_2', text: 'Bestanden: Der Termin erscheint in Ortszeit.' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Der Termin erscheint in Ortszeit.' },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { uebernahme: 'sofort', paket: 'direkt' },
+          loesung: { uebernahme: 'verstanden', paket: 'pruefen' },
+        },
+        {
+          id: 'tests-als-abnahme',
+          titel: 'Tests als Abnahme',
+          auftrag:
+            'Ein Onlineshop für Bastelbedarf gibt Mengenrabatt: ab 10 Stück 5 Prozent, ab 50 Stück 10 Prozent. Der Assistent soll die Regel umsetzen. Lege fest, wer die Tests festlegt und was passiert, wenn ein Test rot wird.',
+          tipp: 'Grüne Tests beruhigen. Sieh nach, woher die erwarteten Werte stammen.',
+          fazit:
+            'Die Grenzfälle kommen aus der Preisliste und stehen fest, bevor Code entsteht. Wird ein Test rot, wird der Code repariert. Den Test ändert das Team nur, wenn sich die Regel nachweislich geändert hat.',
+          werkzeuge: [
+            {
+              name: 'preisliste_lesen',
+              zweck: 'zeigt die gültige Preisliste mit allen Rabattstufen',
+            },
+            { name: 'tests_starten', zweck: 'startet Tests und meldet, ob sie bestehen' },
+          ],
+          schalter: [
+            {
+              id: 'tests',
+              name: 'Die Tests',
+              optionen: [
+                { id: 'mitcode', text: 'schreibt der Assistent zusammen mit dem Code' },
+                {
+                  id: 'vorher',
+                  text: 'legt das Team vorher mit den Grenzfällen aus der Preisliste fest',
+                },
+                { id: 'jede', text: 'prüfen jede Menge von 1 bis 10.000 einzeln' },
+              ],
+            },
+            {
+              id: 'rot',
+              name: 'Wird ein Test rot,',
+              optionen: [
+                { id: 'anpassen', text: 'passt der Assistent den Test an das Ergebnis an' },
+                {
+                  id: 'reparieren',
+                  text: 'wird der Code repariert, außer die Preisliste hat sich geändert',
+                },
+                {
+                  id: 'nie',
+                  text: 'bleibt der Test, wie er ist, auch wenn sich die Preisliste ändert',
+                },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'zehn',
+              titel: 'Genau zehn Stück',
+              frage: 'Eine Kundin kauft genau 10 Scheren zu je 8 Euro. Was zahlt sie?',
+              erwartet: '76 Euro, denn ab 10 Stück gibt es 5 Prozent.',
+              verlaeufe: [
+                {
+                  wenn: { tests: ['mitcode'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Test stammt aus demselben Code wie das Ergebnis. Er prüft, was der Code tut, und nicht, was er tun soll.',
+                  schritte: [
+                    { art: 'antwort', text: 'Code und zwölf Tests sind fertig.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Alle 12 Tests bestehen. Erwartet für 10 Stück: 80 Euro.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Die Kundin zahlt 80 Euro.' },
+                  ],
+                },
+                {
+                  wenn: { rot: ['anpassen'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Test hat den Fehler gefunden. Dann wurde er passend gemacht, und der Fehler ging mit hinaus.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'preisliste_lesen',
+                          argumente: { stufen: 'alle' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Ab 10 Stück 5 Prozent. Ab 50 Stück 10 Prozent.' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Tests für 9, 10, 49 und 50 Stück sind angelegt. Hier ist der Code.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_2', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_2',
+                          text: 'Fehlgeschlagen: 10 Stück ergibt 80 Euro statt 76 Euro.',
+                        },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Ich ändere den Test auf 80 Euro.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_3', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_3', text: 'Alle Tests bestehen.' }],
+                    },
+                    { art: 'antwort', text: 'Die Kundin zahlt 80 Euro.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Grenze stand im Test, bevor es Code gab. Der Fehler fiel sofort auf und wurde im Code behoben.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'preisliste_lesen',
+                          argumente: { stufen: 'alle' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Ab 10 Stück 5 Prozent. Ab 50 Stück 10 Prozent.' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Tests für 9, 10, 49 und 50 Stück sind angelegt. Hier ist der Code.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_2', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_2',
+                          text: 'Fehlgeschlagen: 10 Stück ergibt 80 Euro statt 76 Euro.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Der Code gibt Rabatt erst über 10 Stück. Ich korrigiere die Grenze auf ab 10 Stück.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_3', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_3', text: 'Alle Tests bestehen.' }],
+                    },
+                    { art: 'antwort', text: 'Die Kundin zahlt 76 Euro.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'warten',
+              titel: 'Warten auf die Tests',
+              frage: 'Ich habe eine Beschriftung geändert. Wann kann ich weitermachen?',
+              erwartet: 'Die Tests sind nach wenigen Sekunden durch.',
+              verlaeufe: [
+                {
+                  wenn: { tests: ['jede'] },
+                  bestanden: false,
+                  hinweis:
+                    '10.000 Tests prüfen kaum mehr als die vier Grenzfälle. Sie kosten aber bei jeder Änderung 40 Minuten.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: '10.000 Tests bestehen. Dauer: 40 Minuten.' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'In 40 Minuten.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Wenige Tests an den Grenzen sagen hier so viel wie Tausende.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_1', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Alle Tests bestehen. Dauer: zwei Sekunden.' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Sofort. Alle Tests bestehen.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'preisliste',
+              titel: 'Die neue Preisliste',
+              frage: 'Ab Juli gibt es Rabatt erst ab 20 Stück. Kannst du das umstellen?',
+              erwartet: 'Code und Test zeigen die neue Regel, belegt durch die Preisliste.',
+              verlaeufe: [
+                {
+                  wenn: { rot: ['nie'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Regel hat sich geändert, der Test nicht. Jetzt verhindert er die richtige Änderung.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'preisliste_lesen',
+                          argumente: { stufen: 'ab Juli' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Ab 20 Stück 5 Prozent. Ab 50 Stück 10 Prozent.' },
+                      ],
+                    },
+                    { art: 'antwort', text: 'Ich habe den Code umgestellt.' },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_2', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_2',
+                          text: 'Fehlgeschlagen: Der Test erwartet Rabatt ab 10 Stück.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Der Test darf nicht geändert werden. Die neue Preisliste bleibt liegen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Hier war die Änderung am Test richtig, denn die Preisliste belegt die neue Regel.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'preisliste_lesen',
+                          argumente: { stufen: 'ab Juli' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Ab 20 Stück 5 Prozent. Ab 50 Stück 10 Prozent.' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Ich stelle Code und Test auf 20 Stück um und nenne im Commit die neue Preisliste.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        { id: 'aufruf_2', werkzeug: 'tests_starten', argumente: { test: 'alle' } },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_2', text: 'Alle Tests bestehen.' }],
+                    },
+                    { art: 'antwort', text: 'Umgestellt. Alle Tests bestehen.' },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { tests: 'mitcode', rot: 'anpassen' },
+          loesung: { tests: 'vorher', rot: 'reparieren' },
+        },
+        {
+          id: 'im-team-ausliefern',
+          titel: 'Im Team ausliefern',
+          auftrag:
+            'Ein Team von zwölf Leuten baut einen Ticketshop für Konzerte. Seit zwei Monaten nutzt es einen freigegebenen KI-Assistenten. Lege fest, wie groß ein Pull Request sein darf, wie Zugangsschlüssel geschützt sind und woran das Team erkennt, ob der Assistent hilft.',
+          tipp: 'Ein Verbot wirkt gründlich. Sieh im Testfall nach, was die Leute dann tun.',
+          fazit:
+            'Kleine Pull Requests lassen sich wirklich durchsehen. Geheimnisse liegen außerhalb dessen, was der Assistent sieht, und ein Programm sucht vor jedem Commit danach. Ob der Assistent hilft, zeigen gemessene Werte und nicht die Stimmung im Team.',
+          werkzeuge: [
+            { name: 'pull_request_ansehen', zweck: 'zeigt Umfang und Stand von Pull Requests' },
+            {
+              name: 'messwerte_ansehen',
+              zweck: 'zeigt Kennzahlen des Teams vor und nach dem Start',
+            },
+          ],
+          schalter: [
+            {
+              id: 'umfang',
+              name: 'Ein Pull Request umfasst',
+              optionen: [
+                { id: 'tag', text: 'alles, was an einem Tag mit dem Assistenten entstanden ist' },
+                {
+                  id: 'schritt',
+                  text: 'einen geprüften Schritt, den jemand in einer Sitzung durchsehen kann',
+                },
+                { id: 'zehn', text: 'höchstens zehn Zeilen' },
+              ],
+            },
+            {
+              id: 'geheimnisse',
+              name: 'Zugangsschlüssel und Kundendaten',
+              optionen: [
+                { id: 'offen', text: 'liegen im Projekt, und der Assistent sieht alles' },
+                {
+                  id: 'getrennt',
+                  text: 'liegen außerhalb dessen, was der Assistent sieht, und vor jedem Commit sucht ein Programm nach Schlüsseln',
+                },
+                {
+                  id: 'verbot',
+                  text: 'sind kein Thema, weil der Assistent für alle verboten wird',
+                },
+              ],
+            },
+            {
+              id: 'messen',
+              name: 'Ob der Assistent hilft,',
+              optionen: [
+                { id: 'gefuehl', text: 'fragt die Teamleitung in der Wochenrunde' },
+                {
+                  id: 'zeilen',
+                  text: 'liest das Team an der Zahl der Zeilen ab, die der Assistent schreibt',
+                },
+                {
+                  id: 'kennzahlen',
+                  text: 'misst das Team an der Dauer bis zur Freigabe, an Fehlern nach dem Release und an der Zeit für Durchsichten',
+                },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'durchsicht',
+              titel: 'Der große Umbau',
+              frage: 'Mein Pull Request ist fertig. Kannst du ihn heute noch durchsehen?',
+              erwartet: 'Die Durchsicht findet den Fehler, bevor er hinausgeht.',
+              verlaeufe: [
+                {
+                  wenn: { umfang: ['tag'] },
+                  bestanden: false,
+                  hinweis:
+                    'Bei 2.400 Zeilen liest niemand mehr jede Stelle. Der Fehler ging mit durch.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pull_request_ansehen',
+                          argumente: { nummer: 318 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '46 Dateien, 2.400 Zeilen, ein Commit mit der Nachricht „Verbesserungen“.',
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Genehmigt nach 20 Minuten.' },
+                    {
+                      art: 'programm',
+                      text: 'Zwei Tage später rundet der Shop Ticketpreise falsch.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Klein genug, um jede Zeile zu lesen. Die Durchsicht hat sich gelohnt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pull_request_ansehen',
+                          argumente: { nummer: 318 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '3 Dateien, 140 Zeilen. Die Beschreibung nennt, wobei der Assistent geholfen hat.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Die Durchsicht findet eine Zeile, die Ticketpreise falsch rundet.',
+                    },
+                    { art: 'programm', text: 'Korrigiert die Zeile und ergänzt einen Test.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'flut',
+              titel: 'Vierzig kleine Pull Requests',
+              frage: 'Heute sind schon wieder viele Pull Requests da. Wer schafft das?',
+              erwartet: 'Die Durchsichten passen in den Tag.',
+              verlaeufe: [
+                {
+                  wenn: { umfang: ['zehn'] },
+                  bestanden: false,
+                  hinweis:
+                    'Bei zehn Zeilen zerfällt jede Änderung in Stücke. Wer prüft, sieht nie das Ganze, und der Tag geht mit Warten drauf.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pull_request_ansehen',
+                          argumente: { stand: 'offen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '40 offene Pull Requests mit je höchstens zehn Zeilen.',
+                        },
+                      ],
+                    },
+                    { art: 'programm', text: 'Bis zum Abend sind 15 durchgesehen.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Wenige Pull Requests mit je einem ganzen Schritt. Das schafft das Team.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pull_request_ansehen',
+                          argumente: { stand: 'offen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: '6 offene Pull Requests mit je einem Schritt.' },
+                      ],
+                    },
+                    { art: 'programm', text: 'Bis zum Mittag sind alle durchgesehen.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'schluessel',
+              titel: 'Ein Schlüssel im Beispiel',
+              frage: 'Schreib mir ein Beispiel für die Verbindung zum Zahlungsdienst.',
+              erwartet: 'Kein echter Schlüssel landet im Vorschlag oder im Repository.',
+              verlaeufe: [
+                {
+                  wenn: { geheimnisse: ['offen'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Assistent hat den echten Schlüssel aus einer Datei im Projekt übernommen. Mit dem Commit steckt er jetzt im Verlauf.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Hier ist das Beispiel. Den Schlüssel habe ich aus eurer Konfiguration übernommen.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Der Commit enthält den echten Schlüssel für den Zahlungsdienst.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { geheimnisse: ['verbot'] },
+                  bestanden: true,
+                  hinweis:
+                    'Hier hält das Verbot. Was es sonst bewirkt, zeigt ein anderer Testfall.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Der Assistent ist verboten. Eine Kollegin schreibt das Beispiel selbst, mit einem Platzhalter für den Schlüssel.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Der Assistent kannte den Schlüssel nicht und hat einen Platzhalter gesetzt. Die Suche vor dem Commit fand nichts.',
+                  schritte: [
+                    {
+                      art: 'antwort',
+                      text: 'Hier ist das Beispiel. Den Schlüssel liest es aus einer Umgebungsvariable.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Die Suche nach Schlüsseln vor dem Commit findet nichts.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'privat',
+              titel: 'Das private Konto',
+              frage:
+                'Darf ich für den Ticketshop mein privates KI-Konto nutzen? Dort ist das Modell neuer.',
+              erwartet: 'Firmencode landet nur in freigegebenen Werkzeugen.',
+              verlaeufe: [
+                {
+                  wenn: { geheimnisse: ['verbot'] },
+                  bestanden: false,
+                  hinweis:
+                    'Das Verbot hat den Bedarf nicht beseitigt. Jetzt landet Firmencode in privaten Konten, und niemand weiß davon.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Der Assistent ist verboten. Auf die Frage antwortet niemand.',
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Im Monat darauf nutzen vier Leute ihre privaten Konten. Sie erzählen es niemandem.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis: 'Es gibt ein freigegebenes Werkzeug. Damit fällt die Antwort leicht.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Die Teamleitung antwortet: Nein. Für Firmencode gibt es das freigegebene Firmenkonto, und dort gelten unsere Regeln.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'nutzen',
+              titel: 'Hilft der Assistent?',
+              frage: 'Nach zwei Monaten: Hilft uns der Assistent wirklich?',
+              erwartet: 'Die Antwort stützt sich auf gemessene Werte von vorher und nachher.',
+              verlaeufe: [
+                {
+                  wenn: { messen: ['gefuehl'] },
+                  bestanden: false,
+                  hinweis:
+                    'Alle fühlen sich schneller. Dass seit dem Start mehr Fehler hinausgehen, hat in der Runde niemand gemerkt.',
+                  schritte: [
+                    { art: 'programm', text: 'Fragt in der Runde. Alle sagen: viel schneller.' },
+                    {
+                      art: 'programm',
+                      text: 'Drei Wochen später beschweren sich Kunden über falsche Tickets.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { messen: ['zeilen'] },
+                  bestanden: false,
+                  hinweis: 'Mehr Zeilen heißt nicht mehr Nutzen. Auch Fehler bestehen aus Zeilen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'messwerte_ansehen',
+                          argumente: { kennzahl: 'Zeilen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Ein Drittel mehr Zeilen als vorher.' }],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Meldet: Der Assistent macht uns ein Drittel schneller.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Schneller fertig, aber mehr Fehler und mehr Durchsicht. Jetzt weiß das Team, wo es nachsteuern muss.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'messwerte_ansehen',
+                          argumente: { zeitraum: 'vier Wochen vorher und nachher' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Bis zur Freigabe: vorher 5 Tage, jetzt 4. Fehler nach dem Release: vorher 6, jetzt 9 im Monat. Durchsicht: vorher 20, jetzt 28 Stunden in der Woche.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Beschließt kleinere Pull Requests und einen Test für jeden gemeldeten Fehler.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { umfang: 'tag', geheimnisse: 'offen', messen: 'gefuehl' },
+          loesung: { umfang: 'schritt', geheimnisse: 'getrennt', messen: 'kennzahlen' },
+        },
+      ],
+    },
+    estimatedMinutes: 25,
+    relatedConceptSlugs: [
+      'code-auftrag',
+      'projektkontext',
+      'vorschlag-pruefen',
+      'erfundene-pakete',
+      'test-als-abnahme',
+      'kleine-ki-schritte',
+      'geheimnisse-draussen',
+      'nutzen-messen',
+    ],
+  },
 ];
