@@ -15,6 +15,7 @@ import { ToolCallingLab } from './tool-calling-lab';
 import { WerkzeugschleifeLab } from './werkzeugschleife-lab';
 import { HttpApiLab } from './http-api-lab';
 import { KiApiLab } from './ki-api-lab';
+import { MlModellLab } from './ml-modell-lab';
 
 export function LabRunner({
   slug,
@@ -33,7 +34,8 @@ export function LabRunner({
     | 'RAG_PIPELINE'
     | 'TOOL_CALLING'
     | 'HTTP_API'
-    | 'AI_API';
+    | 'AI_API'
+    | 'ML_MODEL';
   config: unknown;
 }): React.ReactElement {
   const [saved, setSaved] = useState(false);
@@ -81,5 +83,7 @@ export function LabRunner({
       return <HttpApiLab config={config} onCompleteAction={complete} />;
     case 'AI_API':
       return <KiApiLab config={config} onCompleteAction={complete} />;
+    case 'ML_MODEL':
+      return <MlModellLab config={config} onCompleteAction={complete} />;
   }
 }

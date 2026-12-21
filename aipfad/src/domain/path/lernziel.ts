@@ -32,6 +32,8 @@ export const LERNZIEL_BEZEICHNUNG: Record<Lernziel, string> = {
 
 /** Ohne Terminal und Git: verstehen, gut anleiten, verantwortungsvoll einsetzen. */
 const KERN = ['orientierung', 'llm-grundlagen', 'prompting-grundlagen', 'ki-verantwortung'];
+/** Wie Modelle aus Daten lernen und wie man ihre Zahlen liest; ohne Code. */
+const LERNEN = ['ml-grundlagen'];
 /** Wie KI-Assistenten Wissen finden und mit Quellen belegen. */
 const WISSEN = ['embeddings-semantische-suche', 'rag-wissen-mit-quellen'];
 /** Wie Programme einander und ein Sprachmodell fragen; ohne Terminal und ohne Code. */
@@ -72,6 +74,7 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
   DEVELOPER: null,
   PRODUCT_ROLE: [
     ...KERN,
+    ...LERNEN,
     ...WISSEN,
     ...SCHNITTSTELLEN,
     ...WERKZEUGE,
@@ -85,6 +88,7 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
   ],
   GOVERNANCE_ROLE: [
     ...KERN,
+    ...LERNEN,
     ...WISSEN,
     ...WERKZEUGE,
     ...SICHERHEIT,
@@ -92,20 +96,20 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
     ...GOVERNANCE,
     ...ENTERPRISE,
   ],
-  GENERAL: [...KERN, ...WISSEN],
+  GENERAL: [...KERN, ...LERNEN, ...WISSEN],
   LEADERSHIP: [...KERN, ...GOVERNANCE, ...ENTERPRISE],
 };
 
 /** Wofür der Zuschnitt steht, in einem Satz für die Pfadseite. */
 const ZUSCHNITT: Record<Lernziel, string> = {
   DEVELOPER:
-    'Er enthält alle Module, vom Terminal über Git und RAG bis zu Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance, Enterprise AI, AI-Coding und CI/CD.',
+    'Er enthält alle Module, vom Terminal über maschinelles Lernen, Git und RAG bis zu Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance, Enterprise AI, AI-Coding und CI/CD.',
   PRODUCT_ROLE:
-    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs, Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance und der Einführung in einer ganzen Firma, also zu dem, was du für KI-Produkte verstehen musst.',
+    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz, maschinelles Lernen und RAG bis zu APIs, Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance und der Einführung in einer ganzen Firma, also zu dem, was du für KI-Produkte verstehen musst.',
   GOVERNANCE_ROLE:
-    'Er führt ohne Terminal und Git von den Grundlagen über die KI-Verordnung und belegte Antworten bis zu Werkzeugberechtigungen, KI-Sicherheit, Evaluationen, den Regeln in Deutschland, Österreich und der Schweiz und der Prüfung von Anbietern, also zu dem, was du für die Bewertung von KI-Systemen brauchst.',
+    'Er führt ohne Terminal und Git von den Grundlagen über die KI-Verordnung, maschinelles Lernen und belegte Antworten bis zu Werkzeugberechtigungen, KI-Sicherheit, Evaluationen, den Regeln in Deutschland, Österreich und der Schweiz und der Prüfung von Anbietern, also zu dem, was du für die Bewertung von KI-Systemen brauchst.',
   GENERAL:
-    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz bis dahin, wie KI-Assistenten Wissen finden und mit Quellen belegen.',
+    'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und maschinelles Lernen bis dahin, wie KI-Assistenten Wissen finden und mit Quellen belegen.',
   LEADERSHIP:
     'Er bleibt kompakt: was KI kann und was nicht, wie Sprachmodelle arbeiten, wie man sie gut anleitet und verantwortungsvoll einsetzt, welche Regeln in deiner Firma gelten und wie du KI auswählst, einkaufst und einführst.',
 };

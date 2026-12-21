@@ -82,13 +82,14 @@ describe('LP-10A: Embeddings & semantische Suche (echte Datenbank)', () => {
         expect(lektion.exercises.length).toBeGreaterThanOrEqual(3);
       }
 
-      // Hinter den sechs Modulen von davor und LP-12 („KI verantwortungsvoll
-      // einsetzen“, seit 02.12.2026 hinter dem Prompting); seit LP-10B folgt RAG.
-      expect(modul.order).toBe(7);
+      // Hinter den sechs Modulen von davor, LP-12 („KI verantwortungsvoll
+      // einsetzen“, seit 02.12.2026 hinter dem Prompting) und Stufe 3
+      // („Maschinelles Lernen“, seit 21.12.2026 dahinter); seit LP-10B folgt RAG.
+      expect(modul.order).toBe(8);
       const davor = await prisma.courseModule.count({
         where: { courseId: modul.courseId, order: { lt: modul.order } },
       });
-      expect(davor).toBe(7);
+      expect(davor).toBe(8);
     });
 
     it('verknüpft die neuen Konzepte mit ihren Voraussetzungen', async () => {

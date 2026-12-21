@@ -28,7 +28,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | Stufe/Bereich                         | Warum noch nicht                                                                                                                                                                                                                        |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2 — Git & GitHub                      | **In Ausbaustufe 2 umgesetzt.** Zwei Module (Git-Grundlagen, Zusammenarbeit) mit 13 Lektionen und drei Labs: Git-State, Branch, Merge-Konflikt. Siehe unten "Stand der Umsetzung".                                                      |
-| 3 — AI/ML/Deep-Learning-Grundlagen    | Baut auf Stufe 4 auf, nicht umgekehrt — folgt sinnvoll danach.                                                                                                                                                                          |
+| 3 — AI/ML/Deep-Learning-Grundlagen    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 3"), mit eigenem Modell-Labor. Baut auf Stufe 4 (LLM-Grundlagen) auf und steht in allen Pfaden außer dem für Entscheider:innen.                                                  |
 | 6 — HTTP & APIs                       | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 6"). Grundlage für Stufe 7.                                                                                                                                                      |
 | 7 — AI-APIs & SDKs                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 7"), anbieterneutral und mit Anbieterdokumentation belegt. Grundlage für den Praxisteil von Stufe 8.                                                                             |
 | 8 — Structured Outputs & Tool Calling | **Umgesetzt**: Offline-Grundlagen (LP-11A) und Praxisteil (siehe unten "Stand der Umsetzung: Stufe 8, Praxisteil"). Grundlage für Stufe 11.                                                                                             |
@@ -68,8 +68,8 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 
 3. ~~**Stufe 2 (Git & GitHub).**~~ **Erledigt in Ausbaustufe 2.** Größter fachlicher Hebel: Voraussetzung für
    AI-Coding, CI/CD und einen Großteil der praktischen Übungen.
-4. **Stufe 3** — die Infrastruktur (Content-Modell, Mastery,
-   Übungstypen) trägt das bereits vollständig, es fehlt nur der Inhalt.
+4. ~~**Stufe 3**~~ **Erledigt** als Modul „Maschinelles Lernen: wie
+   Modelle aus Daten lernen“ mit eigenem Modell-Labor.
 5. ~~**AI-Sicherheit als eigene Stufe**~~ **Erledigt** als Stufe 16
    („KI-Sicherheit“).
 6. ~~**Governance/EU-AI-Act**~~ **Grundlagen erledigt in LP-12** („KI
@@ -585,6 +585,62 @@ Signierte Herkunftsnachweise für gebaute Stände und Feature Flags kommen nicht
 Betrieb von KI in Produktion (Kosten je Anfrage, Ausfälle, Modellwechsel im laufenden
 Betrieb) gehört zu Stufe 18. Keine Rechtsaussagen, auch nicht zu Pflichten rund um
 Schwachstellen.
+
+## Stand der Umsetzung: Stufe 3 (Maschinelles Lernen)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht hinter „KI
+verantwortungsvoll einsetzen“ und vor Git und setzt die LLM-Grundlagen voraus: Training
+und Inferenz sind dort eingeführt, hier geht es eine Ebene tiefer. Ohne Code und ohne
+Terminal. Es gehört zu allen Pfaden außer dem kompakten für Entscheider:innen.
+
+1. **Regeln schreiben oder aus Beispielen lernen** — KI, maschinelles Lernen, Deep
+   Learning und Sprachmodelle ineinander geordnet. Wann feste Regeln genügen, wann ein
+   Modell aus Beispielen lernt, ob eine Kategorie oder eine Zahl herauskommt und ob es
+   Beispiele mit richtiger Antwort braucht.
+2. **Wie ein Modell lernt** — Fehlermaß, Gewichte und Gradientenabstieg, ein Schritt von
+   Hand gerechnet. Die Lernrate an ihrem Verlauf erkennen: zu klein, passend, zu groß. Ein
+   neuronales Netz als viele solche Gewichte in Schichten.
+3. **Auswendig gelernt oder verallgemeinert?** — Trainings-, Validierungs- und Testdaten
+   mit getrennten Aufgaben. Überanpassung und Datenlecks an ihren Zahlen erkennen.
+4. **Fehlalarm oder übersehen** — die Wahrheitsmatrix, Trefferquote und Präzision, warum
+   die Genauigkeit bei seltenen Fällen täuscht. Die Schwelle nach den Kosten der Fehler
+   wählen.
+5. **Daten prägen das Modell** — Lücken und alte Muster in den Daten treffen einzelne
+   Gruppen. Werte je Gruppe statt nur gesamt, Messen nach dem Start, und was beim
+   Anpassen eines großen Grundmodells mitkommt.
+
+Keine Werkzeug-, Bibliotheks-, Anbieter- oder Modellnamen und keine Rechts- oder
+Personalfragen; ein Unit-Test prüft das. Betriebe, Personen und Messwerte sind erfunden,
+und jede Zahl in Beispielen, Rechenaufgaben und Labor ist nachgerechnet. Dreizehn neue
+Konzepte, von `ki-ml-deep-learning` bis `vortraining-und-anpassung`. Quellen in
+`docs/QUELLEN.md` (Stufe 3), Einstufung `STABLE`, nächste Prüfung 21.06.2027.
+
+Dazu das **Modell-Labor** (`modell-labor`) mit eigener Lab-Art `ML_MODEL`. Die
+Rechnungen laufen wirklich im Browser, an kleinen erfundenen Beispielen:
+
+1. **Die passende Lernrate** — zehn Schritte Gradientenabstieg. Zu klein kommt nicht an,
+   zu groß schaukelt sich auf.
+2. **Auswendig oder verallgemeinert** — eine Kurve nach der Methode der kleinsten
+   Quadrate, Grad 1 bis 8. Gewählt wird mit den Validierungsdaten. Die Testdaten zeigt
+   das Labor erst nach der richtigen Wahl.
+3. **Die Schwelle nach Kosten** — 40 Fälle, Wahrheitsmatrix und Kennzahlen je Schwelle.
+   Die genaueste Schwelle ist nicht die günstigste.
+4. **Daten für die Nachtschicht** — Fehler je Gruppe und gesamt. Ein guter Gesamtwert
+   kann eine Gruppe verdecken.
+
+Die Musterlösung bleibt auf dem Server, der Browser erhält nur Aufgaben und Daten. Die
+Lab-Art braucht einen neuen Enum-Wert (rein additive Migration
+`20261221180000_ml_model_lab`). Vor einer Rücknahme auf einen Stand ohne `ML_MODEL`
+muss die Zeile `modell-labor` aus `labs` gelöscht werden, siehe
+`docs/betrieb/MIGRATIONEN.md`.
+
+### Bewusst noch nicht enthalten
+
+Keine Formeln über eine Zeile hinaus, keine Ableitungen und kein Programmieren. Weitere
+Verfahren (Entscheidungsbäume, Gruppenbildung im Detail, Verstärkungslernen) und eigene
+Trainingsläufe gehören in eine Vertiefung. Fairnessmaße und ihre rechtliche Bewertung
+behandelt das Modul nicht; die Grundlagen für den verantwortungsvollen Einsatz stehen in
+LP-12 und Stufe 17. Der Betrieb von Modellen in Produktion gehört zu Stufe 18.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 

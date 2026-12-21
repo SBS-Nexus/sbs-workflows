@@ -236,6 +236,23 @@ Für das Pipeline-Labor gilt dasselbe wie für die anderen Labore dieser Technik
 vorgegebene Abläufe, kein Modell, keine Verbindung, erfundene Projekte. Ein Unit-Test
 prüft Namen, Paketbefehle und Rechtsbegriffe (`tests/unit/ci-cd-content.test.ts`).
 
+## Stufe 3 – Maschinelles Lernen ohne Produktnamen und ohne Formelwand
+
+Für das Modul „Maschinelles Lernen: wie Modelle aus Daten lernen“ gilt zusätzlich:
+
+- Keine Namen von Werkzeugen, Bibliotheken, Anbietern, Modellen oder Firmen. Ein Modell
+  heißt etwa „die Kamera an der Linie“ oder „ein großes Grundmodell“.
+- Rechnen nur mit kleinen Zahlen und höchstens einer Zeile Formel. Jede Zahl in Beispiel,
+  Aufgabe und Labor muss sich nachrechnen lassen; ein Unit-Test tut das.
+- Verzerrung durch Daten nur an erfundenen Betrieben und an Dingen wie Teilen, Schichten
+  und Besuchen. Keine Beispiele zu Bewerbungen, Krediten, Noten oder anderen Entscheidungen
+  über Menschen und keine Rechtsaussagen. Dafür sind LP-12 und Stufe 17 da.
+- Aussagen, die nicht immer gelten, mit „viele“, „oft“ oder „nicht jede“.
+
+Für das Modell-Labor gilt: Es rechnet im Browser an erfundenen Daten, ruft kein Modell
+auf und sendet nichts nach außen. Die Musterlösung bleibt auf dem Server. Ein Unit-Test
+prüft Namen und Rechtsbegriffe (`tests/unit/ml-grundlagen-content.test.ts`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

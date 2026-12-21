@@ -12,6 +12,7 @@ import { ragPipelineConfigSchema } from '../labs/rag-pipeline-config';
 import { werkzeugLaborConfigSchema } from '../labs/werkzeugschleife-config';
 import { httpApiConfigSchema } from '../labs/http-api-config';
 import { kiApiConfigSchema } from '@/domain/labs/ki-api-config';
+import { mlModellConfigSchema } from '@/domain/labs/ml-modell-config';
 
 /**
  * Zod-Schemata für redaktionelle Inhalte. Muster aus PythonPfad/SQLPfad
@@ -159,6 +160,7 @@ export const labKindSchema = z.enum([
   'TOOL_CALLING',
   'HTTP_API',
   'AI_API',
+  'ML_MODEL',
 ]);
 
 /**
@@ -179,6 +181,7 @@ const labConfigSchemas = {
   TOOL_CALLING: werkzeugLaborConfigSchema,
   HTTP_API: httpApiConfigSchema,
   AI_API: kiApiConfigSchema,
+  ML_MODEL: mlModellConfigSchema,
 } as const;
 
 export const labSchema = z.object({

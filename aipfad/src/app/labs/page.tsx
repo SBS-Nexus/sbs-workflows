@@ -17,6 +17,7 @@ const KIND_LABELS: Record<string, string> = {
   TOOL_CALLING: 'Tool-Calling (offline)',
   HTTP_API: 'HTTP & APIs (offline)',
   AI_API: 'KI-APIs (offline)',
+  ML_MODEL: 'Maschinelles Lernen (offline)',
 };
 
 export default async function LabsPage(): Promise<React.ReactElement> {

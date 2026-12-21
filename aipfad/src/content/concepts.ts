@@ -1399,4 +1399,110 @@ export const concepts: ConceptDraft[] = [
     difficulty: 3,
     prerequisiteSlugs: ['ki-api-anfrage'],
   },
+
+  // --- Maschinelles Lernen (Stufe 3) ---------------------------------------
+  {
+    slug: 'ki-ml-deep-learning',
+    name: 'KI, maschinelles Lernen und Deep Learning',
+    description:
+      'KI ist der Oberbegriff, auch für Verfahren mit festen Regeln. Maschinelles Lernen ist ein Teil davon: Ein Programm lernt aus Beispielen statt aus Regeln, die ein Mensch schreibt. Deep Learning ist eine Art des maschinellen Lernens mit vielen Schichten. Große Sprachmodelle gehören dazu.',
+    difficulty: 1,
+    prerequisiteSlugs: ['ki-faehigkeiten-und-grenzen', 'training-vs-inferenz'],
+  },
+  {
+    slug: 'lernen-aus-beispielen',
+    name: 'Lernen aus Beispielen',
+    description:
+      'Beim überwachten Lernen hat jedes Beispiel eine Eingabe und die richtige Antwort. Das Modell sucht den Zusammenhang und beantwortet danach neue Fälle. Kommt eine Kategorie heraus, heißt das Klassifikation, bei einer Zahl Regression. Ohne Antworten kann ein Verfahren Beispiele nur in ähnliche Gruppen ordnen.',
+    difficulty: 1,
+    prerequisiteSlugs: ['ki-ml-deep-learning'],
+  },
+  {
+    slug: 'fehlermass',
+    name: 'Fehlermaß',
+    description:
+      'Eine Zahl dafür, wie weit die Vorhersagen eines Modells von den richtigen Antworten entfernt sind. Training heißt, diese Zahl zu verkleinern. Welches Fehlermaß passt, hängt von der Aufgabe ab.',
+    difficulty: 2,
+    prerequisiteSlugs: ['lernen-aus-beispielen'],
+  },
+  {
+    slug: 'gradientenabstieg',
+    name: 'Gradientenabstieg und Lernrate',
+    description:
+      'Das Training misst den Fehler, bestimmt die Richtung, in der er sinkt, und ändert jedes Gewicht ein kleines Stück in diese Richtung. Das wiederholt sich viele Male. Die Lernrate legt die Schrittweite fest. Ist sie zu klein, dauert es sehr lange. Ist sie zu groß, springt der Fehler hin und her oder wächst.',
+    difficulty: 3,
+    prerequisiteSlugs: ['fehlermass'],
+  },
+  {
+    slug: 'neuronales-netz',
+    name: 'Neuronales Netz',
+    description:
+      'Viele einfache Rechenknoten in Schichten, verbunden über Gewichte. Jeder Knoten verrechnet die Werte der vorigen Schicht. Mit vielen Schichten lernt das Netz einfache Merkmale zuerst und baut daraus schwierigere. Beim Training wird der Fehler Schicht für Schicht zurückgerechnet, damit alle Gewichte zugleich angepasst werden.',
+    difficulty: 3,
+    prerequisiteSlugs: ['gradientenabstieg'],
+  },
+  {
+    slug: 'datenaufteilung',
+    name: 'Training, Validierung und Test',
+    description:
+      'Die Beispiele werden vorher gemischt und aufgeteilt. An den Trainingsdaten lernt das Modell. Mit den Validierungsdaten vergleicht man Fassungen und wählt aus. Die Testdaten kommen erst zum Schluss und entscheiden nichts mit. Wer sie oft benutzt, bekommt eine zu gute Zahl.',
+    difficulty: 2,
+    prerequisiteSlugs: ['lernen-aus-beispielen'],
+  },
+  {
+    slug: 'ueberanpassung',
+    name: 'Überanpassung',
+    description:
+      'Ein überangepasstes Modell hat die Trainingsdaten samt ihren Zufällen auswendig gelernt. Im Training liegt es fast immer richtig, bei neuen Fällen oft daneben. Man erkennt es daran, dass der Trainingsfehler weiter sinkt, während der Validierungsfehler steigt. Ein zu einfaches Modell ist unterangepasst und schon im Training schlecht.',
+    difficulty: 3,
+    prerequisiteSlugs: ['datenaufteilung', 'fehlermass'],
+  },
+  {
+    slug: 'datenleck',
+    name: 'Datenleck',
+    description:
+      'Information, die bei einer echten Vorhersage nicht da wäre, fließt in das Training oder die Auswahl ein. Typisch sind doppelte Beispiele in Training und Test oder Werte, die über alle Daten statt nur über die Trainingsdaten berechnet werden. Die Zahlen sehen dann besser aus, als das Modell ist.',
+    difficulty: 3,
+    prerequisiteSlugs: ['datenaufteilung'],
+  },
+  {
+    slug: 'fehlerarten',
+    name: 'Fehlalarm und übersehener Fall',
+    description:
+      'Bei Ja-oder-Nein-Entscheidungen gibt es zwei Fehler. Ein Fehlalarm meldet etwas, das nicht da ist. Ein übersehener Fall lässt etwas durch, das da ist. Eine Wahrheitsmatrix zählt alle vier Ausgänge. Sind die gesuchten Fälle selten, wirkt die Genauigkeit gut, obwohl das Modell kaum einen findet.',
+    difficulty: 2,
+    prerequisiteSlugs: ['lernen-aus-beispielen'],
+  },
+  {
+    slug: 'entscheidungsschwelle',
+    name: 'Entscheidungsschwelle',
+    description:
+      'Viele Modelle liefern einen Wert zwischen 0 und 1. Erst eine Schwelle macht daraus Ja oder Nein. Eine niedrige Schwelle findet mehr Fälle und bringt mehr Fehlalarme, eine hohe umgekehrt. Wo sie liegt, hängt davon ab, welcher Fehler teurer ist, und wird an Validierungsdaten gewählt.',
+    difficulty: 3,
+    prerequisiteSlugs: ['fehlerarten', 'datenaufteilung'],
+  },
+  {
+    slug: 'verzerrung-durch-daten',
+    name: 'Verzerrung durch Daten',
+    description:
+      'Ein Modell lernt, was in seinen Beispielen steckt, auch Lücken und alte Ungleichheiten. Fehlt eine Gruppe oder ist sie selten, wird sie oft schlechter erkannt. Auch die richtigen Antworten stammen von Menschen und können einseitig sein. Deshalb bekommt jede wichtige Gruppe eine eigene Zahl.',
+    difficulty: 3,
+    prerequisiteSlugs: ['fehlerarten', 'datenaufteilung'],
+  },
+  {
+    slug: 'datenverschiebung',
+    name: 'Datenverschiebung',
+    description:
+      'Nach dem Start ändert sich die Welt: anderes Licht, neue Kundschaft, neue Produkte. Dann sieht das Modell andere Daten als im Training und wird schlechter, obwohl niemand es geändert hat. Deshalb wird es im Betrieb laufend mit frischen Fällen gemessen und bei Bedarf neu trainiert.',
+    difficulty: 3,
+    prerequisiteSlugs: ['ueberanpassung'],
+  },
+  {
+    slug: 'vortraining-und-anpassung',
+    name: 'Vortraining und Anpassung',
+    description:
+      'Große Modelle lernen zuerst allgemein aus sehr vielen Daten. Danach passt man sie mit wenigen eigenen Beispielen an eine Aufgabe an. Das braucht meist viel weniger Daten als ein Training von null an. Schwächen des Grundmodells erben die angepassten Fassungen aber oft mit. Deshalb wird jede Fassung selbst geprüft.',
+    difficulty: 3,
+    prerequisiteSlugs: ['neuronales-netz', 'verzerrung-durch-daten'],
+  },
 ];

@@ -4,6 +4,7 @@ import { arbeitsplatzModule } from './modules/arbeitsplatz';
 import { llmGrundlagenModule } from './modules/llm-grundlagen';
 import { promptingModule } from './modules/prompting';
 import { kiVerantwortungModule } from './modules/ki-verantwortung';
+import { mlGrundlagenModule } from './modules/ml-grundlagen';
 import { gitGrundlagenModule } from './modules/git-grundlagen';
 import { gitZusammenarbeitModule } from './modules/git-zusammenarbeit';
 import { embeddingsRetrievalModule } from './modules/embeddings-retrieval';
@@ -25,7 +26,7 @@ export const course: CourseDraft = {
   slug: 'aipfad-grundlagen',
   title: 'AIPfad Grundlagen',
   description:
-    'Der Einstieg in AIPfad: Orientierung, technischer Arbeitsplatz, LLM-Grundlagen, Prompting, verantwortungsvoller KI-Einsatz, Git und GitHub, Embeddings und semantische Suche, RAG, HTTP und APIs, KI-APIs und SDKs, strukturierte Ausgaben und Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance in Deutschland, Österreich und der Schweiz, Enterprise AI, AI-Coding sowie CI/CD. Der vollständige Lehrplan geht weit darüber hinaus — siehe docs/LEHRPLAN.md.',
+    'Der Einstieg in AIPfad: Orientierung, technischer Arbeitsplatz, LLM-Grundlagen, Prompting, verantwortungsvoller KI-Einsatz, maschinelles Lernen, Git und GitHub, Embeddings und semantische Suche, RAG, HTTP und APIs, KI-APIs und SDKs, strukturierte Ausgaben und Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance in Deutschland, Österreich und der Schweiz, Enterprise AI, AI-Coding sowie CI/CD. Der vollständige Lehrplan geht weit darüber hinaus — siehe docs/LEHRPLAN.md.',
   version: '1.0.0',
   modules: [
     orientierungModule,
@@ -33,6 +34,7 @@ export const course: CourseDraft = {
     llmGrundlagenModule,
     promptingModule,
     kiVerantwortungModule,
+    mlGrundlagenModule,
     gitGrundlagenModule,
     gitZusammenarbeitModule,
     embeddingsRetrievalModule,
