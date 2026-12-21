@@ -83,6 +83,7 @@
   },
   "overrides": {
     "oauth4webapi": "3.8.8",
-    "effect": "3.22.4"
+    "effect": "3.22.4",
+    "mysql2": "3.27.0"
   }
 }
