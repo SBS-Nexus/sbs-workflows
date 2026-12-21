@@ -173,6 +173,11 @@ gibt es die Seiten nicht, und alles bleibt wie bisher.
   Migration vor dem Start (`npm run db:deploy`) brauchen die CLI.
 - `effect` ist per `overrides` auf 3.22.4 gesetzt. Prisma pinnt 3.20.0, das
   vom Advisory GHSA-7589-6fvf-x4pw betroffen ist.
+- `mysql2` ist per `overrides` auf 3.27.0 gesetzt, im Hub und in den drei
+  Apps. Prisma 7.10.1 pinnt 3.24.4, das vom Advisory GHSA-f763-mv98-7rv9
+  betroffen ist (behoben ab 3.25.0). Die Apps nutzen nur Postgres; die CLI lädt
+  `mysql2` im Betrieb nicht. Entfernen, sobald Prisma selbst eine behobene
+  Fassung mitbringt.
 
 ## Wiederholen: Live-Quellen (LP-05B)
 
