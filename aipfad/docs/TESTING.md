@@ -862,3 +862,35 @@ oder zu teure Wahl auch dann scheitert, wenn alles andere stimmt.
 `tests/integration/enterprise-labor.test.ts` prüft Seed und Abschluss.
 `e2e/stage8-offline-tools.spec.ts` spielt das Labor mit demselben Konto durch wie die
 anderen Labore dieser Technik; die Zahl der Registrierungen je Lauf bleibt gleich.
+
+## Stufe 3 – Maschinelles Lernen
+
+`tests/unit/ml-grundlagen-content.test.ts` prüft Stellung im Kurs und in allen Pfaden
+außer dem für Entscheider:innen, Konzepte und Musterlösungen. Er prüft, dass weder
+Werkzeug-, Bibliotheks-, Anbieter- noch Firmennamen vorkommen, keine Rechts- und
+Personalfragen und keine Begriffe späterer Module wie Agent, MCP oder Terminal. Er
+rechnet die Zahlen der Lektionen und Rechenaufgaben nach, etwa den Schritt beim
+Gradientenabstieg, Trefferquote und Präzision und den gewichteten Gesamtwert. Zum Labor
+prüft er, dass die Musterlösung nicht im Browser ankommt, dass genau eine Wahl je Aufgabe
+löst und dass keine Startwahl schon löst.
+
+`tests/unit/ml-modell.test.ts` prüft die Rechenkerne in `src/domain/ml/modell.ts` für
+sich: Schreibweise der Zahlen, Gradientenabstieg mit zu kleiner, passender und zu großer
+Lernrate, die Kurve nach der Methode der kleinsten Quadrate (eine Parabel exakt, eine
+Gerade, zu wenige Punkte), getrennte Messung von Training, Validierung und Test,
+Wahrheitsmatrix bei Gleichstand, Präzision ohne Alarm, Gleichstand beim besten Grad und
+den Gesamtwert, der eine Gruppe verdeckt. Dazu die Fälle, die das Schema der Lab-Art
+`ML_MODEL` ablehnen muss.
+
+`tests/integration/modell-labor.test.ts` prüft Seed-Reihenfolge, die Lab-Art samt
+unveränderter Konfiguration und dass der Abschluss nur beim angemeldeten Konto landet.
+`tests/integration/semantic-retrieval-lab.test.ts` und
+`tests/unit/semantic-retrieval-content.test.ts` zählen das neue Modul vor den Embeddings
+mit; `tests/unit/rag-content.test.ts` prüft die Reihenfolge jetzt relativ statt über feste
+Positionen.
+
+`e2e/stage6-7-apis.spec.ts` spielt das Modell-Labor mit dem Konto der API-Labore durch:
+alle vier Aufgaben mit falscher und richtiger Wahl, die Testdaten erst nach der richtigen
+Wahl, kein Aufruf an einen fremden Rechner und der gespeicherte Abschluss. Bei 375 px
+prüft es Überlauf und axe für Labor und Lektion. Die Zahl der Registrierungen je Lauf
+bleibt gleich.

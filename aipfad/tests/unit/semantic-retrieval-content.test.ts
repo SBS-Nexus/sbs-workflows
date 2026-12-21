@@ -68,13 +68,15 @@ describe('Modul „Embeddings & semantische Suche“', () => {
     // einsetzen“) steht bewusst direkt hinter dem Prompting, weil es ohne
     // Programmierkenntnisse auskommt und vor dem Einsatz im Alltag gehört;
     // gespeicherte Lernpfade sind Momentaufnahmen und bleiben unberührt.
-    expect(parsedCourse.modules[7]?.slug).toBe('embeddings-semantische-suche');
-    expect(parsedCourse.modules.slice(0, 7).map((m) => m.slug)).toEqual([
+    // Stufe 3 („Maschinelles Lernen“) folgt aus demselben Grund direkt danach.
+    expect(parsedCourse.modules[8]?.slug).toBe('embeddings-semantische-suche');
+    expect(parsedCourse.modules.slice(0, 8).map((m) => m.slug)).toEqual([
       'orientierung',
       'technischer-arbeitsplatz',
       'llm-grundlagen',
       'prompting-grundlagen',
       'ki-verantwortung',
+      'ml-grundlagen',
       'git-grundlagen',
       'git-zusammenarbeit',
     ]);

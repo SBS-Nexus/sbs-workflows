@@ -155,6 +155,8 @@ enum LabKind {
   HTTP_API
   /// Anfragen an ein erfundenes Sprachmodell: Verlauf, Stoppgrund, Kosten (Stufe 7).
   AI_API
+  /// Maschinelles Lernen: Lernrate, Überanpassung, Schwelle, Daten je Gruppe (Stufe 3).
+  ML_MODEL
 }
 
 // ---------------------------------------------------------------------------

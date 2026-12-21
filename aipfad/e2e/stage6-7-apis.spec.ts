@@ -3,7 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { registriere, onboardingAbschliessen } from './helfer';
 
 /**
- * End-to-End-Abdeckung von Stufe 6 (HTTP & APIs) und Stufe 7 (KI-APIs & SDKs).
+ * End-to-End-Abdeckung von Stufe 6 (HTTP & APIs) und Stufe 7 (KI-APIs & SDKs),
+ * dazu das Modell-Labor aus Stufe 3 (Maschinelles Lernen): alle offline
+ * rechnenden Labore mit eigener Lab-Art außer dem Werkzeug-Labor.
  * Ein Konto für die ganze serielle Datei: kein Rate-Limit-Bypass, und der volle
  * Lauf bleibt unter der Grenze von 60 Registrierungen je Stunde.
  */
@@ -229,4 +231,136 @@ test('Stufe 7, 375 px: kein Überlauf und keine ernsten Barrierefreiheits-Verst�
   expect(
     bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------
+// Stufe 3: Modell-Labor
+// ---------------------------------------------------------------------------
+
+async function ohneErnsteVerstoesse(): Promise<void> {
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+}
+
+test('Stufe 3: Modul und Modell-Labor sind erreichbar, vier gelöste Aufgaben ergeben einen gespeicherten Abschluss', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Alles rechnet im Browser: Keine Anfrage geht an einen fremden Rechner.
+  const fremd: string[] = [];
+  const eigen = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    if (new URL(r.url()).origin !== eigen) fremd.push(r.url());
+  });
+
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', { name: 'Maschinelles Lernen: wie Modelle aus Daten lernen' }),
+  ).toBeVisible();
+
+  await page.goto('/labs/modell-labor');
+  await expect(
+    page.getByRole('heading', { name: 'Modell-Labor: lernen, auswählen, entscheiden' }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+  const abschliessen = page.getByRole('button', { name: 'Lab abschließen' });
+  const geloest = page.getByText('Aufgabe gelöst', { exact: true });
+  const offen = page.getByText('Noch nicht gelöst', { exact: true });
+
+  await test.step('1. Lernrate: zu klein, zu groß, passend', async () => {
+    const starten = page.getByRole('button', { name: 'Training starten' });
+    await starten.click();
+    await expect(offen).toBeVisible();
+    await expect(page.getByText(/die Schritte sind zu kurz/)).toBeVisible();
+    await page.getByLabel('Lernrate', { exact: true }).selectOption('1.1');
+    await starten.click();
+    await expect(page.getByText(/und zwar immer weiter/)).toBeVisible();
+    await page.getByLabel('Lernrate', { exact: true }).selectOption('0.3');
+    await starten.click();
+    await expect(geloest).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Verlauf mit Lernrate 0,3' })).toBeVisible();
+    await expect(page.getByText('1 von 4 Aufgaben gelöst.')).toBeVisible();
+  });
+
+  await test.step('2. Kurve: Grad 8 lernt auswendig, Grad 2 verallgemeinert', async () => {
+    await aufgabe('Auswendig oder verallgemeinert');
+    await expect(page.getByRole('img', { name: /Kurve vom Grad 8/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Mit Grad 8 abschließend testen' }).click();
+    await expect(page.getByText(/Das ist Überanpassung/)).toBeVisible();
+    await expect(page.getByText(/Testdaten ergibt/)).toHaveCount(0);
+    await page.getByLabel('Wie biegsam darf die Kurve sein?').selectOption('2');
+    await expect(page.getByRole('img', { name: /Kurve vom Grad 2/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Mit Grad 2 abschließend testen' }).click();
+    await expect(geloest).toBeVisible();
+    await expect(page.getByText(/mit den Testdaten ergibt 4,1/)).toBeVisible();
+    const protokoll = page.getByRole('table', { name: 'Deine Messungen bisher' });
+    await expect(protokoll.getByRole('row')).toHaveCount(3);
+  });
+
+  await test.step('3. Schwelle: nicht nach Genauigkeit, sondern nach Kosten', async () => {
+    await aufgabe('Die Schwelle nach Kosten');
+    const festlegen = page.getByRole('button', { name: 'Schwelle festlegen' });
+    await expect(page.getByText('720 €', { exact: true })).toBeVisible();
+    await page.getByLabel('Schwelle', { exact: true }).selectOption('0.7');
+    await expect(page.getByText('85,0 %', { exact: true })).toBeVisible();
+    await festlegen.click();
+    await expect(offen).toBeVisible();
+    await page.getByLabel('Schwelle', { exact: true }).selectOption('0.3');
+    await expect(page.getByRole('table', { name: 'Wahrheitsmatrix bei 0,3' })).toContainText(
+      '13 Fehlalarme',
+    );
+    await festlegen.click();
+    await expect(geloest).toBeVisible();
+    await expect(abschliessen).toHaveCount(0);
+  });
+
+  await test.step('4. Daten: mehr Tagfotos verdecken, geprüfte Nachtfotos helfen', async () => {
+    await aufgabe('Daten für die Nachtschicht');
+    const messen = page.getByRole('button', { name: 'Neu trainieren und messen' });
+    await messen.click();
+    await expect(page.getByText(/Nachtschicht 21,0 %/)).toBeVisible();
+    await page.getByRole('radio', { name: /Doppelt so viele Fotos aus der Tagschicht/ }).check();
+    await messen.click();
+    await expect(page.getByText(/verdeckt genau das/)).toBeVisible();
+    await page.getByRole('radio', { name: /Nachtfotos dazu, von Fachleuten geprüft/ }).check();
+    await messen.click();
+    await expect(geloest).toBeVisible();
+  });
+
+  await abschliessen.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  expect(fremd).toEqual([]);
+
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Modell-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Stufe 3, 375 px: Labor und Lektion ohne Überlauf und ohne ernste Barrierefreiheits-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const breite = (): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth);
+
+  await page.goto('/labs/modell-labor');
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Training starten' }).click();
+  await expect(page.getByText('Noch nicht gelöst', { exact: true })).toBeVisible();
+  expect(await breite()).toBeLessThanOrEqual(375);
+  await ohneErnsteVerstoesse();
+
+  for (const name of ['Auswendig oder verallgemeinert', 'Die Schwelle nach Kosten']) {
+    await aufgabe(name);
+    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+    expect(await breite()).toBeLessThanOrEqual(375);
+    await ohneErnsteVerstoesse();
+  }
+
+  await page.goto('/lektion/fehlalarm-oder-uebersehen/1');
+  await expect(
+    page.getByRole('heading', { name: 'Fehlalarm oder übersehen: Modelle bewerten' }),
+  ).toBeVisible();
+  expect(await breite()).toBeLessThanOrEqual(375);
+  await ohneErnsteVerstoesse();
 });
