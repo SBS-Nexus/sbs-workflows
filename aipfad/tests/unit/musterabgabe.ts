@@ -29,7 +29,13 @@ export function abgabe(p: ExercisePayload, richtig: boolean): Submission {
           p.blanks.map((b) => [b.id, richtig ? (b.accepted[0] ?? '') : 'falsch']),
         ),
       };
+    case 'interpretation':
+      return {
+        kind: p.kind,
+        optionId: p.options.find((o) => (o.id === p.correctOptionId) === richtig)?.id ?? '',
+      };
     case 'scenarioDecision':
+    case 'promptRepair':
       return {
         kind: p.kind,
         optionId:

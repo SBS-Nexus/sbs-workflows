@@ -5,7 +5,8 @@ import { registriere, onboardingAbschliessen } from './helfer';
 /**
  * Alle Labore der Lab-Art `TOOL_CALLING`, auch das Agenten-Labor (Stufe 11), das
  * MCP-Labor (Stufe 12), das Mess-Labor (Stufe 15), das Sicherheits-Labor (Stufe 16),
- * das Governance-Labor (Stufe 17) und das Enterprise-Labor (Stufe 20).
+ * das Governance-Labor (Stufe 17), das Enterprise-Labor (Stufe 20) und das
+ * Code-Labor (Stufe 13).
  * Ein Konto für die gesamte serielle Datei: kein Rate-Limit-Bypass.
  */
 test.describe.configure({ mode: 'serial' });
@@ -754,6 +755,105 @@ test('Enterprise-Labor bei 375 px: kein Überlauf und keine ernsten Accessibilit
   await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
   await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
   await expect(page.getByText('Durchlauf 1: 1 von 4 Testfällen bestanden.')).toBeVisible();
+  const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(breite).toBeLessThanOrEqual(375);
+  const bericht = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(
+    bericht.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+  ).toEqual([]);
+});
+
+test('Code-Labor: Abläufe lesen, vier Aufgaben lösen und abschließen, ohne Anfrage ins Netz', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', {
+      name: 'AI-Coding: mit KI programmieren und die Kontrolle behalten',
+    }),
+  ).toBeVisible();
+
+  await page.goto('/labs/code-labor');
+  await expect(
+    page.getByRole('heading', { name: 'Code-Labor: beauftragen, prüfen, testen, ausliefern' }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+
+  const fremd: string[] = [];
+  const eigene = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith('http') && url.origin !== eigene) fremd.push(r.url());
+  });
+
+  // Wer keine einzige Zeile ändern darf, kann den Fehler nicht beheben.
+  await stelleEin([
+    '„Buchungen nach 23 Uhr landen am nächsten Tag. Beispiel: 23.30 Uhr am 4. Februar soll am 4. Februar stehen. Finde die Ursache und behebe sie.“',
+    'die Datei für Buchungen, die Fehlermeldung und die Version der Datumsbibliothek',
+    '„Ändere keine einzige bestehende Zeile.“',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: /^Was hat sich noch geändert/ })
+      .getByText('✗ nicht bestanden'),
+  ).toBeVisible();
+  await stelleEin(['„Ändere nur, was für diesen Fehler nötig ist. Keine neuen Pakete.“']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // Alle fremden Pakete zu verbieten kostet Tage.
+  await page.getByRole('button', { name: /Den Vorschlag prüfen/ }).click();
+  await stelleEin([
+    'wenn jemand jede Zeile erklären kann und die Tests bestehen',
+    'nie, denn fremde Pakete sind grundsätzlich verboten',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 3 von 4 Testfällen bestanden.')).toBeVisible();
+  await stelleEin([
+    'erst nach einem Blick ins Register: Gibt es das Paket, seit wann, wer pflegt es, und nutzen es viele?',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  // 10.000 Tests kosten bei jeder Änderung 40 Minuten.
+  await page.getByRole('button', { name: /Tests als Abnahme/ }).click();
+  await stelleEin([
+    'prüfen jede Menge von 1 bis 10.000 einzeln',
+    'wird der Code repariert, außer die Preisliste hat sich geändert',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
+  await stelleEin(['legt das Team vorher mit den Grenzfällen aus der Preisliste fest']);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lab abschließen' })).toHaveCount(0);
+
+  // Ein Verbot treibt Firmencode in private Konten.
+  await page.getByRole('button', { name: /Im Team ausliefern/ }).click();
+  await stelleEin([
+    'einen geprüften Schritt, den jemand in einer Sitzung durchsehen kann',
+    'sind kein Thema, weil der Assistent für alle verboten wird',
+    'misst das Team an der Dauer bis zur Freigabe, an Fehlern nach dem Release und an der Zeit für Durchsichten',
+  ]);
+  await expect(page.getByText('Durchlauf 1: 4 von 5 Testfällen bestanden.')).toBeVisible();
+  await stelleEin([
+    'liegen außerhalb dessen, was der Assistent sieht, und vor jedem Commit sucht ein Programm nach Schlüsseln',
+  ]);
+  await expect(page.getByText('Aufgabe gelöst')).toBeVisible();
+
+  expect(fremd).toEqual([]);
+  await page.getByRole('button', { name: 'Lab abschließen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Code-Labor/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Code-Labor bei 375 px: kein Überlauf und keine ernsten Accessibility-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/labs/code-labor');
+  await page.getByRole('button', { name: /Tests als Abnahme/ }).click();
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Testfälle ausführen' }).click();
+  await expect(page.getByText('Durchlauf 1: 2 von 3 Testfällen bestanden.')).toBeVisible();
   const breite = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(breite).toBeLessThanOrEqual(375);
   const bericht = await new AxeBuilder({ page })

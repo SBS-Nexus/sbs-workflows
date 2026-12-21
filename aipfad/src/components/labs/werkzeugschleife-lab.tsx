@@ -283,7 +283,7 @@ function Werkbank({
 }
 
 /**
- * Werkzeug-, Agenten-, MCP-, Sicherheits-, Mess-, Governance- und Enterprise-Labor: das
+ * Werkzeug-, Agenten-, MCP-, Sicherheits-, Mess-, Governance-, Enterprise- und Code-Labor: das
  * Programm zwischen Modell und Werkzeugen einstellen und an vorgegebenen Abläufen prüfen. Es antwortet kein
  * Modell, und kein Werkzeug läuft (`domain/tool-calling/schleife.ts`).
  */

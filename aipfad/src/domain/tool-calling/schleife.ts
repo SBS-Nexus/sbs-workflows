@@ -1,8 +1,8 @@
 /**
  * Ablauf der Werkzeugschleife für das Werkzeug-Labor (Stufe 8, Praxisteil), das
  * Agenten-Labor (Stufe 11), das MCP-Labor (Stufe 12), das Mess-Labor (Stufe 15),
- * das Sicherheits-Labor (Stufe 16), das Governance-Labor (Stufe 17) und das
- * Enterprise-Labor (Stufe 20).
+ * das Sicherheits-Labor (Stufe 16), das Governance-Labor (Stufe 17), das
+ * Enterprise-Labor (Stufe 20) und das Code-Labor (Stufe 13).
  *
  * Reine Auswahl: gleiche Einstellungen, gleicher Verlauf. Es antwortet KEIN
  * Sprachmodell, kein Werkzeug läuft, und nichts verlässt den Browser. Die

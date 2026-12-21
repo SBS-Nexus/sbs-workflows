@@ -36,7 +36,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | 10 — RAG                              | **In LP-10B umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 10"). Didaktische Pipeline ohne Modell, Embedding-API oder Vektordatenbank.                                                                                            |
 | 11 — Agents                           | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 11"). Grundlage für Stufe 12.                                                                                                                                                    |
 | 12 — MCP                              | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 12").                                                                                                                                                                            |
-| 13 — AI-Coding                        | Baut auf Git/GitHub (Stufe 2) auf — ergibt ohne diese keinen Sinn.                                                                                                                                                                      |
+| 13 — AI-Coding                        | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 13"), mit eigenem Code-Labor. Baut auf Git/GitHub (Stufe 2) auf und steht nur im Pfad für Entwickler:innen.                                                                      |
 | 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                          |
 | 15 — Evaluationen                     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 15"), mit eigenem Mess-Labor.                                                                                                                                                    |
 | 16 — AI-Sicherheit (eigene Stufe)     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 16"), mit eigenem Sicherheits-Labor.                                                                                                                                             |
@@ -500,6 +500,47 @@ Wie viel KI-Projekte im Durchschnitt bringen oder wie oft sie scheitern, steht b
 nicht in den Lektionen: Dafür gibt es keine belastbaren Zahlen, die für jeden Betrieb
 gelten. Die Aufsicht über KI im laufenden Betrieb (Kosten je Anfrage, Ausfälle,
 Modellwechsel) gehört zu Stufe 18.
+
+## Stand der Umsetzung: Stufe 13 (AI-Coding)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht am Ende des
+Kurses und setzt „Git & GitHub — zusammenarbeiten“ voraus: Commits, Pull Requests und
+Durchsicht sind die Werkzeuge, mit denen ein Team Code aus einem KI-Assistenten im
+Griff behält. Deshalb gehört es nur zum Pfad für Entwickler:innen.
+
+1. **Den Auftrag zuschneiden** — Ziel mit prüfbarem Beispiel, der passende Kontext
+   (Datei, Fehlermeldung, Version) und Grenzen für die Änderung.
+2. **Vorschläge prüfen, bevor du sie übernimmst** — jede Zeile erklären können, dem
+   Tonfall nicht trauen, erfundene Funktionen und Pakete, Blick ins offizielle Register.
+3. **Tests als Abnahme** — Grenzfälle aus der Anforderung vor dem Code, grüne Tests, die
+   wenig beweisen, und bei Rot den Code reparieren statt den Test.
+4. **Kleine Schritte im Repository** — geprüfte Schritte als Commits, kleine Pull
+   Requests, die Verantwortung bleibt bei der Person, die einreicht.
+5. **Geheimnisse schützen und den Nutzen messen** — Schlüssel und Kundendaten außerhalb
+   des Kontexts, Suche vor jedem Commit, Sperren statt nur Löschen, gemessene statt
+   gefühlte Wirkung.
+
+Keine Werkzeug-, Anbieter- oder Modellnamen und keine Paketnamen, die sich installieren
+ließen; ein Unit-Test prüft beides. Die Zahlen zur Produktivität stammen aus einer
+randomisierten Studie von 2025 mit 16 erfahrenen Entwickler:innen und stehen mit Jahr
+und Größe da. Die Aufgabe dazu weist die Folgerung „KI macht langsamer“ ausdrücklich
+zurück. Zehn neue Konzepte, von `code-auftrag` bis `nutzen-messen`. Quellen in
+`docs/QUELLEN.md` (Stufe 13), Einstufung `EVOLVING`, nächste Prüfung 18.06.2027.
+
+Dazu das **Code-Labor** (`code-labor`): vier Aufgaben zu Auftrag, Prüfung von
+Vorschlägen, Tests und Auslieferung im Team. In jeder scheitert neben der zu lockeren
+auch eine zu strenge Wahl, etwa ein Verbot aller fremden Pakete oder des Assistenten
+selbst. Es besteht nur aus neuen Daten für die Technik des Werkzeug-Labors. Es braucht
+keine Migration, und die Fassung davor kann die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Keine Anleitung für ein bestimmtes Werkzeug und keine Einrichtung einer
+Entwicklungsumgebung. Lizenz- und Urheberrechtsfragen zu KI-Code behandelt das Modul
+nicht; die Quelle von BSI und ANSSI klammert sie ebenfalls aus. Automatische Prüfungen
+in der Pipeline (Scanner, Stückliste der Software) gehören zu Stufe 14. Assistenten, die
+selbstständig viele Schritte im Repository ausführen, behandelt das Modul nicht eigens;
+die Grundlagen dafür stehen in Stufe 11.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 

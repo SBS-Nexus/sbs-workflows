@@ -3,10 +3,10 @@ import { alleEinstellungen, fuehreAus, waehleVerlauf } from '@/domain/tool-calli
 import { toolCallingConfigSchema, toToolCallingClientConfig } from './tool-calling-config';
 
 /**
- * Konfiguration von Werkzeug-, Agenten-, MCP-, Sicherheits-, Mess-, Governance-
- * und Enterprise-Labor.
+ * Konfiguration von Werkzeug-, Agenten-, MCP-, Sicherheits-, Mess-, Governance-,
+ * Enterprise- und Code-Labor.
  *
- * Alle sieben nutzen dieselbe Lab-Art wie das Vertragslabor (`TOOL_CALLING`) und
+ * Alle acht nutzen dieselbe Lab-Art wie das Vertragslabor (`TOOL_CALLING`) und
  * unterscheiden sich davon nur durch `betriebsart`. Damit braucht es keinen neuen
  * Enum-Wert in der Datenbank, und eine Rücknahme bleibt ohne Datenbankeingriff
  * möglich (docs/betrieb/MIGRATIONEN.md, Regel 3).

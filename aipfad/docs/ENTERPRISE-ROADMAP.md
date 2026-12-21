@@ -1408,7 +1408,7 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 | C3     | 8 Structured Outputs/Tools (fertig) | C2                       |
 | C4     | 9 Embeddings, 10 RAG (beide fertig) | Stufe 4 (fertig)         |
 | C5     | 11 Agents, 12 MCP (beide fertig)    | C3                       |
-| C6     | 13 AI-Coding, 14 CI/CD              | Stufe 2 (fertig)         |
+| C6     | 13 AI-Coding (fertig), 14 CI/CD     | Stufe 2 (fertig)         |
 | C7     | 15 Evaluationen (fertig)            | C4, C5                   |
 | C8     | 16 AI-Sicherheit (fertig)           | C5                       |
 | C9     | 17 DACH-Governance (fertig)         | —                        |
@@ -1418,7 +1418,7 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 | C13    | 19 Advanced                         | — (LEHRPLAN nennt keine) |
 
 **Sofort beginnbar: C6, C11, C13** (C1 bis C3 sind seit 16.12.2026 gebaut, C5 und
-C7 bis C9 seit 17.12.2026, C12 seit 18.12.2026; C4 ist seit LP-10A und LP-10B gebaut und stand hier
+C7 bis C9 seit 17.12.2026, C12 seit 18.12.2026, aus C6 ist Stufe 13 gebaut und Stufe 14 offen; C4 ist seit LP-10A und LP-10B gebaut und stand hier
 versehentlich noch als offen) — ihre Voraussetzungen sind entweder gebaut oder es gibt
 keine. Eine frühere Fassung führte C4 unter C3; das war falsch, siehe
 Bestandsaufnahme M.

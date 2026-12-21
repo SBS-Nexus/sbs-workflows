@@ -64,6 +64,7 @@ const GOVERNANCE = ['ki-governance'];
  * `GOVERNANCE` voraus und gehört damit auch zu denen, die entscheiden.
  */
 const ENTERPRISE = ['enterprise-ai'];
+// `ai-coding` (Stufe 13) baut auf Git auf und steht deshalb nur im ganzen Kurs.
 
 /** `null` heißt: alle Module des Kurses. */
 const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
@@ -97,7 +98,7 @@ const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
 /** Wofür der Zuschnitt steht, in einem Satz für die Pfadseite. */
 const ZUSCHNITT: Record<Lernziel, string> = {
   DEVELOPER:
-    'Er enthält alle Module, vom Terminal über Git und RAG bis zu Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance und Enterprise AI.',
+    'Er enthält alle Module, vom Terminal über Git und RAG bis zu Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance, Enterprise AI und AI-Coding.',
   PRODUCT_ROLE:
     'Er führt ohne Terminal und Git von den Grundlagen über verantwortungsvollen Einsatz und RAG bis zu APIs, Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance und der Einführung in einer ganzen Firma, also zu dem, was du für KI-Produkte verstehen musst.',
   GOVERNANCE_ROLE:

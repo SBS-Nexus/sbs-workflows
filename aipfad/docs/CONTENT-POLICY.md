@@ -198,6 +198,25 @@ vorgegebene Abläufe, kein Modell, keine Verbindung. Weder Anbieter noch Modelle
 Produkte kommen vor; ein Unit-Test prüft die Namen
 (`tests/unit/enterprise-ai-content.test.ts`).
 
+## Stufe 13 – Programmieren mit KI ohne Werbung und ohne Werkzeugnamen
+
+Für das Modul AI-Coding gilt zusätzlich:
+
+- Keine Namen von Werkzeugen, Anbietern oder Modellen und keine echten Paketnamen.
+  Erfundene Pakete heißen „ein Paket für Postleitzahlen“, nie mit einem Namen, den
+  jemand registrieren oder installieren könnte. Kein Installationsbefehl.
+- Zahlen zur Produktivität nur mit Quelle, Jahr und Größe der Studie. Keine Aussage,
+  KI mache allgemein schneller oder langsamer; die Lektion zeigt, wie ein Team selbst
+  misst.
+- Keine Rechtsaussagen, auch nicht zu Lizenzen oder Urheberrecht.
+- Fehler im Beispielcode sind harmlos und alltäglich (falsche Grenze, falsche
+  Sortierung, falsche Zeitzone). Kein Beispiel zeigt, wie man eine
+  Schwachstelle ausnutzt.
+
+Für das Code-Labor gilt dasselbe wie für die anderen Labore dieser Technik:
+vorgegebene Abläufe, kein Modell, keine Verbindung, erfundene Projekte. Ein Unit-Test
+prüft Namen, Paketbefehle und Rechtsbegriffe (`tests/unit/ai-coding-content.test.ts`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

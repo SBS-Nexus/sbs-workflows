@@ -18,12 +18,13 @@ import { kiSicherheitModule } from './modules/ki-sicherheit';
 import { evaluationenModule } from './modules/evaluationen';
 import { kiGovernanceModule } from './modules/ki-governance';
 import { enterpriseAiModule } from './modules/enterprise-ai';
+import { aiCodingModule } from './modules/ai-coding';
 
 export const course: CourseDraft = {
   slug: 'aipfad-grundlagen',
   title: 'AIPfad Grundlagen',
   description:
-    'Der Einstieg in AIPfad: Orientierung, technischer Arbeitsplatz, LLM-Grundlagen, Prompting, verantwortungsvoller KI-Einsatz, Git und GitHub, Embeddings und semantische Suche, RAG, HTTP und APIs, KI-APIs und SDKs, strukturierte Ausgaben und Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance in Deutschland, Österreich und der Schweiz sowie Enterprise AI. Der vollständige Lehrplan geht weit darüber hinaus — siehe docs/LEHRPLAN.md.',
+    'Der Einstieg in AIPfad: Orientierung, technischer Arbeitsplatz, LLM-Grundlagen, Prompting, verantwortungsvoller KI-Einsatz, Git und GitHub, Embeddings und semantische Suche, RAG, HTTP und APIs, KI-APIs und SDKs, strukturierte Ausgaben und Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance in Deutschland, Österreich und der Schweiz, Enterprise AI sowie AI-Coding. Der vollständige Lehrplan geht weit darüber hinaus — siehe docs/LEHRPLAN.md.',
   version: '1.0.0',
   modules: [
     orientierungModule,
@@ -45,5 +46,6 @@ export const course: CourseDraft = {
     evaluationenModule,
     kiGovernanceModule,
     enterpriseAiModule,
+    aiCodingModule,
   ],
 };
