@@ -52,11 +52,10 @@ const aufgabe = (slug: string): string => {
 };
 
 describe('Modul „AI-Coding“', () => {
-  it('ist veröffentlicht und steht am Ende des Kurses', () => {
+  it('ist veröffentlicht und steht hinter „Enterprise AI“', () => {
     expect(modul?.status).toBe('PUBLISHED');
     const reihenfolge = kurs.modules.map((m) => m.slug);
-    expect(reihenfolge.at(-1)).toBe('ai-coding');
-    expect(reihenfolge.at(-2)).toBe('enterprise-ai');
+    expect(reihenfolge.indexOf('ai-coding')).toBe(reihenfolge.indexOf('enterprise-ai') + 1);
   });
 
   it('baut auf Git und GitHub auf und gehört nur zum Pfad für Entwickler:innen', () => {

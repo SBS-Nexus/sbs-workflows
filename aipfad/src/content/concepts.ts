@@ -1140,6 +1140,88 @@ export const concepts: ConceptDraft[] = [
     prerequisiteSlugs: ['ausgangswert', 'kleine-ki-schritte'],
   },
 
+  // --- CI/CD (Stufe 14) ------------------------------------------------------
+  {
+    slug: 'pipeline-stufen',
+    name: 'Pipeline in Stufen',
+    description:
+      'Eine Pipeline prüft jede Änderung in mehreren Stufen nacheinander. Vorn stehen die schnellen Prüfungen, damit eine erste Rückmeldung nach wenigen Minuten kommt. Scheitert eine Stufe, startet die nächste nicht. Eine verbreitete Faustregel: Die erste Stufe ist nach etwa zehn Minuten fertig.',
+    difficulty: 2,
+    prerequisiteSlugs: ['continuous-integration'],
+  },
+  {
+    slug: 'pipeline-als-code',
+    name: 'Pipeline als Code',
+    description:
+      'Wie die Pipeline arbeitet, steht in einer Datei im Repository. Änderungen daran gehen durch Pull Request und Durchsicht wie jeder andere Code. So sieht man, wer wann was geändert hat, und kann es zurücknehmen.',
+    difficulty: 2,
+    prerequisiteSlugs: ['pipeline-stufen', 'code-review'],
+  },
+  {
+    slug: 'roter-hauptzweig',
+    name: 'Ein roter Hauptzweig hat Vorrang',
+    description:
+      'Ist der Hauptzweig rot, bauen alle auf einem kaputten Stand auf. Dann geht Reparieren allem anderen vor. Dauert die Reparatur länger als ein paar Minuten, wird die letzte Änderung zurückgenommen und in Ruhe repariert.',
+    difficulty: 2,
+    prerequisiteSlugs: ['pipeline-stufen', 'aenderungen-zuruecknehmen'],
+  },
+  {
+    slug: 'wackeliger-test',
+    name: 'Wackeliger Test',
+    description:
+      'Ein Test, der ohne Änderung am Code mal besteht und mal scheitert. Häufige Ursachen sind Warten auf etwas Langsames, gleichzeitige Abläufe, Zufall und Tests, die von ihrer Reihenfolge abhängen. Wer ihn nur neu startet, gewöhnt das Team daran, Rot zu übersehen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['pipeline-stufen'],
+  },
+  {
+    slug: 'abhaengigkeiten-festschreiben',
+    name: 'Fremde Pakete festschreiben',
+    description:
+      'Eine Sperrdatei hält für jedes fremde Paket die Version und eine Prüfsumme fest. So lädt jeder Lauf genau dasselbe, und ein verändertes Paket fällt auf. Neue Versionen kommen als eigener Pull Request, mit Durchsicht und Pipeline.',
+    difficulty: 3,
+    prerequisiteSlugs: ['pipeline-stufen', 'erfundene-pakete'],
+  },
+  {
+    slug: 'ki-aenderung-pruefen',
+    name: 'KI-Änderungen in der Pipeline',
+    description:
+      'Prompt, Modellversion und Einstellungen bestimmen, was ein KI-Teil antwortet. Sie gehören deshalb ins Repository. Ändert sich eins davon, läuft die Testsammlung automatisch. Die Schwelle steht vorher fest. Liegt das Ergebnis darunter, stoppt die Pipeline.',
+    difficulty: 3,
+    prerequisiteSlugs: ['pipeline-als-code', 'freigabeschwelle'],
+  },
+  {
+    slug: 'pipeline-rechte',
+    name: 'Knappe Rechte für die Pipeline',
+    description:
+      'Jeder Schritt der Pipeline bekommt nur die Rechte, die er braucht, und nur für die Dauer des Laufs. Prüfungen brauchen meist gar keinen Schlüssel. Zugänge, die nach Minuten ablaufen, sind besser als Schlüssel, die jahrelang gelten. Pull Requests von außen laufen ohne Schlüssel oder erst nach einer Freigabe.',
+    difficulty: 3,
+    prerequisiteSlugs: ['pipeline-als-code', 'geheimnisse-draussen'],
+  },
+  {
+    slug: 'einmal-bauen',
+    name: 'Einmal bauen, überall derselbe Stand',
+    description:
+      'Ein Stand wird einmal gebaut und dann unverändert weitergereicht, von der Testumgebung bis in den Livebetrieb. Dazu gehört eine Stückliste: welche Pakete in welcher Version drinstecken. So läuft live genau das, was geprüft wurde. Und bei einer neuen Schwachstelle ist schnell klar, ob man betroffen ist.',
+    difficulty: 3,
+    prerequisiteSlugs: ['pipeline-stufen', 'abhaengigkeiten-festschreiben'],
+  },
+  {
+    slug: 'schrittweise-ausliefern',
+    name: 'Schrittweise ausliefern',
+    description:
+      'Eine neue Fassung geht erst an einen kleinen Anteil, etwa 5 Prozent, und das für eine feste Zeit. Wenige Kennzahlen wie Fehlerquote und Antwortzeit werden mit dem Rest verglichen. Sind sie schlechter, geht es sofort zurück auf den vorigen Stand. Zurücknehmen ist dabei ein normaler Weg, kein Notfall.',
+    difficulty: 3,
+    prerequisiteSlugs: ['einmal-bauen', 'roter-hauptzweig'],
+  },
+  {
+    slug: 'lieferkennzahlen',
+    name: 'Tempo und Stabilität messen',
+    description:
+      'Ob ein Team gut ausliefert, zeigen zwei Seiten. Tempo: wie lange eine Änderung vom Commit bis in den Livebetrieb braucht und wie oft ausgeliefert wird. Stabilität: wie oft eine Auslieferung zurückgenommen oder sofort nachgebessert werden muss. Mehr Tempo ist nur ein Gewinn, wenn die Stabilität nicht leidet.',
+    difficulty: 3,
+    prerequisiteSlugs: ['schrittweise-ausliefern', 'nutzen-messen'],
+  },
+
   // --- KI verantwortungsvoll einsetzen (LP-12) -------------------------------
   {
     slug: 'vertrauliche-eingaben',

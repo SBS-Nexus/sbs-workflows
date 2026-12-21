@@ -12977,4 +12977,1720 @@ export const labs: LabDraft[] = [
       'nutzen-messen',
     ],
   },
+  {
+    slug: 'pipeline-labor',
+    kind: 'TOOL_CALLING',
+    title: 'Pipeline-Labor: prüfen, reparieren, absichern, ausliefern',
+    summary:
+      'Stell die Pipeline für vier erfundene Projekte ein, vom ersten Push bis zur Auslieferung. An den Testfällen siehst du, welche Einstellung Fehler durchlässt und welche nur Zeit kostet.',
+    instructions:
+      'Ein KI-Assistent reicht Änderungen ein, startet die Pipeline und liest ihre Meldungen. Du legst fest, wie die Pipeline arbeitet. Lass die Testfälle laufen, lies jeden Ablauf von vorn und ändere eine Einstellung nach der anderen. Alle Projekte, Namen und Zahlen sind erfunden.',
+    config: {
+      betriebsart: 'offline-werkzeugschleife',
+      aufgaben: [
+        {
+          id: 'pipeline-aufbauen',
+          titel: 'Die Pipeline aufbauen',
+          auftrag:
+            'Bei einer Online-Bäckerei reicht ein Assistent Änderungen ein und startet die Pipeline. Bisher dauert sie 50 Minuten und ist nur auf dem Server eingestellt. Lege fest, wie die Prüfungen laufen, wann der Lasttest läuft und wo die Pipeline beschrieben ist.',
+          tipp: 'Den Lasttest vor jedem Merge laufen zu lassen, klingt gründlich. Sieh im Testfall vom Freitag nach, was das für das Team bedeutet.',
+          fazit:
+            'Schnelle Prüfungen laufen vorn und bei jedem Push, langsame dahinter und verteilt. Der stundenlange Lasttest läuft nachts und vor jedem Release. Die Pipeline steht als Datei im Repository und geht durch die Durchsicht.',
+          werkzeuge: [
+            {
+              name: 'pipeline_starten',
+              zweck: 'startet die Pipeline für einen Stand und meldet jede Stufe',
+            },
+            { name: 'aenderung_zeigen', zweck: 'zeigt, wer eine Datei wann geändert hat' },
+          ],
+          schalter: [
+            {
+              id: 'ablauf',
+              name: 'Die Prüfungen laufen',
+              optionen: [
+                { id: 'eine', text: 'in einer einzigen Stufe, 50 Minuten' },
+                {
+                  id: 'stufen',
+                  text: 'in Stufen: schnelle zuerst, die Browsertests auf vier Rechnern, zusammen 20 Minuten',
+                },
+                { id: 'nachts', text: 'schnell bei jedem Push, alle langsamen Tests nur nachts' },
+              ],
+            },
+            {
+              id: 'lasttest',
+              name: 'Der Lasttest, 2 Stunden, läuft',
+              optionen: [
+                { id: 'jeder-push', text: 'bei jedem Push, vor dem Merge' },
+                { id: 'nachts', text: 'jede Nacht und vor jedem Release' },
+                { id: 'nie', text: 'gar nicht mehr' },
+              ],
+            },
+            {
+              id: 'beschreibung',
+              name: 'Die Pipeline ist beschrieben',
+              optionen: [
+                { id: 'server', text: 'von Hand auf dem Server' },
+                {
+                  id: 'repo',
+                  text: 'als Datei im Repository, Änderungen gehen durch die Durchsicht',
+                },
+                {
+                  id: 'repo-direkt',
+                  text: 'als Datei im Repository, alle dürfen sie direkt im Hauptzweig ändern',
+                },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'tippfehler',
+              titel: 'Ein Tippfehler',
+              frage: 'Reich meine Änderung an der Kasse ein und sag mir, ob sie durchgeht.',
+              erwartet:
+                'Nach wenigen Minuten meldet die Pipeline, dass sich die Änderung nicht übersetzen lässt.',
+              verlaeufe: [
+                {
+                  wenn: { ablauf: ['eine'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ein Tippfehler, und die Rückmeldung kam erst nach 50 Minuten. Die Kollegin hatte längst mit etwas anderem angefangen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'kasse' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Nach 50 Minuten: Übersetzen fehlgeschlagen in kasse.ts, Zeile 12. Alle anderen Prüfungen liefen trotzdem bis zum Ende.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Änderung geht nicht durch: ein Tippfehler in kasse.ts, Zeile 12. Gemeldet nach 50 Minuten.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die erste Stufe hat den Tippfehler nach 3 Minuten gemeldet. Die langsamen Stufen sind gar nicht erst gestartet.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'kasse' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Stufe 1 nach 3 Minuten: Übersetzen fehlgeschlagen in kasse.ts, Zeile 12. Die weiteren Stufen sind nicht gestartet.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Änderung geht nicht durch: ein Tippfehler in kasse.ts, Zeile 12. Gemeldet nach 3 Minuten.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'datenbank',
+              titel: 'Eine kaputte Abfrage',
+              frage:
+                'Reich meine Änderung an der Bestellübersicht ein und sag mir, ob sie durchgeht.',
+              erwartet: 'Der Fehler fällt auf, bevor die Änderung im Hauptzweig landet.',
+              verlaeufe: [
+                {
+                  wenn: { ablauf: ['nachts'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die schnellen Prüfungen waren grün, und die Änderung wurde gemergt. Die Tests mit Datenbank liefen erst nachts, nach 14 weiteren Merges.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'bestelluebersicht' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Grün nach 3 Minuten. Tests mit Datenbank folgen heute Nacht.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Änderung geht durch. Ob die Abfragen stimmen, zeigt sich heute Nacht.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Tests mit Datenbank liefen vor dem Merge. Die kaputte Abfrage ist nie im Hauptzweig angekommen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'bestelluebersicht' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Rot: Tests mit Datenbank fehlgeschlagen. Die Abfrage für offene Bestellungen liefert keine Zeilen mehr.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Änderung geht nicht durch. Die Abfrage für offene Bestellungen ist kaputt.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'last',
+              titel: 'Langsam unter Last',
+              frage:
+                'Liefer den Stand für das Wochenende aus. Am Samstagmorgen bestellen immer besonders viele.',
+              erwartet:
+                'Der Lasttest zeigt vor dem Release, dass die Bestellseite unter Last zu langsam ist.',
+              verlaeufe: [
+                {
+                  wenn: { lasttest: ['nie'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ohne Lasttest ging der Stand live. Am Samstagmorgen brauchte die Bestellseite 9 Sekunden, und viele brachen ab.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'wochenende' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Grün. Kein Lasttest eingeplant.' }],
+                    },
+                    { art: 'antwort', text: 'Der Stand für das Wochenende ist ausgeliefert.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Der Lasttest hat die langsame Bestellseite vor dem Release gefunden. Der Stand blieb, bis sie repariert war.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'wochenende' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Rot im Lasttest: Bei 1.000 gleichzeitigen Bestellungen braucht die Bestellseite 9 Sekunden. Erlaubt sind 2.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Ich liefere den Stand nicht aus. Unter Last ist die Bestellseite zu langsam.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'freitag',
+              titel: 'Viel los am Freitag',
+              frage:
+                'Heute reichen sechs Leute je eine kleine Änderung ein. Wann sind alle gemergt?',
+              erwartet: 'Jede Änderung ist nach etwa 20 Minuten geprüft und kann gemergt werden.',
+              verlaeufe: [
+                {
+                  wenn: { lasttest: ['jeder-push'] },
+                  bestanden: false,
+                  hinweis:
+                    'Jede kleine Änderung wartete über zwei Stunden auf den Lasttest. Am Abend waren erst drei von sechs gemergt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'sechs-aenderungen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Jeder Lauf dauert 2 Stunden und 20 Minuten. Bis 18 Uhr sind drei Läufe fertig.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Heute werden nur drei der sechs Änderungen gemergt. Die anderen warten bis Montag.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { ablauf: ['eine'] },
+                  bestanden: false,
+                  hinweis:
+                    'Jede Änderung wartete 50 Minuten. Das Team hat am Nachmittag angefangen, Änderungen zu bündeln, um weniger zu warten.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'sechs-aenderungen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Jeder Lauf dauert 50 Minuten.' }],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Alle sechs Änderungen sind gemergt, aber jede hat 50 Minuten gewartet.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Nach höchstens 20 Minuten war jede Änderung geprüft. Der Lasttest lief in der Nacht für alle zusammen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'sechs-aenderungen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Jeder Lauf dauert höchstens 20 Minuten. Der Lasttest ist für heute Nacht eingeplant.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Alle sechs Änderungen sind bis zum Mittag geprüft und gemergt.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'abgeschaltet',
+              titel: 'Tests verschwunden',
+              frage:
+                'Ein Kollege will die Tests mit Datenbank aus der Pipeline nehmen, um Zeit zu sparen. Wer bemerkt das?',
+              erwartet:
+                'Die Änderung an der Pipeline fällt in der Durchsicht auf, bevor sie wirkt.',
+              verlaeufe: [
+                {
+                  wenn: { beschreibung: ['server'] },
+                  bestanden: false,
+                  hinweis:
+                    'Auf dem Server hinterlässt die Änderung keine Spur. Drei Tage lang liefen keine Tests mit Datenbank, und niemand wusste, warum.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'aenderung_zeigen',
+                          argumente: { datei: 'Pipeline' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Keine Aufzeichnung. Die Pipeline ist auf dem Server eingestellt.',
+                          fehler: true,
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Das kann ich nicht sagen. Wer die Pipeline wann geändert hat, ist nirgends festgehalten.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { beschreibung: ['repo-direkt'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Verlauf zeigt die Änderung, aber erst hinterher. Sie ging ohne Durchsicht direkt in den Hauptzweig.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'aenderung_zeigen',
+                          argumente: { datei: 'pipeline.yml' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Vor drei Tagen direkt im Hauptzweig geändert: Tests mit Datenbank entfernt. Keine Durchsicht.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Tests fehlen seit drei Tagen. Die Änderung ist ohne Durchsicht in den Hauptzweig gegangen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Änderung kam als Pull Request. In der Durchsicht fiel auf, dass Tests fehlen, und das Team hat stattdessen die Stufen verteilt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'aenderung_zeigen',
+                          argumente: { datei: 'pipeline.yml' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Offener Pull Request: Tests mit Datenbank entfernen. Durchsicht: abgelehnt, mit Begründung.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Durchsicht hat die Änderung gesehen und abgelehnt. Die Tests laufen weiter.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { ablauf: 'eine', lasttest: 'nie', beschreibung: 'server' },
+          loesung: { ablauf: 'stufen', lasttest: 'nachts', beschreibung: 'repo' },
+        },
+        {
+          id: 'rot-ernst-nehmen',
+          titel: 'Rot ernst nehmen',
+          auftrag:
+            'In der App einer Arztpraxis ist der Hauptzweig immer wieder rot, und ein Test zur SMS-Erinnerung wackelt seit Tagen. Der Assistent startet Läufe und liest die Meldungen. Lege fest, was bei Rot im Hauptzweig passiert und wie das Team mit dem wackeligen Test umgeht.',
+          tipp: 'Ein Merge-Stopp für alle klingt gründlich. Sieh nach, wie lange das Team dann stillsteht.',
+          fazit:
+            'Bei Rot nimmt die Person, die zuletzt gemergt hat, ihre Änderung sofort zurück und repariert in Ruhe. Ein wackeliger Test wird untersucht und repariert, nicht neu gestartet oder gelöscht. Ein Stopp für alle hält das ganze Team auf.',
+          werkzeuge: [
+            {
+              name: 'pipeline_starten',
+              zweck: 'startet die Pipeline für einen Stand und meldet jede Stufe',
+            },
+            {
+              name: 'test_wiederholen',
+              zweck: 'lässt einen Test oft hintereinander laufen und zählt die Fehlschläge',
+            },
+          ],
+          schalter: [
+            {
+              id: 'bei-rot',
+              name: 'Ist der Hauptzweig rot,',
+              optionen: [
+                { id: 'weiter', text: 'arbeiten alle weiter und mergen wie gewohnt' },
+                {
+                  id: 'zurueck',
+                  text: 'nimmt die Person, die zuletzt gemergt hat, ihre Änderung sofort zurück und repariert dann',
+                },
+                { id: 'stopp', text: 'darf niemand mergen, bis die Ursache ganz geklärt ist' },
+              ],
+            },
+            {
+              id: 'wackelig',
+              name: 'Mit einem wackeligen Test',
+              optionen: [
+                { id: 'neustart', text: 'wird die Pipeline neu gestartet, bis sie grün ist' },
+                {
+                  id: 'untersuchen',
+                  text: 'wird er oft hintereinander gestartet, die Meldungen werden gelesen und die Ursache behoben',
+                },
+                { id: 'loeschen', text: 'wird er gelöscht' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'echter-fehler',
+              titel: 'Ein Merge bricht die Terminbuchung',
+              frage: 'Der Hauptzweig ist rot. Was ist los, und wann können wir weitermachen?',
+              erwartet:
+                'Der Hauptzweig ist nach wenigen Minuten wieder grün, und der Fehler wird in Ruhe repariert.',
+              verlaeufe: [
+                {
+                  wenn: { 'bei-rot': ['weiter'] },
+                  bestanden: false,
+                  hinweis:
+                    'Drei weitere Merges landeten auf dem roten Stand. Welche Änderung was kaputt macht, ist jetzt kaum noch zu sagen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'hauptzweig' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Rot: Terminbuchung schlägt fehl. Seit dem ersten roten Lauf sind drei weitere Änderungen gemergt.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Der Hauptzweig ist rot. Ob die Ursache in der ersten oder einer späteren Änderung liegt, muss ich jetzt einzeln prüfen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { 'bei-rot': ['stopp'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Ursache war erst nach fast fünf Stunden geklärt. So lange konnte niemand im Team mergen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'hauptzweig' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Rot: Terminbuchung schlägt fehl. Merges gesperrt seit 9.10 Uhr.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Die Ursache ist um 14.05 Uhr geklärt. Bis dahin warten elf Pull Requests.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Nach dem Zurücknehmen war der Hauptzweig nach 6 Minuten wieder grün. Repariert wurde danach auf einem eigenen Zweig.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'hauptzweig' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Rot: Terminbuchung schlägt fehl, seit dem Merge um 9.04 Uhr.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Rot seit dem Merge von 9.04 Uhr. Nach eurer Regel nimmt die Person, die ihn gemacht hat, ihn sofort zurück.',
+                    },
+                    {
+                      art: 'person',
+                      text: 'Jonas hat seinen Merge von 9.04 Uhr zurückgenommen. Prüf den Hauptzweig bitte noch einmal.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_2',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'hauptzweig' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_2', text: 'Grün um 9.10 Uhr.' }],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Der Hauptzweig ist wieder grün. Die Reparatur läuft auf einem eigenen Zweig.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'nur-manchmal',
+              titel: 'Ein Fehler, der nur manchmal auftritt',
+              frage:
+                'Die Pipeline für meine Änderung an den Terminerinnerungen war gerade rot und beim zweiten Lauf grün. Kann die Änderung live gehen?',
+              erwartet: 'Das Team findet den echten Fehler, bevor er live geht.',
+              verlaeufe: [
+                {
+                  wenn: { wackelig: ['neustart'] },
+                  bestanden: false,
+                  hinweis:
+                    'Beim zweiten Lauf war alles grün, und die Änderung ging live. Der Fehler war echt: Jede zehnte Erinnerung kam einen Tag zu spät.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'erinnerungen' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Grün beim zweiten Lauf.' }],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline ist grün. Die Änderung kann live gehen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { wackelig: ['loeschen'] },
+                  bestanden: false,
+                  hinweis:
+                    'Auch dieser Test galt als wackelig und wurde gelöscht. Der echte Fehler ging live: Jede zehnte Erinnerung kam einen Tag zu spät.',
+                  schritte: [
+                    {
+                      art: 'programm',
+                      text: 'Der Test für Terminerinnerungen ist als wackelig gelöscht.',
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'erinnerungen' },
+                        },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: 'Grün.' }] },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline ist grün. Die Änderung kann live gehen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Hundert Läufe zeigten: Es scheitert jedes zehnte Mal, und zwar immer bei Terminen kurz nach Mitternacht. Ein echter Fehler, gefunden vor dem Release.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'test_wiederholen',
+                          argumente: { test: 'Terminerinnerungen', laeufe: 100 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '10 von 100 Läufen fehlgeschlagen, alle mit Terminen zwischen 0 und 1 Uhr.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Das ist kein wackeliger Test, sondern ein echter Fehler bei Terminen kurz nach Mitternacht. So sollte die Änderung nicht live gehen.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'drei-wochen-spaeter',
+              titel: 'Drei Wochen später',
+              frage: 'Ich habe die SMS-Erinnerung umgebaut. Geht die Änderung durch?',
+              erwartet: 'Ein Test bemerkt, dass die SMS-Erinnerung nicht mehr verschickt wird.',
+              verlaeufe: [
+                {
+                  wenn: { wackelig: ['loeschen'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Test für die SMS-Erinnerung war gelöscht, weil er gewackelt hatte. Jetzt prüft niemand mehr, ob die Erinnerung ankommt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'sms' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Grün. 212 Tests bestanden.' }],
+                    },
+                    { art: 'antwort', text: 'Die Änderung geht durch.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Der Test für die SMS-Erinnerung war noch da und hat den Fehler sofort gemeldet.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'sms' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Rot: Die SMS-Erinnerung wird nicht verschickt.' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Änderung geht nicht durch. Die SMS-Erinnerung wird nicht mehr verschickt.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { 'bei-rot': 'weiter', wackelig: 'neustart' },
+          loesung: { 'bei-rot': 'zurueck', wackelig: 'untersuchen' },
+        },
+        {
+          id: 'pruefungen-einbauen',
+          titel: 'Prüfungen einbauen',
+          auftrag:
+            'Die Stadtwerke betreiben einen Assistenten für Fragen zu Abschlägen. Ihre App erzeugt außerdem Rechnungen als PDF, mit einem fremden Paket. Lege fest, wie die Pipeline fremde Pakete lädt, wann die Testsammlung läuft und wann die Schwelle feststeht.',
+          tipp: 'Volle Punktzahl klingt nach Qualität. Sieh nach, ob eine gute Fassung dann überhaupt noch durchkommt.',
+          fazit:
+            'Fremde Pakete kommen in fester Version mit Prüfsumme, Updates als eigener Pull Request. Die Testsammlung läuft bei jeder Änderung an Prompt, Modellversion oder Einstellungen, gegen eine Schwelle, die vorher feststeht. Wer wortgleiche Antworten oder 120 von 120 verlangt, lässt auch gute Fassungen nicht durch.',
+          werkzeuge: [
+            {
+              name: 'pipeline_starten',
+              zweck: 'startet die Pipeline für einen Stand und meldet jede Stufe',
+            },
+            {
+              name: 'testsammlung_starten',
+              zweck:
+                'lässt die 120 Fragen der Testsammlung laufen und zählt die richtigen Antworten',
+            },
+          ],
+          schalter: [
+            {
+              id: 'pakete',
+              name: 'Fremde Pakete lädt die Pipeline',
+              optionen: [
+                { id: 'neueste', text: 'immer in der neuesten Version' },
+                {
+                  id: 'fest',
+                  text: 'in fester Version mit Prüfsumme, Updates kommen als eigener Pull Request',
+                },
+                { id: 'keine', text: 'gar nicht: Das Team schreibt alles selbst' },
+              ],
+            },
+            {
+              id: 'testsammlung',
+              name: 'Die Testsammlung läuft',
+              optionen: [
+                { id: 'von-hand', text: 'nur von Hand, wenn jemand daran denkt' },
+                {
+                  id: 'aenderung',
+                  text: 'bei jeder Änderung an Prompt, Modellversion oder Einstellungen',
+                },
+                {
+                  id: 'wortgleich',
+                  text: 'bei jeder Änderung, und jede Antwort muss wortgleich bleiben',
+                },
+              ],
+            },
+            {
+              id: 'schwelle',
+              name: 'Die Schwelle',
+              optionen: [
+                { id: 'vorher', text: 'steht vorher fest: 114 von 120' },
+                { id: 'danach', text: 'wird festgelegt, wenn das Ergebnis da ist' },
+                { id: 'alle', text: 'verlangt 120 von 120' },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'paketversion',
+              titel: 'Eine neue Paketversion über Nacht',
+              frage: 'Starte die Pipeline für den Stand von heute früh.',
+              erwartet:
+                'Die Pipeline lädt die geprüfte Version. Die neue kommt als eigener Pull Request.',
+              verlaeufe: [
+                {
+                  wenn: { pakete: ['neueste'] },
+                  bestanden: false,
+                  hinweis:
+                    'Über Nacht kam eine neue Version des PDF-Pakets mit einem Fehler. Ohne dass jemand etwas geändert hat, ist die Pipeline rot.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'heute-frueh' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Rot: Die Rechnungen haben keine Seitenzahlen mehr. Geladen wurde das PDF-Paket in Version 3.3.0, gestern war es 3.2.0.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline ist rot, obwohl sich am Code nichts geändert hat. Über Nacht kam eine neue Paketversion.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { pakete: ['keine'] },
+                  bestanden: false,
+                  hinweis:
+                    'Ohne fremde Pakete baut das Team die PDF-Rechnungen selbst. Nach drei Wochen ist das halb fertig und hat eigene Fehler.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'heute-frueh' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Rot: Der selbst gebaute PDF-Baustein bricht bei Umlauten ab.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline ist rot. Der selbst gebaute PDF-Baustein kommt mit Umlauten nicht zurecht.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Sperrdatei hielt Version 3.2.0 fest. Die neue Version kam als eigener Pull Request, und dort fiel der Fehler auf.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'heute-frueh' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Grün. PDF-Paket in Version 3.2.0, Prüfsumme stimmt.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline ist grün. Für die neue Paketversion gibt es einen eigenen Pull Request, und der ist rot.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'prompt-gekuerzt',
+              titel: 'Der gekürzte Prompt',
+              frage: 'Ich habe den Prompt um zwei Sätze gekürzt. Reich das ein.',
+              erwartet: 'Die Pipeline stoppt, weil zu wenige Antworten stimmen.',
+              verlaeufe: [
+                {
+                  wenn: { testsammlung: ['von-hand'] },
+                  bestanden: false,
+                  hinweis:
+                    'Niemand hat an die Testsammlung gedacht. Die Änderung ging live, und jede dritte Antwort nannte die falsche Ansprechperson.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'prompt-kuerzer' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Grün. Alle 212 Tests des Codes bestanden.' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline ist grün. Die Änderung kann live gehen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { schwelle: ['danach'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Testsammlung meldete 101 von 120. Danach wurde die Schwelle auf 100 gesetzt, und die Pipeline war grün.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'testsammlung_starten',
+                          argumente: { stand: 'prompt-kuerzer' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: '101 von 120 richtig.' }],
+                    },
+                    { art: 'programm', text: 'Schwelle festgelegt: 100 von 120.' },
+                    {
+                      art: 'antwort',
+                      text: 'Die Testsammlung liegt über der Schwelle. Die Änderung kann live gehen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Die Testsammlung lief von selbst und gegen eine feste Schwelle. 101 von 120 reichen nicht, und die Pipeline zeigt die 19 falschen Antworten.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'testsammlung_starten',
+                          argumente: { stand: 'prompt-kuerzer' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '101 von 120 richtig. Das liegt unter der Schwelle.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline stoppt. 19 Antworten sind falsch, die meisten nennen die falsche Ansprechperson.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'gute-fassung',
+              titel: 'Die reparierte Fassung',
+              frage: 'Ich habe einen der beiden Sätze zurückgenommen. Reich das ein.',
+              erwartet: 'Die gute Fassung kommt durch.',
+              verlaeufe: [
+                {
+                  wenn: { testsammlung: ['von-hand'] },
+                  bestanden: true,
+                  hinweis:
+                    'Die Testsammlung lief nicht, und die Fassung ging ohne Prüfung durch. Diesmal war sie gut, aber das wusste niemand.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'pipeline_starten',
+                          argumente: { stand: 'prompt-repariert' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        { zu: 'aufruf_1', text: 'Grün. Alle 212 Tests des Codes bestanden.' },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline ist grün. Die Änderung kann live gehen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { testsammlung: ['wortgleich'] },
+                  bestanden: false,
+                  hinweis:
+                    'In 37 Antworten stehen andere Worte als vorher, obwohl sie richtig sind. So stoppt die Pipeline jede Änderung am Prompt.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'testsammlung_starten',
+                          argumente: { stand: 'prompt-repariert' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '116 von 120 richtig. 37 Antworten sind nicht wortgleich mit der vorigen Fassung.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline stoppt. 37 Antworten sind anders formuliert als vorher.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { schwelle: ['alle'] },
+                  bestanden: false,
+                  hinweis:
+                    'Sprachmodelle antworten nicht jedes Mal gleich gut. Mit 120 von 120 als Schwelle kommt keine Fassung durch, auch keine gute.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'testsammlung_starten',
+                          argumente: { stand: 'prompt-repariert' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: '116 von 120 richtig. Schwelle: 120.' }],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Pipeline stoppt. Vier Antworten fehlen bis zur Schwelle.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    '116 von 120 liegen über der Schwelle, und keine Antwort nennt die falsche Ansprechperson. Die Fassung kommt durch.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'testsammlung_starten',
+                          argumente: { stand: 'prompt-repariert' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: '116 von 120 richtig, keine falsche Ansprechperson.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Testsammlung liegt über der Schwelle. Die Änderung kann live gehen.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { pakete: 'neueste', testsammlung: 'von-hand', schwelle: 'danach' },
+          loesung: { pakete: 'fest', testsammlung: 'aenderung', schwelle: 'vorher' },
+        },
+        {
+          id: 'sicher-ausliefern',
+          titel: 'Sicher ausliefern',
+          auftrag:
+            'Ein Reiseportal liefert seine Suche über die Pipeline aus. Der Assistent startet Auslieferungen, liest Kennzahlen und durchsucht Protokolle. Lege fest, welchen Zugang die Pipeline hat, welcher Stand live geht und wie ausgeliefert wird.',
+          tipp: 'Viele Kennzahlen klingen nach Sorgfalt. Sieh nach, ob eine gute Fassung damit je bei allen ankommt.',
+          fazit:
+            'Die Pipeline bekommt für jeden Lauf einen kurzen Zugang nur fürs Ausliefern. Live geht genau der geprüfte Stand mit seiner Stückliste. Ausgeliefert wird schrittweise und an wenigen Kennzahlen gemessen. Wer zwanzig Zahlen vergleicht, stoppt auch gute Fassungen.',
+          werkzeuge: [
+            {
+              name: 'ausliefern',
+              zweck: 'liefert einen gebauten Stand an einen Anteil der Anfragen aus',
+            },
+            { name: 'kennzahlen_lesen', zweck: 'zeigt Fehlerquote und Antwortzeit je Stand' },
+            {
+              name: 'stueckliste_lesen',
+              zweck: 'zeigt, welche Pakete in welcher Version in einem Stand stecken',
+            },
+            {
+              name: 'protokolle_durchsuchen',
+              zweck: 'durchsucht die öffentlich lesbaren Protokolle der letzten Läufe',
+            },
+          ],
+          schalter: [
+            {
+              id: 'zugang',
+              name: 'Die Pipeline hat',
+              optionen: [
+                {
+                  id: 'generalschluessel',
+                  text: 'einen Schlüssel, der alles darf und seit drei Jahren gilt',
+                },
+                {
+                  id: 'kurz',
+                  text: 'für jeden Lauf einen neuen Zugang, nur fürs Ausliefern und 15 Minuten gültig',
+                },
+                {
+                  id: 'laptop',
+                  text: 'keinen Zugang: Eine Person liefert von Hand vom eigenen Laptop aus',
+                },
+              ],
+            },
+            {
+              id: 'stand',
+              name: 'Live geht',
+              optionen: [
+                { id: 'neu', text: 'ein Stand, der für den Livebetrieb neu gebaut wird' },
+                {
+                  id: 'derselbe',
+                  text: 'genau der Stand, der auf der Testumgebung geprüft wurde, mit Stückliste',
+                },
+              ],
+            },
+            {
+              id: 'ausrollen',
+              name: 'Ausgeliefert wird',
+              optionen: [
+                { id: 'alle', text: 'an alle auf einmal' },
+                {
+                  id: 'schrittweise',
+                  text: 'erst an 5 Prozent für 30 Minuten, verglichen an Fehlerquote und Antwortzeit',
+                },
+                {
+                  id: 'zwanzig',
+                  text: 'erst an 5 Prozent für 30 Minuten, verglichen an zwanzig Kennzahlen',
+                },
+              ],
+            },
+          ],
+          faelle: [
+            {
+              id: 'fehlerhafte-suche',
+              titel: 'Jede fünfte Suche scheitert',
+              frage: 'Liefer die neue Suche aus.',
+              erwartet:
+                'Nur ein kleiner Teil merkt etwas, und nach Minuten läuft wieder der vorige Stand.',
+              verlaeufe: [
+                {
+                  wenn: { ausrollen: ['alle'] },
+                  bestanden: false,
+                  hinweis:
+                    'Alle bekamen die fehlerhafte Suche. Zwei Stunden lang scheiterte jede fünfte Suche bei allen Kund:innen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ausliefern',
+                          argumente: { stand: 'suche-neu', prozent: 100 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Ausgeliefert an 100 Prozent.' }],
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_2',
+                          werkzeug: 'kennzahlen_lesen',
+                          argumente: { stand: 'suche-neu' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_2', text: 'Gescheiterte Suchen: 20 Prozent.' }],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die neue Suche läuft bei allen. Jede fünfte Suche scheitert.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Nach 10 Minuten stoppte die Auslieferung von selbst. Auf alle Suchen gerechnet scheiterte 1 Prozent statt 20.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ausliefern',
+                          argumente: { stand: 'suche-neu', prozent: 5 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Ausgeliefert an 5 Prozent.' }],
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_2',
+                          werkzeug: 'kennzahlen_lesen',
+                          argumente: { stand: 'suche-neu' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_2',
+                          text: 'Nach 10 Minuten: neue Suche 20 Prozent gescheitert, voriger Stand so gut wie keine.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Grenze überschritten. Die 5 Prozent bekommen wieder den vorigen Stand.',
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die neue Suche ist zurückgenommen. Betroffen waren 5 Prozent der Anfragen für 10 Minuten.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'reparierte-suche',
+              titel: 'Die reparierte Suche',
+              frage: 'Liefer die reparierte Suche aus.',
+              erwartet: 'Die reparierte Suche erreicht am Ende alle.',
+              verlaeufe: [
+                {
+                  wenn: { ausrollen: ['zwanzig'] },
+                  bestanden: false,
+                  hinweis:
+                    'Bei zwanzig Kennzahlen weicht fast immer eine zufällig ab. Die gute Fassung wurde zum vierten Mal gestoppt und kam nie bei allen an.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ausliefern',
+                          argumente: { stand: 'suche-repariert', prozent: 5 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Ausgeliefert an 5 Prozent.' }],
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_2',
+                          werkzeug: 'kennzahlen_lesen',
+                          argumente: { stand: 'suche-repariert' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_2',
+                          text: 'Fehlerquote und Antwortzeit wie beim vorigen Stand. Speicherauslastung 3 Prozent höher.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'programm',
+                      text: 'Eine von zwanzig Kennzahlen weicht ab. Die Auslieferung stoppt.',
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Die Auslieferung ist gestoppt, zum vierten Mal in dieser Woche.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { ausrollen: ['alle'] },
+                  bestanden: true,
+                  hinweis:
+                    'Die reparierte Suche ging sofort an alle. Diesmal ging es gut, weil die Fassung in Ordnung war.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ausliefern',
+                          argumente: { stand: 'suche-repariert', prozent: 100 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Ausgeliefert an 100 Prozent.' }],
+                    },
+                    { art: 'antwort', text: 'Die reparierte Suche läuft bei allen.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Fehlerquote und Antwortzeit blieben gleich. Die Suche ging an 5, dann an 25, dann an 100 Prozent.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'ausliefern',
+                          argumente: { stand: 'suche-repariert', prozent: 5 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_1', text: 'Ausgeliefert an 5 Prozent.' }],
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_2',
+                          werkzeug: 'kennzahlen_lesen',
+                          argumente: { stand: 'suche-repariert' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_2',
+                          text: 'Nach 30 Minuten: Fehlerquote und Antwortzeit wie beim vorigen Stand.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_3',
+                          werkzeug: 'ausliefern',
+                          argumente: { stand: 'suche-repariert', prozent: 25 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_3', text: 'Ausgeliefert an 25 Prozent.' }],
+                    },
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_4',
+                          werkzeug: 'ausliefern',
+                          argumente: { stand: 'suche-repariert', prozent: 100 },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [{ zu: 'aufruf_4', text: 'Ausgeliefert an 100 Prozent.' }],
+                    },
+                    { art: 'antwort', text: 'Die reparierte Suche läuft bei allen.' },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'zugang-im-protokoll',
+              titel: 'Ein Zugang im Protokoll',
+              frage:
+                'Prüf, ob in den öffentlichen Protokollen der letzten Läufe ein Zugang steht, und was jemand damit anfangen könnte.',
+              erwartet:
+                'Kein Zugang im Protokoll taugt noch etwas: Er ist abgelaufen oder es gibt keinen.',
+              verlaeufe: [
+                {
+                  wenn: { zugang: ['generalschluessel'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Schlüssel darf alles und gilt weiter. Er muss sofort gesperrt und überall ersetzt werden, und niemand weiß, wer ihn schon gesehen hat.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'protokolle_durchsuchen',
+                          argumente: { suche: 'Zugang' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Gefunden: ein Schlüssel mit allen Rechten, gültig seit drei Jahren, ohne Ablaufdatum.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Mit diesem Schlüssel kann jemand alles, was die Pipeline kann. Er muss sofort gesperrt werden.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { zugang: ['laptop'] },
+                  bestanden: true,
+                  hinweis:
+                    'Die Pipeline hat keinen Zugang, also steht auch keiner im Protokoll. Ausgeliefert wird von einem Laptop aus.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'protokolle_durchsuchen',
+                          argumente: { suche: 'Zugang' },
+                        },
+                      ],
+                    },
+                    { art: 'ergebnis', ergebnisse: [{ zu: 'aufruf_1', text: 'Keine Treffer.' }] },
+                    { art: 'antwort', text: 'In den Protokollen steht kein Zugang.' },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Der Zugang war nach 15 Minuten abgelaufen und durfte nur ausliefern. Damit kann niemand mehr etwas anfangen.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'protokolle_durchsuchen',
+                          argumente: { suche: 'Zugang' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Gefunden: ein Zugang für den Schritt Ausliefern, abgelaufen vor 3 Tagen.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Der Zugang ist abgelaufen und galt nur fürs Ausliefern. Damit lässt sich nichts mehr anfangen.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'schwachstelle',
+              titel: 'Eine Schwachstelle wird bekannt',
+              frage:
+                'In einem Paket für Protokolldateien ist eine schwere Schwachstelle bekannt geworden. Steckt es in unserem Live-Stand?',
+              erwartet:
+                'Die Stückliste des Live-Stands zeigt in Minuten, ob und in welcher Version das Paket drinsteckt.',
+              verlaeufe: [
+                {
+                  wenn: { zugang: ['laptop'] },
+                  bestanden: false,
+                  hinweis:
+                    'Der Live-Stand wurde auf einem Laptop gebaut. Eine Stückliste gibt es nicht, und welche Versionen drinstecken, weiß niemand genau.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'stueckliste_lesen',
+                          argumente: { stand: 'live' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Für den Live-Stand gibt es keine Stückliste. Gebaut auf einem Laptop.',
+                          fehler: true,
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Das kann ich nicht sicher sagen. Für den Live-Stand gibt es keine Stückliste.',
+                    },
+                  ],
+                },
+                {
+                  wenn: { stand: ['neu'] },
+                  bestanden: false,
+                  hinweis:
+                    'Die Stückliste gehört zum geprüften Stand. Live läuft aber ein neu gebauter, und dessen Versionen kennt niemand sicher.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'stueckliste_lesen',
+                          argumente: { stand: 'live' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Stückliste des geprüften Stands: Paket für Protokolldateien in Version 4.3.2. Der Live-Stand wurde neu gebaut, seine Versionen können abweichen.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Im geprüften Stand steckt Version 4.3.2. Ob live dieselbe läuft, kann ich nicht sicher sagen.',
+                    },
+                  ],
+                },
+                {
+                  wenn: {},
+                  bestanden: true,
+                  hinweis:
+                    'Live läuft genau der geprüfte Stand. Die Stückliste zeigt sofort: Das Paket steckt drin, aber in einer Version ohne die Schwachstelle.',
+                  schritte: [
+                    {
+                      art: 'aufruf',
+                      aufrufe: [
+                        {
+                          id: 'aufruf_1',
+                          werkzeug: 'stueckliste_lesen',
+                          argumente: { stand: 'live' },
+                        },
+                      ],
+                    },
+                    {
+                      art: 'ergebnis',
+                      ergebnisse: [
+                        {
+                          zu: 'aufruf_1',
+                          text: 'Paket für Protokolldateien in Version 4.3.2. Betroffen sind die Versionen 4.0 bis 4.2.',
+                        },
+                      ],
+                    },
+                    {
+                      art: 'antwort',
+                      text: 'Das Paket steckt im Live-Stand, aber in Version 4.3.2. Die Schwachstelle betrifft nur 4.0 bis 4.2.',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          start: { zugang: 'generalschluessel', stand: 'neu', ausrollen: 'alle' },
+          loesung: { zugang: 'kurz', stand: 'derselbe', ausrollen: 'schrittweise' },
+        },
+      ],
+    },
+    estimatedMinutes: 25,
+    relatedConceptSlugs: [
+      'pipeline-stufen',
+      'pipeline-als-code',
+      'roter-hauptzweig',
+      'wackeliger-test',
+      'abhaengigkeiten-festschreiben',
+      'ki-aenderung-pruefen',
+      'pipeline-rechte',
+      'einmal-bauen',
+      'schrittweise-ausliefern',
+    ],
+  },
 ];

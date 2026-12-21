@@ -37,7 +37,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | 11 — Agents                           | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 11"). Grundlage für Stufe 12.                                                                                                                                                    |
 | 12 — MCP                              | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 12").                                                                                                                                                                            |
 | 13 — AI-Coding                        | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 13"), mit eigenem Code-Labor. Baut auf Git/GitHub (Stufe 2) auf und steht nur im Pfad für Entwickler:innen.                                                                      |
-| 14 — CI/CD                            | Baut auf GitHub (Stufe 2) auf.                                                                                                                                                                                                          |
+| 14 — CI/CD                            | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 14"), mit eigenem Pipeline-Labor. Baut auf Git/GitHub (Stufe 2) auf und steht nur im Pfad für Entwickler:innen.                                                                  |
 | 15 — Evaluationen                     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 15"), mit eigenem Mess-Labor.                                                                                                                                                    |
 | 16 — AI-Sicherheit (eigene Stufe)     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 16"), mit eigenem Sicherheits-Labor.                                                                                                                                             |
 | 17 — DACH AI-Governance               | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 17"), mit eigenem Governance-Labor. Rechtsstand 17.12.2026, nächste Prüfung 17.03.2027.                                                                                          |
@@ -541,6 +541,50 @@ nicht; die Quelle von BSI und ANSSI klammert sie ebenfalls aus. Automatische Pr�
 in der Pipeline (Scanner, Stückliste der Software) gehören zu Stufe 14. Assistenten, die
 selbstständig viele Schritte im Repository ausführen, behandelt das Modul nicht eigens;
 die Grundlagen dafür stehen in Stufe 11.
+
+## Stand der Umsetzung: Stufe 14 (CI/CD)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es steht am Ende des
+Kurses hinter AI-Coding und setzt „Git & GitHub — zusammenarbeiten“ voraus: Commits,
+Pull Requests und die automatischen Prüfungen daran sind der Anfang jeder Pipeline.
+Deshalb gehört es nur zum Pfad für Entwickler:innen.
+
+1. **Vom Commit zur Pipeline** — Stufen mit den schnellen Prüfungen vorn, langsame
+   Tests verteilt statt nur nachts, die Beschreibung der Pipeline als Datei im
+   Repository mit Durchsicht.
+2. **Wenn die Pipeline rot ist** — ein roter Hauptzweig hat Vorrang: sofort reparieren
+   oder die letzte Änderung zurücknehmen. Wackelige Tests untersuchen, statt sie neu zu
+   starten oder zu löschen.
+3. **Prüfungen, die mitlaufen** — fremde Pakete in fester Version mit Prüfsumme,
+   Updates als eigener Pull Request. Änderungen an Prompt, Modellversion oder
+   Einstellungen starten die Testsammlung gegen eine vorher festgelegte Schwelle.
+4. **Die Pipeline selbst schützen** — Rechte je Schritt und nur für die Dauer des Laufs,
+   Pull Requests von außen erst nach Freigabe, einmal bauen mit Stückliste und genau
+   diesen Stand weiterreichen.
+5. **Schrittweise ausliefern und messen** — erst ein kleiner Anteil, Vergleich an wenigen
+   Kennzahlen, automatisch zurück. Tempo und Stabilität immer zusammen messen.
+
+Keine Namen von Plattformen, Werkzeugen, Anbietern oder Modellen und keine echten
+Paketnamen; ein Unit-Test prüft das. Die Angaben zu KI und Auslieferung stammen aus
+einer großen Befragung von 2025 mit fast 5.000 Fachleuten und stehen mit Jahr und Größe
+da. Die Lektion spricht von einem Zusammenhang, nicht von einer Ursache. Zehn neue
+Konzepte, von `pipeline-stufen` bis `lieferkennzahlen`. Quellen in `docs/QUELLEN.md`
+(Stufe 14), Einstufung `EVOLVING`, nächste Prüfung 21.06.2027.
+
+Dazu das **Pipeline-Labor** (`pipeline-labor`): vier Aufgaben zu Aufbau, Rot und
+wackeligen Tests, mitlaufenden Prüfungen und sicherem Ausliefern. In jeder scheitert
+neben der zu lockeren auch eine zu strenge Wahl, etwa ein Lasttest vor jedem Merge, ein
+Merge-Stopp für alle, wortgleiche Antworten oder zwanzig Kennzahlen. Es besteht nur aus
+neuen Daten für die Technik des Werkzeug-Labors. Es braucht keine Migration, und die
+Fassung davor kann die Datenbank weiter lesen.
+
+### Bewusst noch nicht enthalten
+
+Keine Anleitung für eine bestimmte Plattform und keine Pipeline-Datei zum Kopieren.
+Signierte Herkunftsnachweise für gebaute Stände und Feature Flags kommen nicht vor. Der
+Betrieb von KI in Produktion (Kosten je Anfrage, Ausfälle, Modellwechsel im laufenden
+Betrieb) gehört zu Stufe 18. Keine Rechtsaussagen, auch nicht zu Pflichten rund um
+Schwachstellen.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 

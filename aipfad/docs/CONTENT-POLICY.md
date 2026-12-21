@@ -217,6 +217,25 @@ Für das Code-Labor gilt dasselbe wie für die anderen Labore dieser Technik:
 vorgegebene Abläufe, kein Modell, keine Verbindung, erfundene Projekte. Ein Unit-Test
 prüft Namen, Paketbefehle und Rechtsbegriffe (`tests/unit/ai-coding-content.test.ts`).
 
+## Stufe 14 – CI/CD ohne Plattformnamen
+
+Für das Modul CI/CD gilt zusätzlich:
+
+- Keine Namen von Plattformen für Pipelines, von Werkzeugen, Anbietern oder Modellen und
+  keine echten Paketnamen. Pakete heißen etwa „ein Paket für Datumsangaben“. Kein
+  Installationsbefehl und keine Pipeline-Datei einer bestimmten Plattform.
+- Angaben zu KI und Auslieferung nur mit Quelle, Jahr und Größe der Befragung und nur als
+  Zusammenhang. Keine Aussage, KI mache Auslieferungen allgemein schneller oder
+  unsicherer.
+- Keine Rechtsaussagen.
+- Angriffe bleiben harmlos und abstrakt: ein fremder Pull Request, der die Pipeline
+  ändert, ein Zugang in einem Protokoll, eine bekannt gewordene Schwachstelle. Kein
+  Beispiel zeigt, wie man eine Pipeline angreift oder eine Schwachstelle ausnutzt.
+
+Für das Pipeline-Labor gilt dasselbe wie für die anderen Labore dieser Technik:
+vorgegebene Abläufe, kein Modell, keine Verbindung, erfundene Projekte. Ein Unit-Test
+prüft Namen, Paketbefehle und Rechtsbegriffe (`tests/unit/ci-cd-content.test.ts`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.
