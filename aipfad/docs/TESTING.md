@@ -894,3 +894,34 @@ alle vier Aufgaben mit falscher und richtiger Wahl, die Testdaten erst nach der 
 Wahl, kein Aufruf an einen fremden Rechner und der gespeicherte Abschluss. Bei 375 px
 prüft es Überlauf und axe für Labor und Lektion. Die Zahl der Registrierungen je Lauf
 bleibt gleich.
+
+## Stufe 19 – Fortgeschritten
+
+`tests/unit/fortgeschrittene-techniken-content.test.ts` prüft, dass das Modul am Ende des
+Kurses steht und nur im ganzen Kurs, in keinem zugeschnittenen Pfad. Dazu die fünfzehn
+neuen Konzepte in der Reihenfolge ihrer Voraussetzungen, vier Aufgaben je Lektion in
+mindestens drei Formen und die Musterlösungen. Er prüft, dass weder Werkzeug-,
+Bibliotheks-, Anbieter-, Firmen- noch Verfahrensnamen aus Fachartikeln vorkommen und
+keine Rechtsbegriffe. Er rechnet die Zahlen der Lektionen und Rechenaufgaben nach, etwa
+die Gewichte eines Adapters, den Speicher je Bit, die Token mehrerer Läufe und die
+Mehrheit. Zur Werkstatt prüft er, dass die Musterlösung nicht im Browser ankommt, dass
+genau eine Wahl je Aufgabe löst und dass die Zahlen im Fazit stimmen.
+
+`tests/unit/modell-werkstatt.test.ts` prüft die Rechenkerne in
+`src/domain/fortgeschritten/werkstatt.ts` für sich: Schreibweise der Zahlen, den kleinsten
+Rang, der reicht, Speicher genau auf der Grenze der Karte, Gleichstand beim Zählen der
+Stimmen, keine klare Mehrheit bei gleich vielen Stimmen und ungültige Stellen. Dazu die
+Fälle, die das Schema der Lab-Art `MODEL_WORKSHOP` ablehnen muss.
+
+`tests/integration/modell-werkstatt.test.ts` prüft, dass das Modul als letztes direkt
+hinter CI/CD geseedet wird, die Lab-Art samt unveränderter Konfiguration und dass der
+Abschluss nur beim angemeldeten Konto landet. `tests/unit/ci-cd-content.test.ts` prüft die
+Stellung von CI/CD jetzt relativ statt über den letzten Platz.
+
+`e2e/stage6-7-apis.spec.ts` spielt die Modell-Werkstatt mit dem Konto der API-Labore
+durch: alle vier Aufgaben mit falscher und richtiger Wahl, kein Aufruf an einen fremden
+Rechner und der gespeicherte Abschluss. Bei 375 px prüft es Überlauf und axe für die
+Werkstatt, auch mit der Tabelle aus neun Läufen, und für eine Lektion. Die Zahl der
+Registrierungen je Lauf bleibt gleich. Das Modell-Labor aus Stufe 3 läuft in derselben
+Datei weiter und sichert den gemeinsamen Rechenrahmen
+(`src/components/labs/rechen-rahmen.tsx`) ab.

@@ -53,11 +53,11 @@ const aufgabe = (slug: string): string => {
 };
 
 describe('Modul „CI/CD“', () => {
-  it('ist veröffentlicht und steht hinter „AI-Coding“ am Ende des Kurses', () => {
+  it('ist veröffentlicht und steht direkt hinter „AI-Coding“', () => {
     expect(modul?.status).toBe('PUBLISHED');
     const reihenfolge = kurs.modules.map((m) => m.slug);
-    expect(reihenfolge.at(-1)).toBe('ci-cd');
-    expect(reihenfolge.at(-2)).toBe('ai-coding');
+    // Relativ statt fester Platz: Spätere Module dürfen dahinter stehen.
+    expect(reihenfolge.indexOf('ci-cd')).toBe(reihenfolge.indexOf('ai-coding') + 1);
   });
 
   it('baut auf der Zusammenarbeit mit Git auf und gehört nur zum Pfad für Entwickler:innen', () => {

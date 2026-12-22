@@ -253,6 +253,28 @@ Für das Modell-Labor gilt: Es rechnet im Browser an erfundenen Daten, ruft kein
 auf und sendet nichts nach außen. Die Musterlösung bleibt auf dem Server. Ein Unit-Test
 prüft Namen und Rechtsbegriffe (`tests/unit/ml-grundlagen-content.test.ts`).
 
+## Stufe 19 – Fortgeschritten ohne Verfahrensnamen und ohne Rechenzeit
+
+Für das Modul „Fortgeschritten: Modelle anpassen, verkleinern, nachdenken lassen“ gilt
+zusätzlich:
+
+- Keine Namen von Werkzeugen, Bibliotheken, Anbietern, Modellen oder Firmen und keine
+  Namen oder Abkürzungen einzelner Verfahren aus Fachartikeln. Das Modul sagt „Adapter“,
+  „Quantisierung“ und „Zwischenschritte“. Die Namen der Verfahren stehen nur in
+  `docs/QUELLEN.md`.
+- Messwerte sind erfunden und als erfunden gekennzeichnet. Aussagen aus Fachartikeln mit
+  „viele“, „oft“ oder „nicht jede“, weil sie für die gemessenen Modelle gelten und nicht
+  für jedes.
+- Beispiele für untergeschobene Anweisungen in Bildern und Ton bleiben harmlos und nennen
+  keine Technik, wie man sie versteckt.
+- Keine Rechtsaussagen. Fragen zu Daten in Trainingsbeispielen werden nur als „persönliche
+  Daten gehören nicht hinein“ behandelt.
+
+Für die Modell-Werkstatt gilt: Sie rechnet im Browser an erfundenen Messwerten, trainiert
+nichts, ruft kein Modell auf und sendet nichts nach außen. Die Musterlösung bleibt auf dem
+Server. Ein Unit-Test prüft Namen und Rechtsbegriffe
+(`tests/unit/fortgeschrittene-techniken-content.test.ts`).
+
 ## LP-11A – strikt offline
 
 JSON und Werkzeugaufträge sind hier ausschließlich synthetische, redaktionell festgelegte Beispiele. `suche_richtlinie` ist ein fiktiver Lesename, keine integrierte Funktion. Es erfolgen keine Modell- oder Netzwerkaufrufe. Eine formal gültige strukturierte Ausgabe beweist keine faktische Richtigkeit. Alle Tool-Rückgabewerte gelten als untrusted Daten. Die Schutzprüfung des Labs ist eine Lernübung, keine Autorisierungsschicht für produktive Systeme.

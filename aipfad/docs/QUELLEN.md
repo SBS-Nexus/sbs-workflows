@@ -433,6 +433,50 @@ Prüfpunkte beim nächsten Termin:
 - Gibt es eine neue Fassung von NIST SP 1270?
 - Stimmt die Abschnittsnummer bei scikit-learn noch?
 
+## Stufe 19 – Fortgeschritten
+
+Einstufung `EVOLVING`. Die Verfahren entwickeln sich schnell weiter, die Grundideen
+bleiben länger gültig. Die Lektionen beschreiben Ideen und keine Werkzeuge, Bibliotheken,
+Modelle oder Namen einzelner Verfahren. Die Namen stehen nur hier. Keine Rechtsaussagen.
+Betriebe, Personen und Messwerte in Lektionen und Werkstatt sind erfunden. Gerechnet wird
+nur, was sich mit einer Zeile nachrechnen lässt: Gewichte eines Adapters, Speicher aus
+Bits je Gewicht, Stimmen und Token. Die Aussagen stützen sich auf Fachartikel. Sie
+beschreiben, was dort für viele Modelle gemessen wurde, und gelten nicht für jedes.
+
+| Aussage in Lektion oder Werkstatt                                                                                                                                 | Quellen                                                                                                                                                         | Abgerufen  | Nächste Prüfung |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------- |
+| Prompt, Suche mit Quellen und Fine-Tuning als Hebel; Wissen durch Suche einzubinden, schlägt Fine-Tuning bei vorhandenem wie bei neuem Wissen                     | Ovadia u. a., [Fine-Tuning or Retrieval? Comparing Knowledge Injection in LLMs](https://arxiv.org/abs/2312.05934), 2023                                         | 22.12.2026 | 22.06.2027      |
+| Neue Fakten lernt ein Modell beim Fine-Tuning langsam, und es erfindet danach oft mehr                                                                            | Gekhman u. a., [Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?](https://arxiv.org/abs/2405.05904), 2024                                       | 22.12.2026 | 22.06.2027      |
+| Für Form und Aufbau können einige hundert bis tausend sorgfältige Beispiele reichen                                                                               | Zhou u. a., [LIMA: Less Is More for Alignment](https://arxiv.org/abs/2305.11206), 2023                                                                          | 22.12.2026 | 22.06.2027      |
+| Ein Adapter lässt das Grundmodell eingefroren und trainiert zwei schmale Zusatzmatrizen; ein kleiner Rang reicht oft; mehrere Adapter teilen sich ein Grundmodell | Hu u. a., [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685), 2021                                                          | 22.12.2026 | 22.06.2027      |
+| Anpassen kann Fähigkeiten verdrängen, die ein Modell vorher hatte                                                                                                 | Luo u. a., [An Empirical Study of Catastrophic Forgetting in Large Language Models During Continual Fine-tuning](https://arxiv.org/abs/2308.08747), 2023        | 22.12.2026 | 22.06.2027      |
+| Gewichte mit 8 Bit verlieren bei vielen Modellen kaum Qualität                                                                                                    | Dettmers u. a., [LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale](https://arxiv.org/abs/2208.07339), 2022                                     | 22.12.2026 | 22.06.2027      |
+| Mit 3 oder 4 Bit bleiben sehr große Modelle in den Messungen nahe am Original; wie viel ein Modell darunter verliert, hängt von Modell und Verfahren ab           | Frantar u. a., [GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers](https://arxiv.org/abs/2210.17323), 2022                      | 22.12.2026 | 22.06.2027      |
+| Ein auf 4 Bit gespeichertes Grundmodell lässt sich mit einem Adapter anpassen                                                                                     | Dettmers u. a., [QLoRA: Efficient Finetuning of Quantized LLMs](https://arxiv.org/abs/2305.14314), 2023                                                         | 22.12.2026 | 22.06.2027      |
+| Destillation: Ein kleines Modell lernt, die Ausgaben eines großen nachzuahmen                                                                                     | Hinton, Vinyals und Dean, [Distilling the Knowledge in a Neural Network](https://arxiv.org/abs/1503.02531), 2015                                                | 22.12.2026 | 22.06.2027      |
+| Zwischenschritte verbessern oft Antworten auf Aufgaben mit mehreren Schritten                                                                                     | Wei u. a., [Chain-of-Thought Prompting Elicits Reasoning in Large Language Models](https://arxiv.org/abs/2201.11903), 2022                                      | 22.12.2026 | 22.06.2027      |
+| Die häufigste Antwort aus mehreren Läufen ist oft besser als ein einzelner Lauf                                                                                   | Wang u. a., [Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171), 2022                                   | 22.12.2026 | 22.06.2027      |
+| Ob mehr Rechenzeit beim Antworten hilft, hängt von der Schwierigkeit der Aufgabe ab                                                                               | Snell u. a., [Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters](https://arxiv.org/abs/2408.03314), 2024              | 22.12.2026 | 22.06.2027      |
+| Eine geschriebene Begründung zeigt nicht sicher, warum ein Modell so antwortet                                                                                    | Turpin u. a., [Language Models Don't Always Say What They Think: Unfaithful Explanations in Chain-of-Thought Prompting](https://arxiv.org/abs/2305.04388), 2023 | 22.12.2026 | 22.06.2027      |
+| Inhalte am Anfang und am Ende eines langen Kontexts werden oft besser genutzt als in der Mitte                                                                    | Liu u. a., [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172), 2023                                                  | 22.12.2026 | 22.06.2027      |
+| Ein Bild wird in kleine Felder zerlegt, die wie Token verarbeitet werden                                                                                          | Dosovitskiy u. a., [An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929), 2020                         | 22.12.2026 | 22.06.2027      |
+| Bilder und Ton können untergeschobene Anweisungen an ein Modell enthalten                                                                                         | Bagdasaryan u. a., [Abusing Images and Sounds for Indirect Instruction Injection in Multi-Modal LLMs](https://arxiv.org/abs/2307.10490), 2023                   | 22.12.2026 | 22.06.2027      |
+
+| Empfehlung (eigene, gestützt auf die Quellen)                                              | Quellen                                                                                        | Abgerufen  | Nächste Prüfung |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ---------- | --------------- |
+| Erst den billigsten Hebel messen, dann den nächsten                                        | eigene Empfehlung auf Grundlage von Ovadia u. a. und Stufe 15 dieses Kurses                    | 22.12.2026 | 22.06.2027      |
+| Den kleinsten Rang und die wenigsten Bits wählen, die an eigenen Fällen das Ziel erreichen | eigene Empfehlung auf Grundlage von Hu u. a., Dettmers u. a. (2022) und Stufe 15 dieses Kurses | 22.12.2026 | 22.06.2027      |
+| Nach jeder Anpassung auch die alten Prüffälle wiederholen                                  | eigene Empfehlung auf Grundlage von Luo u. a.                                                  | 22.12.2026 | 22.06.2027      |
+| Mehr Rechenzeit nur dort einsetzen, wo eine Messung den Gewinn zeigt                       | eigene Empfehlung auf Grundlage von Snell u. a.                                                | 22.12.2026 | 22.06.2027      |
+| Den wichtigsten Treffer an den Anfang stellen und den Kontext kurz halten                  | eigene Empfehlung auf Grundlage von Liu u. a. und Stufe 10 dieses Kurses                       | 22.12.2026 | 22.06.2027      |
+| Bilder und Ton wie fremden Text behandeln und die Rechte eines Assistenten klein halten    | eigene Empfehlung auf Grundlage von Bagdasaryan u. a. und Stufe 16 dieses Kurses               | 22.12.2026 | 22.06.2027      |
+
+Prüfpunkte beim nächsten Termin:
+
+- Gibt es neue Messungen zu Fine-Tuning und Suche, die dem Urteil der Lektion 1 widersprechen?
+- Haben sich die üblichen Stufen der Quantisierung verschoben, etwa unter 4 Bit?
+- Nutzen neuere Modelle die Mitte langer Kontexte inzwischen deutlich besser?
+
 ## LP-12 – KI verantwortungsvoll einsetzen
 
 Erste Governance-Inhalte. Einstufung `EVOLVING`: Bei jeder Änderung der

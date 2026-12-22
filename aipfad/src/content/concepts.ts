@@ -1505,4 +1505,129 @@ export const concepts: ConceptDraft[] = [
     difficulty: 3,
     prerequisiteSlugs: ['neuronales-netz', 'verzerrung-durch-daten'],
   },
+  // ---------------------------------------------------------------- Stufe 19
+  {
+    slug: 'feinabstimmung',
+    name: 'Fine-Tuning',
+    description:
+      'Ein vortrainiertes Modell wird mit eigenen Beispielen weiter trainiert, seine Gewichte ändern sich. So lernt es vor allem Form, Ton und festes Vorgehen. Neue Fakten nimmt es dabei nur mühsam auf. Jede angepasste Fassung braucht eine eigene Prüfung und bei Änderungen ein neues Training.',
+    difficulty: 3,
+    prerequisiteSlugs: ['vortraining-und-anpassung'],
+  },
+  {
+    slug: 'wissen-oder-verhalten',
+    name: 'Wissen nachschlagen, Verhalten anpassen',
+    description:
+      'Fakten, die sich ändern oder belegt werden müssen, gehören in eine Suche mit Quellen. Form, Ton und Vorgehen lassen sich über den Prompt oder per Fine-Tuning prägen. Man beginnt mit dem billigsten Hebel und misst, bevor man zum nächsten greift.',
+    difficulty: 3,
+    prerequisiteSlugs: ['feinabstimmung', 'rag-pipeline'],
+  },
+  {
+    slug: 'adapter',
+    name: 'Adapter',
+    description:
+      'Ein Adapter lässt das Grundmodell eingefroren und trainiert nur zwei schmale Zusatzmatrizen. Ihre Breite heißt Rang. Bei einer Matrix mit 1.000 mal 1.000 Gewichten und Rang 8 sind das 2 mal 1.000 mal 8, also 16.000 statt einer Million. Mehrere Adapter können sich ein Grundmodell teilen.',
+    difficulty: 4,
+    prerequisiteSlugs: ['feinabstimmung'],
+  },
+  {
+    slug: 'trainingsbeispiele-kuratieren',
+    name: 'Trainingsbeispiele auswählen',
+    description:
+      'Ein angepasstes Modell ahmt seine Beispiele nach, auch ihre Fehler. Wenige geprüfte, typische und vielfältige Beispiele bringen oft mehr als viele ungeprüfte. Persönliche Daten werden vorher entfernt. Ein Teil der Beispiele bleibt für die Prüfung zurück.',
+    difficulty: 3,
+    prerequisiteSlugs: ['feinabstimmung', 'datenaufteilung'],
+  },
+  {
+    slug: 'vergessen-beim-anpassen',
+    name: 'Verlernen beim Anpassen',
+    description:
+      'Beim Weitertrainieren kann ein Modell Fähigkeiten verlieren, die es vorher hatte. Fachleute nennen das katastrophales Vergessen. Deshalb prüft man jede neue Fassung an der neuen Aufgabe und an den alten Prüffällen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['feinabstimmung', 'testsammlung'],
+  },
+  {
+    slug: 'quantisierung',
+    name: 'Quantisierung',
+    description:
+      'Die Gewichte werden mit weniger Bits gespeichert, etwa 8 oder 4 statt 16. Bits geteilt durch 8 ergibt Byte je Gewicht. 8 Milliarden Gewichte mit 4 Bit brauchen also 4 GB. Bis 8 Bit bleibt die Qualität oft fast gleich. Darunter hängt der Verlust vom Modell ab.',
+    difficulty: 3,
+    prerequisiteSlugs: ['neuronales-netz', 'training-vs-inferenz'],
+  },
+  {
+    slug: 'destillation',
+    name: 'Destillation',
+    description:
+      'Ein großes Lehrermodell beantwortet viele Aufgaben. Ein kleines Schülermodell lernt, diese Antworten nachzuahmen. Es ist danach schneller und billiger, aber oft nur bei den geübten Aufgaben ähnlich gut. Daneben ist es oft schwächer.',
+    difficulty: 3,
+    prerequisiteSlugs: ['vortraining-und-anpassung', 'neuronales-netz'],
+  },
+  {
+    slug: 'modellgroesse-nach-aufgabe',
+    name: 'Modellgröße nach Aufgabe',
+    description:
+      'Große Modelle können mehr, kosten aber mehr und antworten langsamer. Für enge, häufige Aufgaben reicht oft ein kleines Modell. Für offene, schwierige Aufgaben lohnt sich oft ein großes. Entschieden wird je Aufgabe mit eigenen Prüffällen.',
+    difficulty: 3,
+    prerequisiteSlugs: ['quantisierung', 'destillation', 'testsammlung'],
+  },
+  {
+    slug: 'schrittweises-denken',
+    name: 'Zwischenschritte (Chain of Thought)',
+    description:
+      'Das Modell schreibt vor der Antwort seine Zwischenschritte auf. Jeder spätere Schritt baut auf den früheren auf. Bei Aufgaben mit mehreren Schritten wird die Antwort dadurch oft besser. Sie kostet aber mehr Token und Zeit.',
+    difficulty: 3,
+    prerequisiteSlugs: ['token', 'prompt-ziel-und-kontext'],
+  },
+  {
+    slug: 'mehrheit-aus-mehreren-laeufen',
+    name: 'Mehrheit aus mehreren Läufen',
+    description:
+      'Man lässt dieselbe Aufgabe mehrmals beantworten und nimmt die Antwort, die mehr als die Hälfte der Läufe ergibt. Zufällige Fehler gleichen sich so oft aus. Die Kosten steigen mit jedem Lauf. Ohne klare Mehrheit gibt es kein Ergebnis.',
+    difficulty: 3,
+    prerequisiteSlugs: ['schrittweises-denken', 'zufall-im-ergebnis'],
+  },
+  {
+    slug: 'rechenzeit-bei-der-antwort',
+    name: 'Rechenzeit beim Antworten',
+    description:
+      'Manche Modelle und Abläufe rechnen beim Antworten länger: mit Zwischenschritten, mehreren Läufen oder einer Prüfung der eigenen Antwort. Bei schwierigen Aufgaben kann das mehr bringen als ein größeres Modell. Bei einfachen kostet es vor allem Zeit und Geld.',
+    difficulty: 4,
+    prerequisiteSlugs: [
+      'schrittweises-denken',
+      'mehrheit-aus-mehreren-laeufen',
+      'token-abrechnung',
+    ],
+  },
+  {
+    slug: 'begruendung-ist-kein-beweis',
+    name: 'Begründung ist kein Beweis',
+    description:
+      'Ein Modell kann eine falsche Antwort flüssig und schlüssig begründen. Die geschriebenen Schritte zeigen nicht sicher, warum es so geantwortet hat. Deshalb prüft man das Ergebnis selbst, etwa durch Nachrechnen oder einen Blick in die Quelle.',
+    difficulty: 3,
+    prerequisiteSlugs: ['schrittweises-denken', 'halluzination'],
+  },
+  {
+    slug: 'mitte-des-kontexts',
+    name: 'Verloren in der Mitte',
+    description:
+      'Viele Modelle nutzen Inhalte am Anfang und am Ende eines langen Kontexts besser als in der Mitte. Ein großes Kontextfenster heißt also nicht, dass alles darin gleich gut ankommt. Wenig mitgeben, gut sortieren und das Wichtigste nach vorn stellen hilft oft.',
+    difficulty: 3,
+    prerequisiteSlugs: ['context-window', 'kontextbudget'],
+  },
+  {
+    slug: 'multimodales-modell',
+    name: 'Multimodales Modell',
+    description:
+      'Ein Modell, das neben Text auch Bilder oder Ton verarbeitet. Ein Bild wird dafür in kleine Felder zerlegt, die wie Token wirken. Es kann sich bei Bildern irren wie bei Text, etwa bei Spiegelungen, schlechtem Licht oder kleiner Schrift.',
+    difficulty: 3,
+    prerequisiteSlugs: ['token', 'embedding'],
+  },
+  {
+    slug: 'bilder-als-einfallstor',
+    name: 'Bilder und Ton als Einfallstor',
+    description:
+      'Auch Bilder und Tonaufnahmen können Anweisungen enthalten, als sichtbaren Text oder kaum wahrnehmbar eingearbeitet. Das Modell liest sie mit und kann ihnen folgen. Deshalb gelten sie wie fremder Text, und die Rechte des Assistenten bleiben klein.',
+    difficulty: 3,
+    prerequisiteSlugs: ['multimodales-modell', 'einfallstor'],
+  },
 ];

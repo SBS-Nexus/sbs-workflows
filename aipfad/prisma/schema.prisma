@@ -157,6 +157,8 @@ enum LabKind {
   AI_API
   /// Maschinelles Lernen: Lernrate, Überanpassung, Schwelle, Daten je Gruppe (Stufe 3).
   ML_MODEL
+  /// Fortgeschrittene Techniken: Adapter-Rang, Bits je Gewicht, Mehrheit, Stelle im Kontext (Stufe 19).
+  MODEL_WORKSHOP
 }
 
 // ---------------------------------------------------------------------------

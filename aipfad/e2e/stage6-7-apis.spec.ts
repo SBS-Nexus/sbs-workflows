@@ -4,8 +4,9 @@ import { registriere, onboardingAbschliessen } from './helfer';
 
 /**
  * End-to-End-Abdeckung von Stufe 6 (HTTP & APIs) und Stufe 7 (KI-APIs & SDKs),
- * dazu das Modell-Labor aus Stufe 3 (Maschinelles Lernen): alle offline
- * rechnenden Labore mit eigener Lab-Art außer dem Werkzeug-Labor.
+ * dazu das Modell-Labor aus Stufe 3 (Maschinelles Lernen) und die
+ * Modell-Werkstatt aus Stufe 19 (Fortgeschritten): alle offline rechnenden
+ * Labore mit eigener Lab-Art außer dem Werkzeug-Labor.
  * Ein Konto für die ganze serielle Datei: kein Rate-Limit-Bypass, und der volle
  * Lauf bleibt unter der Grenze von 60 Registrierungen je Stunde.
  */
@@ -361,6 +362,142 @@ test('Stufe 3, 375 px: Labor und Lektion ohne Überlauf und ohne ernste Barriere
   await expect(
     page.getByRole('heading', { name: 'Fehlalarm oder übersehen: Modelle bewerten' }),
   ).toBeVisible();
+  expect(await breite()).toBeLessThanOrEqual(375);
+  await ohneErnsteVerstoesse();
+});
+
+// ---------------------------------------------------------------------------
+// Stufe 19: Modell-Werkstatt
+// ---------------------------------------------------------------------------
+
+test('Stufe 19: Modul und Modell-Werkstatt sind erreichbar, vier gelöste Aufgaben ergeben einen gespeicherten Abschluss', async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // Alles rechnet im Browser: Keine Anfrage geht an einen fremden Rechner.
+  const fremd: string[] = [];
+  const eigen = new URL(page.url()).origin;
+  page.on('request', (r) => {
+    if (new URL(r.url()).origin !== eigen) fremd.push(r.url());
+  });
+
+  await page.goto('/lernen');
+  await expect(
+    page.getByRole('heading', {
+      name: 'Fortgeschritten: Modelle anpassen, verkleinern, nachdenken lassen',
+    }),
+  ).toBeVisible();
+
+  await page.goto('/labs/modell-werkstatt');
+  await expect(
+    page.getByRole('heading', {
+      name: 'Modell-Werkstatt: anpassen, verkleinern, abstimmen, ordnen',
+    }),
+  ).toBeVisible();
+  expect(await page.content()).not.toContain('loesung');
+  const abschliessen = page.getByRole('button', { name: 'Lab abschließen' });
+  const geloest = page.getByText('Aufgabe gelöst', { exact: true });
+  const offen = page.getByText('Noch nicht gelöst', { exact: true });
+
+  await test.step('1. Adapter: zu groß, zu schmal, der kleinste, der reicht', async () => {
+    const pruefen = page.getByRole('button', { name: 'Adapter trainieren und prüfen' });
+    const rang = page.getByLabel('Rang des Adapters', { exact: true });
+    await pruefen.click();
+    await expect(offen).toBeVisible();
+    await expect(page.getByText(/ein kleinerer Rang schafft es auch/)).toBeVisible();
+    await rang.selectOption('2');
+    await pruefen.click();
+    await expect(page.getByText(/zu schmal für die Aufgabe/)).toBeVisible();
+    await rang.selectOption('8');
+    await expect(page.getByText('1,6 %', { exact: true })).toBeVisible();
+    await pruefen.click();
+    await expect(geloest).toBeVisible();
+    const protokoll = page.getByRole('table', { name: 'Bisher gemessen' });
+    await expect(protokoll.getByRole('row')).toHaveCount(4);
+    await expect(page.getByText('1 von 4 Aufgaben gelöst.')).toBeVisible();
+  });
+
+  await test.step('2. Speicher: 16 Bit passt nicht, 3 Bit verliert zu viel, 4 Bit reicht', async () => {
+    await aufgabe('Passt es auf die Karte?');
+    const laden = page.getByRole('button', { name: 'Laden und prüfen' });
+    const bits = page.getByLabel('Bits je Gewicht', { exact: true });
+    await laden.click();
+    await expect(page.getByText(/Die Karte hat nur 12 GB/)).toBeVisible();
+    await bits.selectOption('3');
+    await laden.click();
+    await expect(page.getByText(/zu viel Qualität/)).toBeVisible();
+    await bits.selectOption('4');
+    await laden.click();
+    await expect(geloest).toBeVisible();
+  });
+
+  await test.step('3. Mehrheit: ein Lauf irrt, drei streiten, fünf sind sich einig', async () => {
+    await aufgabe('Eine klare Mehrheit');
+    const starten = page.getByRole('button', { name: 'Läufe starten' });
+    const anzahl = page.getByLabel('Zahl der Läufe', { exact: true });
+    await starten.click();
+    await expect(page.getByText(/hier liegt er falsch/)).toBeVisible();
+    await anzahl.selectOption('3');
+    await starten.click();
+    await expect(page.getByRole('table', { name: 'Antworten der 3 Läufe' })).toBeVisible();
+    await expect(page.getByText(/keine Antwort mehr als die Hälfte/)).toBeVisible();
+    await anzahl.selectOption('5');
+    await starten.click();
+    await expect(geloest).toBeVisible();
+    await expect(page.getByText('4.000', { exact: true })).toBeVisible();
+    await expect(abschliessen).toHaveCount(0);
+  });
+
+  await test.step('4. Stelle: Mitte und Ende verfehlen das Ziel, der Anfang erreicht es', async () => {
+    await aufgabe('Wo steht der Beleg?');
+    const messen = page.getByRole('button', { name: 'Messen' });
+    const stelle = page.getByLabel('Stelle der Seite mit der Antwort', { exact: true });
+    await messen.click();
+    await expect(offen).toBeVisible();
+    await expect(page.getByText(/oft schlechter genutzt/)).toBeVisible();
+    await stelle.selectOption('9');
+    await messen.click();
+    await expect(page.getByText(/anderen Seite des Kontexts/)).toBeVisible();
+    await stelle.selectOption('1');
+    await messen.click();
+    await expect(geloest).toBeVisible();
+  });
+
+  await abschliessen.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lab abgeschlossen.' })).toBeVisible();
+  expect(fremd).toEqual([]);
+
+  await page.goto('/labs');
+  await expect(
+    page.getByRole('link', { name: /Modell-Werkstatt/ }).getByText('Abgeschlossen'),
+  ).toBeVisible();
+});
+
+test('Stufe 19, 375 px: Werkstatt und Lektion ohne Überlauf und ohne ernste Barrierefreiheits-Verstöße', async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const breite = (): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth);
+
+  await page.goto('/labs/modell-werkstatt');
+  await page.getByRole('button', { name: 'Tipp anzeigen' }).click();
+  await page.getByRole('button', { name: 'Adapter trainieren und prüfen' }).click();
+  await expect(page.getByText('Noch nicht gelöst', { exact: true })).toBeVisible();
+  expect(await breite()).toBeLessThanOrEqual(375);
+  await ohneErnsteVerstoesse();
+
+  await aufgabe('Eine klare Mehrheit');
+  await page.getByLabel('Zahl der Läufe', { exact: true }).selectOption('9');
+  await page.getByRole('button', { name: 'Läufe starten' }).click();
+  await expect(page.getByRole('table', { name: 'Antworten der 9 Läufe' })).toBeVisible();
+  expect(await breite()).toBeLessThanOrEqual(375);
+  await ohneErnsteVerstoesse();
+
+  for (const name of ['Passt es auf die Karte?', 'Wo steht der Beleg?']) {
+    await aufgabe(name);
+    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+    expect(await breite()).toBeLessThanOrEqual(375);
+    await ohneErnsteVerstoesse();
+  }
+
+  await page.goto('/lektion/lange-kontexte-und-bilder/1');
+  await expect(page.getByRole('heading', { name: 'Lange Kontexte, Bilder und Ton' })).toBeVisible();
   expect(await breite()).toBeLessThanOrEqual(375);
   await ohneErnsteVerstoesse();
 });
