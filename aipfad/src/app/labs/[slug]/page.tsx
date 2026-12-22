@@ -13,6 +13,7 @@ import { toWerkzeugLaborClientConfig } from '@/domain/labs/werkzeugschleife-conf
 import { toHttpApiClientConfig } from '@/domain/labs/http-api-config';
 import { toKiApiClientConfig } from '@/domain/labs/ki-api-config';
 import { toMlModellClientConfig } from '@/domain/labs/ml-modell-config';
+import { toModellWerkstattClientConfig } from '@/domain/labs/modell-werkstatt-config';
 
 interface LabPageProps {
   params: Promise<{ slug: string }>;
@@ -70,6 +71,7 @@ function clientConfig(kind: string, config: unknown): unknown {
   if (kind === 'HTTP_API') return toHttpApiClientConfig(config);
   if (kind === 'AI_API') return toKiApiClientConfig(config);
   if (kind === 'ML_MODEL') return toMlModellClientConfig(config);
+  if (kind === 'MODEL_WORKSHOP') return toModellWerkstattClientConfig(config);
   return config;
 }
 

@@ -16,6 +16,7 @@ import { WerkzeugschleifeLab } from './werkzeugschleife-lab';
 import { HttpApiLab } from './http-api-lab';
 import { KiApiLab } from './ki-api-lab';
 import { MlModellLab } from './ml-modell-lab';
+import { ModellWerkstattLab } from './modell-werkstatt-lab';
 
 export function LabRunner({
   slug,
@@ -35,7 +36,8 @@ export function LabRunner({
     | 'TOOL_CALLING'
     | 'HTTP_API'
     | 'AI_API'
-    | 'ML_MODEL';
+    | 'ML_MODEL'
+    | 'MODEL_WORKSHOP';
   config: unknown;
 }): React.ReactElement {
   const [saved, setSaved] = useState(false);
@@ -85,5 +87,7 @@ export function LabRunner({
       return <KiApiLab config={config} onCompleteAction={complete} />;
     case 'ML_MODEL':
       return <MlModellLab config={config} onCompleteAction={complete} />;
+    case 'MODEL_WORKSHOP':
+      return <ModellWerkstattLab config={config} onCompleteAction={complete} />;
   }
 }

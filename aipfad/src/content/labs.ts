@@ -14890,4 +14890,113 @@ export const labs: LabDraft[] = [
       'verzerrung-durch-daten',
     ],
   },
+  // ---------------------------------------------------------------- Stufe 19
+  {
+    slug: 'modell-werkstatt',
+    kind: 'MODEL_WORKSHOP',
+    title: 'Modell-Werkstatt: anpassen, verkleinern, abstimmen, ordnen',
+    summary:
+      'Rechne vier Entscheidungen selbst durch. Du wählst den Rang eines Adapters und die Bits für eine Grafikkarte. Danach findest du die Zahl der Läufe für eine klare Mehrheit und die beste Stelle für einen Beleg.',
+    instructions:
+      'Jede Aufgabe startet mit einer Wahl, die noch nicht genügt. Probiere andere Werte aus und lies die Zahlen. Die Messwerte sind erfunden, die Rechnungen laufen wirklich in deinem Browser.',
+    config: {
+      betriebsart: 'offline-deterministisch',
+      aufgaben: [
+        {
+          id: 'adapter',
+          art: 'adapter',
+          titel: 'Der kleinste Rang, der reicht',
+          auftrag:
+            'Ein Grundmodell soll lernen, Servicetickets im festen Aufbau zu schreiben. Eine Gewichtsmatrix hat 1.000 mal 1.000 Gewichte. Erreiche in der Prüfung mindestens 90 von 100 Fällen und trainiere dabei so wenige Gewichte wie möglich.',
+          tipp: 'Ein Adapter mit Rang r hat 2 mal 1.000 mal r Gewichte. Ab welchem Rang steigt die Prüfung kaum noch?',
+          fazit:
+            'Rang 8 erreicht 90 Fälle mit 16.000 Gewichten, also 1,6 Prozent der Matrix. Größere Ränge bringen höchstens einen Fall mehr und kosten das Zwei- bis Achtfache. Deshalb beginnt man klein und misst.',
+          breite: 1000,
+          faelle: 100,
+          ziel: 90,
+          raenge: [
+            { rang: 2, treffer: 81 },
+            { rang: 4, treffer: 87 },
+            { rang: 8, treffer: 90 },
+            { rang: 16, treffer: 91 },
+            { rang: 64, treffer: 91 },
+          ],
+          start: { rang: 64 },
+          loesung: { rang: 8 },
+        },
+        {
+          id: 'speicher',
+          art: 'speicher',
+          titel: 'Passt es auf die Karte?',
+          auftrag:
+            'Ein Modell mit 14 Milliarden Gewichten soll auf einer Grafikkarte mit 12 GB laufen. Für den Kontext braucht es zusätzlich 2 GB. In der Prüfung muss es mindestens 88 von 100 Fällen treffen. Wähle, mit wie vielen Bits jedes Gewicht gespeichert wird.',
+          tipp: 'Bits geteilt durch 8 ergibt Byte je Gewicht. Mal 14 Milliarden ergibt den Speicher in GB. Passt es, und reicht die Prüfung?',
+          fazit:
+            'Mit 4 Bit braucht das Modell 7 GB plus 2 GB für den Kontext. Das passt, und 90 Treffer reichen. 8 Bit trifft zwei Fälle mehr, braucht aber 16 GB. 3 Bit passt, verliert aber zu viel.',
+          milliardenGewichte: 14,
+          zuschlagGb: 2,
+          kartenGb: 12,
+          faelle: 100,
+          ziel: 88,
+          stufen: [
+            { bits: 16, treffer: 92 },
+            { bits: 8, treffer: 92 },
+            { bits: 4, treffer: 90 },
+            { bits: 3, treffer: 81 },
+          ],
+          start: { bits: 16 },
+          loesung: { bits: 4 },
+        },
+        {
+          id: 'mehrheit',
+          art: 'mehrheit',
+          titel: 'Eine klare Mehrheit',
+          auftrag:
+            'Ein Assistent rechnet aus, wie viele Kisten eine Lieferung braucht: 230 Gläser, 20 Gläser passen in eine Kiste. Seine Antworten schwanken von Lauf zu Lauf. Finde die kleinste Zahl von Läufen, bei der eine Antwort mehr als die Hälfte der Stimmen hat und stimmt.',
+          tipp: 'Zähle, wie oft jede Antwort vorkommt. Hat eine davon mehr als die Hälfte der Stimmen? Und gibt es eine halbe Kiste?',
+          fazit:
+            'Bei 5 Läufen sagen 3 „12 Kisten“. Das ist eine klare Mehrheit und richtig, denn 230 durch 20 ist 11,5, und eine angebrochene Kiste zählt mit. Bei 3 Läufen gab es drei verschiedene Antworten.',
+          richtig: '12 Kisten',
+          tokenJeLauf: 800,
+          laeufe: [
+            '11 Kisten',
+            '12 Kisten',
+            '11,5 Kisten',
+            '12 Kisten',
+            '12 Kisten',
+            '11 Kisten',
+            '12 Kisten',
+            '11 Kisten',
+            '12 Kisten',
+          ],
+          anzahlen: [1, 3, 5, 7, 9],
+          start: { anzahl: 1 },
+          loesung: { anzahl: 5 },
+        },
+        {
+          id: 'stelle',
+          art: 'stelle',
+          titel: 'Wo steht der Beleg?',
+          auftrag:
+            'Ein Assistent bekommt zu jeder Frage 9 Handbuchseiten mit. Die Antwort steht immer auf einer davon. Lege fest, an welcher Stelle diese Seite steht, und miss, wie viele von 100 Antworten stimmen. Ziel sind mindestens 80.',
+          tipp: 'Miss nicht nur eine Stelle. Vergleiche Anfang, Mitte und Ende.',
+          fazit:
+            'Am Anfang stimmen 85 Antworten, am Ende 78, in der Mitte nur 57. In dieser Messung wirkt der Anfang am stärksten. Bei anderen Modellen kann das Ende vorn liegen. Deshalb misst man mit eigenen Fällen.',
+          seiten: 9,
+          faelle: 100,
+          ziel: 80,
+          treffer: [85, 74, 66, 60, 57, 59, 63, 70, 78],
+          start: { stelle: 5 },
+          loesung: { stelle: 1 },
+        },
+      ],
+    },
+    estimatedMinutes: 15,
+    relatedConceptSlugs: [
+      'adapter',
+      'quantisierung',
+      'mehrheit-aus-mehreren-laeufen',
+      'mitte-des-kontexts',
+    ],
+  },
 ];

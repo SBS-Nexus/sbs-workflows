@@ -13,6 +13,7 @@ import { werkzeugLaborConfigSchema } from '../labs/werkzeugschleife-config';
 import { httpApiConfigSchema } from '../labs/http-api-config';
 import { kiApiConfigSchema } from '@/domain/labs/ki-api-config';
 import { mlModellConfigSchema } from '@/domain/labs/ml-modell-config';
+import { modellWerkstattConfigSchema } from '@/domain/labs/modell-werkstatt-config';
 
 /**
  * Zod-Schemata für redaktionelle Inhalte. Muster aus PythonPfad/SQLPfad
@@ -161,6 +162,7 @@ export const labKindSchema = z.enum([
   'HTTP_API',
   'AI_API',
   'ML_MODEL',
+  'MODEL_WORKSHOP',
 ]);
 
 /**
@@ -182,6 +184,7 @@ const labConfigSchemas = {
   HTTP_API: httpApiConfigSchema,
   AI_API: kiApiConfigSchema,
   ML_MODEL: mlModellConfigSchema,
+  MODEL_WORKSHOP: modellWerkstattConfigSchema,
 } as const;
 
 export const labSchema = z.object({

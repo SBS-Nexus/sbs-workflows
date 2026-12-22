@@ -1415,12 +1415,12 @@ Getrennt vom Plattformstrang und nicht auf dessen kritischem Pfad.
 | C10    | 18 Production AI/LLMOps               | — (Umsetzung: Gateway)   |
 | C11    | 3 AI/ML-Vertiefung (fertig)           | Stufe 4 (fertig)         |
 | C12    | 20 Enterprise AI (fertig)             | C9                       |
-| C13    | 19 Advanced                           | — (LEHRPLAN nennt keine) |
+| C13    | 19 Advanced (fertig)                  | — (LEHRPLAN nennt keine) |
 
-**Sofort beginnbar: C13** (C1 bis C3 sind seit 16.12.2026 gebaut, C5 und
-C7 bis C9 seit 17.12.2026, C12 seit 18.12.2026, C6 und C11 seit 21.12.2026; C4 ist seit LP-10A und LP-10B gebaut und stand hier
-versehentlich noch als offen) — ihre Voraussetzungen sind entweder gebaut oder es gibt
-keine. Eine frühere Fassung führte C4 unter C3; das war falsch, siehe
+**Offen bleibt nur C10.** Es braucht zuerst ein funktionierendes AI-Gateway (C1 bis C3
+sind seit 16.12.2026 gebaut, C5 und C7 bis C9 seit 17.12.2026, C12 seit 18.12.2026, C6 und
+C11 seit 21.12.2026, C13 seit 22.12.2026; C4 ist seit LP-10A und LP-10B gebaut und stand
+hier versehentlich noch als offen). Eine frühere Fassung führte C4 unter C3; das war falsch, siehe
 Bestandsaufnahme M.
 
 Für Stufe 17 und den rechtlichen Teil von Stufe 20 gilt, auch bei jeder Änderung, die Quellenpflicht aus `docs/CONTENT-POLICY.md`: aktuelle

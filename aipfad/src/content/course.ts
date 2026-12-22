@@ -21,12 +21,13 @@ import { kiGovernanceModule } from './modules/ki-governance';
 import { enterpriseAiModule } from './modules/enterprise-ai';
 import { aiCodingModule } from './modules/ai-coding';
 import { ciCdModule } from './modules/ci-cd';
+import { fortgeschritteneTechnikenModule } from './modules/fortgeschrittene-techniken';
 
 export const course: CourseDraft = {
   slug: 'aipfad-grundlagen',
   title: 'AIPfad Grundlagen',
   description:
-    'Der Einstieg in AIPfad: Orientierung, technischer Arbeitsplatz, LLM-Grundlagen, Prompting, verantwortungsvoller KI-Einsatz, maschinelles Lernen, Git und GitHub, Embeddings und semantische Suche, RAG, HTTP und APIs, KI-APIs und SDKs, strukturierte Ausgaben und Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance in Deutschland, Österreich und der Schweiz, Enterprise AI, AI-Coding sowie CI/CD. Der vollständige Lehrplan geht weit darüber hinaus — siehe docs/LEHRPLAN.md.',
+    'Der Einstieg in AIPfad: Orientierung, technischer Arbeitsplatz, LLM-Grundlagen, Prompting, verantwortungsvoller KI-Einsatz, maschinelles Lernen, Git und GitHub, Embeddings und semantische Suche, RAG, HTTP und APIs, KI-APIs und SDKs, strukturierte Ausgaben und Tool Calling, KI-Agenten, MCP, KI-Sicherheit, Evaluationen, KI-Governance in Deutschland, Österreich und der Schweiz, Enterprise AI, AI-Coding, CI/CD sowie fortgeschrittene Techniken wie Fine-Tuning, Quantisierung und längeres Nachdenken. Der vollständige Lehrplan geht weit darüber hinaus — siehe docs/LEHRPLAN.md.',
   version: '1.0.0',
   modules: [
     orientierungModule,
@@ -51,5 +52,6 @@ export const course: CourseDraft = {
     enterpriseAiModule,
     aiCodingModule,
     ciCdModule,
+    fortgeschritteneTechnikenModule,
   ],
 };

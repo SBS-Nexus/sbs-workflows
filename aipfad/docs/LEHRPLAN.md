@@ -42,7 +42,7 @@ Wissenslandkarte, Nachschlagen, Glossar, Setup-Center.
 | 16 — AI-Sicherheit (eigene Stufe)     | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 16"), mit eigenem Sicherheits-Labor.                                                                                                                                             |
 | 17 — DACH AI-Governance               | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 17"), mit eigenem Governance-Labor. Rechtsstand 17.12.2026, nächste Prüfung 17.03.2027.                                                                                          |
 | 18 — Production AI/LLMOps             | Baut auf einem funktionierenden AI-Gateway auf (siehe unten).                                                                                                                                                                           |
-| 19 — Advanced                         | Ausdrücklich optional, kein Anfänger-Kern.                                                                                                                                                                                              |
+| 19 — Advanced                         | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 19"), mit eigener Modell-Werkstatt. Ausdrücklich optional: steht am Ende des Kurses und nur im ganzen Kurs, in keinem zugeschnittenen Pfad.                                      |
 | 20 — Enterprise AI                    | **Umgesetzt** (siehe unten "Stand der Umsetzung: Stufe 20"), mit eigenem Enterprise-Labor. Rechtsstand des Abschnitts zum Anbieter 17.12.2026, nächste Prüfung 17.03.2027.                                                              |
 | Organisationen/Kohorten               | Bewusst gestaffelt: ohne Unternehmenseinsatz gibt es nichts zu verwalten. Siehe `docs/ENTERPRISE-ROADMAP.md` (E08, E08B, E11A–C).                                                                                                       |
 | Live-AI-Gateway/Playground            | Bewusst kein Live-Aufruf in Runde 1 (siehe `docs/CONTENT-POLICY.md`) — vermeidet Kosten, Secrets und Datenübertragung, bis eine dedizierte Gateway-Architektur (Provider-Abstraktion, Rate-Limits, Kostenbudget, Einwilligung) ansteht. |
@@ -641,6 +641,63 @@ Verfahren (Entscheidungsbäume, Gruppenbildung im Detail, Verstärkungslernen) u
 Trainingsläufe gehören in eine Vertiefung. Fairnessmaße und ihre rechtliche Bewertung
 behandelt das Modul nicht; die Grundlagen für den verantwortungsvollen Einsatz stehen in
 LP-12 und Stufe 17. Der Betrieb von Modellen in Produktion gehört zu Stufe 18.
+
+## Stand der Umsetzung: Stufe 19 (Fortgeschritten)
+
+Ein Modul mit fünf Lektionen und zwanzig bewertbaren Aufgaben. Es ist ausdrücklich
+optional und kein Anfänger-Kern. Es setzt maschinelles Lernen (Stufe 3), RAG (Stufe 10)
+und Evaluationen (Stufe 15) voraus und steht deshalb am Ende des Kurses. In den
+zugeschnittenen Pfaden fehlt es, im ganzen Kurs ist es dabei. Ohne Code und ohne
+Terminal.
+
+1. **Anpassen, nachschlagen oder besser fragen**: Prompt, Suche mit Quellen und
+   Fine-Tuning nach Aufwand geordnet. Fine-Tuning prägt Form, Ton und Vorgehen. Fakten,
+   die sich ändern oder belegt werden müssen, gehören in die Suche.
+2. **Schlank anpassen mit Adaptern**: Ein Adapter trainiert zwei schmale Zusatzmatrizen
+   und lässt das Grundmodell eingefroren. Gewichte von Hand gerechnet, den kleinsten Rang
+   wählen, der reicht. Trainingsbeispiele sichten und alte Prüffälle wiederholen, weil
+   Anpassen Gelerntes verdrängen kann.
+3. **Kleiner, schneller, billiger: Modelle verkleinern**: Speicher aus Gewichten und Bits
+   je Gewicht, mit Zuschlag für den Kontext. Quantisierung, Destillation und ein
+   kleineres Modell je Aufgabe unterschieden.
+4. **Länger nachdenken lassen**: Zwischenschritte und die Mehrheit aus mehreren Läufen,
+   ihr Preis in Token und wann er sich lohnt. Eine schlüssige Begründung ist kein Beweis
+   für eine richtige Antwort.
+5. **Lange Kontexte, Bilder und Ton**: Inhalte in der Mitte eines langen Kontexts werden
+   oft schlechter genutzt, deshalb wenig und sortiert mitgeben. Modelle für Bilder und
+   Ton, ihre Fehler und Bilder als Einfallstor für untergeschobene Anweisungen.
+
+Keine Werkzeug-, Bibliotheks-, Anbieter- oder Modellnamen, keine Namen einzelner
+Verfahren aus Fachartikeln und keine Rechtsaussagen. Ein Unit-Test prüft das. Betriebe,
+Personen und Messwerte sind erfunden, und jede Zahl in Beispielen, Rechenaufgaben und
+Werkstatt ist nachgerechnet. Fünfzehn neue Konzepte, von `feinabstimmung` bis
+`bilder-als-einfallstor`. Quellen in `docs/QUELLEN.md` (Stufe 19), Einstufung
+`EVOLVING`, nächste Prüfung 22.06.2027.
+
+Dazu die **Modell-Werkstatt** (`modell-werkstatt`) mit eigener Lab-Art
+`MODEL_WORKSHOP`. Gerechnet wird im Browser, die Messwerte der Prüfungen sind erfunden:
+
+1. **Der kleinste Rang, der reicht**: Gewichte und Anteil je Rang. Größere Ränge kosten
+   ein Vielfaches für höchstens einen Treffer mehr.
+2. **Passt es auf die Karte?**: Speicher je Stufe von 16 bis 3 Bit. Gelöst ist die
+   Aufgabe nur, wenn das Modell passt und die Prüfung reicht.
+3. **Eine klare Mehrheit**: neun erfundene Läufe derselben Frage. Gesucht sind die
+   wenigsten Läufe mit klarer und richtiger Mehrheit.
+4. **Wo steht der Beleg?**: Treffer je Stelle in einem Kontext aus neun Seiten. Anfang
+   und Ende wirken stärker als die Mitte.
+
+Die Musterlösung bleibt auf dem Server, der Browser erhält nur Aufgaben und Daten. Die
+Lab-Art braucht einen neuen Enum-Wert (rein additive Migration
+`20261222090000_model_workshop_lab`). Vor einer Rücknahme auf einen Stand ohne
+`MODEL_WORKSHOP` muss die Zeile `modell-werkstatt` aus `labs` gelöscht werden, siehe
+`docs/betrieb/MIGRATIONEN.md`.
+
+### Bewusst noch nicht enthalten
+
+Kein eigenes Training, keine echten Modelle und keine Rechenzeit auf fremden Rechnern.
+Keine Formeln über eine Zeile hinaus. Lernen aus Bewertungen durch Menschen, das
+Zusammenführen mehrerer Modelle und Fachmodelle für einzelne Branchen gehören in eine
+spätere Vertiefung. Der Betrieb verkleinerter Modelle in Produktion gehört zu Stufe 18.
 
 ## LP-11A – Structured Outputs und Tool Calling (Offline-Grundlagen)
 

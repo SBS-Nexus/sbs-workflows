@@ -67,7 +67,8 @@ const GOVERNANCE = ['ki-governance'];
  */
 const ENTERPRISE = ['enterprise-ai'];
 // `ai-coding` (Stufe 13) und `ci-cd` (Stufe 14) bauen auf Git auf und stehen deshalb nur
-// im ganzen Kurs.
+// im ganzen Kurs. Dasselbe gilt für `fortgeschrittene-techniken` (Stufe 19): Es ist
+// ausdrücklich optional und kein Anfänger-Kern (docs/LEHRPLAN.md).
 
 /** `null` heißt: alle Module des Kurses. */
 const PFAD_MODULE: Record<Lernziel, readonly string[] | null> = {
