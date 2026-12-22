@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { submitExerciseAction, revealHintAction } from '@/server/actions/exercise-actions';
-import { Button, Callout, Badge, inputClass } from '@/components/ui/primitives';
+import { Button, Callout, Badge } from '@/components/ui/primitives';
+import { Icon } from '@/components/ui/icon';
 import { CommitGraph, DiffAnsicht, GitStatusAnsicht } from '@/components/git/git-views';
 import type { DateiStatus } from '@/domain/git/working-tree';
 import type { PublicExercise } from '@/server/services/exercise-service';
@@ -95,6 +97,12 @@ interface ExerciseRunnerProps {
    * gelesene Hinweis wäre dann nicht mehr erreichbar (Codex-Review auf PR #29).
    */
   initialRevealedHints?: Hint[];
+  /**
+   * Nach einer bestandenen Aufgabe die Seite neu vom Server holen, damit die
+   * Schrittleiste der Lektion ihren Haken bekommt. Nur dort: Im
+   * Wiederholungscenter verschwände die Aufgabe dadurch samt Rückmeldung.
+   */
+  seiteAuffrischen?: boolean;
 }
 
 /**
@@ -109,7 +117,7 @@ export function ExerciseRunner(props: ExerciseRunnerProps): React.ReactElement {
 
   return (
     <section aria-labelledby={titelId}>
-      <h2 id={titelId} className="font-mono text-lg font-semibold tracking-tight">
+      <h2 id={titelId} className="text-xl font-bold tracking-tight">
         {exercise.title}
       </h2>
       {exercise.transferContext ? (
@@ -117,7 +125,7 @@ export function ExerciseRunner(props: ExerciseRunnerProps): React.ReactElement {
           <strong>Neuer Zusammenhang:</strong> {exercise.transferContext}
         </p>
       ) : null}
-      <p className="mb-4 mt-2 whitespace-pre-line font-medium">{exercise.prompt}</p>
+      <p className="mb-5 mt-2 whitespace-pre-line text-lg leading-relaxed">{exercise.prompt}</p>
       <AufgabenAblauf {...props} />
     </section>
   );
@@ -129,8 +137,10 @@ function AufgabenAblauf({
   isReview = false,
   onPassedAction,
   initialRevealedHints = [],
+  seiteAuffrischen = false,
 }: ExerciseRunnerProps): React.ReactElement {
   const payload = exercise.payload as PublicPayload;
+  const router = useRouter();
   const [startedAt] = useState(() => Date.now());
   const [revealedHints, setRevealedHints] = useState<Hint[]>(initialRevealedHints);
   const [result, setResult] = useState<Awaited<ReturnType<typeof submitExerciseAction>> | null>(
@@ -183,6 +193,7 @@ function AufgabenAblauf({
         visibleHints: revealedHints.length,
       });
       setResult(outcome);
+      if (seiteAuffrischen && outcome.outcome === 'PASSED') router.refresh();
     } catch {
       setError('Die Antwort konnte nicht übermittelt werden. Bitte versuch es noch einmal.');
     } finally {
@@ -217,19 +228,20 @@ function AufgabenAblauf({
           </ul>
         </Callout>
         {result.masteryUpdates.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {result.masteryUpdates.map((update) => (
-              <Badge key={update.conceptSlug} tone={update.delta >= 0 ? 'success' : 'neutral'}>
-                {update.conceptSlug}: {update.delta >= 0 ? '+' : ''}
-                {update.delta}
-              </Badge>
-            ))}
+          <div>
+            <p className="text-sm font-semibold">So steht es jetzt um diese Begriffe</p>
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+              {result.masteryUpdates.map((update) => (
+                <li key={update.conceptSlug} className="flex items-center gap-2 text-sm">
+                  <span>{update.conceptName}</span>
+                  <Badge tone={update.delta > 0 ? 'success' : 'neutral'}>{update.bandLabel}</Badge>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
         {result.outcome !== 'PASSED' ? (
-          <Button variant="secondary" onClick={() => setResult(null)}>
-            Erneut versuchen
-          </Button>
+          <Button onClick={() => setResult(null)}>Erneut versuchen</Button>
         ) : null}
         {onPassedAction && result.outcome === 'PASSED' ? (
           passedCallbackError ? (
@@ -357,16 +369,12 @@ function InterpretationForm({
       <fieldset className="space-y-2.5">
         <legend className="mb-2 text-sm font-semibold">{payload.frage}</legend>
         {payload.options.map((option) => (
-          <label
-            key={option.id}
-            className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border)] p-3 has-[:checked]:border-signal-500 has-[:checked]:bg-signal-100 dark:has-[:checked]:bg-signal-900/30"
-          >
+          <label key={option.id} className="wahlkarte">
             <input
               type="radio"
               name="interpretation"
               checked={selected === option.id}
               onChange={() => setSelected(option.id)}
-              className="mt-1"
             />
             <span>{option.text}</span>
           </label>
@@ -384,9 +392,12 @@ function InterpretationForm({
 }
 
 /**
- * Einsortieren über Auswahllisten statt Ziehen-und-Ablegen: Das ist mit der
- * Tastatur bedienbar, funktioniert auf dem Telefon und braucht keine
- * Ersatzbedienung nebenher.
+ * Zuordnen mit einem Tipp: Unter jedem Eintrag stehen alle Kategorien als
+ * Auswahl nebeneinander.
+ *
+ * Kein Ziehen-und-Ablegen, das bräuchte eine Ersatzbedienung für Tastatur und
+ * Telefon. Und keine Aufklapplisten mehr: Die kosteten je Zeile zwei bis drei
+ * Tipps und versteckten genau die Kategorien, zwischen denen man abwägt.
  */
 function ClassificationForm({
   payload,
@@ -397,57 +408,66 @@ function ClassificationForm({
   pending: boolean;
   onSubmit: (submission: Submission) => void;
 }): React.ReactElement {
+  const gruppe = useId();
   const [zuordnung, setZuordnung] = useState<Record<string, string>>({});
-  const vollstaendig = payload.items.every((item) => eigenerEintrag(zuordnung, item.id));
+  const zugeordnet = payload.items.filter((item) => eigenerEintrag(zuordnung, item.id)).length;
+  const vollstaendig = zugeordnet === payload.items.length;
+  const erklaert = payload.categories.filter((k) => k.description);
 
   return (
     <div>
       <p className="mb-4 text-[var(--fg-muted)]">{payload.instruction}</p>
 
-      <ul className="space-y-2.5">
-        {payload.items.map((item) => (
-          <li
-            key={item.id}
-            className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--border)] p-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <span className="font-mono text-sm">{item.text}</span>
-            <select
-              aria-label={`Kategorie für ${item.text}`}
-              value={eigenerEintrag(zuordnung, item.id) ?? ''}
-              onChange={(e) => setZuordnung((prev) => ({ ...prev, [item.id]: e.target.value }))}
-              className={inputClass}
-            >
-              <option value="">Bitte wählen …</option>
-              {payload.categories.map((kategorie) => (
-                <option key={kategorie.id} value={kategorie.id}>
-                  {kategorie.label}
-                </option>
-              ))}
-            </select>
-          </li>
-        ))}
-      </ul>
-
-      {payload.categories.some((k) => k.description) ? (
-        <dl className="mt-4 space-y-1 text-xs text-[var(--fg-muted)]">
-          {payload.categories
-            .filter((k) => k.description)
-            .map((k) => (
-              <div key={k.id} className="flex gap-2">
-                <dt className="font-medium">{k.label}:</dt>
-                <dd>{k.description}</dd>
-              </div>
-            ))}
+      {erklaert.length > 0 ? (
+        <dl className="mb-4 space-y-1.5 rounded-[var(--radius-md)] bg-[var(--bg-sunken)] p-4 text-sm">
+          {erklaert.map((k) => (
+            <div key={k.id}>
+              <dt className="inline font-semibold">{k.label}: </dt>
+              <dd className="inline">{k.description}</dd>
+            </div>
+          ))}
         </dl>
       ) : null}
 
-      <Button
-        className="mt-5"
-        disabled={pending || !vollstaendig}
-        onClick={() => onSubmit({ kind: 'classification', zuordnung })}
-      >
-        {pending ? 'Wird geprüft …' : 'Antwort abgeben'}
-      </Button>
+      <div className="space-y-3">
+        {payload.items.map((item) => (
+          <fieldset
+            key={item.id}
+            className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-raised)] p-4"
+          >
+            <legend className="float-left mb-3 w-full font-medium [overflow-wrap:anywhere]">
+              {item.text}
+            </legend>
+            <div className="clear-both flex flex-wrap gap-2">
+              {payload.categories.map((kategorie) => (
+                <label key={kategorie.id} data-klein className="wahlkarte">
+                  <input
+                    type="radio"
+                    name={`${gruppe}-${item.id}`}
+                    checked={eigenerEintrag(zuordnung, item.id) === kategorie.id}
+                    onChange={() => setZuordnung((prev) => ({ ...prev, [item.id]: kategorie.id }))}
+                  />
+                  <span>{kategorie.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button
+          disabled={pending || !vollstaendig}
+          onClick={() => onSubmit({ kind: 'classification', zuordnung })}
+        >
+          {pending ? 'Wird geprüft …' : 'Antwort abgeben'}
+        </Button>
+        {vollstaendig ? null : (
+          <p className="text-sm text-[var(--fg-muted)]">
+            {zugeordnet} von {payload.items.length} zugeordnet
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -505,14 +525,11 @@ function ConflictResolutionForm({
 
       <div className="space-y-3">
         {konflikte.map((konflikt) => (
-          <fieldset
-            key={konflikt.id}
-            className="rounded-[var(--radius-md)] border border-[var(--border)] p-3"
-          >
-            <legend className="px-1 text-xs font-semibold">Konfliktstelle {konflikt.id}</legend>
-            <div className="space-y-2">
+          <fieldset key={konflikt.id} className="min-w-0">
+            <legend className="mb-2 text-sm font-semibold">Konfliktstelle {konflikt.id}</legend>
+            <div className="space-y-2.5">
               {wahlen.map((wahl) => (
-                <label key={wahl.wert} className="flex cursor-pointer items-start gap-3 text-sm">
+                <label key={wahl.wert} className="wahlkarte">
                   <input
                     type="radio"
                     name={`konflikt-${konflikt.id}`}
@@ -520,7 +537,6 @@ function ConflictResolutionForm({
                     onChange={() =>
                       setEntscheidungen((prev) => ({ ...prev, [konflikt.id]: wahl.wert }))
                     }
-                    className="mt-1"
                   />
                   <span>{wahl.text}</span>
                 </label>
@@ -599,30 +615,31 @@ function HintLadder({
           {revealedHints.map((hint) => (
             <li
               key={hint.level}
-              className="rounded-[var(--radius-md)] bg-ink-100 p-3 text-sm dark:bg-ink-800"
+              className="aufdecken flex gap-3 rounded-[var(--radius-md)] bg-[var(--bg-sunken)] p-4"
             >
-              <span className="font-mono text-xs font-semibold text-[var(--fg-muted)]">
-                {hintLevelLabel(hint.level)}
-              </span>
-              <p className="mt-0.5">{hint.text}</p>
+              <Icon
+                name="lightbulb"
+                size={20}
+                className="mt-0.5 shrink-0 text-[var(--signal-schrift)]"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">{hintLevelLabel(hint.level)}</p>
+                <p className="mt-0.5">{hint.text}</p>
+              </div>
             </li>
           ))}
         </ul>
       ) : null}
 
       {nextLevel !== undefined ? (
-        <button
-          type="button"
-          onClick={reveal}
-          disabled={pending}
-          className="font-mono text-sm text-signal-600 underline underline-offset-4 hover:text-signal-700 disabled:opacity-50 dark:text-signal-300"
-        >
+        <Button variant="ghost" onClick={reveal} disabled={pending}>
+          <Icon name="lightbulb" size={18} />
           {pending
             ? 'Wird geladen …'
             : revealedHints.length === 0
               ? 'Hinweis anzeigen'
               : 'Weiteren Hinweis anzeigen'}
-        </button>
+        </Button>
       ) : null}
 
       {blockedReason ? (
@@ -679,16 +696,12 @@ function ChoiceForm({
       <fieldset className="space-y-2.5">
         <legend className="sr-only">Antwortmöglichkeiten</legend>
         {payload.options.map((option) => (
-          <label
-            key={option.id}
-            className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border)] p-3 has-[:checked]:border-signal-500 has-[:checked]:bg-signal-100 dark:has-[:checked]:bg-signal-900/30"
-          >
+          <label key={option.id} className="wahlkarte">
             <input
               type={multi ? 'checkbox' : 'radio'}
               name="option"
               checked={selected.has(option.id)}
               onChange={() => toggle(option.id)}
-              className="mt-1"
             />
             <span>{option.text}</span>
           </label>
@@ -728,16 +741,12 @@ function PromptRepairForm({
       <fieldset className="space-y-2.5">
         <legend className="text-sm font-semibold">Welche Version behebt das am besten?</legend>
         {payload.options.map((option) => (
-          <label
-            key={option.id}
-            className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border)] p-3 font-mono text-sm has-[:checked]:border-signal-500 has-[:checked]:bg-signal-100 dark:has-[:checked]:bg-signal-900/30"
-          >
+          <label key={option.id} className="wahlkarte font-mono text-sm">
             <input
               type="radio"
               name="option"
               checked={selected === option.id}
               onChange={() => setSelected(option.id)}
-              className="mt-1"
             />
             <span>{option.text}</span>
           </label>
@@ -765,8 +774,13 @@ function OrderingForm({
 }): React.ReactElement {
   const [order, setOrder] = useState(payload.items.map((item) => item.id));
   const byId = new Map(payload.items.map((item) => [item.id, item.text]));
+  /** Ansage für Hilfstechnik: Beim Tauschen ändert sich nur die Position. */
+  const [ansage, setAnsage] = useState('');
 
   function move(index: number, direction: -1 | 1): void {
+    setAnsage(
+      `${byId.get(order[index] ?? '') ?? ''}: jetzt Platz ${index + direction + 1} von ${order.length}`,
+    );
     setOrder((prev) => {
       const next = [...prev];
       const target = index + direction;
@@ -783,37 +797,45 @@ function OrderingForm({
   return (
     <div>
       <p className="mb-4 text-[var(--fg-muted)]">{payload.instruction}</p>
-      <ol className="space-y-2">
+      <ol aria-label="Deine Reihenfolge" className="space-y-2">
         {order.map((id, index) => (
           <li
             key={id}
-            className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-raised)] p-3"
+            className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-raised)] py-2 pl-4 pr-2"
           >
-            <span className="font-mono text-xs text-[var(--fg-muted)]">{index + 1}</span>
-            <span className="flex-1">{byId.get(id)}</span>
-            <div className="flex gap-1">
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-sunken)] font-mono text-sm font-semibold"
+            >
+              {index + 1}
+            </span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{byId.get(id)}</span>
+            <div className="flex shrink-0 gap-1">
               <button
                 type="button"
                 aria-label="Nach oben"
                 disabled={index === 0}
                 onClick={() => move(index, -1)}
-                className="rounded border border-[var(--border-strong)] px-2 py-1 text-xs disabled:opacity-30"
+                className="pfeilknopf"
               >
-                ↑
+                <Icon name="arrowUp" size={18} />
               </button>
               <button
                 type="button"
                 aria-label="Nach unten"
                 disabled={index === order.length - 1}
                 onClick={() => move(index, 1)}
-                className="rounded border border-[var(--border-strong)] px-2 py-1 text-xs disabled:opacity-30"
+                className="pfeilknopf"
               >
-                ↓
+                <Icon name="arrowDown" size={18} />
               </button>
             </div>
           </li>
         ))}
       </ol>
+      <p role="status" className="sr-only">
+        {ansage}
+      </p>
       <Button
         className="mt-5"
         disabled={pending}
@@ -839,7 +861,7 @@ function FillInForm({
 
   return (
     <div>
-      <p className="mb-4 leading-relaxed">
+      <p className="mb-5 text-lg leading-[2.75]">
         {parts.map((part, index) => {
           const match = /\{\{blank:([a-zA-Z0-9_-]+)\}\}/.exec(part);
           if (!match) return <span key={index}>{part}</span>;
@@ -852,7 +874,7 @@ function FillInForm({
               aria-label={blank?.description ?? 'Lücke'}
               value={eigenerEintrag(values, blankId) ?? ''}
               onChange={(e) => setValues((prev) => ({ ...prev, [blankId]: e.target.value }))}
-              className="mx-1 w-32 rounded border-b-2 border-[var(--border-strong)] bg-transparent px-1 font-mono text-inherit focus:border-signal-500 focus:outline-none"
+              className="mx-1 min-h-11 w-44 max-w-full rounded-[var(--radius-sm)] border-[1.5px] border-[var(--border-strong)] bg-[var(--bg-raised)] px-3 font-mono text-base"
             />
           );
         })}

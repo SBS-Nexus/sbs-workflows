@@ -101,6 +101,15 @@ Regeln:
 - Weiße Schrift auf der vollen hellen Farbe, die Farbe als Schrift auf Papier,
   Karte und eigener weicher Fläche: jeweils mindestens 4,5 : 1. Im dunklen
   Schema gilt dasselbe für die aufgehellte Farbe auf Tinte und dunkler Karte.
+- AIPfad hat mehr Module als Farben. Dort trägt deshalb das **Themenfeld** die
+  Farbe, und das einzelne Modul erkennt man an seinem Zeichen
+  (`aipfad/src/domain/design/themenfelder.ts`, seit 22.12.2026). Farbe heißt
+  „hier bist du“, der Fachakzent heißt „hier kannst du etwas tun“; Knöpfe und
+  Balken bleiben deshalb im Fachakzent.
+- Lektionen und Labs in AIPfad haben statt der Tinte eine helle Kopffläche in
+  der weichen Farbe des Themenfelds, mit dunkler Schrift
+  ([Lernerlebnis](LERNERLEBNIS.md), Etappe 1; die anderen Apps folgen in
+  Etappe 3).
 - Die acht Modulfarben sind auch in der Helligkeit gestaffelt (seit 01.12.2026
   acht, weil jeder Pfad acht Module trägt). Farbe allein
   trägt trotzdem nie: Modulnummer und Name stehen immer dabei.
@@ -287,8 +296,9 @@ Monospace ist Fachtypografie für:
 - Tokens
 - strukturierte technische Daten
 
-AIPfad darf in Fachinhalten technisch bleiben; die globale Navigation folgt
-demselben Produktstil wie die übrigen Pfade.
+AIPfad darf in Fachinhalten technisch bleiben; Navigation und seit dem
+22.12.2026 auch alle Überschriften folgen demselben Produktstil wie die
+übrigen Pfade.
 
 **Schrift (Roadmap E3, 19.11.2026).** Hub und alle Fach-Apps setzen **IBM Plex
 Sans** für Oberfläche und Fließtext und **IBM Plex Mono** für Quelltext,
@@ -310,6 +320,9 @@ Gemeinsame Regel:
 - Bewegung erklärt Zustand oder Hierarchie
 - keine dauerhafte dekorative Bewegung
 - keine Gamification durch Wackeln/Bouncing
+- Lernbühne ([Lernerlebnis](LERNERLEBNIS.md)): ein aufgedeckter Schritt blendet
+  einmal ein, das Modulzeichen setzt sich beim Abschluss einmal wie ein Stempel;
+  beides entfällt unter „Bewegung reduzieren“
 - Reduced Motion schaltet nicht essentielle Animation ab
 - Shell (Dachleiste, Kopf, Navigation, Menüs): 120 ms / 200 ms, unter
   „Bewegung reduzieren“ (System oder Konto) 0,01 ms; Fachanimationen behalten

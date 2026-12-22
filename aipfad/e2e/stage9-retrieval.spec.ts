@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { onboardingAbschliessen, registriere } from './helfer';
+import { modulAufklappen, onboardingAbschliessen, registriere } from './helfer';
 
 /**
  * End-to-End-Abdeckung von LP-10A (Stufe 9): Modul finden, eine Lektion samt
@@ -70,6 +70,7 @@ test('Das Modul erscheint in der Bibliothek, ein unbekanntes Lab nicht', async (
   await anmelden(page);
   await page.goto('/lernen');
   await expect(page.getByRole('heading', { name: 'Embeddings & semantische Suche' })).toBeVisible();
+  await modulAufklappen(page, 'Embeddings & semantische Suche');
   for (const titel of [
     'Vektoren und Embeddings',
     'Ähnlichkeit berechnen',
@@ -95,6 +96,7 @@ test('Eine Lektion lässt sich mit Rückmeldung zu den Aufgaben durchlaufen', as
   await page.goto('/lektion/aehnlichkeit-berechnen/1');
   await expect(page.getByRole('heading', { name: 'Ähnlichkeit berechnen' })).toBeVisible();
   await page.getByRole('link', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Alles zeigen' }).click();
   await expect(page.getByText('Kosinus(a, b) = 24 / (5 · 5) = 24 / 25 = 0,96')).toBeVisible();
   await page.getByRole('link', { name: 'Weiter' }).click();
 
@@ -106,7 +108,7 @@ test('Eine Lektion lässt sich mit Rückmeldung zu den Aufgaben durchlaufen', as
     'Kontrollieren, dass das Ergebnis',
     'Den Wert mit den Werten anderer Dokumente',
   ];
-  const zeilen = page.locator('main ol').first().getByRole('listitem');
+  const zeilen = page.getByRole('list', { name: 'Deine Reihenfolge' }).getByRole('listitem');
   await expect(zeilen).toHaveCount(ziel.length);
   for (const [index, text] of ziel.entries()) {
     const aktuell = (await zeilen.allInnerTexts()).findIndex((z) => z.includes(text));

@@ -46,14 +46,14 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
       <AppHeader userName={user.name} />
       <main id="hauptinhalt" className="mx-auto max-w-3xl space-y-10 px-4 py-12 sm:px-6">
         <div>
-          <h1 className="font-mono text-3xl font-bold tracking-tight">Profil</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Profil</h1>
           <p className="mt-3 text-[var(--fg-muted)]">
             {user.name} · {user.email}
           </p>
         </div>
 
         <section aria-labelledby="sitzungen" className="space-y-4">
-          <h2 id="sitzungen" className="font-mono text-xl font-bold tracking-tight">
+          <h2 id="sitzungen" className="text-xl font-bold tracking-tight">
             Angemeldete Geräte
           </h2>
           <Card>
@@ -62,7 +62,7 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
         </section>
 
         <section aria-labelledby="daten" className="space-y-4">
-          <h2 id="daten" className="font-mono text-xl font-bold tracking-tight">
+          <h2 id="daten" className="text-xl font-bold tracking-tight">
             Deine Daten
           </h2>
           <Card className="space-y-4">
@@ -76,7 +76,7 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
         </section>
 
         <section aria-labelledby="loeschen" className="space-y-4">
-          <h2 id="loeschen" className="font-mono text-xl font-bold tracking-tight">
+          <h2 id="loeschen" className="text-xl font-bold tracking-tight">
             Konto löschen
           </h2>
           <Card emphasis="danger" className="space-y-4">

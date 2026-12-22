@@ -7,9 +7,8 @@ import { Button, Callout, ProgressBar, SectionHeading } from '@/components/ui/pr
 
 const AUSGANGSLAGE: OnboardingFormState = { ok: false };
 
-const WAHL =
-  'flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border-strong)] p-3 ' +
-  'has-[:checked]:border-signal-500 has-[:checked]:bg-signal-100 dark:has-[:checked]:bg-signal-900/30';
+/** Dieselben Antwortkarten wie in den Aufgaben (globals.css, „Lernbühne“). */
+const WAHL = 'wahlkarte';
 
 /** Die Einstellungen — jede für sich eine Entscheidung. */
 const EINSTELLUNGEN = [

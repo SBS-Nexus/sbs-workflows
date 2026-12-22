@@ -68,7 +68,7 @@ function PruefStation({
 
   return (
     <section className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] p-4">
-      <h2 className="font-mono text-base font-semibold">{titel}</h2>
+      <h2 className="text-base font-semibold">{titel}</h2>
       <p className="text-sm text-[var(--fg-muted)]">{intro}</p>
       <label htmlFor={id + '-beispiel'} className="block text-sm font-medium">
         Beispiel auswählen
@@ -199,7 +199,7 @@ export function ToolCallingLab({
         onRichtig={(id) => markieren(id, 'aufruf')}
       />
       <section className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border)] p-4">
-        <h2 className="font-mono text-base font-semibold">3. Tool-Ergebnis und Vertrauensgrenze</h2>
+        <h2 className="text-base font-semibold">3. Tool-Ergebnis und Vertrauensgrenze</h2>
         <p className="text-sm text-[var(--fg-muted)]">
           Ein Suchwerkzeug liefert Daten zurück. Selbst wenn diese Daten eine Anweisung enthalten,
           entsteht dadurch keine neue Berechtigung.

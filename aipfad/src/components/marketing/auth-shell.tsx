@@ -28,11 +28,11 @@ export function AuthShell({
     <div className="grid min-h-dvh lg:grid-cols-2">
       <main id="hauptinhalt" className="flex flex-col justify-center px-4 py-12 sm:px-8 lg:px-16">
         <div className="mx-auto w-full max-w-md">
-          <Link href="/" className="font-mono text-lg font-bold tracking-tight">
+          <Link href="/" className="text-lg font-bold tracking-tight">
             aipfad<span className="text-signal-600 dark:text-signal-300">_</span>
           </Link>
 
-          <h1 className="mt-8 font-mono text-2xl font-bold tracking-tight">{title}</h1>
+          <h1 className="mt-8 text-2xl font-bold tracking-tight">{title}</h1>
           <p className="mt-2 text-[var(--fg-muted)]">{intro}</p>
 
           <div className="mt-8">{children}</div>
@@ -46,7 +46,7 @@ export function AuthShell({
         className="gradient-hero los-dunkel hidden p-12 lg:flex lg:flex-col lg:justify-center"
       >
         <div className="max-w-sm">
-          <p className="font-mono text-3xl font-bold leading-[1.1] tracking-tight">
+          <p className="text-3xl font-bold leading-[1.1] tracking-tight">
             Mechanik statt
             <br />
             <span className="los-akzentzeile">Magie.</span>

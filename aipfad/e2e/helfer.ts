@@ -46,3 +46,21 @@ export async function onboardingAbschliessen(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Zum Lernpfad' }).click();
   await expect(page).toHaveURL(/\/pfad$/);
 }
+
+/**
+ * Klappt ein Modul in der Bibliothek auf.
+ *
+ * Die Lektionen stehen dort in einem zugeklappten Bereich: 23 Module auf
+ * einen Blick, die Einzelheiten auf Wunsch.
+ */
+export async function modulAufklappen(page: Page, titel: string): Promise<void> {
+  await page.locator('summary').filter({ hasText: titel }).click();
+}
+
+/** Ordnet einen Eintrag einer Einsortier-Aufgabe zu: ein Tipp je Zeile. */
+export async function zuordnen(page: Page, eintrag: string, kategorie: string): Promise<void> {
+  await page
+    .getByRole('group', { name: eintrag, exact: true })
+    .getByRole('radio', { name: kategorie, exact: true })
+    .check();
+}

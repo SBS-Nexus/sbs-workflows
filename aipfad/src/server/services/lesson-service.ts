@@ -74,6 +74,26 @@ function isUniqueConstraintViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
+/** Aufgaben einer Lektion, die mindestens einmal bestanden wurden (für die Schrittleiste). */
+export async function bestandeneAufgaben(userId: string, lessonId: string): Promise<Set<string>> {
+  const bestanden = await prisma.attempt.findMany({
+    where: { userId, result: 'PASSED', exercise: { lessonId } },
+    select: { exerciseId: true },
+    distinct: ['exerciseId'],
+  });
+  return new Set(bestanden.map((versuch) => versuch.exerciseId));
+}
+
+/** War diese Lektion schon einmal beim Beispiel oder weiter offen? */
+export async function beispielSchonGesehen(userId: string, lessonId: string): Promise<boolean> {
+  const stand = await prisma.lessonProgress.findUnique({
+    where: { userId_lessonId: { userId, lessonId } },
+    select: { state: true, lastSection: true },
+  });
+  if (!stand) return false;
+  return stand.state === 'COMPLETED' || Number.parseInt(stand.lastSection, 10) >= 2;
+}
+
 export interface LessonCompletionCheck {
   completed: boolean;
   totalExercises: number;

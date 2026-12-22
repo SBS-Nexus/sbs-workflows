@@ -130,7 +130,7 @@ test('Ausbaustufe 2: keine serious/critical Verstöße auf den neuen Seiten', as
   await test.step('Einsortier-Aufgabe', async () => {
     await page.goto('/lektion/die-drei-orte/3');
     await expect(
-      page.getByLabel('Kategorie für notizen.txt — neu angelegt, noch kein git add'),
+      page.getByRole('group', { name: 'notizen.txt — neu angelegt, noch kein git add' }),
     ).toBeVisible();
     await expectNoSeriousViolations(page);
   });

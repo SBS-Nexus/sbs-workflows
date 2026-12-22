@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Badge, ButtonLink, EmptyState } from '@/components/ui/primitives';
-import { normalizeForSearch, type ReferenceEntry } from '@/lib/reference-index';
+import { Suchfeld } from '@/components/ui/suchfeld';
+import type { ReferenceEntry } from '@/lib/reference-index';
+import { normalizeForSearch } from '@/lib/suche';
 
 export function ReferenceSearch({ entries }: { entries: ReferenceEntry[] }): React.ReactElement {
   const [query, setQuery] = useState('');
@@ -18,21 +20,14 @@ export function ReferenceSearch({ entries }: { entries: ReferenceEntry[] }): Rea
 
   return (
     <div>
-      <label htmlFor="nachschlagen-suche" className="sr-only">
-        Suchen
-      </label>
-      <input
+      <Suchfeld
         id="nachschlagen-suche"
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="z. B. ls, Token, Kontextfenster …"
-        className="w-full min-h-12 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-raised)] px-4 font-mono text-base placeholder:text-[var(--fg-muted)]"
+        label="Befehl oder Begriff suchen"
+        platzhalter="Zum Beispiel ls, Token oder Kontextfenster"
+        wert={query}
+        onChange={setQuery}
+        meldung={results.length === 1 ? '1 Eintrag' : `${results.length} Einträge`}
       />
-
-      <p aria-live="polite" className="mt-2 text-sm text-[var(--fg-muted)]">
-        {results.length} {results.length === 1 ? 'Treffer' : 'Treffer'}
-      </p>
 
       {results.length === 0 ? (
         <div className="mt-6">
@@ -53,7 +48,7 @@ export function ReferenceSearch({ entries }: { entries: ReferenceEntry[] }): Rea
             <li key={entry.id} className="py-4">
               <Link href={entry.href} className="group flex items-start justify-between gap-4">
                 <span>
-                  <span className="font-mono text-base font-semibold group-hover:text-signal-600 dark:group-hover:text-signal-300">
+                  <span className="text-base font-semibold group-hover:text-signal-600 dark:group-hover:text-signal-300">
                     {entry.title}
                   </span>
                   <span className="mt-1 block text-sm text-[var(--fg-muted)]">{entry.summary}</span>
