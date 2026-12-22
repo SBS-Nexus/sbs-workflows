@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { onboardingAbschliessen } from './helfer';
+import { modulAufklappen, onboardingAbschliessen, zuordnen } from './helfer';
 
 /**
  * End-to-End-Abdeckung der Ausbaustufe 2.
@@ -28,6 +28,7 @@ test('Die Git-Module erscheinen in der Bibliothek', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Git & GitHub — zusammenarbeiten' }),
   ).toBeVisible();
+  await modulAufklappen(page, 'Git — die Grundlagen');
   await expect(page.getByRole('link', { name: 'Die drei Orte einer Datei' })).toBeVisible();
 });
 
@@ -37,19 +38,12 @@ test('Eine Git-Lektion lässt sich mit den neuen Aufgabenformen abschließen', a
   // Schritt 1 und 2 sind Ziel und Beispiel, danach folgen die Aufgaben.
   await page.goto('/lektion/die-drei-orte/3');
 
-  // Einsortier-Aufgabe: je Element eine Auswahlliste, kein Ziehen-und-Ablegen.
-  await page
-    .getByLabel('Kategorie für notizen.txt — neu angelegt, noch kein git add')
-    .selectOption({ label: 'unversioniert' });
-  await page
-    .getByLabel('Kategorie für liesmich.md — im Editor geändert, kein git add')
-    .selectOption({ label: 'geändert' });
-  await page
-    .getByLabel('Kategorie für preise.md — geändert und anschließend git add ausgeführt')
-    .selectOption({ label: 'vorgemerkt' });
-  await page
-    .getByLabel('Kategorie für lizenz.txt — seit dem letzten Commit nicht angefasst')
-    .selectOption({ label: 'unverändert' });
+  // Einsortier-Aufgabe: je Element eine Reihe von Auswahlfeldern, kein
+  // Ziehen-und-Ablegen und keine Aufklappliste.
+  await zuordnen(page, 'notizen.txt — neu angelegt, noch kein git add', 'unversioniert');
+  await zuordnen(page, 'liesmich.md — im Editor geändert, kein git add', 'geändert');
+  await zuordnen(page, 'preise.md — geändert und anschließend git add ausgeführt', 'vorgemerkt');
+  await zuordnen(page, 'lizenz.txt — seit dem letzten Commit nicht angefasst', 'unverändert');
 
   await page.getByRole('button', { name: 'Antwort abgeben' }).click();
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();

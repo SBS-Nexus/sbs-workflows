@@ -1,41 +1,51 @@
 import type { Metadata } from 'next';
-import { SiteHeader } from '@/components/marketing/site-header';
-import { Badge } from '@/components/ui/primitives';
+import { SeitenKopf } from '@/components/app/seiten-kopf';
+import { GlossarListe, type GlossarEintrag } from '@/components/glossar/glossar-liste';
+import { SeitenTitel } from '@/components/ui/primitives';
 import { concepts } from '@/content/concepts';
+import { course } from '@/content/course';
 
 export const metadata: Metadata = {
   title: 'Glossar',
-  description: 'Alle AI-Begriffe dieser Ausbaustufe, alphabetisch.',
+  description: 'Alle AI-Begriffe dieser Ausbaustufe, alphabetisch und durchsuchbar.',
   alternates: { canonical: '/glossar' },
 };
 
+/** Die erste Lektion im Kurs, die den Begriff als Hauptbegriff einführt. */
+function lektionZu(slug: string): GlossarEintrag['lektion'] {
+  const lektion = course.modules
+    .flatMap((modul) => modul.lessons)
+    .find((l) => l.primaryConceptSlugs.includes(slug));
+  return lektion ? { slug: lektion.slug, title: lektion.title } : null;
+}
+
+function anfangsbuchstabe(name: string): string {
+  const erster = name.normalize('NFD').charAt(0).toUpperCase();
+  return /[A-Z]/.test(erster) ? erster : '#';
+}
+
 export default function GlossarPage(): React.ReactElement {
-  const sorted = [...concepts].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const eintraege: GlossarEintrag[] = [...concepts]
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .map((concept) => ({
+      slug: concept.slug,
+      name: concept.name,
+      beschreibung: concept.description,
+      buchstabe: anfangsbuchstabe(concept.name),
+      lektion: lektionZu(concept.slug),
+    }));
 
   return (
     <>
-      <SiteHeader />
-      <main id="hauptinhalt" className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-signal-600 dark:text-signal-300">
-          Glossar
-        </p>
-        <h1 className="mt-2 font-mono text-3xl font-bold tracking-tight">Begriffe von A bis Z</h1>
-        <p className="mt-3 max-w-2xl text-[var(--fg-muted)]">
-          {sorted.length} Begriffe aus dieser Ausbaustufe. Der vollständige AIPfad-Lehrplan bringt
-          deutlich mehr — sieh dir <code className="font-mono text-sm">docs/LEHRPLAN.md</code> an.
-        </p>
-
-        <dl className="mt-8 divide-y divide-[var(--border)] border-y border-[var(--border)]">
-          {sorted.map((concept) => (
-            <div key={concept.slug} id={concept.slug} className="scroll-mt-20 py-5">
-              <dt className="flex flex-wrap items-center gap-2 font-mono text-base font-semibold">
-                {concept.name}
-                <Badge tone="neutral">Stufe {concept.difficulty}</Badge>
-              </dt>
-              <dd className="mt-1.5 text-sm text-[var(--fg-muted)]">{concept.description}</dd>
-            </div>
-          ))}
-        </dl>
+      <SeitenKopf />
+      <main id="hauptinhalt" className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
+        <SeitenTitel
+          etikett="Glossar"
+          beschreibung={`${eintraege.length} Begriffe, kurz erklärt. Jeder führt zu der Lektion, in der du ihn übst.`}
+        >
+          Begriffe von A bis Z
+        </SeitenTitel>
+        <GlossarListe eintraege={eintraege} />
       </main>
     </>
   );

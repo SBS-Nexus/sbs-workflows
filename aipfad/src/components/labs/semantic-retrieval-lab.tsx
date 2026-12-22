@@ -133,7 +133,7 @@ export function SemanticRetrievalLab({
 
       {/* 1. Anfrage ---------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-anfrage`}>
-        <h2 id={`${idPrefix}-anfrage`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-anfrage`} className="mb-3 text-base font-semibold">
           1. Suchanfrage wählen
         </h2>
         <fieldset className="space-y-2">
@@ -162,7 +162,7 @@ export function SemanticRetrievalLab({
 
       {/* 2. Suchbestand ------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-bestand`}>
-        <h2 id={`${idPrefix}-bestand`} className="mb-1 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-bestand`} className="mb-1 text-base font-semibold">
           2. Suchbestand
         </h2>
         <p className="mb-3 text-sm text-[var(--fg-muted)]">
@@ -199,7 +199,7 @@ export function SemanticRetrievalLab({
 
       {/* 3. Vektoren ---------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-vektoren`}>
-        <h2 id={`${idPrefix}-vektoren`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-vektoren`} className="mb-3 text-base font-semibold">
           3. Zugeordnete Vektoren
         </h2>
         <ScrollBereich beschriftung="Vektortabelle">
@@ -235,7 +235,7 @@ export function SemanticRetrievalLab({
 
       {/* 4. Top-k ------------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-k`}>
-        <h2 id={`${idPrefix}-k`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-k`} className="mb-3 text-base font-semibold">
           4. Wie viele Treffer? (Top-k)
         </h2>
         <div className="flex flex-wrap items-center gap-4">
@@ -272,7 +272,7 @@ export function SemanticRetrievalLab({
 
       {/* 5. Rangliste --------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-rangliste`}>
-        <h2 id={`${idPrefix}-rangliste`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-rangliste`} className="mb-3 text-base font-semibold">
           5. Rangliste nach Kosinusähnlichkeit
         </h2>
         <p role="status" aria-live="polite" className="sr-only">
@@ -369,7 +369,7 @@ export function SemanticRetrievalLab({
 
       {/* 6. Treffer ----------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-treffer`}>
-        <h2 id={`${idPrefix}-treffer`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-treffer`} className="mb-3 text-base font-semibold">
           6. Treffer mit Quelltext
         </h2>
         {ueber.length === 0 ? (
@@ -423,7 +423,7 @@ export function SemanticRetrievalLab({
 
       {/* 7. Rechenweg --------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-rechnung`}>
-        <h2 id={`${idPrefix}-rechnung`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-rechnung`} className="mb-3 text-base font-semibold">
           7. Rechenweg nachvollziehen
         </h2>
         <label htmlFor={`${idPrefix}-rechnung-dok`} className="mb-1 block text-sm">
@@ -453,7 +453,7 @@ export function SemanticRetrievalLab({
 
       {/* 8. Entscheidungen ---------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-entscheidungen`}>
-        <h2 id={`${idPrefix}-entscheidungen`} className="mb-1 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-entscheidungen`} className="mb-1 text-base font-semibold">
           8. Deine Entscheidungen
         </h2>
         <p className="mb-4 text-sm text-[var(--fg-muted)]">

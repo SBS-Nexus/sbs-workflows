@@ -302,15 +302,33 @@ export function antwortFehler(
  * ganzen Kurs, ohne Einstufung die neutrale.
  */
 export function pfadBegruendung(band: PlacementBand | null, ziel?: Lernziel): string {
-  const grundregel =
-    ziel === undefined
-      ? 'Dieser Pfad enthält alle Lektionen dieser Ausbaustufe in der vorgesehenen Reihenfolge. ' +
-        'Es wird nie eine Lektion übersprungen — spätere Inhalte bauen darauf auf.'
-      : `Dieser Pfad ist auf dein Ziel „${LERNZIEL_BEZEICHNUNG[ziel]}“ zugeschnitten. ${zuschnittText(ziel)} ` +
-        'Innerhalb des Pfads wird nie eine Lektion übersprungen — spätere Inhalte bauen darauf auf.' +
-        (istGanzerKurs(ziel) ? '' : ' Alle weiteren Module bleiben offen.');
-  if (band === null) return grundregel;
-  return `${grundregel} ${MESSAGES[band]}`;
+  if (ziel === undefined) {
+    const grundregel =
+      'Dieser Pfad enthält alle Lektionen dieser Ausbaustufe in der vorgesehenen Reihenfolge. ' +
+      'Es wird nie eine Lektion übersprungen — spätere Inhalte bauen darauf auf.';
+    return band === null ? grundregel : `${grundregel} ${MESSAGES[band]}`;
+  }
+  const { kurz, mehr } = pfadErklaerung(band, ziel);
+  return `${kurz} ${mehr}`;
+}
+
+/**
+ * Dieselbe Begründung in zwei Teilen: ein Satz für den Kopf der Pfadseite,
+ * der Rest zum Aufklappen. So bleibt der Satz oben kurz, ohne dass zwei
+ * Fassungen desselben Textes auseinanderlaufen.
+ */
+export function pfadErklaerung(
+  band: PlacementBand | null,
+  ziel: Lernziel,
+): { kurz: string; mehr: string } {
+  const mehr =
+    `${zuschnittText(ziel)} ` +
+    'Innerhalb des Pfads wird nie eine Lektion übersprungen — spätere Inhalte bauen darauf auf.' +
+    (istGanzerKurs(ziel) ? '' : ' Alle weiteren Module bleiben offen.');
+  return {
+    kurz: `Dieser Pfad ist auf dein Ziel „${LERNZIEL_BEZEICHNUNG[ziel]}“ zugeschnitten.`,
+    mehr: band === null ? mehr : `${mehr} ${MESSAGES[band]}`,
+  };
 }
 
 // ---------------------------------------------------------------------------

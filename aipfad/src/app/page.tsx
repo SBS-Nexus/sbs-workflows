@@ -1,9 +1,11 @@
 import { ButtonLink } from '@/components/ui/primitives';
+import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { ContextGraph } from '@/components/context-graph';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { TokenizerStrip } from '@/components/marketing/tokenizer-strip';
 import { concepts } from '@/content/concepts';
 import { course } from '@/content/course';
+import { feldStil, kurzTitel, nachThemenfeld } from '@/domain/design/themenfelder';
 import type { Metadata } from 'next';
 
 /**
@@ -24,12 +26,19 @@ export const metadata: Metadata = {
  * Die Module stehen im Kurs, nicht hier: Eine zweite, von Hand gepflegte Liste
  * nannte bis 16.12.2026 noch vier Stufen, als längst zehn Module live waren.
  */
-const MODULES = course.modules.map((modul, i) => ({
-  code: `MODUL ${i + 1}`,
-  title: modul.title,
-  description: modul.summary,
-  minutes: modul.lessons.reduce((summe, lektion) => summe + lektion.estimatedMinutes, 0),
+const MODULE = course.modules.map((modul) => ({
+  slug: modul.slug,
+  titel: kurzTitel(modul.title),
+  minuten: modul.lessons.reduce((summe, lektion) => summe + lektion.estimatedMinutes, 0),
 }));
+const THEMEN = nachThemenfeld(MODULE, (modul) => modul.slug);
+const LEKTIONEN = course.modules.reduce((summe, modul) => summe + modul.lessons.length, 0);
+
+/** Umfang eines Themenfelds, auf halbe Stunden gerundet: „etwa 2,5 Stunden“. */
+function dauer(minuten: number): string {
+  const stunden = Math.max(1, Math.round(minuten / 30)) / 2;
+  return `etwa ${stunden.toLocaleString('de-DE')} ${stunden === 1 ? 'Stunde' : 'Stunden'}`;
+}
 
 /*
  * Ausschnitt der Wissenslandkarte für die Startseite: die LLM- und
@@ -63,7 +72,7 @@ export default function LandingPage(): React.ReactElement {
             <p className="mb-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-signal-300">
               Interaktive AI-Kompetenz · Deutsch
             </p>
-            <h1 className="max-w-3xl font-mono text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl">
+            <h1 className="max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl">
               Wie AI wirklich funktioniert —
               <br />
               <span className="los-akzentzeile">nicht, wie sie beworben wird.</span>
@@ -90,32 +99,41 @@ export default function LandingPage(): React.ReactElement {
         </section>
 
         {/* --------------------------------------------------------------- */}
-        {/* Was du lernst: Datenblatt-Liste statt Kachel-Raster.             */}
+        {/* Was du lernst: Themenfelder mit ihren Modulen, keine lange Liste. */}
         {/* --------------------------------------------------------------- */}
         <section className="border-t border-[var(--border)] bg-[var(--bg-raised)]">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 className="font-mono text-sm font-semibold uppercase tracking-[0.14em] text-[var(--fg-muted)]">
-              Was du lernst
-            </h2>
-            <dl className="mt-6 divide-y divide-[var(--border)] border-y border-[var(--border)]">
-              {MODULES.map((mod) => (
-                <div
-                  key={mod.code}
-                  className="grid grid-cols-1 gap-2 py-5 sm:grid-cols-[7rem_1fr_6rem] sm:items-baseline sm:gap-6"
+            <h2 className="text-3xl font-bold tracking-tight">Was du lernst</h2>
+            <p className="mt-2 max-w-2xl text-lg text-[var(--fg-muted)]">
+              {MODULE.length} Module mit {LEKTIONEN} kurzen Lektionen, geordnet nach Themen.
+            </p>
+            <ul className="mt-8 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+              {THEMEN.map(({ feld, eintraege }) => (
+                <li
+                  key={feld?.id ?? 'weitere'}
+                  style={feld ? feldStil(feld) : undefined}
+                  className="grid gap-x-8 gap-y-4 py-6 md:grid-cols-[17rem_1fr]"
                 >
-                  <dt className="font-mono text-xs font-semibold text-signal-600 dark:text-signal-300">
-                    {mod.code}
-                  </dt>
-                  <dd>
-                    <p className="font-mono text-base font-semibold tracking-tight">{mod.title}</p>
-                    <p className="mt-1 text-sm text-[var(--fg-muted)]">{mod.description}</p>
-                  </dd>
-                  <dd className="font-mono text-xs text-[var(--fg-muted)] sm:text-right">
-                    ~{mod.minutes} Min.
-                  </dd>
-                </div>
+                  <div>
+                    <h3 className="text-xl font-bold tracking-tight text-[var(--akzent)]">
+                      {feld?.titel ?? 'Weitere Themen'}
+                    </h3>
+                    <p className="mt-1 text-sm text-[var(--fg-muted)]">{feld?.text}</p>
+                    <p className="mt-1 text-sm text-[var(--fg-muted)]">
+                      {dauer(eintraege.reduce((summe, modul) => summe + modul.minuten, 0))}
+                    </p>
+                  </div>
+                  <ul className="grid content-start gap-x-6 gap-y-3 sm:grid-cols-2">
+                    {eintraege.map((modul) => (
+                      <li key={modul.slug} className="flex items-center gap-3">
+                        <ModulZeichen modul={modul.slug} groesse="sm" />
+                        <span className="font-medium">{modul.titel}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
               ))}
-            </dl>
+            </ul>
             <p className="mt-6 max-w-2xl text-sm text-[var(--fg-muted)]">
               Dein Lernziel bestimmt, welche dieser Module dein geführter Pfad enthält. Alle übrigen
               bleiben für dich offen.
@@ -127,9 +145,7 @@ export default function LandingPage(): React.ReactElement {
         {/* Signatur: Wissenslandkarte, echte Konzeptbeziehungen.            */}
         {/* --------------------------------------------------------------- */}
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 className="font-mono text-sm font-semibold uppercase tracking-[0.14em] text-[var(--fg-muted)]">
-            Die Wissenslandkarte
-          </h2>
+          <h2 className="text-3xl font-bold tracking-tight">Die Wissenslandkarte</h2>
           <p className="mt-3 max-w-2xl text-[var(--fg-muted)]">
             Jedes Konzept baut sichtbar auf anderen auf. Kein Diagramm zur Zierde — jeder Knoten ist
             eine echte Seite, jede Linie eine echte Voraussetzung.

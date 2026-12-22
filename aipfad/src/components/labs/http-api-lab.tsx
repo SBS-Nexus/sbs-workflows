@@ -99,7 +99,7 @@ function Werkbank({
       aria-labelledby={`${id}-titel`}
       className="space-y-4 rounded-[var(--radius-md)] border border-[var(--border)] p-4"
     >
-      <h2 id={`${id}-titel`} className="font-mono text-base font-semibold">
+      <h2 id={`${id}-titel`} className="text-base font-semibold">
         {aufgabe.titel}
       </h2>
       <p className="text-sm">{aufgabe.auftrag}</p>

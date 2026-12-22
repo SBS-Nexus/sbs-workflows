@@ -21,8 +21,47 @@ import type { LearningPathModel } from '@/generated/prisma/models';
 
 export type NextStep =
   | { kind: 'review'; reviewCount: number }
-  | { kind: 'lesson'; lessonSlug: string; lessonTitle: string; step: number }
+  | {
+      kind: 'lesson';
+      lessonSlug: string;
+      lessonTitle: string;
+      step: number;
+      /** Schritte insgesamt: Idee, Beispiel, Aufgaben, Rückblick. */
+      stepCount: number;
+      estimatedMinutes: number;
+      objective: string | null;
+      module: { slug: string; title: string };
+    }
   | { kind: 'all-done' };
+
+/** Was die Startkarte über eine Lektion wissen muss. */
+const fuerStartkarte = {
+  module: { select: { slug: true, title: true } },
+  _count: { select: { exercises: { where: veroeffentlichteAufgabe } } },
+} as const;
+
+function alsNaechsterSchritt(
+  lesson: {
+    slug: string;
+    title: string;
+    estimatedMinutes: number;
+    learningObjectives: string[];
+    module: { slug: string; title: string };
+    _count: { exercises: number };
+  },
+  step: number,
+): NextStep {
+  return {
+    kind: 'lesson',
+    lessonSlug: lesson.slug,
+    lessonTitle: lesson.title,
+    step,
+    stepCount: lesson._count.exercises + 3,
+    estimatedMinutes: lesson.estimatedMinutes,
+    objective: lesson.learningObjectives[0] ?? null,
+    module: lesson.module,
+  };
+}
 
 export async function getNextStep(userId: string): Promise<NextStep> {
   // Nur Wiederholungen zu weiterhin veröffentlichten Aufgaben zählen. Wird
@@ -45,7 +84,7 @@ export async function getNextStep(userId: string): Promise<NextStep> {
   // 404-Seite (Codex-Review auf PR #29).
   const inProgress = await prisma.lessonProgress.findFirst({
     where: { userId, state: 'IN_PROGRESS', lesson: { is: veroeffentlichteLektion } },
-    include: { lesson: true },
+    include: { lesson: { include: fuerStartkarte } },
     orderBy: { updatedAt: 'desc' },
   });
   if (inProgress) {
@@ -53,15 +92,10 @@ export async function getNextStep(userId: string): Promise<NextStep> {
     // weitergeht, wo sie verlassen wurde (Codex-Review auf PR #29). Steht
     // nichts Verwertbares darin, beginnt sie regulär bei Schritt 1.
     const gespeicherterSchritt = Number.parseInt(inProgress.lastSection, 10);
-    return {
-      kind: 'lesson',
-      lessonSlug: inProgress.lesson.slug,
-      lessonTitle: inProgress.lesson.title,
-      step:
-        Number.isInteger(gespeicherterSchritt) && gespeicherterSchritt > 0
-          ? gespeicherterSchritt
-          : 1,
-    };
+    return alsNaechsterSchritt(
+      inProgress.lesson,
+      Number.isInteger(gespeicherterSchritt) && gespeicherterSchritt > 0 ? gespeicherterSchritt : 1,
+    );
   }
 
   const completed = await prisma.lessonProgress.findMany({
@@ -77,12 +111,66 @@ export async function getNextStep(userId: string): Promise<NextStep> {
       id: { notIn: completedIds },
     },
     orderBy: [{ module: { order: 'asc' } }, { order: 'asc' }],
+    include: fuerStartkarte,
   });
-  if (nextLesson) {
-    return { kind: 'lesson', lessonSlug: nextLesson.slug, lessonTitle: nextLesson.title, step: 1 };
-  }
+  if (nextLesson) return alsNaechsterSchritt(nextLesson, 1);
 
   return { kind: 'all-done' };
+}
+
+/** Wie viele Lektionen eines Moduls die Person abgeschlossen hat. */
+export async function modulStand(
+  userId: string,
+  moduleId: string,
+): Promise<{ fertig: number; gesamt: number }> {
+  const lektionen = { AND: [veroeffentlichteLektion, { moduleId }] };
+  const [gesamt, fertig] = await Promise.all([
+    prisma.lesson.count({ where: lektionen }),
+    prisma.lessonProgress.count({
+      where: { userId, state: 'COMPLETED', lesson: { is: lektionen } },
+    }),
+  ]);
+  return { fertig, gesamt };
+}
+
+/**
+ * Die Lektion, die am Ende einer Lektion als nächste angeboten wird: die
+ * nächste noch offene in Kursreihenfolge, zuerst im selben Modul, dann in den
+ * folgenden Modulen des eigenen Pfads. Anders als `getNextStep()` geht sie
+ * bewusst vom gerade beendeten Ort aus — eine fällige Wiederholung oder eine
+ * woanders begonnene Lektion würde den Faden hier zerreißen.
+ */
+export async function naechsteLektion(
+  userId: string,
+  nach: { order: number; module: { slug: string; order: number } },
+): Promise<{
+  slug: string;
+  title: string;
+  estimatedMinutes: number;
+  module: { slug: string; title: string };
+} | null> {
+  const { slugs } = await pfadModuleFuer(userId);
+  return prisma.lesson.findFirst({
+    where: {
+      AND: [
+        veroeffentlichteLektion,
+        { progress: { none: { userId, state: 'COMPLETED' } } },
+        {
+          OR: [
+            { order: { gt: nach.order }, module: { is: { slug: nach.module.slug } } },
+            { module: { is: { slug: { in: slugs }, order: { gt: nach.module.order } } } },
+          ],
+        },
+      ],
+    },
+    orderBy: [{ module: { order: 'asc' } }, { order: 'asc' }],
+    select: {
+      slug: true,
+      title: true,
+      estimatedMinutes: true,
+      module: { select: { slug: true, title: true } },
+    },
+  });
 }
 
 /**

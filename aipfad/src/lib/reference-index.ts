@@ -17,11 +17,6 @@ export interface ReferenceEntry {
   href: string;
 }
 
-/** Entfernt Diakritika für eine tolerante Suche (z. B. "ausfuhren" → "ausführen" findet). */
-export function normalizeForSearch(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
-
 export function buildReferenceIndex(): ReferenceEntry[] {
   const commandEntries: ReferenceEntry[] = SETUP_SECTIONS.flatMap((section) =>
     section.commands.map((command) => ({

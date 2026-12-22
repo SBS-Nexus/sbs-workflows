@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { MODUL_VON_LAB } from '@/domain/design/themenfelder';
 import { getCurrentUser } from '@/server/auth/session';
+import { veroeffentlichtesModul } from '@/server/content/publication';
+import { prisma } from '@/server/db/prisma';
 import { getLabBySlug, LabNotFoundError } from '@/server/services/lab-service';
 import { getPublicExercise, getRevealedHints } from '@/server/services/exercise-service';
 import { AppHeader } from '@/components/app/app-header';
-import { SectionHeading, Callout } from '@/components/ui/primitives';
+import { BuehnenKopf } from '@/components/ui/buehnen-kopf';
+import { Callout } from '@/components/ui/primitives';
 import { LabRunner } from '@/components/labs/lab-runner';
 import { ExerciseRunner } from '@/components/exercise/exercise-runner';
 import { recordLabCompletionAction } from '@/server/actions/lab-actions';
@@ -43,23 +47,38 @@ export default async function LabPage({ params }: LabPageProps): Promise<React.R
     throw error;
   }
 
+  const modulSlug = MODUL_VON_LAB[lab.slug];
+  const modul = modulSlug
+    ? await prisma.courseModule.findFirst({
+        where: { slug: modulSlug, ...veroeffentlichtesModul },
+        select: { slug: true, title: true },
+      })
+    : null;
+
   return (
     <>
       <AppHeader userName={user.name} />
-      <main id="hauptinhalt" className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-        <SectionHeading eyebrow="Lab" description={lab.summary}>
-          {lab.title}
-        </SectionHeading>
+      <main id="hauptinhalt">
+        <BuehnenKopf modul={modul ?? { slug: '', title: 'Labs' }} titel={lab.title}>
+          <p className="mt-4 text-lg leading-relaxed">{lab.summary}</p>
+          <p className="mt-2 text-sm">Lab · etwa {lab.estimatedMinutes} Minuten</p>
+        </BuehnenKopf>
 
-        <Callout tone="info" title="Anleitung" className="mb-6">
-          {lab.instructions}
-        </Callout>
+        <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+          <Callout tone="info" title="Anleitung" className="mb-6">
+            {lab.instructions}
+          </Callout>
 
-        {lab.kind === 'PROMPT_REPAIR' ? (
-          <PromptRepairLabBody labSlug={lab.slug} config={lab.config} userId={user.id} />
-        ) : (
-          <LabRunner slug={lab.slug} kind={lab.kind} config={clientConfig(lab.kind, lab.config)} />
-        )}
+          {lab.kind === 'PROMPT_REPAIR' ? (
+            <PromptRepairLabBody labSlug={lab.slug} config={lab.config} userId={user.id} />
+          ) : (
+            <LabRunner
+              slug={lab.slug}
+              kind={lab.kind}
+              config={clientConfig(lab.kind, lab.config)}
+            />
+          )}
+        </div>
       </main>
     </>
   );
