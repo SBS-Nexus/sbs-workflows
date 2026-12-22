@@ -67,6 +67,13 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
+      # Wie im Hub: Audit nur der Abhängigkeiten zur Laufzeit, gegen die
+      # eingecheckte Sperrdatei und ohne automatische Fixes. Ein Befund ab
+      # „hoch“ lässt den Lauf scheitern. Einmal je App genügt, deshalb nur
+      # in diesem Job.
+      - name: Security-Audit (Produktionsabhängigkeiten)
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Testdatenbank anlegen
         run: |
           PGPASSWORD=sqlpfad psql -h localhost -U sqlpfad -d sqlpfad \

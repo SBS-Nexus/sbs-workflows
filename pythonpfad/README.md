@@ -629,9 +629,19 @@ gekürzt erhalten – ohne sie wäre das Protokoll für die Fehlersuche wertlos.
 ### Prüfkette
 
 `.github/workflows/pythonpfad-ci.yml` läuft bei jeder Änderung unterhalb von
-`pythonpfad/`: PostgreSQL als Dienst, Migrationen, Seeding, dann Typecheck,
-Lint, Formatprüfung, Vitest, Prüfung aller Musterlösungen, Prüfung der
-Ausführungsaufzeichnung, Produktionsbuild und Playwright.
+`pythonpfad/`: Security-Audit, PostgreSQL als Dienst, Migrationen, Seeding,
+dann Typecheck, Lint, Formatprüfung, Vitest, Prüfung aller Musterlösungen,
+Prüfung der Ausführungsaufzeichnung, Produktionsbuild und Playwright.
+
+**Abhängigkeiten:** Die CI prüft nach `npm ci` die Abhängigkeiten zur Laufzeit
+mit `npm audit --omit=dev --audit-level=high`. Ein Befund ab „hoch“ lässt sie
+scheitern. Abhilfe zuerst mit `npm update <paket>` innerhalb der erlaubten
+Bereiche, mit `--before=<Datum vor 14 Tagen>`: Neue Fassungen müssen auch
+transitiv mindestens zwei Wochen alt sein. Erst wenn das nicht reicht, folgt
+eine Festlegung per `overrides`, mit einem Hinweis an dieser Stelle. Die
+bestehenden Festlegungen beschreiben
+[`docs/E4-2-BAUPLAN.md`](../docs/E4-2-BAUPLAN.md) (`oauth4webapi`) und
+[`lernpfade/README.md`](../lernpfade/README.md) (`effect`, `mysql2`).
 
 ---
 
