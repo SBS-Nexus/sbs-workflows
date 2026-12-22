@@ -73,6 +73,16 @@ npm run verify              # typecheck + lint + unit + build
 
 Details und aktueller Stand: [`docs/TESTING.md`](docs/TESTING.md).
 
+**Abhängigkeiten:** Die CI prüft nach `npm ci` die Abhängigkeiten zur Laufzeit
+mit `npm audit --omit=dev --audit-level=high`. Ein Befund ab „hoch“ lässt sie
+scheitern. Abhilfe zuerst mit `npm update <paket>` innerhalb der erlaubten
+Bereiche, mit `--before=<Datum vor 14 Tagen>`: Neue Fassungen müssen auch
+transitiv mindestens zwei Wochen alt sein. Erst wenn das nicht reicht, folgt
+eine Festlegung per `overrides`, mit einem Hinweis an dieser Stelle. Die
+bestehenden Festlegungen beschreiben
+[`docs/E4-2-BAUPLAN.md`](../docs/E4-2-BAUPLAN.md) (`oauth4webapi`) und
+[`lernpfade/README.md`](../lernpfade/README.md) (`effect`, `mysql2`).
+
 ## Was diese Ausbaustufe bewusst nicht enthält
 
 ML/DL-Grundlagen, AI-Coding, Organisationen/Kohorten, Live-AI-Gateway,
