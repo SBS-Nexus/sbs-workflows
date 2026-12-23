@@ -83,7 +83,7 @@ export const ragModule: ModuleDraft = {
           fix: 'Kritische Stellen gezielt prüfen, statt sich auf eine Einstellung zu verlassen.',
         },
       ],
-      estimatedMinutes: 12,
+      estimatedMinutes: 14,
       primaryConceptSlugs: ['chunk-overlap-und-trennstellen', 'chunk-metadaten'],
       supportingConceptSlugs: ['chunking'],
       prerequisiteConceptSlugs: ['chunking'],
@@ -136,69 +136,6 @@ export const ragModule: ModuleDraft = {
           ],
           difficulty: 2,
           scaffoldLevel: 2,
-          conceptSlugs: ['chunk-overlap-und-trennstellen'],
-        },
-        {
-          slug: 'rag-chunks-zaehlen',
-          type: 'FILL_IN',
-          title: 'Chunks zählen',
-          prompt:
-            'Ein Dokument hat 5 Sätze. Es wird in Chunks zu je 2 Sätzen geteilt. Der letzte Chunk endet am letzten Satz; ein Chunk, der nichts Neues abdeckt, entsteht nicht.',
-          payload: {
-            kind: 'fillIn',
-            template:
-              'Mit Overlap 1 beträgt die Schrittweite {{blank:schritt}} Satz, und es entstehen {{blank:mit}} Chunks. Ohne Overlap entstehen {{blank:ohne}} Chunks.',
-            blanks: [
-              {
-                id: 'schritt',
-                accepted: ['1', 'einen', 'ein'],
-                description: 'Schrittweite mit Overlap 1',
-                wrongHint: 'Schrittweite = Sätze je Chunk − Overlap = 2 − 1.',
-              },
-              {
-                id: 'mit',
-                accepted: ['4', 'vier'],
-                description: 'Anzahl der Chunks mit Overlap',
-                wrongHint:
-                  'Chunks beginnen bei Satz 1, 2, 3 und 4; der Chunk ab Satz 4 umfasst die Sätze 4–5 und endet am letzten Satz.',
-              },
-              {
-                id: 'ohne',
-                accepted: ['3', 'drei'],
-                description: 'Anzahl der Chunks ohne Overlap',
-                wrongHint: 'Ohne Overlap: Sätze 1–2, 3–4 und Satz 5 allein.',
-              },
-            ],
-          },
-          hints: [
-            {
-              level: 1,
-              kind: 'impulse',
-              text: 'Schreib die Satznummern 1 bis 5 auf und markiere jedes Fenster.',
-            },
-            {
-              level: 2,
-              kind: 'concept',
-              text: 'Schrittweite = Sätze je Chunk − Overlap. Jedes Fenster beginnt eine Schrittweite nach dem vorigen.',
-            },
-            {
-              level: 3,
-              kind: 'structure',
-              text: 'Mit Overlap: Fenster ab Satz 1, 2, 3, … — hör auf, sobald ein Fenster den letzten Satz erreicht.',
-            },
-            {
-              level: 4,
-              kind: 'partial',
-              text: 'Die Schrittweite ist 1. Das Fenster ab Satz 4 umfasst 4–5 und ist das letzte.',
-            },
-            {
-              level: 5,
-              kind: 'explanation',
-              text: 'Mit Overlap: 1–2, 2–3, 3–4, 4–5 = 4 Chunks. Ohne Overlap: 1–2, 3–4, 5 = 3 Chunks.',
-            },
-          ],
-          difficulty: 3,
-          scaffoldLevel: 4,
           conceptSlugs: ['chunk-overlap-und-trennstellen'],
         },
         {
@@ -277,6 +214,124 @@ export const ragModule: ModuleDraft = {
           scaffoldLevel: 3,
           conceptSlugs: ['chunk-metadaten'],
         },
+        {
+          slug: 'rag-chunks-zaehlen',
+          type: 'FILL_IN',
+          title: 'Chunks zählen',
+          prompt:
+            'Ein Dokument hat 5 Sätze. Es wird in Chunks zu je 2 Sätzen geteilt. Der letzte Chunk endet am letzten Satz; ein Chunk, der nichts Neues abdeckt, entsteht nicht.',
+          payload: {
+            kind: 'fillIn',
+            template:
+              'Mit Overlap 1 beträgt die Schrittweite {{blank:schritt}} Satz, und es entstehen {{blank:mit}} Chunks. Ohne Overlap entstehen {{blank:ohne}} Chunks.',
+            blanks: [
+              {
+                id: 'schritt',
+                accepted: ['1', 'einen', 'ein'],
+                description: 'Schrittweite mit Overlap 1',
+                wrongHint: 'Schrittweite = Sätze je Chunk − Overlap = 2 − 1.',
+              },
+              {
+                id: 'mit',
+                accepted: ['4', 'vier'],
+                description: 'Anzahl der Chunks mit Overlap',
+                wrongHint:
+                  'Chunks beginnen bei Satz 1, 2, 3 und 4; der Chunk ab Satz 4 umfasst die Sätze 4–5 und endet am letzten Satz.',
+              },
+              {
+                id: 'ohne',
+                accepted: ['3', 'drei'],
+                description: 'Anzahl der Chunks ohne Overlap',
+                wrongHint: 'Ohne Overlap: Sätze 1–2, 3–4 und Satz 5 allein.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Schreib die Satznummern 1 bis 5 auf und markiere jedes Fenster.',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Schrittweite = Sätze je Chunk − Overlap. Jedes Fenster beginnt eine Schrittweite nach dem vorigen.',
+            },
+            {
+              level: 3,
+              kind: 'structure',
+              text: 'Mit Overlap: Fenster ab Satz 1, 2, 3, … — hör auf, sobald ein Fenster den letzten Satz erreicht.',
+            },
+            {
+              level: 4,
+              kind: 'partial',
+              text: 'Die Schrittweite ist 1. Das Fenster ab Satz 4 umfasst 4–5 und ist das letzte.',
+            },
+            {
+              level: 5,
+              kind: 'explanation',
+              text: 'Mit Overlap: 1–2, 2–3, 3–4, 4–5 = 4 Chunks. Ohne Overlap: 1–2, 3–4, 5 = 3 Chunks.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 4,
+          conceptSlugs: ['chunk-overlap-und-trennstellen'],
+        },
+        {
+          slug: 'rag-ausnahme-zerschnitten',
+          type: 'TRANSFER',
+          title: 'Die Ausnahme geht verloren',
+          prompt: 'Wie teilst du die Anleitung besser auf?',
+          transferContext: 'Chunk-Größe und Overlap, jetzt an einer Bedienungsanleitung.',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Eine Anleitung sagt: „Das Gerät darf draußen stehen. Bei Frost gilt das nicht. Dann muss es ins Haus.“ Jeder Satz ist ein eigener Chunk. Auf die Frage nach dem Winter kommt nur der erste Satz.',
+            options: [
+              {
+                id: 'kapitel',
+                text: 'Das ganze Kapitel als einen einzigen, großen Chunk speichern.',
+                quality: 'acceptable',
+                feedback:
+                  'Der Zusammenhang bleibt erhalten. Der Chunk trifft Fragen aber ungenauer und füllt das Kontextbudget.',
+              },
+              {
+                id: 'kleiner',
+                text: 'Noch kleiner teilen, damit jeder Chunk nur eine einzige Aussage enthält.',
+                quality: 'problematic',
+                feedback:
+                  '„Bei Frost gilt das nicht“ steht dann erst recht allein. Niemand weiß, was nicht gilt.',
+              },
+              {
+                id: 'overlap',
+                text: 'Drei Sätze je Chunk mit einem Satz Overlap, danach erneut testen.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Regel, Ausnahme und Folge stehen zusammen. Ob es wirklich hilft, zeigt die Probe.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welche Sätze müssen zusammenbleiben, damit die Ausnahme verständlich ist?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Größere Chunks halten Zusammenhang. Zu große kosten Platz und treffen ungenauer.',
+            },
+            {
+              level: 3,
+              kind: 'structure',
+              text: 'Zähl, wie viele Sätze zur Ausnahme gehören. Such dann den kleinsten Chunk, der sie alle fasst.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['chunk-overlap-und-trennstellen'],
+        },
       ],
     },
 
@@ -341,7 +396,7 @@ export const ragModule: ModuleDraft = {
           fix: 'Erst prüfen, welche Belege im Kontext liegen, dann, was die Antwort daraus macht.',
         },
       ],
-      estimatedMinutes: 12,
+      estimatedMinutes: 14,
       primaryConceptSlugs: ['rag-pipeline', 'quellenidentifikation'],
       supportingConceptSlugs: ['top-k-retrieval', 'semantische-suche'],
       prerequisiteConceptSlugs: ['top-k-retrieval', 'chunk-metadaten'],
@@ -501,6 +556,60 @@ export const ragModule: ModuleDraft = {
           scaffoldLevel: 4,
           conceptSlugs: ['quellenidentifikation', 'chunk-metadaten'],
         },
+        {
+          slug: 'rag-regel-und-ausnahme',
+          type: 'TRANSFER',
+          title: 'Regel und Ausnahme finden',
+          prompt:
+            'Frage: „Wie viele Tage Homeoffice sind erlaubt, und gilt das auch in der Probezeit?“\n\n1. Technik im Homeoffice\n2. Zwei Tage pro Woche sind erlaubt\n3. Der Arbeitsplatz zu Hause\n4. Unfälle zu Hause melden\n5. In der Probezeit nur nach Absprache',
+          transferContext: 'Eine Rangliste lesen, jetzt mit einer Frage, die zwei Belege braucht.',
+          payload: {
+            kind: 'fillIn',
+            template:
+              'Für die Regel allein genügt k = {{blank:regel}}. Für Regel und Ausnahme zusammen braucht es mindestens k = {{blank:beide}}. Dann liegen auch {{blank:ohne}} Chunks im Kontext, die nichts zur Antwort beitragen.',
+            blanks: [
+              {
+                id: 'regel',
+                accepted: ['2', 'zwei'],
+                description: 'Kleinstes k für die Regel',
+                wrongHint: 'Auf welchem Platz steht die erlaubte Zahl der Tage?',
+              },
+              {
+                id: 'beide',
+                accepted: ['5', 'fünf'],
+                description: 'Kleinstes k für Regel und Ausnahme',
+                wrongHint:
+                  'Auch der Chunk zur Probezeit muss dabei sein. Auf welchem Platz steht er?',
+              },
+              {
+                id: 'ohne',
+                accepted: ['3', 'drei'],
+                description: 'Chunks ohne Beitrag zur Antwort',
+                wrongHint: 'Zieh von allen Chunks im Kontext die zwei ab, die du brauchst.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welche zwei Plätze beantworten die beiden Teile der Frage?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'k zählt von oben. Alles bis zum letzten benötigten Platz kommt mit.',
+            },
+            {
+              level: 3,
+              kind: 'structure',
+              text: 'Lies zuerst den Platz der Regel ab, dann den der Ausnahme. Zieh am Ende die zwei passenden Chunks ab.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['rag-pipeline'],
+        },
       ],
     },
 
@@ -566,73 +675,11 @@ export const ragModule: ModuleDraft = {
           fix: '„Nicht genügend Informationen“ ausgeben und sagen, wo man weiterfragen kann.',
         },
       ],
-      estimatedMinutes: 14,
+      estimatedMinutes: 16,
       primaryConceptSlugs: ['kontextbudget', 'belegte-antwort'],
       supportingConceptSlugs: ['quellenidentifikation', 'context-window'],
       prerequisiteConceptSlugs: ['quellenidentifikation', 'context-window'],
       exercises: [
-        {
-          slug: 'rag-budget-rechnen',
-          type: 'FILL_IN',
-          title: 'Das Kontextbudget füllen',
-          prompt:
-            'Das Budget beträgt 40 Einheiten. Die Top-3-Chunks haben in Rangfolge 20, 18 und 15 Einheiten. Chunks werden in Rangfolge übernommen, solange sie passen.',
-          payload: {
-            kind: 'fillIn',
-            template:
-              'Platz 1 und 2 belegen zusammen {{blank:belegt}} Einheiten. Mit Platz 3 wären es {{blank:mit3}} Einheiten — zu viel. Frei bleiben {{blank:frei}} Einheiten.',
-            blanks: [
-              {
-                id: 'belegt',
-                accepted: ['38'],
-                description: 'Einheiten von Platz 1 und 2',
-                wrongHint: '20 + 18.',
-              },
-              {
-                id: 'mit3',
-                accepted: ['53'],
-                description: 'Einheiten mit Platz 3',
-                wrongHint: 'Zähle die 15 Einheiten von Platz 3 dazu.',
-              },
-              {
-                id: 'frei',
-                accepted: ['2'],
-                description: 'freie Einheiten',
-                wrongHint: 'Budget minus belegte Einheiten: 40 − 38.',
-              },
-            ],
-          },
-          hints: [
-            {
-              level: 1,
-              kind: 'impulse',
-              text: 'Pack in Rangfolge ein und prüf vor jedem Chunk, ob er noch passt.',
-            },
-            {
-              level: 2,
-              kind: 'concept',
-              text: 'Ein Chunk passt, wenn bisher belegt + seine Einheiten ≤ Budget.',
-            },
-            {
-              level: 3,
-              kind: 'structure',
-              text: 'Rechne 20 + 18, dann 20 + 18 + 15, dann 40 − das, was übernommen wurde.',
-            },
-            {
-              level: 4,
-              kind: 'partial',
-              text: 'Platz 1 und 2 belegen 38 Einheiten. Passt Platz 3 noch?',
-            },
-            {
-              level: 5,
-              kind: 'explanation',
-              text: '20 + 18 = 38 passt; 38 + 15 = 53 > 40, Platz 3 fällt heraus; frei bleiben 40 − 38 = 2.',
-            },
-          ],
-          difficulty: 2,
-          scaffoldLevel: 4,
-          conceptSlugs: ['kontextbudget'],
-        },
         {
           slug: 'rag-belegt-klassifikation',
           type: 'CLASSIFICATION',
@@ -700,6 +747,122 @@ export const ragModule: ModuleDraft = {
           difficulty: 3,
           scaffoldLevel: 3,
           conceptSlugs: ['belegte-antwort', 'quellenidentifikation'],
+        },
+        {
+          slug: 'rag-budget-rechnen',
+          type: 'FILL_IN',
+          title: 'Das Kontextbudget füllen',
+          prompt:
+            'Das Budget beträgt 40 Einheiten. Die Top-3-Chunks haben in Rangfolge 20, 18 und 15 Einheiten. Chunks werden in Rangfolge übernommen, solange sie passen.',
+          payload: {
+            kind: 'fillIn',
+            template:
+              'Platz 1 und 2 belegen zusammen {{blank:belegt}} Einheiten. Mit Platz 3 wären es {{blank:mit3}} Einheiten — zu viel. Frei bleiben {{blank:frei}} Einheiten.',
+            blanks: [
+              {
+                id: 'belegt',
+                accepted: ['38'],
+                description: 'Einheiten von Platz 1 und 2',
+                wrongHint: '20 + 18.',
+              },
+              {
+                id: 'mit3',
+                accepted: ['53'],
+                description: 'Einheiten mit Platz 3',
+                wrongHint: 'Zähle die 15 Einheiten von Platz 3 dazu.',
+              },
+              {
+                id: 'frei',
+                accepted: ['2'],
+                description: 'freie Einheiten',
+                wrongHint: 'Budget minus belegte Einheiten: 40 − 38.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Pack in Rangfolge ein und prüf vor jedem Chunk, ob er noch passt.',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Ein Chunk passt, wenn bisher belegt + seine Einheiten ≤ Budget.',
+            },
+            {
+              level: 3,
+              kind: 'structure',
+              text: 'Rechne 20 + 18, dann 20 + 18 + 15, dann 40 − das, was übernommen wurde.',
+            },
+            {
+              level: 4,
+              kind: 'partial',
+              text: 'Platz 1 und 2 belegen 38 Einheiten. Passt Platz 3 noch?',
+            },
+            {
+              level: 5,
+              kind: 'explanation',
+              text: '20 + 18 = 38 passt; 38 + 15 = 53 > 40, Platz 3 fällt heraus; frei bleiben 40 − 38 = 2.',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 4,
+          conceptSlugs: ['kontextbudget'],
+        },
+        {
+          slug: 'rag-nachruecken',
+          type: 'MULTIPLE_CHOICE',
+          title: 'Wer darf nachrücken?',
+          prompt:
+            'Das Kontextbudget beträgt 50 Einheiten. Chunks werden der Reihe nach eingepackt. Was nicht passt, bleibt draußen, und ein kleinerer dahinter darf nachrücken. Welche liegen am Ende im Kontext? Mehrfachauswahl.',
+          payload: {
+            kind: 'multipleChoice',
+            options: [
+              {
+                id: 'p1',
+                text: 'Platz 1 mit 25 Einheiten',
+                feedback:
+                  'Richtig. Der erste Chunk passt immer, solange er kleiner als das Budget ist.',
+              },
+              {
+                id: 'p2',
+                text: 'Platz 2 mit 20 Einheiten',
+                feedback: 'Richtig. 25 und 20 ergeben 45. Es bleiben 5 frei.',
+              },
+              {
+                id: 'p3',
+                text: 'Platz 3 mit 12 Einheiten',
+                feedback: '45 und 12 ergeben 57. Das ist mehr als 50, der Chunk bleibt draußen.',
+              },
+              {
+                id: 'p4',
+                text: 'Platz 4 mit 4 Einheiten',
+                feedback: 'Richtig. 45 und 4 ergeben 49. Der kleine Chunk darf nachrücken.',
+              },
+            ],
+            correctOptionIds: ['p1', 'p2', 'p4'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Wie viel Platz ist nach den ersten beiden Chunks noch frei?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Ein zu großer Chunk beendet das Einpacken nicht. Ein kleinerer dahinter darf noch hinein.',
+            },
+            {
+              level: 3,
+              kind: 'structure',
+              text: 'Führe eine Liste: Platz, Größe, bisherige Summe. Überspring, was über 50 käme.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 4,
+          conceptSlugs: ['kontextbudget'],
         },
         {
           slug: 'rag-nicht-genuegend-transfer',

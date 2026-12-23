@@ -18,6 +18,7 @@ import { listLabTitles } from '@/server/services/lab-service';
 import { AppHeader } from '@/components/app/app-header';
 import { ExerciseRunner } from '@/components/exercise/exercise-runner';
 import { BeispielSchritte } from '@/components/lektion/beispiel-schritte';
+import { KleinesModell } from '@/components/lektion/modelle/kleines-modell';
 import { lektionsSchritte, SchrittLeiste } from '@/components/lektion/schritt-leiste';
 import { BuehnenKopf } from '@/components/ui/buehnen-kopf';
 import { Icon } from '@/components/ui/icon';
@@ -25,6 +26,7 @@ import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { ButtonLink, Callout, CardLink } from '@/components/ui/primitives';
 import { workedExampleSchema } from '@/domain/content/schema';
 import { labsVonModul, modulStil } from '@/domain/design/themenfelder';
+import { modellVonLektion } from '@/domain/lektion/modelle';
 
 const commonMistakeSchema = z.object({ mistake: z.string(), why: z.string(), fix: z.string() });
 const commonMistakesSchema = z.array(commonMistakeSchema);
@@ -140,6 +142,7 @@ export default async function LessonStepPage({
 
 /** Erst die Frage aus dem Alltag, dann das Bild dazu, dann was man mitnimmt. */
 function IdeeSchritt({ lesson }: { lesson: LessonWithRelations }): React.ReactElement {
+  const modell = modellVonLektion(lesson.slug);
   return (
     <div className="space-y-8">
       <section aria-labelledby="alltag">
@@ -159,6 +162,8 @@ function IdeeSchritt({ lesson }: { lesson: LessonWithRelations }): React.ReactEl
         </h2>
         <p className="mt-2 leading-relaxed">{lesson.mentalModel}</p>
       </section>
+
+      {modell ? <KleinesModell name={modell} /> : null}
 
       <section aria-labelledby="danach">
         <h2 id="danach" className={ABSCHNITT}>
@@ -302,12 +307,23 @@ async function RueckblickSchritt({
           </p>
         </section>
       ) : (
-        <Callout tone="info" title="Noch nicht ganz">
-          <p>
-            {completion.passedExercises} von {completion.totalExercises} Aufgaben bestanden. Eine
-            Lektion gilt erst als abgeschlossen, wenn jede Aufgabe mindestens einmal bestanden wurde
-            — Durchklicken allein genügt nicht.
-          </p>
+        <Callout
+          tone="info"
+          title={completion.frueherAbgeschlossen ? 'Hier gibt es Neues' : 'Noch nicht ganz'}
+        >
+          {completion.frueherAbgeschlossen ? (
+            <p>
+              Du hast diese Lektion schon abgeschlossen, und das bleibt so. Inzwischen sind Aufgaben
+              dazugekommen: {completion.passedExercises} von {completion.totalExercises} hast du
+              bestanden.
+            </p>
+          ) : (
+            <p>
+              {completion.passedExercises} von {completion.totalExercises} Aufgaben bestanden. Eine
+              Lektion gilt erst als abgeschlossen, wenn jede Aufgabe mindestens einmal bestanden
+              wurde — Durchklicken allein genügt nicht.
+            </p>
+          )}
           <ul className="mt-3 flex flex-wrap gap-2">
             {offeneAufgaben.map((aufgabe) => (
               <li key={aufgabe.href}>
@@ -367,7 +383,9 @@ async function RueckblickSchritt({
             {naechste ? (
               <CardLink
                 href={`/lektion/${naechste.slug}/1`}
-                emphasis={completion.completed ? 'accent' : 'none'}
+                emphasis={
+                  completion.completed || completion.frueherAbgeschlossen ? 'accent' : 'none'
+                }
               >
                 <span className="flex items-center gap-4">
                   <ModulZeichen modul={naechste.module.slug} zustand="begonnen" />

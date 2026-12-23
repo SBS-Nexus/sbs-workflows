@@ -64,7 +64,7 @@ describe('LP-11B.1: Tool-Calling-Lab (echte Testdatenbank)', () => {
     expect(modul.status).toBe('PUBLISHED');
     expect(modul.order).toBe(kiApis.order + 1);
     expect(modul.lessons).toHaveLength(3);
-    expect(modul.lessons.flatMap((l) => l.exercises)).toHaveLength(9);
+    expect(modul.lessons.flatMap((l) => l.exercises)).toHaveLength(12);
 
     const lab = await getLabBySlug(LAB);
     const quelle = labDrafts.find((l) => l.slug === LAB);

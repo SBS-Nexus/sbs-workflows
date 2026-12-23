@@ -76,7 +76,7 @@ export const kiVerantwortungModule: ModuleDraft = {
           fix: 'Für Arbeitsaufgaben nur die Werkzeuge nutzen, die deine Organisation freigegeben hat, und bei Unklarheit nachfragen.',
         },
       ],
-      estimatedMinutes: 9,
+      estimatedMinutes: 11,
       primaryConceptSlugs: ['vertrauliche-eingaben'],
       supportingConceptSlugs: [],
       prerequisiteConceptSlugs: ['prompt-ziel-und-kontext'],
@@ -240,6 +240,60 @@ export const kiVerantwortungModule: ModuleDraft = {
           scaffoldLevel: 5,
           conceptSlugs: ['vertrauliche-eingaben'],
         },
+        {
+          slug: 'prompt-ohne-personenbezug-reparieren',
+          type: 'PROMPT_REPAIR',
+          title: 'Eine Antwort ohne Namen',
+          prompt:
+            'Euer Werkzeug ist nicht für personenbezogene Daten freigegeben. Verbessere den Prompt.',
+          payload: {
+            kind: 'promptRepair',
+            flawedPrompt:
+              'Schreibe eine Antwort an Jonas Berg, Kundennummer 77120, Lindenweg 4. Seine Waschmaschine ist nach sechs Wochen ausgefallen.',
+            flaws: [
+              'Name, Kundennummer und Anschrift bestimmen eine Person.',
+              'Das Ziel der Antwort fehlt.',
+            ],
+            options: [
+              {
+                id: 'kuerzel',
+                text: 'Schreibe eine Antwort an J. B., Kundennummer 77120. Seine Waschmaschine ist nach sechs Wochen ausgefallen. Biete einen Reparaturtermin an.',
+                quality: 'problematic',
+                feedback:
+                  'Das Kürzel hilft nicht. Über die Kundennummer lässt sich die Person weiter bestimmen.',
+              },
+              {
+                id: 'allgemein',
+                text: 'Schreibe eine freundliche Antwort auf eine Beschwerde.',
+                quality: 'acceptable',
+                feedback:
+                  'Hier steht nichts Vertrauliches mehr. Ohne Anlass und Ziel wird die Antwort aber beliebig.',
+              },
+              {
+                id: 'bereinigt',
+                text: 'Schreibe eine freundliche Antwort an einen Kunden, dessen Waschmaschine nach sechs Wochen ausgefallen ist. Biete einen Reparaturtermin an.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Der Anlass bleibt, jede Angabe zur Person ist weg. Name und Nummer setzt du später selbst ein.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welche Angaben braucht das Werkzeug wirklich, um den Text zu schreiben?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Kürzel und Nummern bestimmen eine Person weiterhin. Der Anlass allein tut das nicht.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['vertrauliche-eingaben'],
+        },
       ],
     },
     {
@@ -292,7 +346,7 @@ export const kiVerantwortungModule: ModuleDraft = {
           fix: 'Nur weitergeben, was du selbst verstanden und im nötigen Umfang geprüft hast.',
         },
       ],
-      estimatedMinutes: 8,
+      estimatedMinutes: 10,
       primaryConceptSlugs: ['menschliche-verantwortung'],
       supportingConceptSlugs: [],
       prerequisiteConceptSlugs: ['halluzination'],
@@ -431,6 +485,52 @@ export const kiVerantwortungModule: ModuleDraft = {
           scaffoldLevel: 5,
           conceptSlugs: ['menschliche-verantwortung'],
         },
+        {
+          slug: 'verantwortung-falscher-rabatt',
+          type: 'TRANSFER',
+          title: 'Der Fehler ist schon beim Kunden',
+          prompt: 'Wie reagierst du?',
+          transferContext: 'Die Verantwortung für ein Ergebnis, jetzt nachdem es verschickt ist.',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Du hast ein Angebot mit KI-Hilfe geschrieben und verschickt. Der Rabatt ist falsch: 25 statt 15 Prozent. Der Kunde freut sich und möchte bestellen.',
+            options: [
+              {
+                id: 'ki-schuld',
+                text: 'Dem Kunden schreiben, dass die KI den Fehler gemacht hat und das Angebot deshalb nicht zählt.',
+                quality: 'problematic',
+                feedback:
+                  'Verschickt hast du es. Der Hinweis auf die KI erklärt nichts und kostet Vertrauen.',
+              },
+              {
+                id: 'einstehen',
+                text: 'Den Fehler als eigenen benennen, mit der Leitung klären, was nun gilt, und Rabatte künftig vor dem Versand prüfen.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Du stehst für das Ergebnis ein, und der nächste Fehler wird vorher bemerkt.',
+              },
+              {
+                id: 'nur-korrigieren',
+                text: 'Ein neues Angebot mit 15 Prozent schicken und nichts weiter dazu sagen.',
+                quality: 'acceptable',
+                feedback:
+                  'Die Zahl stimmt jetzt. Der Kunde bleibt aber mit Fragen zurück, und dein Ablauf ist unverändert.',
+              },
+            ],
+          },
+          hints: [
+            { level: 1, kind: 'impulse', text: 'Wer hat das Angebot verschickt?' },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Was du weitergibst, machst du dir zu eigen. Dazu gehört auch, aus dem Fehler etwas zu ändern.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['menschliche-verantwortung'],
+        },
       ],
     },
     {
@@ -485,7 +585,7 @@ export const kiVerantwortungModule: ModuleDraft = {
           fix: 'Werkzeuge, die Stimmung, Mimik oder Stimme von Beschäftigten auswerten, vor jedem Einsatz rechtlich prüfen lassen.',
         },
       ],
-      estimatedMinutes: 12,
+      estimatedMinutes: 14,
       primaryConceptSlugs: ['ki-verordnung-risikostufen'],
       supportingConceptSlugs: ['menschliche-verantwortung'],
       prerequisiteConceptSlugs: ['ki-faehigkeiten-und-grenzen'],
@@ -603,6 +703,53 @@ export const kiVerantwortungModule: ModuleDraft = {
           conceptSlugs: ['ki-verordnung-risikostufen'],
         },
         {
+          slug: 'offenlegung-was-gilt',
+          type: 'MULTIPLE_CHOICE',
+          title: 'Was musst du offenlegen?',
+          prompt:
+            'Deine Organisation veröffentlicht oder nutzt diese Inhalte. Wo muss sie nach Art. 50 Abs. 4 offenlegen, dass der Inhalt künstlich erzeugt ist? Mehrfachauswahl.',
+          payload: {
+            kind: 'multipleChoice',
+            options: [
+              {
+                id: 'video',
+                text: 'Ein täuschend echtes, KI-erzeugtes Video, in dem eine bekannte Sportlerin euer Produkt lobt',
+                feedback:
+                  'Richtig. Es zeigt eine reale Person täuschend echt. Ob ihr sie überhaupt so zeigen dürft, ist eine weitere Frage.',
+              },
+              {
+                id: 'notiz',
+                text: 'Eine interne Notiz, die ein KI-Werkzeug sprachlich geglättet hat',
+                feedback:
+                  'Die Vorschrift zielt auf täuschend echte Inhalte und auf bestimmte veröffentlichte Texte. Eine interne Notiz ist beides nicht.',
+              },
+              {
+                id: 'foto',
+                text: 'Ein echtes Foto vom Sommerfest, bei dem ihr nur die Helligkeit angehoben habt',
+                feedback:
+                  'Das Foto zeigt weiter, was wirklich war. Täuschend echt erzeugt ist daran nichts.',
+              },
+              {
+                id: 'ton',
+                text: 'Eine KI-erzeugte Tonaufnahme, in der eure Geschäftsführerin etwas sagt, das sie nie gesagt hat',
+                feedback:
+                  'Richtig. Auch eine Stimme kann täuschend echt sein. Die Pflicht gilt nicht nur für Bilder.',
+              },
+            ],
+            correctOptionIds: ['video', 'ton'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Wo könnte jemand glauben, eine reale Person habe das wirklich gesagt oder getan?',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 4,
+          conceptSlugs: ['ki-verordnung-risikostufen'],
+        },
+        {
           slug: 'stimmung-der-beschaeftigten',
           type: 'SCENARIO_DECISION',
           title: 'Ein Angebot zur Stimmungsanalyse',
@@ -698,7 +845,7 @@ export const kiVerantwortungModule: ModuleDraft = {
           fix: 'Maßnahmen planen, umsetzen und festhalten, wie im Beispiel der Lektion.',
         },
       ],
-      estimatedMinutes: 10,
+      estimatedMinutes: 12,
       primaryConceptSlugs: ['ki-kompetenz'],
       supportingConceptSlugs: ['vertrauliche-eingaben', 'ki-verordnung-risikostufen'],
       prerequisiteConceptSlugs: ['ki-verordnung-risikostufen'],
@@ -754,6 +901,82 @@ export const kiVerantwortungModule: ModuleDraft = {
           conceptSlugs: ['ki-kompetenz'],
         },
         {
+          slug: 'kompetenz-massnahmen-ordnen',
+          type: 'ORDERING',
+          title: 'Erst wissen, dann schulen',
+          prompt: 'In welcher Reihenfolge gehst du vor?',
+          payload: {
+            kind: 'ordering',
+            instruction: 'Jeder Schritt braucht das Ergebnis des vorigen.',
+            items: [
+              {
+                id: 'freigabe',
+                text: 'Für diese Werkzeuge festlegen, was erlaubt ist und welche Daten hineindürfen',
+              },
+              {
+                id: 'festhalten',
+                text: 'Festhalten, wer was gelernt hat, und bei Änderungen auffrischen',
+              },
+              { id: 'bestand', text: 'Erfassen, welche KI-Werkzeuge wer wofür nutzt' },
+              {
+                id: 'schulung',
+                text: 'Jedes Team passend zu seinen Aufgaben und den Freigaben schulen',
+              },
+            ],
+            correctOrder: ['bestand', 'freigabe', 'schulung', 'festhalten'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Was musst du wissen, bevor du über Freigaben entscheiden kannst?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['ki-kompetenz'],
+        },
+        {
+          slug: 'art4-heute',
+          type: 'SINGLE_CHOICE',
+          title: 'Was Art. 4 heute verlangt',
+          prompt:
+            'Was verlangt Art. 4 der KI-Verordnung in der seit dem 27. Juli 2026 geltenden Fassung?',
+          payload: {
+            kind: 'singleChoice',
+            options: [
+              {
+                id: 'zertifikat',
+                text: 'Wer KI beruflich nutzt, muss ein Zertifikat über ein bestimmtes Kompetenzniveau vorweisen.',
+                feedback: 'Ein bestimmtes Niveau oder ein Zertifikat schreibt Art. 4 nicht vor.',
+              },
+              {
+                id: 'massnahmen',
+                text: 'Anbieter und Betreiber ergreifen Maßnahmen, um die KI-Kompetenz ihres Personals zu fördern, passend zu Vorwissen und Einsatzkontext.',
+                feedback:
+                  'Richtig. So steht es in Art. 4 Abs. 1 in der Fassung der Verordnung (EU) 2026/1744.',
+              },
+              {
+                id: 'gestrichen',
+                text: 'Nichts mehr, Art. 4 wurde gestrichen.',
+                feedback:
+                  'Art. 4 wurde neu gefasst, nicht gestrichen. Die Pflicht, Maßnahmen zu ergreifen, besteht weiter.',
+              },
+            ],
+            correctOptionId: 'massnahmen',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Wurde die Pflicht abgeschafft oder nur anders gefasst?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 4,
+          conceptSlugs: ['ki-kompetenz'],
+        },
+        {
           slug: 'rundmail-genuegt',
           type: 'SCENARIO_DECISION',
           title: 'Genügt die Rundmail?',
@@ -796,46 +1019,6 @@ export const kiVerantwortungModule: ModuleDraft = {
           ],
           difficulty: 3,
           scaffoldLevel: 5,
-          conceptSlugs: ['ki-kompetenz'],
-        },
-        {
-          slug: 'art4-heute',
-          type: 'SINGLE_CHOICE',
-          title: 'Was Art. 4 heute verlangt',
-          prompt:
-            'Was verlangt Art. 4 der KI-Verordnung in der seit dem 27. Juli 2026 geltenden Fassung?',
-          payload: {
-            kind: 'singleChoice',
-            options: [
-              {
-                id: 'zertifikat',
-                text: 'Wer KI beruflich nutzt, muss ein Zertifikat über ein bestimmtes Kompetenzniveau vorweisen.',
-                feedback: 'Ein bestimmtes Niveau oder ein Zertifikat schreibt Art. 4 nicht vor.',
-              },
-              {
-                id: 'massnahmen',
-                text: 'Anbieter und Betreiber ergreifen Maßnahmen, um die KI-Kompetenz ihres Personals zu fördern, passend zu Vorwissen und Einsatzkontext.',
-                feedback:
-                  'Richtig. So steht es in Art. 4 Abs. 1 in der Fassung der Verordnung (EU) 2026/1744.',
-              },
-              {
-                id: 'gestrichen',
-                text: 'Nichts mehr, Art. 4 wurde gestrichen.',
-                feedback:
-                  'Art. 4 wurde neu gefasst, nicht gestrichen. Die Pflicht, Maßnahmen zu ergreifen, besteht weiter.',
-              },
-            ],
-            correctOptionId: 'massnahmen',
-          },
-          hints: [
-            {
-              level: 1,
-              kind: 'impulse',
-              text: 'Wurde die Pflicht abgeschafft oder nur anders gefasst?',
-            },
-          ],
-          difficulty: 2,
-          scaffoldLevel: 4,
           conceptSlugs: ['ki-kompetenz'],
         },
       ],

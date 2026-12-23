@@ -1,6 +1,13 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { modulAufklappen, onboardingAbschliessen, registriere, zuordnen } from './helfer';
+import {
+  aufgabeLoesen,
+  modulAufklappen,
+  onboardingAbschliessen,
+  registriere,
+  zuordnen,
+} from './helfer';
+import { MODELL_VON_LEKTION } from '../src/domain/lektion/modelle';
 
 /**
  * Lernbühne (docs/LERNERLEBNIS.md, Stufe 1): Orientierung, Schrittleiste,
@@ -81,7 +88,7 @@ test('Der Lernpfad bleibt kurz, am Rechner wie am Telefon', async () => {
 test('Die Schrittleiste zeigt den Ort, das Beispiel deckt sich Schritt für Schritt auf', async () => {
   await page.goto(`${LEKTION}/1`);
   const leiste = page.getByRole('navigation', { name: 'Schritte dieser Lektion' });
-  await expect(leiste.getByRole('listitem')).toHaveCount(5);
+  await expect(leiste.getByRole('listitem')).toHaveCount(7);
   await expect(leiste.locator('[aria-current="step"]')).toHaveText('Idee');
   await expect(page.getByRole('link', { name: 'Git — die Grundlagen' })).toHaveAttribute(
     'href',
@@ -127,17 +134,17 @@ test('Zuordnen braucht einen Tipp je Zeile, die Rückmeldung nennt Begriffe beim
 });
 
 test('Der Rückblick führt zur offenen Aufgabe und danach zur nächsten Lektion', async () => {
-  await page.goto(`${LEKTION}/5`);
-  await expect(page.getByText('1 von 2 Aufgaben bestanden.')).toBeVisible();
+  await page.goto(`${LEKTION}/7`);
+  await expect(page.getByText('1 von 4 Aufgaben bestanden.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Aufgabe 1 öffnen' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Aufgabe 2 öffnen' }).click();
   await expect(page).toHaveURL(new RegExp(`${LEKTION}/4$`));
 
-  await page
-    .getByText('Nur preise.md, und zwar in der Fassung von vor der letzten Bearbeitung.')
-    .click();
-  await page.getByRole('button', { name: 'Antwort abgeben' }).click();
-  await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
+  await aufgabeLoesen(page, 'drei-orte-drei-von-fuenf');
+  await page.getByRole('link', { name: 'Weiter' }).click();
+  await aufgabeLoesen(page, 'drei-orte-interpretation');
+  await page.getByRole('link', { name: 'Weiter' }).click();
+  await aufgabeLoesen(page, 'drei-orte-geheimnis-vorgemerkt');
   await page.getByRole('link', { name: 'Weiter' }).click();
 
   await expect(page.getByRole('heading', { name: 'Lektion abgeschlossen' })).toBeVisible();
@@ -149,6 +156,70 @@ test('Der Rückblick führt zur offenen Aufgabe und danach zur nächsten Lektion
   await page.goto('/fortschritt');
   await expect(page.locator('.modul-zeichen[data-zustand="begonnen"]')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Arbeitsverzeichnis' })).toBeVisible();
+});
+
+test('Kleine Modelle antworten auf Regler und Knöpfe, auch mit der Tastatur', async () => {
+  const modell = page.locator('[data-modell]');
+  const urteil = modell.getByRole('status');
+
+  // Drei Orte: Nach dem Vormerken weiterzuarbeiten ändert den Commit nicht.
+  await page.goto(`${LEKTION}/1`);
+  await modell.getByRole('button', { name: 'Datei ändern' }).click();
+  await modell.getByRole('button', { name: 'git add' }).click();
+  await modell.getByRole('button', { name: 'Datei ändern' }).click();
+  await expect(urteil).toContainText('Ein Commit nimmt nur Fassung 2 mit.');
+  await modell.getByRole('button', { name: 'git commit' }).click();
+  await expect(urteil).toContainText('Fassung 3 liegt nur im Arbeitsverzeichnis.');
+
+  // Zwei Pfeile: Die Länge ändert nichts, der Winkel schon.
+  await page.goto('/lektion/aehnlichkeit-berechnen/1');
+  await expect(urteil).toContainText('Kosinusähnlichkeit 0,77.');
+  await modell.getByRole('slider', { name: 'Länge von b' }).press('End');
+  await expect(modell.getByRole('slider', { name: 'Länge von b' })).toHaveValue('3');
+  await expect(urteil).toContainText('Kosinusähnlichkeit 0,77.');
+  await modell.getByRole('slider', { name: 'Winkel zwischen a und b' }).press('End');
+  await expect(urteil).toContainText('Kosinusähnlichkeit −1,00.');
+
+  // Merge: Ein Commit auf main macht aus dem Fast-Forward einen Merge-Commit.
+  await page.goto('/lektion/merge-verstehen/1');
+  await expect(urteil).toContainText('Fast-Forward');
+  await modell.getByRole('slider', { name: 'Neue Commits auf main' }).press('ArrowRight');
+  await expect(urteil).toContainText('Merge-Commit');
+
+  // Chunks: Der Overlap hält Regel und Ausnahme zusammen.
+  await page.goto('/lektion/von-dokumenten-zu-chunks/1');
+  await expect(urteil).toContainText('sind getrennt');
+  await modell.getByRole('slider', { name: 'Overlap' }).press('ArrowRight');
+  await expect(urteil).toContainText('In Chunk 2 stehen Regel und Ausnahme zusammen.');
+
+  await page.goto('/lektion/retrieval-beurteilen/1');
+  await modell.getByRole('slider', { name: 'Anzahl der Treffer' }).press('End');
+  await expect(urteil).toContainText('alles Passende');
+
+  await page.goto('/lektion/training-inferenz-und-kontext/1');
+  await modell.getByRole('slider', { name: 'Länge des Gesprächs' }).press('End');
+  await expect(urteil).toContainText('Die Nachrichten 1 bis 4 sind heruntergefallen.');
+
+  await page.goto('/lektion/branches-verstehen/1');
+  await modell.getByRole('button', { name: 'Zu feature wechseln' }).click();
+  await modell.getByRole('button', { name: 'Auf feature committen' }).click();
+  await expect(urteil).toContainText('feature ist auf c03 gewandert. main blieb, wo es war.');
+  expect(fehler).toEqual([]);
+});
+
+test('Kleine Modelle passen auf jedes Telefon und haben daumengroße Regler', async () => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const slug of Object.keys(MODELL_VON_LEKTION)) {
+    await page.goto(`/lektion/${slug}/1`);
+    const modell = page.locator('[data-modell]');
+    await expect(modell).toBeVisible();
+    const breite = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(breite, slug).toBeLessThanOrEqual(320);
+    for (const bedienung of await modell.locator('button, input').all()) {
+      expect((await bedienung.boundingBox())!.height, slug).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
 });
 
 test('Bibliothek und Glossar lassen sich durchsuchen', async () => {
@@ -188,7 +259,8 @@ test('Keine ernsten Verstöße gegen WCAG 2.2 AA, hell und dunkel', async () => 
     '/glossar',
     '/nachschlagen',
     '/setup',
-    ...[1, 2, 3, 5].map((schritt) => `${LEKTION}/${schritt}`),
+    ...[1, 2, 3, 7].map((schritt) => `${LEKTION}/${schritt}`),
+    ...Object.keys(MODELL_VON_LEKTION).map((slug) => `/lektion/${slug}/1`),
     '/',
   ];
   for (const schema of ['light', 'dark'] as const) {

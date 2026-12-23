@@ -138,7 +138,7 @@ describe('Abfragen der Lernbühne', () => {
       lessonSlug: 'die-drei-orte',
       lessonTitle: orte.title,
       step: 3,
-      stepCount: 5,
+      stepCount: 7,
       estimatedMinutes: orte.estimatedMinutes,
       objective: orte.learningObjectives[0],
       module: { slug: 'git-grundlagen', title: orte.module.title },
