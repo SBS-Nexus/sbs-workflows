@@ -20,7 +20,7 @@ import { completeOnboarding, freshAccount, register } from './helpers';
  */
 test('zeigt beim ersten Laden einen gemessenen Fortschritt', async ({ page }) => {
   /*
-   * Im Browser selbst abtasten, nicht über die Fernsteuerung.
+   * Im Browser selbst mitschreiben, nicht über die Fernsteuerung.
    *
    * Die Verbindung zu drosseln wäre hier übrigens wirkungslos: Das ließe sich
    * nur für das Dokument einstellen, der Download läuft aber im Worker und
@@ -30,18 +30,21 @@ test('zeigt beim ersten Laden einen gemessenen Fortschritt', async ({ page }) =>
     const werte: number[] = [];
     (window as unknown as { __fortschritt: number[] }).__fortschritt = werte;
 
-    // Alle 20 Millisekunden nachsehen – im Browser selbst, nicht über die
-    // Fernsteuerung. Der Unterschied entscheidet: Ein Abtasten von außen
-    // kostet je Durchgang mehrere Millisekunden Übertragung, und der Download
-    // vom lokalen Server ist in Sekundenbruchteilen vorbei. Von innen sind 20
-    // Millisekunden ein sicherer Takt.
-    window.setInterval(() => {
+    // Auf jede Änderung horchen statt in einem Takt nachzusehen: Die letzte
+    // Stufe steht auf einem schnellen Rechner kürzer als 20 Millisekunden da,
+    // und ein Takt verpasst sie dann.
+    new MutationObserver(() => {
       const balken = document.querySelector('[aria-label*="Python-Laufzeit"]');
       const roh = balken?.getAttribute('aria-valuenow');
       if (roh === null || roh === undefined) return;
       const zahl = Number(roh);
       if (werte[werte.length - 1] !== zahl) werte.push(zahl);
-    }, 20);
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-valuenow', 'aria-label'],
+    });
   });
 
   await register(page, freshAccount());

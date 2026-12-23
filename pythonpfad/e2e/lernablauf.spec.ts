@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { completeOnboarding, freshAccount, login, register, waitForPythonReady } from './helpers';
+import {
+  completeOnboarding,
+  freshAccount,
+  login,
+  oeffneAufgabe,
+  register,
+  waitForPythonReady,
+} from './helpers';
 import { erwarteKeineSchwerenAxeBefunde } from './feedback-pruefung';
 
 /**
@@ -43,15 +50,17 @@ test('vollständiger Lernablauf von der Registrierung bis zum Dashboard', async 
     await page.waitForURL('**/lernen/was-ist-ein-programm');
 
     await expect(page.getByRole('heading', { name: 'Was ist ein Programm?' })).toBeVisible();
-    await expect(page.getByText('Das Problem')).toBeVisible();
-    await expect(page.getByText('Beispiel, Zeile für Zeile')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aus dem Alltag' })).toBeVisible();
+
+    // Ein Schritt weiter steht das Beispiel, ohne dass die Seite neu lädt.
+    await page.getByRole('link', { name: 'Weiter', exact: true }).click();
+    await expect(page).toHaveURL(/\?schritt=2$/);
+    await expect(page.getByRole('heading', { name: 'Einmal ganz durchgespielt' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aus dem Alltag' })).toBeHidden();
   });
 
   await test.step('6./7. Lösung einreichen und automatisch bewerten lassen', async () => {
-    const aufgabe = page.getByRole('heading', { name: 'Was macht ein Programm aus?' });
-    await aufgabe.scrollIntoViewIfNeeded();
-
-    const karte = page.locator('section', { has: aufgabe });
+    const karte = await oeffneAufgabe(page, 1, 'Was macht ein Programm aus?');
     // Die richtige Antwort gezielt wählen – die Reihenfolge der Optionen wird
     // bewusst gemischt, der Text bleibt stabil.
     await karte
@@ -65,9 +74,7 @@ test('vollständiger Lernablauf von der Registrierung bis zum Dashboard', async 
   });
 
   await test.step('8./9. Fortschritt und Wiederholungsplan werden gespeichert', async () => {
-    const karte = page.locator('section', {
-      has: page.getByRole('heading', { name: 'Was macht ein Programm aus?' }),
-    });
+    const karte = page.getByRole('region', { name: 'Was macht ein Programm aus?' });
 
     // Der Kompetenzverlauf wird nachvollziehbar ausgewiesen …
     await expect(karte.getByText(/Wie sich das auf deinen Lernstand auswirkt/)).toBeVisible();
@@ -127,7 +134,9 @@ test('vollständiger Lernablauf von der Registrierung bis zum Dashboard', async 
     await zweiteSeite.waitForURL(/\/(fortschritt|lernen)/);
 
     await zweiteSeite.goto('/lernen/was-ist-ein-programm');
-    // Der Fortschritt aus dem ersten Gerät ist vorhanden.
+    // Der Fortschritt aus dem ersten Gerät ist vorhanden, und es geht dort
+    // weiter, wo man aufgehört hat: bei der ersten Aufgabe, nicht bei der Idee.
+    await expect(zweiteSeite.getByText('Schritt 3 von 7')).toBeVisible();
     await expect(zweiteSeite.getByText(/1 von 4 Aufgaben gelöst/)).toBeVisible();
 
     await zweitesGeraet.close();
@@ -141,9 +150,7 @@ test('führt eine Code-Aufgabe aus und bewertet sie automatisch', async ({ page 
 
   await page.goto('/lernen/variablen-und-zuweisung');
 
-  const aufgabe = page.getByRole('heading', { name: 'Rechnung mit Variablen' });
-  await aufgabe.scrollIntoViewIfNeeded();
-  const karte = page.locator('section', { has: aufgabe });
+  const karte = await oeffneAufgabe(page, 4, 'Rechnung mit Variablen');
 
   // Der Editor lädt verzögert.
   const editor = karte.getByRole('textbox', { name: /Python-Editor/ });
@@ -170,9 +177,7 @@ test('gibt Hinweise nur stufenweise frei', async ({ page }) => {
 
   await page.goto('/lernen/variablen-und-zuweisung');
 
-  const aufgabe = page.getByRole('heading', { name: 'Rechnung mit Variablen' });
-  await aufgabe.scrollIntoViewIfNeeded();
-  const karte = page.locator('section', { has: aufgabe });
+  const karte = await oeffneAufgabe(page, 4, 'Rechnung mit Variablen');
 
   // Stufe 1 ist sofort verfügbar.
   await karte.getByRole('button', { name: /Hinweis 1: Denkimpuls/ }).click();

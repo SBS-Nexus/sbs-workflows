@@ -56,7 +56,10 @@ export function TutorPanel({
   };
 
   return (
-    <section aria-labelledby="tutor-titel" className="rounded-lg border border-[var(--border)]">
+    <section
+      aria-labelledby="tutor-titel"
+      className="rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]"
+    >
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -69,7 +72,7 @@ export function TutorPanel({
             stellt Fragen, statt Lösungen zu liefern
           </span>
         </span>
-        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+        <Icon name={open ? 'hoch' : 'runter'} size={20} className="shrink-0" />
       </button>
 
       {open ? (
