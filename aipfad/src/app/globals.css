@@ -487,10 +487,23 @@
     box-shadow: 0 0 0 1px var(--border-strong);
   }
 
+  /* Der Fokus sitzt am Griff. Ein Rahmen um die ganze Fläche liefe durch die
+     Beschriftung darüber. Die durchsichtige Kontur wird im Kontrastmodus sichtbar. */
   .modell-regler:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
-    border-radius: var(--radius-md);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+
+  .modell-regler:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 2px var(--bg-raised),
+      0 0 0 5px var(--focus-ring);
+  }
+
+  .modell-regler:focus-visible::-moz-range-thumb {
+    box-shadow:
+      0 0 0 2px var(--bg-raised),
+      0 0 0 5px var(--focus-ring);
   }
 
   @media (hover: hover) {
