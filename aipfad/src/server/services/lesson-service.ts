@@ -98,6 +98,12 @@ export interface LessonCompletionCheck {
   completed: boolean;
   totalExercises: number;
   passedExercises: number;
+  /**
+   * Schon früher abgeschlossen, seither sind Aufgaben dazugekommen. Der
+   * Abschluss bleibt: Fortschritt wird nie zurückgenommen, auch nicht, wenn
+   * eine Lektion später mehr Aufgaben bekommt (docs/LERNERLEBNIS.md, § 2).
+   */
+  frueherAbgeschlossen: boolean;
 }
 
 /** Eine Lektion gilt als abgeschlossen, wenn jede Aufgabe mindestens einmal bestanden wurde. */
@@ -111,7 +117,12 @@ export async function checkLessonCompletion(
   });
 
   if (exercises.length === 0) {
-    return { completed: false, totalExercises: 0, passedExercises: 0 };
+    return {
+      completed: false,
+      totalExercises: 0,
+      passedExercises: 0,
+      frueherAbgeschlossen: false,
+    };
   }
 
   const passedAttempts = await prisma.attempt.findMany({
@@ -147,5 +158,9 @@ export async function checkLessonCompletion(
     });
   }
 
-  return { completed, totalExercises: exercises.length, passedExercises };
+  const frueherAbgeschlossen =
+    !completed &&
+    (await prisma.lessonProgress.count({ where: { userId, lessonId, state: 'COMPLETED' } })) > 0;
+
+  return { completed, totalExercises: exercises.length, passedExercises, frueherAbgeschlossen };
 }

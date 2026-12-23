@@ -1,6 +1,12 @@
 import { test, expect, type Locator, type Page, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { modulAufklappen, onboardingAbschliessen, registriere } from './helfer';
+import {
+  aufgabeLoesen,
+  reihenfolgeLegen,
+  modulAufklappen,
+  onboardingAbschliessen,
+  registriere,
+} from './helfer';
 
 /**
  * End-to-End-Abdeckung von LP-10A (Stufe 9): Modul finden, eine Lektion samt
@@ -101,30 +107,22 @@ test('Eine Lektion lässt sich mit Rückmeldung zu den Aufgaben durchlaufen', as
   await page.getByRole('link', { name: 'Weiter' }).click();
 
   // Schritt 3: Reihenfolge — mit den Pfeilknöpfen sortieren, kein Ziehen.
-  const ziel = [
+  await reihenfolgeLegen(page, [
     'Prüfen, ob beide Vektoren gleich viele Dimensionen haben.',
     'Das Skalarprodukt bilden',
     'Das Skalarprodukt durch das Produkt',
     'Kontrollieren, dass das Ergebnis',
     'Den Wert mit den Werten anderer Dokumente',
-  ];
-  const zeilen = page.getByRole('list', { name: 'Deine Reihenfolge' }).getByRole('listitem');
-  await expect(zeilen).toHaveCount(ziel.length);
-  for (const [index, text] of ziel.entries()) {
-    const aktuell = (await zeilen.allInnerTexts()).findIndex((z) => z.includes(text));
-    expect(aktuell, text).toBeGreaterThanOrEqual(index);
-    for (let platz = aktuell; platz > index; platz -= 1) {
-      await zeilen.nth(platz).getByRole('button', { name: 'Nach oben' }).click();
-      // Erst weiter, wenn die Zeile wirklich eine Position nach oben gerückt ist.
-      await expect(zeilen.nth(platz - 1)).toContainText(text);
-    }
-  }
+  ]);
   await page.getByRole('button', { name: 'Reihenfolge abgeben' }).click();
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Weiter' }).click();
 
-  // Schritt 4: Rechenaufgabe — erst mit vergessener Wurzel, dann richtig.
-  await expect(page).toHaveURL(/\/lektion\/aehnlichkeit-berechnen\/4$/);
+  await aufgabeLoesen(page, 'emb-winkel-deuten');
+  await page.getByRole('link', { name: 'Weiter' }).click();
+
+  // Schritt 5: Rechenaufgabe — erst mit vergessener Wurzel, dann richtig.
+  await expect(page).toHaveURL(/\/lektion\/aehnlichkeit-berechnen\/5$/);
   await page.getByLabel('Summe der Produkte 1·2 + 2·1 + 2·2').fill('8');
   await page.getByLabel('Wurzel aus 1² + 2² + 2²').fill('9');
   await page.getByLabel('Skalarprodukt geteilt durch das Produkt der Längen').fill('8/9');
@@ -140,7 +138,7 @@ test('Eine Lektion lässt sich mit Rückmeldung zu den Aufgaben durchlaufen', as
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Weiter' }).click();
 
-  // Schritt 5: Transferaufgabe.
+  // Schritt 6: Transferaufgabe.
   await page.getByText('Beide Treffer lesen und klären, ob ein Rahmenvertrag vorliegt').click();
   await page.getByRole('button', { name: 'Antwort abgeben' }).click();
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();

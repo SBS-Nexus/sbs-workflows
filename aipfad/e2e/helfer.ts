@@ -1,4 +1,6 @@
 import { expect, type Page } from '@playwright/test';
+import { course } from '../src/content/course';
+import type { ExerciseContent } from '../src/domain/content/schema';
 
 /**
  * Gemeinsame Schritte für die End-to-End-Prüfungen.
@@ -63,4 +65,75 @@ export async function zuordnen(page: Page, eintrag: string, kategorie: string): 
     .getByRole('group', { name: eintrag, exact: true })
     .getByRole('radio', { name: kategorie, exact: true })
     .check();
+}
+
+/** Sortiert eine Reihenfolge-Aufgabe mit den Pfeilknöpfen, ohne Ziehen. */
+export async function reihenfolgeLegen(page: Page, ziel: readonly string[]): Promise<void> {
+  const zeilen = page.getByRole('list', { name: 'Deine Reihenfolge' }).getByRole('listitem');
+  await expect(zeilen).toHaveCount(ziel.length);
+  for (const [index, text] of ziel.entries()) {
+    const aktuell = (await zeilen.allInnerTexts()).findIndex((z) => z.includes(text));
+    expect(aktuell, text).toBeGreaterThanOrEqual(index);
+    for (let platz = aktuell; platz > index; platz -= 1) {
+      await zeilen.nth(platz).getByRole('button', { name: 'Nach oben' }).click();
+      // Erst weiter, wenn die Zeile wirklich eine Position nach oben gerückt ist.
+      await expect(zeilen.nth(platz - 1)).toContainText(text);
+    }
+  }
+}
+
+/** Eine Aufgabe aus dem Kursinhalt samt ihrer Adresse in der Lektion. */
+export function aufgabeMitAdresse(slug: string): { aufgabe: ExerciseContent; adresse: string } {
+  for (const lektion of course.modules.flatMap((m) => m.lessons)) {
+    const stelle = lektion.exercises.findIndex((e) => e.slug === slug);
+    // Schritt 1 ist die Idee, Schritt 2 das Beispiel.
+    if (stelle >= 0) {
+      return {
+        aufgabe: lektion.exercises[stelle]!,
+        adresse: `/lektion/${lektion.slug}/${stelle + 3}`,
+      };
+    }
+  }
+  throw new Error(`Aufgabe „${slug}“ gibt es nicht.`);
+}
+
+/**
+ * Löst die gerade offene Aufgabe so, wie es ein Mensch täte: antippen und
+ * abgeben. Welche Antwort stimmt, kommt aus dem Kursinhalt; so bleibt die
+ * Prüfung richtig, wenn eine Lektion neue Aufgaben bekommt.
+ */
+export async function aufgabeLoesen(page: Page, slug: string): Promise<void> {
+  const { aufgabe } = aufgabeMitAdresse(slug);
+  const p = aufgabe.payload;
+  await expect(page.getByRole('heading', { name: aufgabe.title, exact: true })).toBeVisible();
+  switch (p.kind) {
+    case 'singleChoice':
+    case 'interpretation':
+      await page.getByText(p.options.find((o) => o.id === p.correctOptionId)!.text).click();
+      break;
+    case 'scenarioDecision':
+    case 'promptRepair':
+      await page.getByText(p.options.find((o) => o.quality === 'optimal')!.text).click();
+      break;
+    case 'multipleChoice':
+      for (const o of p.options.filter((x) => p.correctOptionIds.includes(x.id))) {
+        await page.getByText(o.text, { exact: true }).click();
+      }
+      break;
+    case 'classification':
+      for (const e of p.items) {
+        await zuordnen(page, e.text, p.categories.find((k) => k.id === e.correctCategoryId)!.label);
+      }
+      break;
+    case 'ordering':
+      await reihenfolgeLegen(
+        page,
+        p.correctOrder.map((id) => p.items.find((e) => e.id === id)!.text),
+      );
+      break;
+    default:
+      throw new Error(`Für ${p.kind} fehlt hier noch ein Weg.`);
+  }
+  await page.getByRole('button', { name: /^(Antwort|Reihenfolge) abgeben$/ }).click();
+  await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
 }

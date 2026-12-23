@@ -12,6 +12,7 @@ import { course } from '@/content/course';
 import { concepts as conceptDrafts } from '@/content/concepts';
 import { labs as labDrafts } from '@/content/labs';
 import { kiVerantwortungModule } from '@/content/modules/ki-verantwortung';
+import { musterloesung } from '../musterloesung';
 
 /**
  * LP-12 „KI verantwortungsvoll einsetzen“: Stellung im Kurs, Rechtsstand,
@@ -31,29 +32,6 @@ const parsedLabs = labDrafts.map((l) => labSchema.parse(l));
 const modul = parsedCourse.modules.find((m) => m.slug === kiVerantwortungModule.slug);
 const aufgaben: ExerciseContent[] = modul?.lessons.flatMap((l) => l.exercises) ?? [];
 
-function musterAbgabe(p: ExercisePayload): Submission {
-  switch (p.kind) {
-    case 'singleChoice':
-      return { kind: 'singleChoice', optionId: p.correctOptionId };
-    case 'multipleChoice':
-      return { kind: 'multipleChoice', optionIds: p.correctOptionIds };
-    case 'ordering':
-      return { kind: 'ordering', orderedItemIds: p.correctOrder };
-    case 'scenarioDecision':
-      return {
-        kind: 'scenarioDecision',
-        optionId: p.options.find((o) => o.quality === 'optimal')?.id ?? '',
-      };
-    case 'classification':
-      return {
-        kind: 'classification',
-        zuordnung: Object.fromEntries(p.items.map((i) => [i.id, i.correctCategoryId])),
-      };
-    default:
-      throw new Error(`Unerwartete Aufgabenform ${p.kind}`);
-  }
-}
-
 function falscheAbgabe(p: ExercisePayload): Submission {
   switch (p.kind) {
     case 'singleChoice':
@@ -66,8 +44,9 @@ function falscheAbgabe(p: ExercisePayload): Submission {
     case 'ordering':
       return { kind: 'ordering', orderedItemIds: [...p.correctOrder].reverse() };
     case 'scenarioDecision':
+    case 'promptRepair':
       return {
-        kind: 'scenarioDecision',
+        kind: p.kind,
         optionId: p.options.find((o) => o.quality === 'problematic')?.id ?? '',
       };
     case 'classification': {
@@ -136,7 +115,7 @@ describe('Modul „KI verantwortungsvoll einsetzen“', () => {
     '%s: Musterlösung besteht, falsche Antwort nicht',
     (_slug, aufgabe) => {
       expect(
-        gradeSubmission({ payload: aufgabe.payload, submission: musterAbgabe(aufgabe.payload) })
+        gradeSubmission({ payload: aufgabe.payload, submission: musterloesung(aufgabe.payload) })
           .outcome,
       ).toBe('PASSED');
       expect(

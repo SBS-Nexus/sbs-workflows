@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { modulAufklappen, onboardingAbschliessen, zuordnen } from './helfer';
+import { aufgabeLoesen, modulAufklappen, onboardingAbschliessen, zuordnen } from './helfer';
 
 /**
  * End-to-End-Abdeckung der Ausbaustufe 2.
@@ -48,16 +48,17 @@ test('Eine Git-Lektion lässt sich mit den neuen Aufgabenformen abschließen', a
   await page.getByRole('button', { name: 'Antwort abgeben' }).click();
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
 
+  await page.getByRole('link', { name: 'Weiter' }).click();
+  await aufgabeLoesen(page, 'drei-orte-drei-von-fuenf');
+
   // Weiter zur Interpretationsaufgabe: sie zeigt einen git-status-Zustand.
   await page.getByRole('link', { name: 'Weiter' }).click();
-  await expect(page).toHaveURL(/\/lektion\/die-drei-orte\/4$/);
+  await expect(page).toHaveURL(/\/lektion\/die-drei-orte\/5$/);
   await expect(page.getByText('Du führst jetzt git commit aus.')).toBeVisible();
+  await aufgabeLoesen(page, 'drei-orte-interpretation');
 
-  await page
-    .getByText('Nur preise.md, und zwar in der Fassung von vor der letzten Bearbeitung.')
-    .click();
-  await page.getByRole('button', { name: 'Antwort abgeben' }).click();
-  await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Weiter' }).click();
+  await aufgabeLoesen(page, 'drei-orte-geheimnis-vorgemerkt');
 
   // Abschluss der Lektion.
   await page.getByRole('link', { name: 'Weiter' }).click();
@@ -166,20 +167,15 @@ test('Der Fortschritt weist die Git-Lektion aus', async ({ page }) => {
   await registerAndOnboard(page);
 
   await page.goto('/lektion/warum-versionsverwaltung/3');
-  await page
-    .getByText('Sie hält zu jedem Stand fest, wer ihn wann und mit welcher Begründung erzeugt hat.')
-    .click();
-  await page.getByRole('button', { name: 'Antwort abgeben' }).click();
-  await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
-
-  await page.getByRole('link', { name: 'Weiter' }).click();
-  await page
-    .getByText('Jede arbeitet für sich weiter, danach führt ihr beide Stände zusammen.')
-    .click();
-  await page.getByRole('button', { name: 'Antwort abgeben' }).click();
-  await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
-
-  await page.getByRole('link', { name: 'Weiter' }).click();
+  for (const slug of [
+    'git-warum-single-choice',
+    'git-warum-was-reicht',
+    'git-warum-szenario',
+    'git-warum-handbuch',
+  ]) {
+    await aufgabeLoesen(page, slug);
+    await page.getByRole('link', { name: 'Weiter' }).click();
+  }
   await expect(page.getByText('Lektion abgeschlossen')).toBeVisible();
 
   await page.goto('/fortschritt');

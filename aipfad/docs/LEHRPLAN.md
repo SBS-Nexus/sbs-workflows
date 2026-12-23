@@ -5,6 +5,12 @@ ersten Implementierungsrunde. Qualität vor Quantität: diese Runde baut vier
 Stufen zu voller Tiefe (echte Lektionen, Aufgaben, Labs, Tests), statt alle
 20 oberflächlich anzureißen.
 
+**Heutiger Umfang (23.12.2026):** 23 Module, 106 Lektionen, 424 Aufgaben. Jede
+Lektion hat vier Aufgaben mit abnehmender Hilfe. Die Zahlen in den Abschnitten
+unten gelten für den Zeitpunkt der jeweiligen Ausbaustufe. Zehn ältere Module
+haben am 23.12.2026 zusammen 75 Aufgaben dazubekommen (siehe
+`docs/LERNERLEBNIS.md` im Hauptordner, Etappe 2).
+
 ## Gebaut in dieser Ausbaustufe
 
 | Stufe | Titel                              | Umfang                                                                                                                                                              |

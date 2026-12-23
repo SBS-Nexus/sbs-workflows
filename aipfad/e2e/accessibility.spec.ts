@@ -136,7 +136,7 @@ test('Ausbaustufe 2: keine serious/critical Verstöße auf den neuen Seiten', as
   });
 
   await test.step('Interpretationsaufgabe mit git-status-Ansicht', async () => {
-    await page.goto('/lektion/die-drei-orte/4');
+    await page.goto('/lektion/die-drei-orte/5');
     await expect(page.getByText('Du führst jetzt git commit aus.')).toBeVisible();
     await expectNoSeriousViolations(page);
   });
