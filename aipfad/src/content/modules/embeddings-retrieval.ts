@@ -85,7 +85,7 @@ export const embeddingsRetrievalModule: ModuleDraft = {
           fix: 'Den Originaltext immer zusammen mit seinem Vektor speichern und Treffer am Text prüfen.',
         },
       ],
-      estimatedMinutes: 10,
+      estimatedMinutes: 12,
       primaryConceptSlugs: ['vektor-und-dimension', 'text-embedding'],
       supportingConceptSlugs: ['embedding', 'token'],
       prerequisiteConceptSlugs: ['embedding'],
@@ -287,6 +287,63 @@ export const embeddingsRetrievalModule: ModuleDraft = {
           scaffoldLevel: 4,
           conceptSlugs: ['text-embedding', 'vektor-und-dimension'],
         },
+        {
+          slug: 'emb-naechster-nachbar',
+          type: 'TRANSFER',
+          title: 'Der nächste Nachbar',
+          prompt: 'Welcher Artikel liegt der Frage am nächsten?',
+          transferContext: 'Dieselben Beispielachsen, jetzt mit einer neuen Frage.',
+          payload: {
+            kind: 'singleChoice',
+            context:
+              'Die Achsen heißen Urlaub, Geld und IT. Die Frage „Wer bezahlt mir das Hotel?“ hat den Vektor (0,1 | 0,9 | 0,0). Die Zahlen sind didaktische Beispielwerte.',
+            options: [
+              {
+                id: 'urlaubsgeld',
+                text: '„Urlaubsgeld beantragen“ (0,7 | 0,6 | 0,0)',
+                feedback:
+                  'Geld kommt vor, der Vektor zeigt aber vor allem in Richtung Urlaub. Die Frage tut das kaum.',
+              },
+              {
+                id: 'passwort',
+                text: '„Passwort zurücksetzen“ (0,0 | 0,1 | 0,9)',
+                feedback: 'Dieser Vektor zeigt fast nur in Richtung IT.',
+              },
+              {
+                id: 'reisekosten',
+                text: '„Reisekosten abrechnen“ (0,2 | 0,8 | 0,1)',
+                feedback:
+                  'Richtig. Beide Vektoren zeigen fast nur in Richtung Geld, obwohl kein Wort übereinstimmt.',
+              },
+              {
+                id: 'urlaub',
+                text: '„Urlaub beantragen“ (0,9 | 0,1 | 0,0)',
+                feedback: 'Hier liegt das Gewicht auf Urlaub. Die Frage hat dort nur 0,1.',
+              },
+            ],
+            correctOptionId: 'reisekosten',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Auf welcher Achse hat die Frage ihren größten Wert?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Nah ist, was in dieselbe Richtung zeigt. Gemeinsame Wörter spielen keine Rolle.',
+            },
+            {
+              level: 3,
+              kind: 'structure',
+              text: 'Vergleiche bei jedem Artikel alle drei Zahlen mit denen der Frage, nicht nur eine.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['text-embedding', 'vektor-und-dimension'],
+        },
       ],
     },
 
@@ -347,7 +404,7 @@ export const embeddingsRetrievalModule: ModuleDraft = {
           fix: 'Den Inhalt des Treffers selbst lesen, besonders bei Zahlen, Fristen und Verneinungen.',
         },
       ],
-      estimatedMinutes: 12,
+      estimatedMinutes: 14,
       primaryConceptSlugs: ['skalarprodukt-und-vektorlaenge', 'kosinus-aehnlichkeit'],
       supportingConceptSlugs: ['vektor-und-dimension'],
       prerequisiteConceptSlugs: ['vektor-und-dimension'],
@@ -404,6 +461,76 @@ export const embeddingsRetrievalModule: ModuleDraft = {
           ],
           difficulty: 2,
           scaffoldLevel: 2,
+          conceptSlugs: ['kosinus-aehnlichkeit', 'skalarprodukt-und-vektorlaenge'],
+        },
+        {
+          slug: 'emb-winkel-deuten',
+          type: 'CLASSIFICATION',
+          title: 'Welcher Winkel ist das?',
+          prompt: 'Ordne jedes Paar von Vektoren seinem Kosinuswert zu.',
+          payload: {
+            kind: 'classification',
+            instruction:
+              'Zeigen die Pfeile in dieselbe Richtung, im rechten Winkel oder entgegengesetzt?',
+            categories: [
+              { id: 'eins', label: 'Gleiche Richtung: 1' },
+              { id: 'null', label: 'Rechter Winkel: 0' },
+              { id: 'minus', label: 'Entgegengesetzt: −1' },
+            ],
+            items: [
+              {
+                id: 'doppelt',
+                text: '(1 | 2) und (2 | 4)',
+                correctCategoryId: 'eins',
+                feedback:
+                  'Der zweite Pfeil ist doppelt so lang, zeigt aber genau gleich. Die Länge zählt nicht.',
+              },
+              {
+                id: 'achsen',
+                text: '(1 | 0) und (0 | 3)',
+                correctCategoryId: 'null',
+                feedback: 'Ein Pfeil liegt waagerecht, einer senkrecht. Das Skalarprodukt ist 0.',
+              },
+              {
+                id: 'gegen',
+                text: '(2 | 1) und (−2 | −1)',
+                correctCategoryId: 'minus',
+                feedback: 'Beide Vorzeichen sind umgekehrt. Der Pfeil zeigt genau zurück.',
+              },
+              {
+                id: 'schraeg',
+                text: '(2 | −1) und (1 | 2)',
+                correctCategoryId: 'null',
+                feedback:
+                  '2 · 1 + (−1) · 2 = 0. Auch schräge Pfeile können im rechten Winkel stehen.',
+              },
+              {
+                id: 'kurz',
+                text: '(3 | 3) und (1 | 1)',
+                correctCategoryId: 'eins',
+                feedback: 'Beide zeigen schräg nach oben, nur verschieden lang.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Wohin zeigt jeder Pfeil? Skizziere die Paare kurz auf Papier.',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Die Länge zählt nicht. Ist das Skalarprodukt 0, stehen die Pfeile im rechten Winkel.',
+            },
+            {
+              level: 3,
+              kind: 'structure',
+              text: 'Prüfe zuerst, ob ein Pfeil ein Vielfaches des anderen ist. Sonst rechne das Skalarprodukt aus.',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
           conceptSlugs: ['kosinus-aehnlichkeit', 'skalarprodukt-und-vektorlaenge'],
         },
         {
@@ -591,7 +718,7 @@ export const embeddingsRetrievalModule: ModuleDraft = {
           fix: 'Für exakte Kennungen eine Schlüsselwort- oder Feldsuche nutzen.',
         },
       ],
-      estimatedMinutes: 12,
+      estimatedMinutes: 14,
       primaryConceptSlugs: ['semantische-suche', 'top-k-retrieval'],
       supportingConceptSlugs: ['kosinus-aehnlichkeit', 'text-embedding'],
       prerequisiteConceptSlugs: ['kosinus-aehnlichkeit', 'text-embedding'],
@@ -701,6 +828,60 @@ export const embeddingsRetrievalModule: ModuleDraft = {
           difficulty: 2,
           scaffoldLevel: 3,
           conceptSlugs: ['top-k-retrieval', 'semantische-suche'],
+        },
+        {
+          slug: 'emb-schwelle-kantine',
+          type: 'SCENARIO_DECISION',
+          title: 'Kein Artikel passt',
+          prompt: 'Was soll die Suche anzeigen?',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'In eurer Hilfesuche liegen gute Treffer fast immer über 0,80. Jemand fragt: „Was gibt es heute in der Kantine?“ Der beste Treffer ist „Kaffeemaschine entkalken“ mit 0,41.',
+            options: [
+              {
+                id: 'erster',
+                text: 'Den Artikel „Kaffeemaschine entkalken“, denn er steht auf Platz 1.',
+                quality: 'problematic',
+                feedback:
+                  'Ein erster Platz sagt nur: ähnlicher als der Rest. Zur Frage passt der Artikel nicht.',
+              },
+              {
+                id: 'nichts',
+                text: '„Dazu gibt es keinen passenden Artikel“ und einen Weg, um weiterzufragen.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Eine ehrliche leere Antwort hilft mehr als ein Treffer, der nichts mit der Frage zu tun hat.',
+              },
+              {
+                id: 'hinweis',
+                text: 'Den Artikel mit dem Hinweis „passt vielleicht nicht genau“.',
+                quality: 'acceptable',
+                feedback:
+                  'Der Hinweis ist ehrlich. Bei 0,41 ist der Treffer aber so weit weg, dass er nur Zeit kostet.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Würde der Artikel der Person bei ihrer Frage helfen?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Eine Rangliste hat immer einen ersten Platz. Ob er gut genug ist, entscheidet erst eine Schwelle.',
+            },
+            {
+              level: 3,
+              kind: 'structure',
+              text: 'Vergleiche 0,41 mit den Werten guter Treffer. Überleg dann, was der Person am meisten hilft.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 4,
+          conceptSlugs: ['semantische-suche', 'top-k-retrieval'],
         },
         {
           slug: 'emb-suchverfahren-klassifikation',

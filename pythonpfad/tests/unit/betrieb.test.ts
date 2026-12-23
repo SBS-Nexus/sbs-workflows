@@ -37,15 +37,19 @@ describe('Funktionsschalter', () => {
 
   it('meldet, welche Schalter ausdrücklich gesetzt wurden', () => {
     delete process.env.FEATURE_WISSENSLANDKARTE;
-    process.env.FEATURE_ORGANISATIONEN = 'false';
+    process.env.FEATURE_EDITOR_VORSCHLAEGE = 'false';
 
     const stand = allFlags();
     const landkarte = stand.find((flag) => flag.key === 'WISSENSLANDKARTE');
-    const organisationen = stand.find((flag) => flag.key === 'ORGANISATIONEN');
+    const vorschlaege = stand.find((flag) => flag.key === 'EDITOR_VORSCHLAEGE');
 
     expect(landkarte?.overridden).toBe(false);
-    expect(organisationen?.overridden).toBe(true);
-    expect(organisationen?.enabled).toBe(false);
+    expect(vorschlaege?.overridden).toBe(true);
+    expect(vorschlaege?.enabled).toBe(false);
+  });
+
+  it('kennt den Schalter für Organisationen nicht mehr (seit E5.6 auf der Plattform)', () => {
+    expect(FEATURE_FLAGS.map((flag) => flag.key)).not.toContain('ORGANISATIONEN');
   });
 
   it('beschreibt jeden Schalter verständlich', () => {

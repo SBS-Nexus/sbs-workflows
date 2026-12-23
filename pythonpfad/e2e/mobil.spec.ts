@@ -54,6 +54,30 @@ test('lässt sich auf dem Telefon vollständig bedienen', async ({ page }) => {
     await abschnitte.getByRole('button', { name: 'Aufgaben' }).click();
     await expect(page.getByRole('heading', { name: 'Aufgaben' })).toBeVisible();
   });
+
+  await test.step('In der Lektion ragt nichts über den Bildschirmrand', async () => {
+    // Schmales Telefon: Bei 412 px passte der Text noch knapp, darunter nicht.
+    const breite = 360;
+    await page.setViewportSize({ width: breite, height: 780 });
+    // Passt der Inhalt nicht, zieht das Telefon die ganze Seite auf. Dann
+    // wächst auch `innerWidth` mit; gemessen wird deshalb gegen die echte Breite.
+    expect(await page.evaluate(() => window.innerWidth)).toBe(breite);
+    // Nur was in einem eigenen Rollbereich liegt, darf breiter sein.
+    const zuBreit = await page.evaluate((grenze) => {
+      const rollt = (element: Element | null): boolean => {
+        for (let e = element; e && e.tagName !== 'MAIN'; e = e.parentElement) {
+          if (/auto|scroll/.test(getComputedStyle(e).overflowX)) return true;
+        }
+        return false;
+      };
+      return [...document.querySelectorAll('main *')]
+        .filter((e) => e.getClientRects().length > 0 && !rollt(e.parentElement))
+        .map((e) => ({ name: e.tagName.toLowerCase(), rechts: e.getBoundingClientRect().right }))
+        .filter((e) => e.rechts > grenze + 1)
+        .map((e) => `${e.name} bis ${Math.round(e.rechts)} px`);
+    }, breite);
+    expect(zuBreit).toEqual([]);
+  });
 });
 
 test('bietet eine Sprungmarke zum Hauptinhalt', async ({ page }) => {

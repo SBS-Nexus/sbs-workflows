@@ -26,12 +26,16 @@ defaults:
 jobs:
   pruefen:
     name: Typecheck, Lint, Tests, Build
-    runs-on: ubuntu-latest
+    # Fest auf 24.04: Im Runner-Image ubuntu26/20261207.23 fehlen die Ubuntu-Paketquellen,
+    # `playwright install --with-deps` findet dort die Schriftpakete nicht (10.12.2026).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     services:
       postgres:
-        image: postgres:16-alpine
+        # Offizielles Image über den Spiegel von AWS: Docker Hub fiel am 16.12.2026 für
+        # GitHub-Maschinen aus (.github/actions/docker-hub-anonym).
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: pythonpfad
           POSTGRES_PASSWORD: pythonpfad
@@ -64,6 +68,12 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
+      # Wie im Hub: Audit nur der Abhängigkeiten zur Laufzeit, gegen die
+      # eingecheckte Sperrdatei und ohne automatische Fixes. Ein Befund ab
+      # „hoch“ lässt den Lauf scheitern.
+      - name: Security-Audit (Produktionsabhängigkeiten)
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Testdatenbank anlegen
         run: |
           PGPASSWORD=pythonpfad psql -h localhost -U pythonpfad -d pythonpfad \
@@ -88,6 +98,13 @@ jobs:
 
       - name: Unit- und Integrationstests
         run: npm run test
+
+      # Dieselbe Python-Version wie Pyodide im Browser (package.json: pyodide 314.x),
+      # statt der zufälligen des Runner-Images.
+      - name: Python wie im Browser
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
 
       - name: Musterlösungen prüfen
         run: |

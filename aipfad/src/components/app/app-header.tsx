@@ -11,8 +11,8 @@ import { activeShellHref, shellNav, type ShellArea } from '@/lib/learning-shell'
  * Kopf und Hauptnavigation (Lernpfade-Shell, LP-03A).
  *
  * Bereiche, Reihenfolge, Beschriftung und Routen kommen aus dem gemeinsamen
- * Vertrag (`@/lib/learning-shell`). AIPfad hat keinen Projekt- und keinen
- * Profilbereich; Überblick (`/pfad`) und Fortschritt (`/fortschritt`) bleiben
+ * Vertrag (`@/lib/learning-shell`). AIPfad hat dort keinen Projekt- und keinen
+ * Profilbereich, das Profil steht unter „Mehr"; Überblick (`/pfad`) und Fortschritt (`/fortschritt`) bleiben
  * getrennt. Lektionen unter `/lektion/...` gehören zu „Lernen".
  *
  * Unter 640 px liegt die Navigation unten, „Mehr" und Abmelden stehen im
@@ -44,6 +44,7 @@ const MORE_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/nachschlagen', label: 'Nachschlagen' },
   { href: '/glossar', label: 'Glossar' },
   { href: '/setup', label: 'Setup' },
+  { href: '/profil', label: 'Profil' },
 ];
 
 export function AppHeader({ userName }: { userName: string }): React.ReactElement {
@@ -169,7 +170,6 @@ export function AppHeader({ userName }: { userName: string }): React.ReactElemen
           ))}
         </ul>
       </nav>
-      <div aria-hidden="true" className="h-16 sm:hidden" />
     </>
   );
 }

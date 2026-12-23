@@ -130,7 +130,9 @@ describe('Ratenbegrenzung', () => {
     }
 
     expect(Object.keys(RATE_LIMITS).sort()).toEqual([
+      'datenauskunft',
       'hintReveal',
+      'kontoLoeschen',
       'labAttempt',
       'login',
       'loginPerAccount',

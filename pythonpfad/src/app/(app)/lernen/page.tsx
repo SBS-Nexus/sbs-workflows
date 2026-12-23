@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { getDashboardData } from '@/server/services/progress-service';
 import { getMotivationSummary } from '@/server/services/motivation-service';
 import { LearningRhythm } from '@/components/motivation/learning-rhythm';
@@ -16,7 +16,7 @@ import { IllustrationSequence } from '@/components/ui/illustration';
 export const metadata: Metadata = { title: 'Mein Lernpfad' };
 
 export default async function LearningPathPage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
   if (!user.onboardingCompleted) redirect('/onboarding');
 
   const [data, motivation] = await Promise.all([

@@ -10,7 +10,13 @@ import { BranchLab } from './branch-lab';
 import { MergeConflictLab } from './merge-conflict-lab';
 import { SemanticRetrievalLab } from './semantic-retrieval-lab';
 import { RagPipelineLab } from './rag-pipeline-lab';
+import { istWerkzeugschleife } from '@/domain/labs/werkzeugschleife-config';
 import { ToolCallingLab } from './tool-calling-lab';
+import { WerkzeugschleifeLab } from './werkzeugschleife-lab';
+import { HttpApiLab } from './http-api-lab';
+import { KiApiLab } from './ki-api-lab';
+import { MlModellLab } from './ml-modell-lab';
+import { ModellWerkstattLab } from './modell-werkstatt-lab';
 
 export function LabRunner({
   slug,
@@ -27,7 +33,11 @@ export function LabRunner({
     | 'MERGE_CONFLICT'
     | 'SEMANTIC_RETRIEVAL'
     | 'RAG_PIPELINE'
-    | 'TOOL_CALLING';
+    | 'TOOL_CALLING'
+    | 'HTTP_API'
+    | 'AI_API'
+    | 'ML_MODEL'
+    | 'MODEL_WORKSHOP';
   config: unknown;
 }): React.ReactElement {
   const [saved, setSaved] = useState(false);
@@ -66,6 +76,18 @@ export function LabRunner({
     case 'RAG_PIPELINE':
       return <RagPipelineLab config={config} onCompleteAction={complete} />;
     case 'TOOL_CALLING':
-      return <ToolCallingLab config={config} onCompleteAction={complete} />;
+      return istWerkzeugschleife(config) ? (
+        <WerkzeugschleifeLab config={config} onCompleteAction={complete} />
+      ) : (
+        <ToolCallingLab config={config} onCompleteAction={complete} />
+      );
+    case 'HTTP_API':
+      return <HttpApiLab config={config} onCompleteAction={complete} />;
+    case 'AI_API':
+      return <KiApiLab config={config} onCompleteAction={complete} />;
+    case 'ML_MODEL':
+      return <MlModellLab config={config} onCompleteAction={complete} />;
+    case 'MODEL_WORKSHOP':
+      return <ModellWerkstattLab config={config} onCompleteAction={complete} />;
   }
 }

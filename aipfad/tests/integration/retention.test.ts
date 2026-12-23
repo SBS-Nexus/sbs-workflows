@@ -116,7 +116,7 @@ describe('Aufbewahrung (Integration mit echter Datenbank)', () => {
   });
 
   it('bleibt sicher, wenn zwei Läufe sich überschneiden', async () => {
-    // Vercel sichert keine Zustellung "genau einmal" zu; Aufrufe können sich
+    // Kein Zeitplan sichert eine Zustellung "genau einmal" zu; Aufrufe können sich
     // überschneiden oder doppelt ankommen. Die Löschbedingung selbst trägt
     // das: Zwei gleichzeitige Läufe löschen zusammen dieselbe Menge, und
     // keiner scheitert.
@@ -161,7 +161,47 @@ describe('Aufbewahrung (Integration mit echter Datenbank)', () => {
     expect(await prisma.attempt.findUnique({ where: { id: danach } })).not.toBeNull();
   });
 
-  it('führt genau die produktiv angemeldete Regel aus, die Attempt-Regel', async () => {
+  it('löscht eine große Menge erst nach Bestätigung', async () => {
+    const userId = await nutzerAnlegen('bremse');
+    const exerciseId = await aufgabeHolen();
+    // Mindestens so viele alte Zeilen, wie schon da sind: Damit liegt der
+    // Anteil sicher über der Grenze, egal was andere Tests hinterlassen haben.
+    const menge = Math.max(60, await prisma.attempt.count());
+    await prisma.attempt.createMany({
+      data: Array.from({ length: menge }, () => ({
+        userId,
+        exerciseId,
+        submittedAnswer: {},
+        result: 'PASSED' as const,
+        hintsUsed: 0,
+        durationMs: 5000,
+        createdAt: new Date(JETZT.getTime() - 400 * TAG),
+      })),
+    });
+
+    const gebremst = await lauf('execute');
+    expect(gebremst.status).toBe('failed');
+    expect(gebremst.rules[0]?.errorType).toBe('RetentionLimitExceededError');
+    expect(await zaehle(userId)).toBe(menge);
+
+    const bestaetigt = await runRetention({
+      rules: [attemptRetentionRule],
+      mode: 'execute',
+      now: JETZT,
+      runId: 'test-bestaetigt',
+      confirmations: [
+        {
+          ruleId: 'ATTEMPT_RETENTION',
+          retentionDays: 365,
+          maxRows: gebremst.rules[0]?.candidateCount ?? 0,
+        },
+      ],
+    });
+    expect(bestaetigt.status).toBe('success');
+    expect(await zaehle(userId)).toBe(0);
+  });
+
+  it('führt die produktiv angemeldeten Regeln aus, seit E07 zwei', async () => {
     const bericht = await runRetention({
       rules: PRODUKTIVE_REGELN,
       mode: 'dry-run',
@@ -169,7 +209,9 @@ describe('Aufbewahrung (Integration mit echter Datenbank)', () => {
       runId: 'test-registry',
     });
 
-    expect(bericht.rules.map((r) => r.ruleId)).toEqual(['ATTEMPT_RETENTION']);
+    // Bis E07 stand hier `['ATTEMPT_RETENTION']`. Die Auditregel ist als
+    // Listeneintrag dazugekommen — ohne Änderung an Lauf, Route oder Plan.
+    expect(bericht.rules.map((r) => r.ruleId)).toEqual(['ATTEMPT_RETENTION', 'AUDIT_RETENTION']);
     expect(attemptRetentionRule.retentionDaysEnvVar).toBe('ATTEMPT_RETENTION_DAYS');
   });
 

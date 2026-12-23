@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   PROGRESS_SOURCE_SCHEMA_VERSION,
+  modulStand,
   ProgressSourceIntegrityError,
   buildPlatformProgressSource,
   handleProgressSourceRequest,
@@ -38,6 +39,10 @@ function eingabe(
     concepts: { observed: 5, ready: 1 },
     lastActiveAt: new Date('2026-09-30T08:15:00.000Z'),
     projects: source === 'ai' ? null : { done: 1, total: 6 },
+    modules: [
+      { slug: 'grundlagen', completed: 2, total: 6 },
+      { slug: 'vertiefung', completed: 0, total: 4 },
+    ],
     ...overrides,
   };
 }
@@ -82,6 +87,10 @@ describe('Fortschrittsquelle — Vertrag', () => {
       concepts: { observed: 5, ready: 1, criterion: 'prerequisite-ready' },
       activity: { lastActiveAt: '2026-09-30T08:15:00.000Z' },
       projects: { kind: 'accepted', done: 1, total: 6 },
+      modules: [
+        { slug: 'grundlagen', completed: 2, total: 6 },
+        { slug: 'vertiefung', completed: 0, total: 4 },
+      ],
     });
     expect(stand('sql').concepts.criterion).toBe('all-assessable-tasks-last-passed');
     expect(stand('sql').projects).toEqual({ kind: 'submitted', done: 1, total: 6 });
@@ -91,7 +100,8 @@ describe('Fortschrittsquelle — Vertrag', () => {
 
   it('enthält keine Kennungen, Namen oder Inhalte', () => {
     const text = JSON.stringify(stand());
-    for (const verboten of ['userId', 'email', 'name', 'title', 'slug', 'score', 'masteryScore']) {
+    // Seit Version 2 stehen Modulkennungen darin (öffentliche Kursdaten), nie Titel.
+    for (const verboten of ['userId', 'email', 'name', 'title', 'score', 'masteryScore']) {
       expect(text).not.toContain(verboten);
     }
   });
@@ -134,6 +144,7 @@ describe('Fortschrittsquelle — Vertrag', () => {
       SOURCE,
       eingabe(SOURCE, {
         lessons: { completed: 0, total: 10 },
+        modules: [{ slug: 'grundlagen', completed: 0, total: 10 }],
         startedLessons: 0,
         reviewsDue: 0,
         concepts: { observed: 0, ready: 0 },
@@ -150,6 +161,7 @@ describe('Fortschrittsquelle — Vertrag', () => {
       SOURCE,
       eingabe(SOURCE, {
         lessons: { completed: 0, total: 10 },
+        modules: [{ slug: 'grundlagen', completed: 0, total: 10 }],
         startedLessons: 1,
         concepts: { observed: 0, ready: 0 },
         lastActiveAt: null,
@@ -280,7 +292,7 @@ describe('Fortschrittsquelle — HTTP-Grenze', () => {
     );
     expect(erste.status).toBe(500);
 
-    const falscheVersion = { ...stand(), schemaVersion: 2 } as unknown as PlatformProgressSource;
+    const falscheVersion = { ...stand(), schemaVersion: 1 } as unknown as PlatformProgressSource;
     const zweite = await handleProgressSourceRequest(
       anfrage(),
       deps({ readProgress: async () => falscheVersion }),
@@ -298,5 +310,41 @@ describe('Fortschrittsquelle — HTTP-Grenze', () => {
       expect(antwort.status).toBe(405);
     }
     expect(readProgress).not.toHaveBeenCalled();
+  });
+});
+
+describe('Fortschrittsquelle — Stand je Modul (Version 2)', () => {
+  it('fasst Lektionen je Modul in Kursreihenfolge zusammen', () => {
+    const lektionen = [
+      { id: 'l3', module: { slug: 'zwei', order: 1 } },
+      { id: 'l1', module: { slug: 'eins', order: 0 } },
+      { id: 'l2', module: { slug: 'eins', order: 0 } },
+    ];
+    expect(modulStand(lektionen, new Set(['l2', 'l3', 'fremd']))).toEqual([
+      { slug: 'eins', completed: 1, total: 2 },
+      { slug: 'zwei', completed: 1, total: 1 },
+    ]);
+    expect(modulStand([], new Set())).toEqual([]);
+  });
+
+  it.each([
+    ['ungültige Kennung', [{ slug: 'Grundlagen!', completed: 0, total: 1 }]],
+    [
+      'doppelte Kennung',
+      [
+        { slug: 'a', completed: 0, total: 1 },
+        { slug: 'a', completed: 0, total: 1 },
+      ],
+    ],
+    ['mehr abgeschlossen als vorhanden', [{ slug: 'a', completed: 2, total: 1 }]],
+    ['mehr als insgesamt abgeschlossen', [{ slug: 'a', completed: 3, total: 9 }]],
+    [
+      'zu viele Module',
+      Array.from({ length: 51 }, (_, i) => ({ slug: `m${i}`, completed: 0, total: 1 })),
+    ],
+  ])('verwirft die Antwort: %s', (_fall, modules) => {
+    expect(() => buildPlatformProgressSource(SOURCE, eingabe(SOURCE, { modules }), NOW)).toThrow(
+      ProgressSourceIntegrityError,
+    );
   });
 });

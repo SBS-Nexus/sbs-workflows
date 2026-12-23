@@ -1,15 +1,23 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { MODUL_VON_LAB } from '@/domain/design/themenfelder';
 import { getCurrentUser } from '@/server/auth/session';
+import { veroeffentlichtesModul } from '@/server/content/publication';
+import { prisma } from '@/server/db/prisma';
 import { getLabBySlug, LabNotFoundError } from '@/server/services/lab-service';
 import { getPublicExercise, getRevealedHints } from '@/server/services/exercise-service';
 import { AppHeader } from '@/components/app/app-header';
-import { SectionHeading, Callout } from '@/components/ui/primitives';
+import { BuehnenKopf } from '@/components/ui/buehnen-kopf';
+import { Callout } from '@/components/ui/primitives';
 import { LabRunner } from '@/components/labs/lab-runner';
 import { ExerciseRunner } from '@/components/exercise/exercise-runner';
 import { recordLabCompletionAction } from '@/server/actions/lab-actions';
 import { promptRepairConfigSchema } from '@/domain/labs/prompt-repair-config';
-import { toToolCallingClientConfig } from '@/domain/labs/tool-calling-config';
+import { toWerkzeugLaborClientConfig } from '@/domain/labs/werkzeugschleife-config';
+import { toHttpApiClientConfig } from '@/domain/labs/http-api-config';
+import { toKiApiClientConfig } from '@/domain/labs/ki-api-config';
+import { toMlModellClientConfig } from '@/domain/labs/ml-modell-config';
+import { toModellWerkstattClientConfig } from '@/domain/labs/modell-werkstatt-config';
 
 interface LabPageProps {
   params: Promise<{ slug: string }>;
@@ -39,32 +47,51 @@ export default async function LabPage({ params }: LabPageProps): Promise<React.R
     throw error;
   }
 
+  const modulSlug = MODUL_VON_LAB[lab.slug];
+  const modul = modulSlug
+    ? await prisma.courseModule.findFirst({
+        where: { slug: modulSlug, ...veroeffentlichtesModul },
+        select: { slug: true, title: true },
+      })
+    : null;
+
   return (
     <>
       <AppHeader userName={user.name} />
-      <main id="hauptinhalt" className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-        <SectionHeading eyebrow="Lab" description={lab.summary}>
-          {lab.title}
-        </SectionHeading>
+      <main id="hauptinhalt">
+        <BuehnenKopf modul={modul ?? { slug: '', title: 'Labs' }} titel={lab.title}>
+          <p className="mt-4 text-lg leading-relaxed">{lab.summary}</p>
+          <p className="mt-2 text-sm">Lab · etwa {lab.estimatedMinutes} Minuten</p>
+        </BuehnenKopf>
 
-        <Callout tone="info" title="Anleitung" className="mb-6">
-          {lab.instructions}
-        </Callout>
+        <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+          <Callout tone="info" title="Anleitung" className="mb-6">
+            {lab.instructions}
+          </Callout>
 
-        {lab.kind === 'PROMPT_REPAIR' ? (
-          <PromptRepairLabBody labSlug={lab.slug} config={lab.config} userId={user.id} />
-        ) : (
-          <LabRunner
-            slug={lab.slug}
-            kind={lab.kind}
-            config={
-              lab.kind === 'TOOL_CALLING' ? toToolCallingClientConfig(lab.config) : lab.config
-            }
-          />
-        )}
+          {lab.kind === 'PROMPT_REPAIR' ? (
+            <PromptRepairLabBody labSlug={lab.slug} config={lab.config} userId={user.id} />
+          ) : (
+            <LabRunner
+              slug={lab.slug}
+              kind={lab.kind}
+              config={clientConfig(lab.kind, lab.config)}
+            />
+          )}
+        </div>
       </main>
     </>
   );
+}
+
+/** Redaktionelle Prüfdaten (Erwartungen, Musterlösungen) bleiben am Server. */
+function clientConfig(kind: string, config: unknown): unknown {
+  if (kind === 'TOOL_CALLING') return toWerkzeugLaborClientConfig(config);
+  if (kind === 'HTTP_API') return toHttpApiClientConfig(config);
+  if (kind === 'AI_API') return toKiApiClientConfig(config);
+  if (kind === 'ML_MODEL') return toMlModellClientConfig(config);
+  if (kind === 'MODEL_WORKSHOP') return toModellWerkstattClientConfig(config);
+  return config;
 }
 
 async function PromptRepairLabBody({
@@ -98,7 +125,6 @@ async function PromptRepairLabBody({
 
   return (
     <div>
-      <p className="mb-4 font-medium">{exercise.prompt}</p>
       <ExerciseRunner
         exercise={exercise}
         onPassedAction={completeLab}

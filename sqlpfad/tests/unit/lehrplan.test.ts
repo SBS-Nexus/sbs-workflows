@@ -155,6 +155,46 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
     'time',
     'datetime',
     'datetime2',
+    // Ausdrücke und Funktionen (Modul 5)
+    'case',
+    'when',
+    'then',
+    'else',
+    'end',
+    'upper',
+    'lower',
+    'len',
+    'trim',
+    'ltrim',
+    'rtrim',
+    'concat',
+    'datediff',
+    'dateadd',
+    'day',
+    'month',
+    'year',
+    'coalesce',
+    'isnull',
+    'cast',
+    // Unterabfragen, CTEs und Mengenoperationen (Modul 6)
+    'exists',
+    'with',
+    'union',
+    'all',
+    'except',
+    'intersect',
+    // Fensterfunktionen (Modul 7)
+    'over',
+    'partition',
+    'row_number',
+    'rank',
+    'dense_rank',
+    'lag',
+    'lead',
+    // Datenmodell und Leistung (Modul 8)
+    'default',
+    'index',
+    'view',
   ]);
 
   /**
@@ -163,8 +203,9 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
    * `CREATE TABLE Termine (…)` erfindet die Tabelle und ihre Spalten in
    * demselben Satz, in dem sie zum ersten Mal vorkommen – sie können also gar
    * kein Tippfehler gegen den Übungsdatensatz sein. Dasselbe gilt für Aliase
-   * nach AS, für selbst vergebene Namen nach CONSTRAINT und für die Spalte
-   * nach ALTER TABLE … ADD.
+   * nach AS, für selbst vergebene Namen nach CONSTRAINT, für die Spalte
+   * nach ALTER TABLE … ADD, für neue Indizes und Sichten und für die Namen
+   * benannter Zwischenergebnisse in WITH name AS (…).
    *
    * Was die Anweisung *referenziert*, bleibt geprüft: Ein Tippfehler in
    * `REFERENCES Auftraege(AuftragId)` fällt weiterhin auf.
@@ -174,9 +215,24 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
 
     for (const [index, wort] of woerter.entries()) {
       const davor = woerter[index - 1];
-      if (davor === 'as' || davor === 'table' || davor === 'constraint' || davor === 'add') {
+      if (
+        davor === 'as' ||
+        davor === 'table' ||
+        davor === 'constraint' ||
+        davor === 'add' ||
+        davor === 'index' ||
+        davor === 'view'
+      ) {
         namen.add(wort);
       }
+    }
+
+    // Benannte Zwischenergebnisse: WITH name AS ( … ), weitere name AS ( … ).
+    for (const treffer of ohneLiterale.matchAll(
+      /(?:\bwith|,)\s*([a-zäöüß_][a-zäöüß0-9_]*)\s+as\s*\(/g,
+    )) {
+      const name = treffer[1];
+      if (name) namen.add(name);
     }
 
     // Die Spaltenliste einer CREATE TABLE: der erste Bezeichner jedes Teils,
@@ -223,7 +279,8 @@ describe('Aufgaben nennen nur Tabellen und Spalten, die es gibt', () => {
   );
 
   it.each(mitSql)('%s', (_ort, loesung) => {
-    const ohneLiterale = entferneKommentareUndLiterale(loesung);
+    // N'…' ist ein Unicode-Textliteral; das N gehört zum Literal und ist kein Name.
+    const ohneLiterale = entferneKommentareUndLiterale(loesung.replace(/\bN'/g, "'"));
     const woerter = (ohneLiterale.match(/[A-Za-zÄÖÜäöüß_][A-Za-zÄÖÜäöüß0-9_]*/g) ?? []).map(
       (wort) => wort.toLowerCase(),
     );

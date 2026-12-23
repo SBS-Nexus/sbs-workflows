@@ -16,6 +16,7 @@ import {
 } from '@/domain/content/exercise-payload';
 import { evaluateHintAvailability } from '@/domain/hints/hint-ladder';
 import {
+  describeMastery,
   DEFAULT_MASTERY_CONFIG,
   INITIAL_MASTERY_STATE,
   masteryBand,
@@ -323,7 +324,15 @@ export interface SubmitAttemptResult {
   outcome: 'PASSED' | 'PARTIAL' | 'FAILED' | 'SOLUTION_REVEALED';
   feedback: { tone: 'success' | 'issue' | 'info'; message: string }[];
   marks: Record<string, boolean>;
-  masteryUpdates: { conceptSlug: string; delta: number; band: string; reasons: string[] }[];
+  masteryUpdates: {
+    conceptSlug: string;
+    /** Name und Stand in Worten — Kennung und Rechenwert sagen niemandem etwas. */
+    conceptName: string;
+    bandLabel: string;
+    delta: number;
+    band: string;
+    reasons: string[];
+  }[];
 }
 
 /**
@@ -515,6 +524,8 @@ export async function submitAttempt(
 
       masteryUpdates.push({
         conceptSlug: link.concept.slug,
+        conceptName: link.concept.name,
+        bandLabel: describeMastery(update.state.masteryScore).label,
         delta: update.delta,
         band: masteryBand(update.state.masteryScore),
         reasons: update.reasons,

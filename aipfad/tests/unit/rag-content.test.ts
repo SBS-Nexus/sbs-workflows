@@ -81,10 +81,10 @@ describe('Modul „RAG – Wissen mit Quellen nutzen“', () => {
   it('ist veröffentlicht und folgt unmittelbar auf die Embeddings-Stufe', () => {
     expect(modul?.status).toBe('PUBLISHED');
     expect(modul?.prerequisiteModuleSlugs).toEqual(['embeddings-semantische-suche']);
-    expect(parsedCourse.modules.slice(6, 8).map((m) => m.slug)).toEqual([
-      'embeddings-semantische-suche',
-      'rag-wissen-mit-quellen',
-    ]);
+    const embeddings = parsedCourse.modules.findIndex(
+      (m) => m.slug === 'embeddings-semantische-suche',
+    );
+    expect(parsedCourse.modules[embeddings + 1]?.slug).toBe('rag-wissen-mit-quellen');
   });
 
   it('hat die vier geforderten Lektionen in dieser Reihenfolge', () => {

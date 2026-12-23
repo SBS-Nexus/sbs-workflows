@@ -54,7 +54,7 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           fix: 'Nach dem Commit bewusst git push ausführen — oder mit git status prüfen, wie viele Commits noch nicht übertragen sind.',
         },
       ],
-      estimatedMinutes: 6,
+      estimatedMinutes: 8,
       primaryConceptSlugs: ['remote-repository'],
       supportingConceptSlugs: ['git-repository'],
       prerequisiteConceptSlugs: ['git-repository'],
@@ -91,6 +91,63 @@ export const gitZusammenarbeitModule: ModuleDraft = {
               level: 1,
               kind: 'impulse',
               text: 'Woher kommt der Name — hast du ihn je selbst eingegeben?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['remote-repository'],
+        },
+        {
+          slug: 'remote-mit-oder-ohne-netz',
+          type: 'CLASSIFICATION',
+          title: 'Mit oder ohne Netz?',
+          prompt: 'Ordne jeden Befehl ein. Der Server liegt im Internet.',
+          payload: {
+            kind: 'classification',
+            instruction: 'Geht das ohne Verbindung, oder braucht es den Server?',
+            categories: [
+              { id: 'ohne', label: 'Geht ohne Verbindung' },
+              { id: 'mit', label: 'Braucht den Server' },
+            ],
+            items: [
+              {
+                id: 'commit',
+                text: 'git commit',
+                correctCategoryId: 'ohne',
+                feedback: 'Ein Commit landet in deinem lokalen Repository.',
+              },
+              {
+                id: 'push',
+                text: 'git push',
+                correctCategoryId: 'mit',
+                feedback: 'Übertragen heißt: Der Server muss erreichbar sein.',
+              },
+              {
+                id: 'log',
+                text: 'git log',
+                correctCategoryId: 'ohne',
+                feedback: 'Der ganze Verlauf liegt auch auf deinem Rechner.',
+              },
+              {
+                id: 'fetch',
+                text: 'git fetch',
+                correctCategoryId: 'mit',
+                feedback: 'Neue Commits kann nur der Server liefern.',
+              },
+              {
+                id: 'branch',
+                text: 'git switch -c feature/idee',
+                correctCategoryId: 'ohne',
+                feedback:
+                  'Ein neuer Zeiger im lokalen Repository. Der Server erfährt davon nichts.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welche Befehle müssen mit dem anderen Repository sprechen?',
             },
           ],
           difficulty: 2,
@@ -141,6 +198,48 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           scaffoldLevel: 4,
           conceptSlugs: ['remote-repository'],
         },
+        {
+          slug: 'remote-laptop-defekt',
+          type: 'TRANSFER',
+          title: 'Der Laptop ist kaputt',
+          prompt: 'Was stimmt, und was änderst du?',
+          transferContext: 'Zwei Repositories an zwei Orten, jetzt bei einem Defekt.',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Du hast drei Tage gearbeitet und jeden Abend committet, aber nie git push ausgeführt. Heute startet dein Laptop nicht mehr.',
+            options: [
+              {
+                id: 'sicher',
+                text: 'Alles ist sicher, denn jeder Commit liegt auch auf dem Server.',
+                quality: 'problematic',
+                feedback:
+                  'Ein Commit bleibt auf deinem Rechner. Auf den Server kommt er erst mit git push.',
+              },
+              {
+                id: 'platte',
+                text: 'Die Commits lagen nur lokal. Künftig kopierst du den Ordner abends auf eine externe Platte.',
+                quality: 'acceptable',
+                feedback:
+                  'Die Ursache ist erkannt, und eine Kopie hilft. Mit git push hättest du dasselbe mit weniger Aufwand.',
+              },
+              {
+                id: 'push',
+                text: 'Die Commits lagen nur lokal. Künftig überträgst du sie jeden Abend mit git push.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Zwei vollständige Repositories an zwei Orten schützen auch vor einem Defekt.',
+              },
+            ],
+          },
+          hints: [
+            { level: 1, kind: 'impulse', text: 'An welchem Ort lagen die Commits gestern Abend?' },
+            { level: 2, kind: 'concept', text: 'Committen ist lokal. Erst git push überträgt.' },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['remote-repository'],
+        },
       ],
     },
 
@@ -186,11 +285,41 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           fix: 'Zum Nachsehen git fetch nutzen und danach entscheiden, ob und wann integriert wird.',
         },
       ],
-      estimatedMinutes: 8,
+      estimatedMinutes: 10,
       primaryConceptSlugs: ['fetch-und-pull'],
       supportingConceptSlugs: ['remote-repository', 'merge'],
       prerequisiteConceptSlugs: ['remote-repository', 'merge'],
       exercises: [
+        {
+          slug: 'fetch-in-ruhe-holen',
+          type: 'ORDERING',
+          title: 'In Ruhe auf den neuen Stand',
+          prompt: 'Wie holst du den neuen Stand, ohne überrascht zu werden?',
+          payload: {
+            kind: 'ordering',
+            instruction: 'Ordne die Schritte vom ersten bis zum letzten.',
+            items: [
+              { id: 'einbauen', text: 'Mit git merge origin/main den neuen Stand einbauen' },
+              { id: 'holen', text: 'Mit git fetch die neuen Commits holen' },
+              {
+                id: 'pruefen',
+                text: 'Prüfen, ob mit den neuen Änderungen noch alles funktioniert',
+              },
+              { id: 'ansehen', text: 'Ansehen, was auf origin/main dazugekommen ist' },
+            ],
+            correctOrder: ['holen', 'ansehen', 'einbauen', 'pruefen'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Erst nachsehen, dann einbauen. Was macht das Nachsehen möglich?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['fetch-und-pull'],
+        },
         {
           slug: 'fetch-pull-klassifikation',
           type: 'CLASSIFICATION',
@@ -246,6 +375,43 @@ export const gitZusammenarbeitModule: ModuleDraft = {
             },
           ],
           difficulty: 3,
+          scaffoldLevel: 4,
+          conceptSlugs: ['fetch-und-pull'],
+        },
+        {
+          slug: 'fetch-pull-luecken',
+          type: 'FILL_IN',
+          title: 'Zwei Befehle, ein Unterschied',
+          prompt: 'Ergänze die Lücken.',
+          payload: {
+            kind: 'fillIn',
+            template:
+              'Auf dem Server liegen neue Commits. Nach git fetch zeigt {{blank:zeiger}} auf den neuen Stand, dein Branch main bleibt stehen. git pull macht dasselbe und führt danach sofort einen {{blank:danach}} aus.',
+            blanks: [
+              {
+                id: 'zeiger',
+                accepted: ['origin/main', 'origin main'],
+                description: 'Der Merkzettel für den Stand auf dem Server',
+                wrongHint:
+                  'Gesucht ist der Name, der den Stand von main auf dem Server festhält. Er beginnt mit origin.',
+              },
+              {
+                id: 'danach',
+                accepted: ['merge', 'git merge'],
+                description: 'Der Vorgang, der zwei Stände zusammenführt',
+                wrongHint:
+                  'Gesucht ist der Fachbegriff für das Zusammenführen zweier Entwicklungslinien.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'In dieser Lektion geht git pull den üblichen Weg: holen und zusammenführen.',
+            },
+          ],
+          difficulty: 2,
           scaffoldLevel: 4,
           conceptSlugs: ['fetch-und-pull'],
         },
@@ -338,11 +504,46 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           fix: 'Bei jedem Begriff fragen: Steht das in der Git-Dokumentation oder in der Plattform-Dokumentation?',
         },
       ],
-      estimatedMinutes: 7,
+      estimatedMinutes: 10,
       primaryConceptSlugs: ['github-plattform'],
       supportingConceptSlugs: ['remote-repository'],
       prerequisiteConceptSlugs: ['remote-repository'],
       exercises: [
+        {
+          slug: 'github-verhaeltnis',
+          type: 'SINGLE_CHOICE',
+          title: 'Wie gehören beide zusammen?',
+          prompt: 'Welcher Satz beschreibt Git und GitHub am treffendsten?',
+          payload: {
+            kind: 'singleChoice',
+            options: [
+              {
+                id: 'neuer',
+                text: 'GitHub ist die neuere Version von Git.',
+                feedback:
+                  'Es sind zwei verschiedene Dinge: ein Programm auf deinem Rechner und ein Dienst im Netz.',
+              },
+              {
+                id: 'verhaeltnis',
+                text: 'Git verwaltet Versionen, GitHub organisiert darum herum die Zusammenarbeit.',
+                feedback:
+                  'Richtig. Commits, Branches und Merges gehören zu Git. Issues und Pull Requests kommen von der Plattform.',
+              },
+              {
+                id: 'voraussetzung',
+                text: 'Git funktioniert erst, wenn man ein Konto bei GitHub hat.',
+                feedback: 'Git läuft vollständig auf dem eigenen Rechner, ganz ohne Konto.',
+              },
+            ],
+            correctOptionId: 'verhaeltnis',
+          },
+          hints: [
+            { level: 1, kind: 'impulse', text: 'Welches der beiden läuft auch ohne Internet?' },
+          ],
+          difficulty: 1,
+          scaffoldLevel: 2,
+          conceptSlugs: ['github-plattform'],
+        },
         {
           slug: 'git-vs-github-klassifikation',
           type: 'CLASSIFICATION',
@@ -415,6 +616,100 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           scaffoldLevel: 4,
           conceptSlugs: ['github-plattform'],
         },
+        {
+          slug: 'github-stoerung',
+          type: 'MULTIPLE_CHOICE',
+          title: 'Die Plattform ist gestört',
+          prompt:
+            'GitHub ist für eine Stunde nicht erreichbar. Was kannst du trotzdem tun? Mehrfachauswahl.',
+          payload: {
+            kind: 'multipleChoice',
+            options: [
+              {
+                id: 'commit',
+                text: 'Deine Arbeit committen',
+                feedback: 'Richtig. Commits entstehen im lokalen Repository.',
+              },
+              {
+                id: 'review',
+                text: 'Einen Pull Request kommentieren',
+                feedback: 'Kommentare liegen auf der Plattform. Die ist gerade nicht da.',
+              },
+              {
+                id: 'verlauf',
+                text: 'Im Verlauf nachsehen, wann eine Zeile dazukam',
+                feedback: 'Richtig. Der ganze Verlauf liegt auch bei dir.',
+              },
+              {
+                id: 'merge',
+                text: 'Zwei lokale Branches zusammenführen',
+                feedback: 'Richtig. Ein Merge ist ein Vorgang in Git und braucht keine Plattform.',
+              },
+              {
+                id: 'issue',
+                text: 'Ein Issue schließen',
+                feedback: 'Issues gibt es nur auf der Plattform, nicht im Repository.',
+              },
+            ],
+            correctOptionIds: ['commit', 'verlauf', 'merge'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Was liegt auf deinem Rechner, und was nur beim Dienst?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 4,
+          conceptSlugs: ['github-plattform', 'remote-repository'],
+        },
+        {
+          slug: 'github-plattform-wechseln',
+          type: 'TRANSFER',
+          title: 'Der Umzug',
+          prompt: 'Was sagst du deinem Team?',
+          transferContext:
+            'Die Grenze zwischen Git und Plattform, jetzt bei einem Wechsel des Dienstes.',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Deine Firma wechselt zu einem anderen Dienst für Repositories. Eine Kollegin fragt, was beim Umzug von allein mitkommt.',
+            options: [
+              {
+                id: 'alles',
+                text: 'Alles kommt mit, auch Issues und Pull Requests, denn alles liegt im Repository.',
+                quality: 'problematic',
+                feedback:
+                  'Im Repository liegen nur Commits, Branches und Tags. Der Rest gehört zur Plattform.',
+              },
+              {
+                id: 'nichts',
+                text: 'Nichts kommt mit. Beim neuen Dienst beginnt auch der Verlauf wieder von vorn.',
+                quality: 'problematic',
+                feedback: 'Der Verlauf steckt vollständig im Repository. Er zieht mit um.',
+              },
+              {
+                id: 'getrennt',
+                text: 'Der Verlauf kommt mit. Issues, Pull Requests und Rechte übertragen wir gesondert.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Commits und Branches gehören zu Git und ziehen mit dem Repository um. Den Rest müsst ihr einplanen.',
+              },
+            ],
+          },
+          hints: [
+            { level: 1, kind: 'impulse', text: 'Welche Dinge kennt Git selbst?' },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Issues, Pull Requests und Rechte gibt es nur auf der Plattform.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['github-plattform'],
+        },
       ],
     },
 
@@ -455,41 +750,11 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           fix: 'Erst git push, dann den Pull Request öffnen.',
         },
       ],
-      estimatedMinutes: 8,
+      estimatedMinutes: 10,
       primaryConceptSlugs: ['pull-request'],
       supportingConceptSlugs: ['github-plattform', 'branch'],
       prerequisiteConceptSlugs: ['github-plattform', 'branch'],
       exercises: [
-        {
-          slug: 'pr-ablauf-ordering',
-          type: 'ORDERING',
-          title: 'Der Ablauf',
-          prompt: 'Bring die Schritte in die Reihenfolge, in der sie tatsächlich stattfinden.',
-          payload: {
-            kind: 'ordering',
-            instruction: 'Von der beschriebenen Aufgabe bis zum aufgeräumten Branch.',
-            items: [
-              { id: 's1', text: 'Issue beschreibt die Aufgabe' },
-              { id: 's2', text: 'Eigenen Branch anlegen' },
-              { id: 's3', text: 'Änderung committen' },
-              { id: 's4', text: 'Branch pushen' },
-              { id: 's5', text: 'Pull Request öffnen' },
-              { id: 's6', text: 'Automatische Prüfungen und Durchsicht' },
-              { id: 's7', text: 'Mergen und Branch entfernen' },
-            ],
-            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
-          },
-          hints: [
-            {
-              level: 1,
-              kind: 'impulse',
-              text: 'Welchen Schritt muss die Plattform sehen können, bevor ein Vorschlag überhaupt möglich ist?',
-            },
-          ],
-          difficulty: 2,
-          scaffoldLevel: 4,
-          conceptSlugs: ['pull-request'],
-        },
         {
           slug: 'pr-push-single-choice',
           type: 'SINGLE_CHOICE',
@@ -527,6 +792,134 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           ],
           difficulty: 2,
           scaffoldLevel: 3,
+          conceptSlugs: ['pull-request'],
+        },
+        {
+          slug: 'pr-ablauf-ordering',
+          type: 'ORDERING',
+          title: 'Der Ablauf',
+          prompt: 'Bring die Schritte in die Reihenfolge, in der sie tatsächlich stattfinden.',
+          payload: {
+            kind: 'ordering',
+            instruction: 'Von der beschriebenen Aufgabe bis zum aufgeräumten Branch.',
+            items: [
+              { id: 's1', text: 'Issue beschreibt die Aufgabe' },
+              { id: 's2', text: 'Eigenen Branch anlegen' },
+              { id: 's3', text: 'Änderung committen' },
+              { id: 's4', text: 'Branch pushen' },
+              { id: 's5', text: 'Pull Request öffnen' },
+              { id: 's6', text: 'Automatische Prüfungen und Durchsicht' },
+              { id: 's7', text: 'Mergen und Branch entfernen' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4', 's5', 's6', 's7'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welchen Schritt muss die Plattform sehen können, bevor ein Vorschlag überhaupt möglich ist?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 4,
+          conceptSlugs: ['pull-request'],
+        },
+        {
+          slug: 'pr-beschreibung',
+          type: 'MULTIPLE_CHOICE',
+          title: 'Eine hilfreiche Beschreibung',
+          prompt: 'Was gehört in die Beschreibung deines Pull Requests? Mehrfachauswahl.',
+          payload: {
+            kind: 'multipleChoice',
+            options: [
+              {
+                id: 'warum',
+                text: 'Was sich ändert und warum',
+                feedback:
+                  'Richtig. Damit weiß die Gegenseite, woran sie den Vorschlag messen soll.',
+              },
+              {
+                id: 'zeilen',
+                text: 'Eine Liste aller geänderten Zeilen',
+                feedback: 'Die zeigt der Diff schon, und zwar genauer.',
+              },
+              {
+                id: 'pruefen',
+                text: 'Wie man die Änderung ausprobieren kann',
+                feedback: 'Richtig. Das spart Rückfragen und führt schneller zu einer Antwort.',
+              },
+              {
+                id: 'stunden',
+                text: 'Wie viele Stunden du gebraucht hast',
+                feedback: 'Für die Entscheidung, ob der Vorschlag gut ist, spielt das keine Rolle.',
+              },
+              {
+                id: 'issue',
+                text: 'Einen Verweis auf das Issue mit der Aufgabe',
+                feedback: 'Richtig. So bleibt der Zusammenhang auch später auffindbar.',
+              },
+            ],
+            correctOptionIds: ['warum', 'pruefen', 'issue'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Was müsstest du wissen, um den Vorschlag einer anderen Person zu beurteilen?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 4,
+          conceptSlugs: ['pull-request'],
+        },
+        {
+          slug: 'pr-zu-gross',
+          type: 'TRANSFER',
+          title: 'Sechzig Dateien auf einmal',
+          prompt: 'Was tust du?',
+          transferContext: 'Ein Vorschlag mit Adresse, jetzt so groß, dass ihn niemand ansieht.',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Dein Pull Request ändert 60 Dateien: eine neue Suche, umbenannte Ordner und drei behobene Fehler. Seit einer Woche sieht ihn niemand durch.',
+            options: [
+              {
+                id: 'teilen',
+                text: 'Ihn in drei Pull Requests teilen, einen für jedes Thema.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Jeder Vorschlag hat dann eine klare Frage. Die Fehlerbehebungen können sofort übernommen werden.',
+              },
+              {
+                id: 'lesehilfe',
+                text: 'In die Beschreibung schreiben, in welcher Reihenfolge man die Dateien lesen soll.',
+                quality: 'acceptable',
+                feedback:
+                  'Das hilft beim Lesen. Drei Themen hängen aber weiter aneinander, und jedes hält die anderen auf.',
+              },
+              {
+                id: 'ohne',
+                text: 'Ihn ohne Durchsicht übernehmen, denn niemand hat widersprochen.',
+                quality: 'problematic',
+                feedback:
+                  'Schweigen ist keine Zustimmung. Bei 60 Dateien ist ein übersehener Fehler wahrscheinlich.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Wie viele verschiedene Fragen stellt dieser Vorschlag?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Ein Pull Request ist ein Vorschlag. Je klarer die eine Frage, desto schneller die Antwort.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
           conceptSlugs: ['pull-request'],
         },
       ],
@@ -568,11 +961,52 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           fix: 'Die Ausgabe des Laufs lesen: Dort steht, welcher Schritt womit gescheitert ist.',
         },
       ],
-      estimatedMinutes: 7,
+      estimatedMinutes: 9,
       primaryConceptSlugs: ['code-review', 'continuous-integration'],
       supportingConceptSlugs: ['pull-request', 'diff'],
       prerequisiteConceptSlugs: ['pull-request'],
       exercises: [
+        {
+          slug: 'ci-gruen-heisst',
+          type: 'SINGLE_CHOICE',
+          title: 'Alles grün',
+          prompt:
+            'Alle automatischen Prüfungen an einem Pull Request sind grün. Was weißt du jetzt?',
+          payload: {
+            kind: 'singleChoice',
+            options: [
+              {
+                id: 'fehlerfrei',
+                text: 'Die Änderung enthält keine Fehler und kann sofort übernommen werden.',
+                feedback:
+                  'Geprüft wird nur, was jemand als Prüfung angelegt hat. Andere Fehler bleiben unentdeckt.',
+              },
+              {
+                id: 'uebernehmen',
+                text: 'Eine Durchsicht durch einen Menschen ist damit nicht mehr nötig.',
+                feedback:
+                  'Ob die Lösung sinnvoll und verständlich ist, kann die Maschine nicht beurteilen.',
+              },
+              {
+                id: 'vereinbart',
+                text: 'Die vereinbarten Prüfungen sind bestanden. Mehr nicht.',
+                feedback:
+                  'Richtig. Grün beantwortet die mechanischen Fragen. Die übrigen beantwortet ein Mensch.',
+              },
+            ],
+            correctOptionId: 'vereinbart',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welche Fragen kann eine Maschine überhaupt beantworten?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['continuous-integration', 'code-review'],
+        },
         {
           slug: 'review-vs-ci-klassifikation',
           type: 'CLASSIFICATION',
@@ -667,6 +1101,58 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           scaffoldLevel: 5,
           conceptSlugs: ['continuous-integration'],
         },
+        {
+          slug: 'review-anmerkung-hilft',
+          type: 'TRANSFER',
+          title: 'Selbst eine Durchsicht schreiben',
+          prompt:
+            'Du siehst den Vorschlag eines Kollegen durch. Welche Anmerkungen helfen ihm weiter? Mehrfachauswahl.',
+          transferContext: 'Die Durchsicht, jetzt aus der Sicht der Person, die prüft.',
+          payload: {
+            kind: 'multipleChoice',
+            options: [
+              {
+                id: 'leere-liste',
+                text: '„Was passiert hier, wenn die Liste leer ist? Diesen Fall sehe ich noch nicht.“',
+                feedback:
+                  'Richtig. Eine konkrete Frage zu einer konkreten Stelle. Er weiß sofort, was zu tun ist.',
+              },
+              {
+                id: 'unschoen',
+                text: '„Das ist unschön gelöst.“',
+                feedback: 'Ein Urteil ohne Grund. Er erfährt nicht, was besser wäre.',
+              },
+              {
+                id: 'macht-man-nicht',
+                text: '„So macht man das nicht.“',
+                feedback:
+                  'Das klingt nach Regel, nennt aber keine. Ein Gespräch entsteht daraus nicht.',
+              },
+              {
+                id: 'name',
+                text: '„Vorschlag: preis statt p. Dann versteht man die Zeile auch in einem Jahr.“',
+                feedback:
+                  'Richtig. Ein Vorschlag mit Begründung. Er kann ihn annehmen oder widersprechen.',
+              },
+            ],
+            correctOptionIds: ['leere-liste', 'name'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Nach welcher Anmerkung wüsstest du, was du tun sollst?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Hilfreich ist, was eine Stelle nennt und einen Grund oder einen Vorschlag mitbringt.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['code-review'],
+        },
       ],
     },
 
@@ -718,11 +1204,52 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           fix: 'git reflog ansehen und zu der dort genannten Commit-Kennung zurückkehren.',
         },
       ],
-      estimatedMinutes: 10,
+      estimatedMinutes: 13,
       primaryConceptSlugs: ['aenderungen-zuruecknehmen', 'reflog'],
       supportingConceptSlugs: ['commit-verlauf', 'staging-area'],
       prerequisiteConceptSlugs: ['commit-verlauf', 'staging-area'],
       exercises: [
+        {
+          slug: 'zurueck-eine-datei',
+          type: 'SINGLE_CHOICE',
+          title: 'Nur diese eine Datei',
+          prompt:
+            'Du hast notizen.md verschlimmbessert und nichts vorgemerkt. Du willst nur diese Datei zurück auf den Stand des letzten Commits. Was nimmst du?',
+          payload: {
+            kind: 'singleChoice',
+            options: [
+              {
+                id: 'reset',
+                text: 'git reset --hard HEAD',
+                feedback:
+                  'Das setzt alle Dateien zurück. Auch gute, nicht committete Arbeit wäre weg.',
+              },
+              {
+                id: 'restore',
+                text: 'git restore notizen.md',
+                feedback:
+                  'Richtig. restore betrifft genau die genannte Datei. Alles andere bleibt, wie es ist.',
+              },
+              {
+                id: 'revert',
+                text: 'git revert HEAD',
+                feedback:
+                  'revert gleicht einen Commit aus. Deine Änderung ist aber noch gar nicht committet.',
+              },
+            ],
+            correctOptionId: 'restore',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Was genau soll zurück: eine Datei, ein Commit oder der ganze Branch?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['aenderungen-zuruecknehmen'],
+        },
         {
           slug: 'sicherheit-klassifikation',
           type: 'CLASSIFICATION',
@@ -803,6 +1330,41 @@ export const gitZusammenarbeitModule: ModuleDraft = {
           difficulty: 4,
           scaffoldLevel: 4,
           conceptSlugs: ['aenderungen-zuruecknehmen'],
+        },
+        {
+          slug: 'reflog-commits-retten',
+          type: 'ORDERING',
+          title: 'Zwei Commits retten',
+          prompt:
+            'Du hast mit git reset --hard HEAD~2 zwei Commits zu viel entfernt. Wie holst du sie zurück?',
+          payload: {
+            kind: 'ordering',
+            instruction: 'Ordne die Schritte vom ersten bis zum letzten.',
+            items: [
+              { id: 'pruefen', text: 'Mit git log prüfen, dass beide Commits wieder da sind' },
+              {
+                id: 'branch',
+                text: 'Mit git switch -c rettung und dieser Kennung einen neuen Branch anlegen',
+              },
+              { id: 'reflog', text: 'Mit git reflog ansehen, wo HEAD zuletzt stand' },
+              {
+                id: 'kennung',
+                text: 'Dort die Kennung des Stands vor dem Zurücksetzen heraussuchen',
+              },
+            ],
+            correctOrder: ['reflog', 'kennung', 'branch', 'pruefen'],
+          },
+          hints: [
+            { level: 1, kind: 'impulse', text: 'Wo führt Git Buch über jede Bewegung von HEAD?' },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Ein neuer Branch auf der alten Kennung macht die Commits wieder sichtbar, ohne etwas zu überschreiben.',
+            },
+          ],
+          difficulty: 4,
+          scaffoldLevel: 5,
+          conceptSlugs: ['reflog', 'aenderungen-zuruecknehmen'],
         },
         {
           slug: 'recovery-szenario',

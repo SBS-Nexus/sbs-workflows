@@ -1,18 +1,23 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import {
+  aktiveSitzungen,
+  requirePageUser,
+  SESSION_IDLE_IN_DAYS,
+  zentralFrischBestaetigt,
+} from '@/server/auth/session';
+import { zentraleAnmeldungAktiv } from '@/server/auth/zentral';
 import { prisma } from '@/server/db/prisma';
 import { isExternalAiConfigured } from '@/server/env';
 import { SettingsForm } from './settings-form';
 import { DataControls } from './data-controls';
+import { Sitzungen } from './sitzungen';
 import { FeedbackSettings } from '@/components/feedback/feedback-settings';
 import { Card, SectionHeading } from '@/components/ui/primitives';
-import { ConsentControls } from '@/components/organisation/consent-controls';
-import { listOwnCohorts } from '@/server/services/organisation-service';
 
 export const metadata: Metadata = { title: 'Profil und Einstellungen' };
 
 export default async function ProfilePage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   const profile = await prisma.user.findUniqueOrThrow({
     where: { id: user.id },
@@ -27,11 +32,17 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
       aiTutorConsent: true,
       createdAt: true,
       placementScore: true,
+      passwordHash: true,
     },
   });
 
+  // Mit dem gemeinsamen Konto bestätigt eine frische Anmeldung dort das
+  // Löschen, nicht das Passwort hier.
+  const zentral = profile.passwordHash === null || zentraleAnmeldungAktiv();
+  const bestaetigt = zentral ? await zentralFrischBestaetigt() : false;
+
   const externalAi = isExternalAiConfigured();
-  const eigeneKohorten = await listOwnCohorts(user.id);
+  const sitzungen = await aktiveSitzungen(user.id);
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
@@ -58,14 +69,16 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
 
       <FeedbackSettings />
 
-      <section aria-labelledby="kohorten">
+      <section aria-labelledby="sitzungen">
         <SectionHeading
-          id="kohorten"
-          description="Wenn du zu einer Kohorte gehörst, entscheidest du hier, was deine Lehrkräfte sehen. Ohne deine Freigabe erscheinst du in keiner namentlichen Ansicht."
+          id="sitzungen"
+          description="Hier bist du gerade angemeldet. Ein Gerät, das du nicht kennst? Dann melde dich überall ab."
         >
-          Kohorten und Sichtbarkeit
+          Angemeldete Geräte
         </SectionHeading>
-        <ConsentControls cohorts={eigeneKohorten} />
+        <Card>
+          <Sitzungen sitzungen={sitzungen} ruhetage={SESSION_IDLE_IN_DAYS} />
+        </Card>
       </section>
 
       <section aria-labelledby="daten">
@@ -75,7 +88,7 @@ export default async function ProfilePage(): Promise<React.ReactElement> {
         >
           Deine Daten
         </SectionHeading>
-        <DataControls />
+        <DataControls zentral={zentral ? { bestaetigt } : null} />
       </section>
 
       <section aria-labelledby="datenschutz">

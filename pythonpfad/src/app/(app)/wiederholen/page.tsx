@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { getReviewCenterData } from '@/server/services/review-service';
 import { getPublicExercise } from '@/server/services/exercise-service';
 import { ReviewRunner } from './review-runner';
@@ -14,7 +14,7 @@ import { IllustrationRuhe } from '@/components/ui/illustration';
 export const metadata: Metadata = { title: 'Wiederholen' };
 
 export default async function ReviewPage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
   const data = await getReviewCenterData(user.id);
 
   const exercises = [];

@@ -188,7 +188,7 @@ export function LessonWorkspace({ lesson }: { lesson: LessonView }): React.React
         </ul>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         {/* --- Lerninhalt ------------------------------------------------ */}
         <div className="space-y-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-2">
           <Card as="section" id="abschnitt-ziel" className="card-accent group">

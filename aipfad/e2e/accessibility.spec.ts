@@ -48,6 +48,19 @@ test('Anmeldung: keine serious/critical Verstöße', async ({ page }) => {
   await expectNoSeriousViolations(page);
 });
 
+test('Hinweis zur Anmeldung über das gemeinsame Konto: hell und dunkel ohne Verstöße', async ({
+  page,
+}) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/auth/fehler?grund=adresse-unbestaetigt');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Bitte bestätige zuerst deine E-Mail-Adresse',
+    );
+    await expectNoSeriousViolations(page);
+  }
+});
+
 test('Pfad (angemeldet): keine serious/critical Verstöße', async ({ page }) => {
   await registriere(page, 'A11y Test');
   await onboardingAbschliessen(page);
@@ -117,13 +130,13 @@ test('Ausbaustufe 2: keine serious/critical Verstöße auf den neuen Seiten', as
   await test.step('Einsortier-Aufgabe', async () => {
     await page.goto('/lektion/die-drei-orte/3');
     await expect(
-      page.getByLabel('Kategorie für notizen.txt — neu angelegt, noch kein git add'),
+      page.getByRole('group', { name: 'notizen.txt — neu angelegt, noch kein git add' }),
     ).toBeVisible();
     await expectNoSeriousViolations(page);
   });
 
   await test.step('Interpretationsaufgabe mit git-status-Ansicht', async () => {
-    await page.goto('/lektion/die-drei-orte/4');
+    await page.goto('/lektion/die-drei-orte/5');
     await expect(page.getByText('Du führst jetzt git commit aus.')).toBeVisible();
     await expectNoSeriousViolations(page);
   });

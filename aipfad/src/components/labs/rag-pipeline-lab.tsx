@@ -126,7 +126,7 @@ export function RagPipelineLab({
 
       {/* 1. Wissensbestand ----------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-bestand`}>
-        <h2 id={`${idPrefix}-bestand`} className="mb-1 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-bestand`} className="mb-1 text-base font-semibold">
           1. Wissensbestand
         </h2>
         <p className="mb-3 text-sm text-[var(--fg-muted)]">
@@ -147,7 +147,7 @@ export function RagPipelineLab({
 
       {/* 2. Chunking ---------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-chunking`}>
-        <h2 id={`${idPrefix}-chunking`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-chunking`} className="mb-3 text-base font-semibold">
           2. Chunking-Strategie
         </h2>
         <fieldset className="space-y-2">
@@ -190,7 +190,7 @@ export function RagPipelineLab({
 
       {/* 3. Anfrage ----------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-anfrage`}>
-        <h2 id={`${idPrefix}-anfrage`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-anfrage`} className="mb-3 text-base font-semibold">
           3. Anfrage
         </h2>
         <fieldset className="space-y-2">
@@ -215,7 +215,7 @@ export function RagPipelineLab({
 
       {/* 4. Retrieval und Kontext ------------------------------------------ */}
       <section aria-labelledby={`${idPrefix}-retrieval`}>
-        <h2 id={`${idPrefix}-retrieval`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-retrieval`} className="mb-3 text-base font-semibold">
           4. Retrieval und Kontextbudget
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -323,7 +323,7 @@ export function RagPipelineLab({
 
       {/* 5. Simulierte Antwort ------------------------------------------------ */}
       <section aria-labelledby={`${idPrefix}-antwort`}>
-        <h2 id={`${idPrefix}-antwort`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-antwort`} className="mb-3 text-base font-semibold">
           5. Simulierte Antwort
         </h2>
         <div className="rounded-[var(--radius-md)] border border-[var(--border)] p-4">
@@ -368,7 +368,7 @@ export function RagPipelineLab({
 
       {/* 6. Evaluation ----------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-evaluation`}>
-        <h2 id={`${idPrefix}-evaluation`} className="mb-3 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-evaluation`} className="mb-3 text-base font-semibold">
           6. Evaluation
         </h2>
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
@@ -412,7 +412,7 @@ export function RagPipelineLab({
 
       {/* 7. Entscheidungen -------------------------------------------------- */}
       <section aria-labelledby={`${idPrefix}-entscheidungen`}>
-        <h2 id={`${idPrefix}-entscheidungen`} className="mb-1 font-mono text-base font-semibold">
+        <h2 id={`${idPrefix}-entscheidungen`} className="mb-1 text-base font-semibold">
           7. Deine Entscheidungen
         </h2>
         <p className="mb-4 text-sm text-[var(--fg-muted)]">

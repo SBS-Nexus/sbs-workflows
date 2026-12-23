@@ -166,9 +166,6 @@ export function AppNav({
                   <Link href="/labor" className="lp-shell-menu-item" onClick={close}>
                     Code-Labor
                   </Link>
-                  <Link href="/organisation" className="lp-shell-menu-item" onClick={close}>
-                    Organisationen
-                  </Link>
                   {isAdmin ? (
                     <div className="sm:hidden">
                       <Link

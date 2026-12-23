@@ -48,8 +48,9 @@ test('sitemap.xml führt nur öffentlich erreichbare Adressen', async ({ request
    * hält fest, welche diese Anwendung wählt.
    */
   expect(text).toContain(`<loc>${ERWARTETE_BASIS}</loc>`);
-  expect(text).toContain(`<loc>${ERWARTETE_BASIS}/anmelden</loc>`);
-  expect(text).toContain(`<loc>${ERWARTETE_BASIS}/registrieren</loc>`);
+  // Beide leiten mit dem gemeinsamen Konto weiter; siehe `sitemap.ts`.
+  expect(text).not.toContain('/anmelden');
+  expect(text).not.toContain('/registrieren');
 
   /*
    * Die eigentliche Aussage des Tests. Alle fünfzehn Lektionen einzutragen ist

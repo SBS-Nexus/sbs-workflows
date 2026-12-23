@@ -6,6 +6,7 @@ import {
   matchVocabulary,
 } from '@/domain/python/vocabulary';
 import { concepts } from '@/content/concepts';
+import { rawCourse } from '@/content';
 
 describe('Python-Vokabular', () => {
   it('hat eindeutige Namen', () => {
@@ -49,7 +50,7 @@ describe('Python-Vokabular', () => {
   it('ordnet jeden Eintrag einem Modul des Kurses zu', () => {
     for (const entry of PYTHON_VOCABULARY) {
       expect(entry.introducedIn, entry.name).toBeGreaterThanOrEqual(0);
-      expect(entry.introducedIn, entry.name).toBeLessThanOrEqual(3);
+      expect(entry.introducedIn, entry.name).toBeLessThan(rawCourse.modules.length);
     }
   });
 });
@@ -101,11 +102,11 @@ describe('Abgleich mit dem Kursinhalt', () => {
     }
   });
 
-  it('bleibt im Umfang der vier Module', () => {
-    // Der Kurs führt vier Module. Ein Vokabular, das darüber hinausgeht, würde
+  it('bleibt im Umfang der Module des Kurses', () => {
+    // Ein Vokabular, das über die vorhandenen Module hinausgeht, würde
     // Vorschläge zu Dingen machen, die nirgends erklärt sind.
     const hoechstesModul = Math.max(...PYTHON_VOCABULARY.map((entry) => entry.introducedIn));
-    expect(hoechstesModul).toBeLessThanOrEqual(3);
+    expect(hoechstesModul).toBeLessThan(rawCourse.modules.length);
     // Und der Konzeptgraph des Kurses existiert überhaupt – ohne ihn wäre die
     // Zuordnung oben eine Behauptung ins Leere.
     expect(concepts.length).toBeGreaterThan(0);

@@ -297,16 +297,16 @@ SVG-Beschriftung.
 
 ### Organisationen
 
-Fünf Tabellen: `organizations`, `memberships`, `cohorts`, `cohort_memberships`,
-`invitations`, dazu `audit_entries`. Die Berechtigungen liegen als reine
-Funktionen in `src/domain/organisation/permissions.ts`; geprüft wird trotzdem
-dort, wo die Daten gelesen werden – die Funktionen beschreiben die Regel
-einheitlich, sie ersetzen die Prüfung nicht.
+Seit E5.6 (02.12.2026) gibt es Organisationen nur noch auf der Lernplattform
+(`/organisation` im Hub, `docs/E5-PLAN.md` im Repository). Seiten,
+Server Actions, Dienste und Berechtigungen des früheren Bereichs sind entfernt,
+nicht nur abgeschaltet: Server Actions sind eigene Einstiegspunkte und blieben
+hinter einem Schalter aufrufbar.
 
-Server Actions prüfen die Mitgliedschaft jedes Mal neu. Dass die aufrufende
-Seite schon geprüft hat, genügt nicht: Server Actions sind eigene
-Einstiegspunkte und lassen sich unabhängig von der Seite aufrufen, auf der ihr
-Knopf steht.
+Die Tabellen `organizations`, `memberships`, `cohorts`, `cohort_memberships`,
+`invitations` und `audit_entries` stehen noch im Schema. Sie waren bei der
+Zählung am 02.12.2026 leer; abgebaut werden sie erst mit Freigabe. Alte
+Adressen leitet `src/proxy.ts` zum Hub weiter.
 
 ### Funktionsschalter
 

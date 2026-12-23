@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { requireUser } from '@/server/auth/session';
-import { EmptyState } from '@/components/ui/primitives';
+import { requirePageUser } from '@/server/auth/session';
+import { ButtonLink, EmptyState } from '@/components/ui/primitives';
 import { AufgabenKarte } from '@/components/aufgabe/aufgaben-karte';
 import { waehleUebung } from '@/domain/aufgabe/auswahl';
 import { ladeAufgabenVorrat } from '@/server/aufgaben-auswahl';
@@ -24,7 +24,7 @@ const DURCHGANG = 5;
  * würde. Wer aufhört, verliert nichts.
  */
 export default async function UebenSeite(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
   const vorrat = await ladeAufgabenVorrat(user.id);
   const gewaehlt = waehleUebung(vorrat.kandidaten, vorrat.staende, DURCHGANG);
 
@@ -41,6 +41,7 @@ export default async function UebenSeite(): Promise<React.ReactElement> {
         <EmptyState
           title="Noch keine Aufgaben verfügbar"
           description="Aufgaben entstehen aus den Lektionen. Sobald Inhalte eingespielt sind, steht hier etwas zu tun."
+          action={<ButtonLink href="/lernen">Zum Lernpfad</ButtonLink>}
         />
       ) : (
         <>

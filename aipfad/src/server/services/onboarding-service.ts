@@ -1,4 +1,5 @@
 import 'server-only';
+import { pfadLektionen } from '@/server/services/path-service';
 import { z } from 'zod';
 import { prisma } from '@/server/db/prisma';
 import { placementQuestions } from '@/content/placement';
@@ -168,16 +169,7 @@ export async function finalisiereOnboarding(
 
     // Der Pfad gehört in denselben Schritt: Sonst stünde das Onboarding auf
     // "fertig", während der Pfad noch fehlt.
-    const vorhanden = await tx.learningPath.findFirst({ where: { userId } });
-    if (vorhanden) {
-      await tx.learningPath.update({
-        where: { id: vorhanden.id },
-        data: { rationale: pfadBegruendung(band) },
-      });
-      await tx.user.update({ where: { id: userId }, data: { currentPathId: vorhanden.id } });
-      return;
-    }
-
+    // Das Lernziel bestimmt, welche Module im Pfad stehen (domain/path/lernziel.ts).
     const course = await tx.course.findFirst({
       where: { status: 'PUBLISHED' },
       include: {
@@ -188,6 +180,22 @@ export async function finalisiereOnboarding(
         },
       },
     });
+
+    const vorhanden = await tx.learningPath.findFirst({ where: { userId } });
+    if (vorhanden) {
+      await tx.learningPath.update({
+        where: { id: vorhanden.id },
+        data: {
+          rationale: pfadBegruendung(band, einstellungen.learningGoal),
+          ...(course
+            ? { lessonSlugs: pfadLektionen(course.modules, einstellungen.learningGoal) }
+            : {}),
+        },
+      });
+      await tx.user.update({ where: { id: userId }, data: { currentPathId: vorhanden.id } });
+      return;
+    }
+
     if (!course) {
       throw new Error('Kein veröffentlichter Kurs vorhanden — wurde die Datenbank geseedet?');
     }
@@ -197,8 +205,8 @@ export async function finalisiereOnboarding(
         userId,
         courseId: course.id,
         title: course.title,
-        lessonSlugs: course.modules.flatMap((mod) => mod.lessons.map((lesson) => lesson.slug)),
-        rationale: pfadBegruendung(band),
+        lessonSlugs: pfadLektionen(course.modules, einstellungen.learningGoal),
+        rationale: pfadBegruendung(band, einstellungen.learningGoal),
       },
     });
     await tx.user.update({ where: { id: userId }, data: { currentPathId: pfad.id } });

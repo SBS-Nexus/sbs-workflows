@@ -64,14 +64,19 @@ describe('Modul „Embeddings & semantische Suche“', () => {
     expect(modul?.prerequisiteModuleSlugs).toEqual(['llm-grundlagen']);
     // Angehängt, nicht eingeschoben: Die Reihenfolge bestehender Module und
     // damit der bestehende Lernpfad bleibt unverändert.
-    // Seit LP-10B folgt RAG dahinter; die Position direkt nach den sechs
-    // bestehenden Modulen bleibt fest.
-    expect(parsedCourse.modules[6]?.slug).toBe('embeddings-semantische-suche');
-    expect(parsedCourse.modules.slice(0, 6).map((m) => m.slug)).toEqual([
+    // Seit LP-10B folgt RAG dahinter. LP-12 („KI verantwortungsvoll
+    // einsetzen“) steht bewusst direkt hinter dem Prompting, weil es ohne
+    // Programmierkenntnisse auskommt und vor dem Einsatz im Alltag gehört;
+    // gespeicherte Lernpfade sind Momentaufnahmen und bleiben unberührt.
+    // Stufe 3 („Maschinelles Lernen“) folgt aus demselben Grund direkt danach.
+    expect(parsedCourse.modules[8]?.slug).toBe('embeddings-semantische-suche');
+    expect(parsedCourse.modules.slice(0, 8).map((m) => m.slug)).toEqual([
       'orientierung',
       'technischer-arbeitsplatz',
       'llm-grundlagen',
       'prompting-grundlagen',
+      'ki-verantwortung',
+      'ml-grundlagen',
       'git-grundlagen',
       'git-zusammenarbeit',
     ]);

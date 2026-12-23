@@ -7,7 +7,7 @@ import {
   type Request,
 } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { onboardingAbschliessen, registriere } from './helfer';
+import { aufgabeMitAdresse, modulAufklappen, onboardingAbschliessen, registriere } from './helfer';
 
 /**
  * End-to-End-Abdeckung von LP-10B (Stufe 10, RAG).
@@ -94,6 +94,7 @@ test('Modul und Lektionen sind erreichbar, Aufgaben werden bewertet', async () =
   await expect(
     page.getByRole('heading', { name: 'RAG – Wissen mit Quellen nutzen' }),
   ).toBeVisible();
+  await modulAufklappen(page, 'RAG – Wissen mit Quellen nutzen');
   for (const titel of [
     'Von Dokumenten zu Chunks',
     'Retrieval für RAG',
@@ -104,9 +105,10 @@ test('Modul und Lektionen sind erreichbar, Aufgaben werden bewertet', async () =
   }
 
   await page.goto('/lektion/kontext-und-belegte-antworten/2');
+  await page.getByRole('button', { name: 'Alles zeigen' }).click();
   await expect(page.getByText('38 + 15 = 53 > 40, nicht übernommen.')).toBeVisible();
 
-  await page.goto('/lektion/kontext-und-belegte-antworten/3');
+  await page.goto(aufgabeMitAdresse('rag-budget-rechnen').adresse);
   await page.getByLabel('Einheiten von Platz 1 und 2').fill('38');
   await page.getByLabel('Einheiten mit Platz 3').fill('53');
   await page.getByLabel('freie Einheiten').fill('12');

@@ -1,21 +1,37 @@
+import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { z } from 'zod';
 import { getCurrentUser } from '@/server/auth/session';
 import {
+  beispielSchonGesehen,
+  bestandeneAufgaben,
+  checkLessonCompletion,
   getLessonBySlug,
   startLesson,
-  checkLessonCompletion,
+  type LessonWithRelations,
 } from '@/server/services/lesson-service';
 import { getPublicExercise, getRevealedHints } from '@/server/services/exercise-service';
+import { modulStand, naechsteLektion } from '@/server/services/path-service';
+import { listLabTitles } from '@/server/services/lab-service';
 import { AppHeader } from '@/components/app/app-header';
 import { ExerciseRunner } from '@/components/exercise/exercise-runner';
-import { ButtonLink, Callout, ProgressBar } from '@/components/ui/primitives';
+import { BeispielSchritte } from '@/components/lektion/beispiel-schritte';
+import { KleinesModell } from '@/components/lektion/modelle/kleines-modell';
+import { lektionsSchritte, SchrittLeiste } from '@/components/lektion/schritt-leiste';
+import { BuehnenKopf } from '@/components/ui/buehnen-kopf';
+import { Icon } from '@/components/ui/icon';
+import { ModulZeichen } from '@/components/ui/modul-zeichen';
+import { ButtonLink, Callout, CardLink } from '@/components/ui/primitives';
 import { workedExampleSchema } from '@/domain/content/schema';
+import { labsVonModul, modulStil } from '@/domain/design/themenfelder';
+import { modellVonLektion } from '@/domain/lektion/modelle';
 
 const commonMistakeSchema = z.object({ mistake: z.string(), why: z.string(), fix: z.string() });
 const commonMistakesSchema = z.array(commonMistakeSchema);
+
+const ABSCHNITT = 'text-lg font-bold tracking-tight';
 
 interface LessonStepPageProps {
   params: Promise<{ slug: string; schritt: string }>;
@@ -27,6 +43,11 @@ export async function generateMetadata({ params }: LessonStepPageProps): Promise
   return { title: lesson?.title ?? 'Lektion' };
 }
 
+/**
+ * Eine Lektion auf der Lernbühne (docs/LERNERLEBNIS.md): Kopf in der Farbe des
+ * Themenfelds, benannte Schritte, darunter genau ein Schritt mit genau einer
+ * hervorgehobenen Handlung.
+ */
 export default async function LessonStepPage({
   params,
 }: LessonStepPageProps): Promise<React.ReactElement> {
@@ -40,123 +61,169 @@ export default async function LessonStepPage({
 
   const step = Number.parseInt(schritt, 10);
   const exerciseCount = lesson.exercises.length;
-  // Schritt 1: Einführung, Schritt 2: Beispiel, Schritte 3..(2+n): Aufgaben, letzter Schritt: Reflexion.
+  // Schritt 1: Idee, Schritt 2: Beispiel, Schritte 3..(2+n): Aufgaben, letzter Schritt: Rückblick.
   const totalSteps = exerciseCount + 3;
   if (!Number.isInteger(step) || step < 1 || step > totalSteps) notFound();
 
+  // Vor `startLesson()`: Der Aufruf trägt den heutigen Schritt schon ein.
+  const beispielOffen = step === 2 && (await beispielSchonGesehen(user.id, lesson.id));
   await startLesson(user.id, lesson.id, step);
 
+  const bestanden = await bestandeneAufgaben(user.id, lesson.id);
+  const schritte = lektionsSchritte(
+    lesson.exercises.map((aufgabe) => ({ bestanden: bestanden.has(aufgabe.id) })),
+  );
   const stepUrl = (target: number): string => `/lektion/${slug}/${target}`;
+
+  // Solange auf der Seite selbst noch etwas zu tun ist, tritt „Weiter“ zurück.
+  const nochZuTun =
+    (step === 2 && !beispielOffen) ||
+    (step > 2 && step < totalSteps && !schritte[step - 1]?.bestanden);
 
   return (
     <>
       <AppHeader userName={user.name} />
-      <main id="hauptinhalt" className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-signal-600 dark:text-signal-300">
-          {lesson.module.title}
-        </p>
-        <h1 className="mt-1 font-mono text-2xl font-bold tracking-tight">{lesson.title}</h1>
-
-        <div className="mt-4 mb-8">
-          <ProgressBar value={step} max={totalSteps} label={`Schritt ${step} von ${totalSteps}`} />
-          <p className="mt-1.5 text-xs text-[var(--fg-muted)]">
+      <main id="hauptinhalt" style={modulStil(lesson.module.slug) as CSSProperties}>
+        <BuehnenKopf modul={lesson.module} titel={lesson.title}>
+          <p className="mt-5 text-sm">
             Schritt {step} von {totalSteps}
+            <span className="sm:hidden"> · {schritte[step - 1]?.name}</span>
+            {step === 1 ? ` · etwa ${lesson.estimatedMinutes} Minuten` : null}
           </p>
+          <SchrittLeiste schritte={schritte} aktuell={step} adresse={stepUrl} />
+        </BuehnenKopf>
+
+        <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+          {step === 1 ? <IdeeSchritt lesson={lesson} /> : null}
+          {step === 2 ? <BeispielSchritt lesson={lesson} offen={beispielOffen} /> : null}
+          {step > 2 && step <= exerciseCount + 2 ? (
+            <AufgabenSchritt exerciseId={lesson.exercises[step - 3]?.id} userId={user.id} />
+          ) : null}
+          {step === totalSteps ? (
+            <RueckblickSchritt
+              lesson={lesson}
+              userId={user.id}
+              offeneAufgaben={schritte.flatMap((s, i) =>
+                s.nummer !== undefined && !s.bestanden
+                  ? [{ name: s.name, href: stepUrl(i + 1) }]
+                  : [],
+              )}
+            />
+          ) : null}
+
+          <nav
+            aria-label="Zwischen den Schritten"
+            className="mt-10 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-6"
+          >
+            {step > 1 ? (
+              <ButtonLink href={stepUrl(step - 1)} variant="ghost">
+                <Icon name="arrowLeft" size={18} />
+                Zurück
+              </ButtonLink>
+            ) : (
+              <span />
+            )}
+            {step < totalSteps ? (
+              <ButtonLink href={stepUrl(step + 1)} variant={nochZuTun ? 'secondary' : 'primary'}>
+                Weiter
+                <Icon name="arrowRight" size={18} />
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/pfad" variant="secondary">
+                Zum Pfad
+              </ButtonLink>
+            )}
+          </nav>
         </div>
-
-        {step === 1 ? <IntroStep lesson={lesson} /> : null}
-        {step === 2 ? <ExampleStep lesson={lesson} /> : null}
-        {step > 2 && step <= exerciseCount + 2 ? (
-          <ExerciseStep exerciseId={lesson.exercises[step - 3]?.id} userId={user.id} />
-        ) : null}
-        {step === totalSteps ? <ReflectionStep lesson={lesson} userId={user.id} /> : null}
-
-        <nav className="mt-10 flex items-center justify-between border-t border-[var(--border)] pt-6">
-          {step > 1 ? (
-            <Link
-              href={stepUrl(step - 1)}
-              className="font-mono text-sm text-[var(--fg-muted)] hover:text-signal-600 dark:hover:text-signal-300"
-            >
-              ← Zurück
-            </Link>
-          ) : (
-            <span />
-          )}
-          {step < totalSteps ? (
-            <ButtonLink href={stepUrl(step + 1)} size="sm">
-              Weiter →
-            </ButtonLink>
-          ) : (
-            <ButtonLink href="/pfad" size="sm">
-              Zum Pfad
-            </ButtonLink>
-          )}
-        </nav>
       </main>
     </>
   );
 }
 
-function IntroStep({
-  lesson,
-}: {
-  lesson: Awaited<ReturnType<typeof getLessonBySlug>> & object;
-}): React.ReactElement {
+/** Erst die Frage aus dem Alltag, dann das Bild dazu, dann was man mitnimmt. */
+function IdeeSchritt({ lesson }: { lesson: LessonWithRelations }): React.ReactElement {
+  const modell = modellVonLektion(lesson.slug);
   return (
-    <div className="space-y-6">
-      <section>
-        <h2 className="font-mono text-sm font-semibold uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-          Lernziel
+    <div className="space-y-8">
+      <section aria-labelledby="alltag">
+        <h2 id="alltag" className={ABSCHNITT}>
+          Aus dem Alltag
         </h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
+        <p className="mt-2 text-lg leading-relaxed">{lesson.everydayProblem}</p>
+      </section>
+
+      <section
+        aria-labelledby="modell"
+        className="rounded-[var(--radius-lg)] bg-[var(--akzent-weich)] p-5 sm:p-6"
+      >
+        <h2 id="modell" className={`flex items-center gap-2 ${ABSCHNITT}`}>
+          <Icon name="lightbulb" size={22} className="text-[var(--akzent)]" />
+          So kannst du es dir vorstellen
+        </h2>
+        <p className="mt-2 leading-relaxed">{lesson.mentalModel}</p>
+      </section>
+
+      {modell ? <KleinesModell name={modell} /> : null}
+
+      <section aria-labelledby="danach">
+        <h2 id="danach" className={ABSCHNITT}>
+          Das nimmst du mit
+        </h2>
+        <ul className="mt-3 space-y-2.5">
           {lesson.learningObjectives.map((objective, index) => (
-            <li key={index}>{objective}</li>
+            <li key={index} className="flex gap-3">
+              <Icon
+                name="check"
+                size={20}
+                strokeWidth={2.5}
+                className="mt-0.5 shrink-0 text-[var(--akzent)]"
+              />
+              <span>{objective}</span>
+            </li>
           ))}
         </ul>
       </section>
-      <section>
-        <h2 className="font-mono text-sm font-semibold uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-          Warum das wichtig ist
-        </h2>
-        <p className="mt-2">{lesson.everydayProblem}</p>
-      </section>
-      <section>
-        <h2 className="font-mono text-sm font-semibold uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-          Mentales Modell
-        </h2>
-        <p className="mt-2">{lesson.mentalModel}</p>
-      </section>
+
+      {lesson.concepts.length > 0 ? (
+        <section aria-labelledby="begriffe">
+          <h2 id="begriffe" className={ABSCHNITT}>
+            Begriffe in dieser Lektion
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {lesson.concepts.map(({ concept }) => (
+              <li key={concept.slug}>
+                <Link href={`/glossar#${concept.slug}`} prefetch={false} className="marke">
+                  {concept.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
 
-function ExampleStep({
+function BeispielSchritt({
   lesson,
+  offen,
 }: {
-  lesson: Awaited<ReturnType<typeof getLessonBySlug>> & object;
+  lesson: LessonWithRelations;
+  offen: boolean;
 }): React.ReactElement {
   const example = workedExampleSchema.parse(lesson.workedExample);
   return (
-    <div className="space-y-4">
-      <p>{example.summary}</p>
-      <ol className="space-y-3 border-l-2 border-[var(--border)] pl-4">
-        {example.annotations.map((annotation) => (
-          <li key={annotation.step}>
-            <span className="font-mono text-xs font-semibold text-signal-600 dark:text-signal-300">
-              {annotation.step}.
-            </span>{' '}
-            {annotation.text}
-          </li>
-        ))}
-      </ol>
-      <Callout tone="info" title="Ergebnis">
-        {example.outcome}
-      </Callout>
-    </div>
+    <section aria-labelledby="beispiel">
+      <h2 id="beispiel" className={ABSCHNITT}>
+        Einmal ganz durchgespielt
+      </h2>
+      <p className="mb-6 mt-2 text-lg leading-relaxed">{example.summary}</p>
+      <BeispielSchritte schritte={example.annotations} ergebnis={example.outcome} offen={offen} />
+    </section>
   );
 }
 
-async function ExerciseStep({
+async function AufgabenSchritt({
   exerciseId,
   userId,
 }: {
@@ -169,7 +236,16 @@ async function ExerciseStep({
   // Schon freigegebene Hinweise mitgeben, damit die Leiter nach einem
   // Seitenneuladen dort weitermacht, wo sie stand (Codex-Review auf PR #29).
   const revealedHints = await getRevealedHints(userId, exercise.slug);
-  return <ExerciseRunner exercise={exercise} initialRevealedHints={revealedHints} />;
+  return (
+    <ExerciseRunner
+      // Jede Aufgabe beginnt frisch: Ohne Schlüssel behielte die Komponente
+      // beim Wechsel über die Schrittleiste die Antwort der vorigen Aufgabe.
+      key={exercise.slug}
+      exercise={exercise}
+      initialRevealedHints={revealedHints}
+      seiteAuffrischen
+    />
+  );
 }
 
 async function getPublicExerciseById(id: string): ReturnType<typeof getPublicExercise> {
@@ -183,58 +259,171 @@ async function getPublicExerciseById(id: string): ReturnType<typeof getPublicExe
   return getPublicExercise(exercise.slug);
 }
 
-async function ReflectionStep({
+async function RueckblickSchritt({
   lesson,
   userId,
+  offeneAufgaben,
 }: {
-  lesson: Awaited<ReturnType<typeof getLessonBySlug>> & object;
+  lesson: LessonWithRelations;
   userId: string;
+  offeneAufgaben: { name: string; href: string }[];
 }): Promise<React.ReactElement> {
   const mistakes = commonMistakesSchema.parse(lesson.commonMistakes);
+  // Zuerst abschließen, dann zählen: Der Stand des Moduls soll diese Lektion
+  // schon enthalten.
   const completion = await checkLessonCompletion(userId, lesson.id);
+  const [stand, naechste, labs] = await Promise.all([
+    modulStand(userId, lesson.module.id),
+    naechsteLektion(userId, lesson),
+    listLabTitles(labsVonModul(lesson.module.slug)),
+  ]);
+  const modulFertig = stand.fertig === stand.gesamt;
 
   return (
-    <div className="space-y-6">
-      <section>
-        <h2 className="font-mono text-sm font-semibold uppercase tracking-[0.1em] text-[var(--fg-muted)]">
+    <div className="space-y-8">
+      {completion.completed ? (
+        <section
+          aria-labelledby="abschluss"
+          className="flex flex-col items-center rounded-[var(--radius-lg)] bg-[var(--akzent-weich)] px-5 py-8 text-center"
+        >
+          <ModulZeichen
+            modul={lesson.module.slug}
+            zustand={modulFertig ? 'fertig' : 'begonnen'}
+            groesse="lg"
+            className="stempel"
+          />
+          <h2 id="abschluss" className="mt-4 text-2xl font-bold tracking-tight">
+            Lektion abgeschlossen
+          </h2>
+          <p className="mt-1.5 max-w-md">
+            {completion.totalExercises === 1
+              ? 'Die eine Aufgabe wurde bestanden.'
+              : `Alle ${completion.totalExercises} Aufgaben wurden mindestens einmal bestanden.`}
+          </p>
+          <p className="mt-3 text-sm font-semibold text-[var(--akzent)]">
+            {modulFertig
+              ? `Das Modul „${lesson.module.title}“ ist komplett. Sein Zeichen gehört jetzt dir.`
+              : `${stand.fertig} von ${stand.gesamt} Lektionen in diesem Modul`}
+          </p>
+        </section>
+      ) : (
+        <Callout
+          tone="info"
+          title={completion.frueherAbgeschlossen ? 'Hier gibt es Neues' : 'Noch nicht ganz'}
+        >
+          {completion.frueherAbgeschlossen ? (
+            <p>
+              Du hast diese Lektion schon abgeschlossen, und das bleibt so. Inzwischen sind Aufgaben
+              dazugekommen: {completion.passedExercises} von {completion.totalExercises} hast du
+              bestanden.
+            </p>
+          ) : (
+            <p>
+              {completion.passedExercises} von {completion.totalExercises} Aufgaben bestanden. Eine
+              Lektion gilt erst als abgeschlossen, wenn jede Aufgabe mindestens einmal bestanden
+              wurde — Durchklicken allein genügt nicht.
+            </p>
+          )}
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {offeneAufgaben.map((aufgabe) => (
+              <li key={aufgabe.href}>
+                <Link href={aufgabe.href} prefetch={false} className="marke">
+                  {aufgabe.name} öffnen
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Callout>
+      )}
+
+      <section aria-labelledby="stolperstellen">
+        <h2 id="stolperstellen" className={ABSCHNITT}>
           Typische Stolperstellen
         </h2>
         <ul className="mt-3 space-y-3">
           {mistakes.map((mistake, index) => (
             <li
               key={index}
-              className="rounded-[var(--radius-md)] border border-[var(--border)] p-3"
+              className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-raised)] p-4"
             >
-              <p className="font-medium">{mistake.mistake}</p>
+              <p className="font-semibold">{mistake.mistake}</p>
               <p className="mt-1 text-sm text-[var(--fg-muted)]">{mistake.why}</p>
-              <p className="mt-1 text-sm text-signal-600 dark:text-signal-300">{mistake.fix}</p>
+              <p className="mt-2 flex gap-2 text-sm">
+                <Icon
+                  name="arrowRight"
+                  size={18}
+                  className="mt-0.5 shrink-0 text-[var(--akzent)]"
+                />
+                <span>
+                  <strong>Besser:</strong> {mistake.fix}
+                </span>
+              </p>
             </li>
           ))}
         </ul>
       </section>
-      <section>
-        <h2 className="font-mono text-sm font-semibold uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-          Reflexion
+
+      <section aria-labelledby="fragen">
+        <h2 id="fragen" className={ABSCHNITT}>
+          Fragen zum Mitnehmen
         </h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-[var(--fg-muted)]">
+        <ul className="mt-3 list-disc space-y-1.5 pl-5">
           {lesson.reflectionPrompts.map((prompt, index) => (
             <li key={index}>{prompt}</li>
           ))}
         </ul>
       </section>
-      {completion.completed ? (
-        <Callout tone="success" title="Lektion abgeschlossen">
-          {completion.totalExercises === 1
-            ? 'Die eine Aufgabe wurde bestanden.'
-            : `Alle ${completion.totalExercises} Aufgaben wurden mindestens einmal bestanden.`}
-        </Callout>
-      ) : (
-        <Callout tone="info" title="Noch nicht ganz">
-          {completion.passedExercises} von {completion.totalExercises} Aufgaben bestanden. Eine
-          Lektion gilt erst als abgeschlossen, wenn jede Aufgabe mindestens einmal bestanden wurde —
-          Durchklicken allein genügt nicht.
-        </Callout>
-      )}
+
+      {naechste || labs.length > 0 ? (
+        <section aria-labelledby="anschluss">
+          <h2 id="anschluss" className={ABSCHNITT}>
+            Wie es von hier aus geht
+          </h2>
+          <div className="mt-3 grid gap-3">
+            {naechste ? (
+              <CardLink
+                href={`/lektion/${naechste.slug}/1`}
+                emphasis={
+                  completion.completed || completion.frueherAbgeschlossen ? 'accent' : 'none'
+                }
+              >
+                <span className="flex items-center gap-4">
+                  <ModulZeichen modul={naechste.module.slug} zustand="begonnen" />
+                  <span className="min-w-0">
+                    <span className="block text-sm text-[var(--fg-muted)]">
+                      {naechste.module.slug === lesson.module.slug
+                        ? 'Nächste Lektion'
+                        : `Nächstes Modul: ${naechste.module.title}`}
+                    </span>
+                    <span className="block text-lg font-semibold">{naechste.title}</span>
+                    <span className="block text-sm text-[var(--fg-muted)]">
+                      etwa {naechste.estimatedMinutes} Minuten
+                    </span>
+                  </span>
+                </span>
+              </CardLink>
+            ) : null}
+            {labs.map((lab) => (
+              <CardLink key={lab.slug} href={`/labs/${lab.slug}`}>
+                <span className="flex items-center gap-4">
+                  <span className="flex size-13 shrink-0 items-center justify-center rounded-[28%] border-2 border-[var(--akzent)] text-[var(--akzent)]">
+                    <Icon name="flask" size={24} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm text-[var(--fg-muted)]">
+                      Zum Ausprobieren im Lab
+                    </span>
+                    <span className="block text-lg font-semibold">{lab.title}</span>
+                    <span className="block text-sm text-[var(--fg-muted)]">
+                      etwa {lab.estimatedMinutes} Minuten
+                    </span>
+                  </span>
+                </span>
+              </CardLink>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
