@@ -1,0 +1,795 @@
+/*
+ * Lernpfade — gemeinsame Lernbühne (Lernerlebnis, Etappe 3).
+ *
+ * KANONISCH ist `docs/learning-stage/learning-stage.css`. AIPfad, PythonPfad
+ * und SQLPfad führen je eine bytegleiche Kopie unter
+ * `src/styles/learning-stage.css` und binden sie in `src/app/globals.css` ein;
+ * `node scripts/check-learning-stage.mjs` prüft das.
+ *
+ * Was hier steht: Kopf in der Farbe des Orts, Schrittleiste, Zeichen mit drei
+ * Zuständen, Weg durch die Module, Antwortkarten, Aufdecken und Stempel. Was
+ * nicht hier steht: Farbwerte. Sie kommen aus den Tokens der App, die beide
+ * Farbschemata schon kennen.
+ *
+ * Alles liegt in `@layer components`, damit Tailwind-Klassen an der
+ * Aufrufstelle weiter gewinnen. Einzige Ausnahme ist der Seitenrahmen am Ende.
+ */
+
+@layer components {
+  /*
+   * Zwei Mundarten, eine Bühne: AIPfad nennt seine Flächen `--bg-raised` und
+   * `--fg`, PythonPfad und SQLPfad `--surface-raised` und `--text`. Hier
+   * werden sie einmal übersetzt. Jeder Baustein liest dabei selbst neu: So
+   * stimmen die Farben auch auf einer dunklen Fläche mitten in einer hellen
+   * Seite, und kein Baustein braucht einen bestimmten Rahmen um sich.
+   *
+   * `--lp-stage-area` heißt „hier bist du“ und ist nie eine Handlung.
+   */
+  .lp-stage,
+  [class*='lp-stage-'] {
+    --lp-stage-area: var(--akzent);
+    --lp-stage-area-soft: var(--akzent-weich, var(--akzent-soft));
+    --lp-stage-surface: var(--bg-raised, var(--surface-raised));
+    --lp-stage-sunken: var(--bg-sunken, var(--surface-sunken));
+    --lp-stage-text: var(--fg, var(--text));
+    --lp-stage-text-muted: var(--fg-muted, var(--text-muted));
+    --lp-stage-line: var(--border);
+    --lp-stage-line-strong: var(--border-strong);
+    --lp-stage-focus: var(--focus-ring);
+    /* Gewählt ist eine Handlung und trägt deshalb die Farbe der App. */
+    --lp-stage-choice-line: var(--wahl-rand, var(--accent));
+    --lp-stage-choice-soft: var(--wahl-flaeche, var(--accent-soft));
+
+    --lp-stage-radius-sm: 0.375rem;
+    --lp-stage-radius-md: 0.75rem;
+    --lp-stage-radius-lg: 1.25rem;
+    --lp-stage-fast: 120ms;
+    --lp-stage-base: 200ms;
+    --lp-stage-slow: 360ms;
+    --lp-stage-ease: cubic-bezier(0.2, 0, 0, 1);
+    --lp-stage-ease-out: cubic-bezier(0, 0, 0, 1);
+  }
+
+  /* --- Kopf: Farbe des Orts, Zeichen, Name, Titel ----------------------- */
+
+  .lp-stage-head {
+    border-bottom: 1px solid var(--lp-stage-line);
+    background: var(--lp-stage-area-soft);
+    color: var(--lp-stage-text);
+  }
+
+  .lp-stage-head-inner,
+  .lp-stage-body {
+    width: 100%;
+    max-width: 42rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  /* Breit: für Apps, die neben der Aufgabe Code oder Tabellen zeigen. */
+  .lp-stage-head-inner[data-breit='true'],
+  .lp-stage-body[data-breit='true'] {
+    max-width: 72rem;
+  }
+
+  .lp-stage-head-inner {
+    padding-block: 1.5rem;
+  }
+
+  .lp-stage-body {
+    padding-block: 2rem;
+  }
+
+  @media (min-width: 640px) {
+    .lp-stage-head-inner,
+    .lp-stage-body {
+      padding-inline: 1.5rem;
+    }
+
+    .lp-stage-head-inner {
+      padding-block: 2rem;
+    }
+
+    .lp-stage-body {
+      padding-block: 2.5rem;
+    }
+  }
+
+  .lp-stage-title-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .lp-stage-place {
+    color: var(--lp-stage-area);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    text-decoration: none;
+    text-underline-offset: 4px;
+  }
+
+  .lp-stage-place:hover {
+    text-decoration: underline;
+  }
+
+  .lp-stage-title {
+    margin-top: 0.125rem;
+    font-size: 1.5rem;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    hyphens: auto;
+  }
+
+  @media (min-width: 640px) {
+    .lp-stage-title {
+      font-size: 1.875rem;
+      line-height: 1.2;
+    }
+  }
+
+  .lp-stage-count {
+    margin-top: 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  /* --- Schrittleiste ----------------------------------------------------- */
+
+  .lp-stage-steps {
+    --lp-stage-dot-size: 2.25rem;
+    display: flex;
+    max-width: 44rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lp-stage-step {
+    position: relative;
+    flex: 1 1 0%;
+    min-width: 0;
+  }
+
+  /* Verbindung zwischen den Punkten. */
+  .lp-stage-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--lp-stage-dot-size) / 2 - 1px);
+    left: calc(50% + var(--lp-stage-dot-size) / 2);
+    width: calc(100% - var(--lp-stage-dot-size));
+    height: 2px;
+    background: color-mix(in oklab, var(--lp-stage-area) 35%, transparent);
+  }
+
+  .lp-stage-step-link {
+    display: flex;
+    min-height: 2.75rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: var(--lp-stage-radius-sm);
+    color: var(--lp-stage-text);
+    text-decoration: none;
+  }
+
+  .lp-stage-dot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: var(--lp-stage-dot-size);
+    height: var(--lp-stage-dot-size);
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--lp-stage-line-strong);
+    border-radius: 999px;
+    background: var(--lp-stage-surface);
+    color: var(--lp-stage-text-muted);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    transition: transform var(--lp-stage-fast) var(--lp-stage-ease);
+  }
+
+  /* Acht Schritte auf 320 px: kleinere Punkte, damit die Linie sichtbar bleibt. */
+  @media (max-width: 399.98px) {
+    .lp-stage-steps {
+      --lp-stage-dot-size: 1.875rem;
+    }
+  }
+
+  .lp-stage-step[data-stand='vorbei'] .lp-stage-dot {
+    border-color: var(--lp-stage-area);
+    color: var(--lp-stage-area);
+  }
+
+  .lp-stage-step[data-stand='hier'] .lp-stage-dot {
+    border-color: var(--lp-stage-area);
+    background: var(--lp-stage-area);
+    color: var(--lp-stage-surface);
+  }
+
+  @media (hover: hover) {
+    .lp-stage-step-link:hover .lp-stage-dot {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* Am Telefon stehen nur die Punkte; den Namen des aktuellen nennt die Zeile
+     darüber, und jeder Verweis trägt ihn für Hilfstechnik. */
+  .lp-stage-step-name {
+    display: none;
+    color: var(--lp-stage-text-muted);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+  }
+
+  .lp-stage-step[data-stand='hier'] .lp-stage-step-name {
+    color: inherit;
+    font-weight: 600;
+  }
+
+  @media (min-width: 640px) {
+    .lp-stage-step-name {
+      display: block;
+    }
+
+    .lp-stage-only-narrow {
+      display: none;
+    }
+  }
+
+  /* --- Inhalt eines Schritts --------------------------------------------- */
+
+  .lp-stage-h {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  /* Fokusziel nach einem Schrittwechsel, kein Bedienelement. */
+  .lp-stage-h[tabindex='-1']:focus,
+  .lp-stage-focus:focus {
+    outline: none;
+  }
+
+  /* Die eine getönte Fläche je Schritt: das Bild, das hängen bleiben soll. */
+  .lp-stage-idea {
+    padding: 1.25rem;
+    border-radius: var(--lp-stage-radius-lg);
+    background: var(--lp-stage-area-soft);
+  }
+
+  @media (min-width: 640px) {
+    .lp-stage-idea {
+      padding: 1.5rem;
+    }
+  }
+
+  .lp-stage-panel {
+    padding: 1rem;
+    border: 1px solid var(--lp-stage-line);
+    border-radius: var(--lp-stage-radius-md);
+    background: var(--lp-stage-surface);
+  }
+
+  .lp-stage-icon {
+    flex-shrink: 0;
+    color: var(--lp-stage-area);
+  }
+
+  /*
+   * Zwei Spalten ab 1024 px: links der Schritt, rechts zum Nachsehen. Die
+   * Reihenfolge im Dokument bestimmt, was auf dem Telefon zuerst kommt.
+   */
+  .lp-stage-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .lp-stage-main,
+  .lp-stage-aside {
+    min-width: 0;
+  }
+
+  .lp-stage-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--lp-stage-line);
+  }
+
+  @media (min-width: 1024px) {
+    .lp-stage-columns[data-spalten='2'] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+      grid-template-areas:
+        'haupt neben'
+        'wege neben';
+      grid-template-rows: auto 1fr;
+      column-gap: 2.5rem;
+    }
+
+    .lp-stage-columns[data-spalten='2'] > .lp-stage-main {
+      grid-area: haupt;
+    }
+
+    .lp-stage-columns[data-spalten='2'] > .lp-stage-aside {
+      grid-area: neben;
+    }
+
+    .lp-stage-columns[data-spalten='2'] > .lp-stage-nav {
+      grid-area: wege;
+      align-self: start;
+    }
+  }
+
+  /* --- Aufdecken und Stempel --------------------------------------------- */
+
+  .lp-stage-reveal-item {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .lp-stage-number {
+    display: flex;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--lp-stage-area-soft);
+    color: var(--lp-stage-area);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+  }
+
+  /* Der Kern am Ende einer Reihe: Ergebnis, Ausgabe, Merksatz. */
+  .lp-stage-result {
+    margin-top: 1rem;
+    padding: 1.25rem;
+    border: 2px solid var(--lp-stage-area);
+    border-radius: var(--lp-stage-radius-lg);
+    background: var(--lp-stage-area-soft);
+  }
+
+  @keyframes lp-stage-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .lp-stage-reveal {
+    animation: lp-stage-reveal var(--lp-stage-slow, 360ms)
+      var(--lp-stage-ease-out, cubic-bezier(0, 0, 0, 1)) both;
+  }
+
+  /* Das Zeichen setzt am Ende einer Lektion einmal auf und steht dann. */
+  @keyframes lp-stage-stamp {
+    0% {
+      opacity: 0;
+      transform: scale(1.5) rotate(-10deg);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(0.94) rotate(2deg);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .lp-stage-stamp {
+    animation: lp-stage-stamp 480ms var(--lp-stage-ease, cubic-bezier(0.2, 0, 0, 1)) both;
+  }
+
+  .lp-stage-finish {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1.25rem;
+    border-radius: var(--lp-stage-radius-lg);
+    background: var(--lp-stage-area-soft);
+    text-align: center;
+  }
+
+  /* --- Zeichen: Zustand über Fläche UND Rand, nicht nur über die Farbe ---- */
+
+  .lp-stage-sign {
+    display: inline-flex;
+    width: 3.25rem;
+    height: 3.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--lp-stage-area);
+    border-radius: 28%;
+    background: var(--lp-stage-area);
+    color: var(--lp-stage-surface);
+  }
+
+  .lp-stage-sign[data-groesse='sm'] {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .lp-stage-sign[data-groesse='lg'] {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .lp-stage-sign[data-groesse='lg'] {
+      width: 5rem;
+      height: 5rem;
+    }
+  }
+
+  .lp-stage-sign[data-zustand='begonnen'] {
+    background: var(--lp-stage-area-soft);
+    color: var(--lp-stage-area);
+  }
+
+  .lp-stage-sign[data-zustand='offen'] {
+    border-style: dashed;
+    border-color: color-mix(in oklab, var(--lp-stage-area) 55%, transparent);
+    background: transparent;
+    color: var(--lp-stage-area);
+  }
+
+  .lp-stage-sign > svg {
+    width: 86%;
+    height: 86%;
+  }
+
+  /* --- Antwortkarte ------------------------------------------------------ */
+
+  /*
+   * Gibt beim Drücken nach wie die Knöpfe des Komponentenvertrags. Die Auswahl
+   * zeigt der Haken im Feld; Rand und Fläche verstärken ihn nur.
+   */
+  .lp-stage-choice {
+    display: flex;
+    min-height: 3.25rem;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.8125rem 1rem;
+    border: 1.5px solid var(--lp-stage-line-strong);
+    border-bottom-width: 4px;
+    border-radius: var(--lp-stage-radius-md);
+    background: var(--lp-stage-surface);
+    cursor: pointer;
+    transition:
+      transform var(--lp-stage-fast) var(--lp-stage-ease),
+      border-color var(--lp-stage-fast) var(--lp-stage-ease),
+      background-color var(--lp-stage-fast) var(--lp-stage-ease);
+  }
+
+  .lp-stage-choice:not(:has(:disabled)):active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+    margin-bottom: 2px;
+  }
+
+  .lp-stage-choice:has(:checked) {
+    border-color: var(--lp-stage-choice-line);
+    background: var(--lp-stage-choice-soft);
+  }
+
+  .lp-stage-choice:has(:focus-visible) {
+    outline: 2px solid var(--lp-stage-focus);
+    outline-offset: 2px;
+  }
+
+  .lp-stage-choice:has(:disabled) {
+    cursor: default;
+  }
+
+  .lp-stage-choice input {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+    accent-color: var(--lp-stage-choice-line);
+  }
+
+  .lp-stage-choice input:focus-visible {
+    outline: none;
+  }
+
+  @media (hover: hover) {
+    .lp-stage-choice:not(:has(:checked)):not(:has(:disabled)):hover {
+      border-color: var(--lp-stage-choice-line);
+    }
+  }
+
+  /* Kleine Fassung: ein Tipp je Zeile statt Aufklappliste. */
+  .lp-stage-choice[data-klein] {
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.875rem;
+    border-bottom-width: 3px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+  }
+
+  .lp-stage-choice[data-klein] input {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0;
+  }
+
+  /* --- Kleiner Verweis als Marke ----------------------------------------- */
+
+  .lp-stage-chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 1rem;
+    border: 1px solid var(--lp-stage-line-strong);
+    border-radius: 999px;
+    background: var(--lp-stage-surface);
+    color: var(--lp-stage-text);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color var(--lp-stage-fast) var(--lp-stage-ease);
+  }
+
+  a.lp-stage-chip:hover,
+  button.lp-stage-chip:hover {
+    border-color: var(--lp-stage-area, var(--lp-stage-choice-line));
+  }
+
+  button.lp-stage-chip {
+    cursor: pointer;
+  }
+
+  /* Reine Angabe ohne Ziel: niedriger, damit sie nicht nach Knopf aussieht. */
+  span.lp-stage-chip {
+    min-height: 2rem;
+    padding: 0.125rem 0.75rem;
+    border-color: var(--lp-stage-line);
+    font-size: 0.875rem;
+  }
+
+  /* --- Aufklappen: eigener Pfeil statt des Dreiecks im Browser ----------- */
+
+  .lp-stage-fold > summary {
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .lp-stage-fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .lp-stage-fold > summary .lp-stage-fold-arrow {
+    flex-shrink: 0;
+    transition: transform var(--lp-stage-base) var(--lp-stage-ease);
+  }
+
+  .lp-stage-fold[open] > summary .lp-stage-fold-arrow {
+    transform: rotate(180deg);
+  }
+
+  /*
+   * Kopf eines Moduls: Zeichen, Name, Umfang, Pfeil. Die Überschrift steht
+   * direkt in `summary`; nur dort ist sie gültiges HTML.
+   */
+  .lp-stage-fold-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    align-items: center;
+    padding: 0.75rem;
+    border-radius: var(--lp-stage-radius-md);
+  }
+
+  .lp-stage-fold-head > .lp-stage-sign {
+    grid-row: 1 / 3;
+  }
+
+  .lp-stage-fold-head > .lp-stage-fold-arrow {
+    grid-area: 1 / 3 / 3 / 4;
+    color: var(--lp-stage-text-muted);
+  }
+
+  .lp-stage-fold-title {
+    font-size: 1.125rem;
+    line-height: 1.375;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .lp-stage-fold-meta {
+    display: block;
+    margin-top: 0.125rem;
+    color: var(--lp-stage-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  /* --- Weg durch die Module ---------------------------------------------- */
+
+  /*
+   * Eine Linie verbindet die Zeichen. Durchgezogen, wo ein Modul fertig ist,
+   * gestrichelt, wo der Weg noch vor einem liegt.
+   */
+  .lp-stage-path {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lp-stage-path > li {
+    position: relative;
+    min-width: 0;
+    scroll-margin-top: 5rem;
+  }
+
+  /* Zeichen oben, auch neben mehrzeiligen Titeln: Dort setzt die Linie an. */
+  .lp-stage-path .lp-stage-fold-head > .lp-stage-sign {
+    align-self: start;
+  }
+
+  .lp-stage-path .lp-stage-fold-head:hover {
+    background: var(--lp-stage-sunken);
+  }
+
+  .lp-stage-path[data-verbunden='true'] > li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 4rem;
+    bottom: -0.75rem;
+    left: calc(0.75rem + 1.625rem - 1px);
+    border-left: 2px dashed var(--lp-stage-line-strong);
+  }
+
+  .lp-stage-path[data-verbunden='true'] > li[data-zustand='fertig']:not(:last-child)::before {
+    border-left: 2px solid var(--lp-stage-area);
+  }
+
+  .lp-stage-path-body {
+    padding: 0 0.25rem 1rem 0.75rem;
+  }
+
+  @media (min-width: 640px) {
+    .lp-stage-path-body {
+      padding-left: 5.25rem;
+    }
+  }
+
+  /* Schmale Schirme: Die Lektionen eines offenen Moduls nutzen die volle Breite. */
+  @media (max-width: 639.98px) {
+    .lp-stage-path[data-verbunden='true'] > li:has(> details[open])::before {
+      display: none;
+    }
+  }
+
+  .lp-stage-path-text {
+    padding-inline: 0.75rem;
+    color: var(--lp-stage-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .lp-stage-rows {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Zeile einer Lektion: Die ganze Zeile ist das Ziel. */
+  .lp-stage-row {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--lp-stage-radius-sm);
+    color: var(--lp-stage-text);
+    text-decoration: none;
+  }
+
+  .lp-stage-row:hover {
+    background: var(--lp-stage-sunken);
+  }
+
+  .lp-stage-row-title {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-weight: 500;
+  }
+
+  .lp-stage-row-note {
+    flex-shrink: 0;
+    color: var(--lp-stage-text-muted);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Stand einer Lektion: leerer Ring, gefüllter Kern, Haken. Drei Formen. */
+  .lp-stage-mark {
+    display: inline-flex;
+    width: 1.375rem;
+    height: 1.375rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--lp-stage-line-strong);
+    border-radius: 999px;
+    color: var(--lp-stage-surface);
+  }
+
+  .lp-stage-mark[data-zustand='begonnen'] {
+    border-color: var(--lp-stage-area);
+    background: radial-gradient(circle, var(--lp-stage-area) 38%, transparent 42%);
+  }
+
+  .lp-stage-mark[data-zustand='fertig'] {
+    border-color: var(--lp-stage-area);
+    background: var(--lp-stage-area);
+  }
+
+  /* --- Bewegung ----------------------------------------------------------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    .lp-stage,
+    [class*='lp-stage-'] {
+      --lp-stage-fast: 0.01ms;
+      --lp-stage-base: 0.01ms;
+      --lp-stage-slow: 0.01ms;
+    }
+
+    .lp-stage-stamp {
+      animation-duration: 0.01ms;
+    }
+  }
+
+  :root[data-reduce-motion='true'] .lp-stage,
+  :root[data-reduce-motion='true'] .lp-stage * {
+    --lp-stage-fast: 0.01ms;
+    --lp-stage-base: 0.01ms;
+    --lp-stage-slow: 0.01ms;
+  }
+
+  :root[data-reduce-motion='true'] .lp-stage-stamp {
+    animation-duration: 0.01ms;
+  }
+}
+
+/*
+ * Der farbige Kopf reicht von Rand zu Rand. Bringt der Seitenrahmen der App
+ * eine Höchstbreite und Abstände mit, gibt er sie für die Lernbühne ab. Ohne
+ * Layer, weil der Rahmen Tailwind-Klassen trägt. Der Platz unten für die
+ * Leiste am Telefon bleibt.
+ */
+main:has(> .lp-stage-page) {
+  max-width: none;
+  padding-top: 0;
+  padding-inline: 0;
+}
