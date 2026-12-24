@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { cx } from '@/components/ui/primitives';
 
 /**
  * Modaler Dialog.
@@ -35,23 +34,12 @@ export function Dialog({
   onClose,
   title,
   description,
-  /** Wenn gesetzt, wird die Beschriftung nicht sichtbar dargestellt. */
-  hideTitle = false,
-  /** Breite des Dialogs. `wide` etwa für die Befehlspalette. */
-  size = 'base',
-  /** Am oberen Rand ausrichten statt mittig – ruhiger bei wechselnder Höhe. */
-  align = 'center',
-  initialFocusRef,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string;
-  hideTitle?: boolean;
-  size?: 'base' | 'wide';
-  align?: 'center' | 'top';
-  initialFocusRef?: React.RefObject<HTMLElement | null>;
   children: ReactNode;
 }): ReactNode {
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -60,18 +48,13 @@ export function Dialog({
   const descriptionId = useId();
 
   const focusFirst = useCallback((): void => {
-    const explicit = initialFocusRef?.current;
-    if (explicit) {
-      explicit.focus();
-      return;
-    }
     const panel = panelRef.current;
     if (!panel) return;
     const candidates = panel.querySelectorAll<HTMLElement>(FOCUSABLE);
     const first = candidates.item(0);
     if (first) first.focus();
     else panel.focus();
-  }, [initialFocusRef]);
+  }, []);
 
   // Öffnen: Fokus merken, hineinsetzen, Hintergrund festhalten.
   useEffect(() => {
@@ -135,12 +118,7 @@ export function Dialog({
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div
-      className={cx(
-        'pp-overlay flex justify-center px-4',
-        align === 'top' ? 'items-start pt-[10vh]' : 'items-center',
-      )}
-    >
+    <div className="pp-overlay flex items-center justify-center px-4">
       {/*
        * Der Hintergrund ist ein echter Knopf und kein anklickbares div: So
        * bleibt die Bedienung für Hilfstechnik eindeutig. Aus dem Tabulatorlauf
@@ -162,12 +140,9 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={cx(
-          'animate-scale-in elevation-3 relative w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)]',
-          size === 'wide' ? 'max-w-2xl' : 'max-w-md',
-        )}
+        className="animate-scale-in elevation-3 relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-raised)]"
       >
-        <div className={cx('px-5 pt-5', hideTitle && 'sr-only')}>
+        <div className="px-5 pt-5">
           <h2 id={titleId} className="text-lg font-semibold tracking-tight">
             {title}
           </h2>

@@ -2,7 +2,8 @@
 
 Die Shell ist das, was in PythonPfad, SQLPfad und AIPfad gleich aussieht und
 sich gleich bedienen lässt: Plattform-Dachleiste, App-Kopf, Hauptnavigation
-(oben und als untere Leiste) und ihre Menüs. Lernseiten, Cards, Editoren,
+(oben und als untere Leiste), ihre Menüs, die Schnellsuche und der Knopf für
+Hell und Dunkel. Lernseiten, Cards, Editoren,
 Labs und Diagramme gehören nicht dazu.
 
 ## Ablage und Synchronisation
@@ -18,6 +19,14 @@ jede App führt **bytegleiche Kopien**:
 | `learning-shell.test.ts`           | `tests/unit/learning-shell.test.ts`                                                            |
 | `learning-platform-bar.tsx`        | Python/SQL `src/components/navigation/…`, AIPfad `src/components/app/…`                        |
 | `shell-menu.tsx`                   | Python/SQL `src/components/navigation/…`, AIPfad `src/components/app/…`                        |
+| `quick-search.ts`                  | `src/lib/quick-search.ts`                                                                      |
+| `quick-search.test.ts`             | `tests/unit/quick-search.test.ts`                                                              |
+| `quick-search-dialog.tsx`          | Python/SQL `src/components/navigation/…`, AIPfad `src/components/app/…`                        |
+| `search-route.ts`                  | `src/app/api/suche/route.ts`                                                                   |
+| `appearance.ts`                    | `src/lib/preferences/appearance.ts`                                                            |
+| `appearance-sync.tsx`              | Python/SQL `src/components/navigation/…`, AIPfad `src/components/app/…`                        |
+| `theme-toggle.tsx`                 | Python/SQL `src/components/navigation/…`, AIPfad `src/components/app/…`                        |
+| `suche-pruefung.ts`                | `e2e/suche-pruefung.ts` (Hilfen für die Browsertests)                                          |
 
 Geändert wird nur hier; danach in alle drei Apps kopieren. Prüfen:
 
@@ -29,12 +38,15 @@ Der Check (nur Node-Bordmittel, repariert nichts) scheitert, wenn eine Kopie
 fehlt oder abweicht, eine App das Shell-CSS nicht einbindet, eine der sechs
 Dachleistenfarben im Token-Vertrag (`docs/learning-tokens/`) abweicht oder
 eine App sie selbst notiert, oder eine Navigation den Vertrag nicht benutzt
-(`shellNav('<app>')`, `data-lp-app="<app>"`). Er läuft in
+(`shellNav('<app>')`, `data-lp-app="<app>"`) oder ohne Schnellsuche und
+Farbschema-Knopf auskommt. Er läuft in
 `.github/workflows/lernpfade-ci.yml` als eigener Job, auch wenn nur eine
 App-Kopie geändert wurde.
 
 App-eigen bleiben: Symbole, fachliche Farben (z. B. PythonPfads
-Bereichsfarben am Symbol), Theme-Schalter, Suche/Befehlspalette,
+Bereichsfarben am Symbol), die Ziele der Suche
+(`src/server/services/sucheintraege.ts` und die festen Ziele im Kopf), das
+Speichern am Konto (`speichereDarstellung`), PythonPfads Tastenkürzel,
 Code-Labor, Organisationen, Redaktion, AIPfads Zusatzziele.
 
 ## Tokens (`--lp-shell-*`)
@@ -115,9 +127,41 @@ ausdrücklich zugeordnet (AIPfad `/lektion/...` → Lernen).
   - Innerhalb eines Breakpoints bleibt es offen und wird bei jeder
     Größenänderung neu ausgerichtet (der Knopf wandert durch Umbruch), so
     dass die Liste im Bild bleibt.
-- Bedienziele mindestens 44 px hoch. Ausnahme: die vorhandenen
-  Theme-Schalter von Python/SQL (40 × 40 px, App-Komponente außerhalb der
-  Shell; WCAG 2.5.8 mit 24 px erfüllt).
+- Bedienziele mindestens 44 px hoch, auch die Knöpfe für Suche und
+  Farbschema. Beide stehen auf jeder Breite im Kopf; unter 768 px zeigt die
+  Suche nur ihr Symbol, der Name bleibt für Screenreader.
+
+## Schnellsuche
+
+Ein Fenster für alles: Lektionen, Bereiche und je nach App Begriffe, Labs,
+Projekte und Wiederholungen. Geöffnet wird es mit dem Knopf „Suchen“ oder mit
+Strg + K (Mac: Cmd + K).
+
+- **Ohne Eingabe** stehen oben höchstens drei angefangene Lektionen, darunter
+  die Bereiche und die Aktionen (Farbschema, Bewegung).
+- **Mit Eingabe** sucht der Browser selbst. Die Einträge holt er bei jedem
+  Öffnen einmal über `GET /api/suche`. Was jemand tippt, verlässt das Gerät
+  nicht und wird nirgends gespeichert, auch kein Verlauf.
+- `GET /api/suche` antwortet nur Angemeldeten, mit `no-store`. Heraus kommen
+  veröffentlichte Inhalte und der eigene Stand „begonnen“ oder
+  „abgeschlossen“.
+- Fällt die Schnittstelle aus, sagt das Fenster es. Bereiche und Aktionen
+  funktionieren weiter.
+- Die Eingabe an einem Stück zählt mehr als verstreute Buchstaben, ein
+  Wortanfang mehr als eine Stelle mitten im Wort. Stichwörter zählen halb und
+  nur vom Wortanfang an.
+- Bedienung nach dem Combobox-Muster: Pfeiltasten wählen, Enter öffnet, Escape
+  schließt und gibt den Fokus zurück. Das Fenster ist ein echtes `<dialog>`.
+
+## Hell und Dunkel
+
+Der Knopf wechselt immer auf die andere Seite dessen, was gerade zu sehen
+ist. Passt das Ergebnis zum Gerät, wird „wie das Gerät“ gespeichert.
+
+**Das Konto gewinnt.** Knopf, Suche und Profil speichern über
+`speichereDarstellung` am Konto. `AppearanceSync` überträgt den Stand beim
+Laden in den Browser. So gilt die Wahl auf jedem Gerät. Der Browser merkt sich
+nur `<app>-theme` und `<app>-reduce-motion`, damit beim Laden nichts aufblitzt.
 
 ## Plattform-Dachleiste
 

@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { appearanceKey, themeAfterToggle } from '@/lib/preferences/appearance';
 import {
+  APPEARANCE_ENTRIES,
+  areaEntries,
   foldForSearch,
   fuzzyMatch,
   rankEntries,
+  searchSections,
   splitByRanges,
+  startSections,
   type SearchableEntry,
-} from '@/lib/search/fuzzy';
-import { STATIC_COMMANDS } from '@/lib/search/command-index';
+  type SearchEntry,
+} from '@/lib/quick-search';
 
 describe('Textfaltung', () => {
   it('macht Umlaute und ß vergleichbar', () => {
@@ -80,6 +85,23 @@ describe('Unscharfe Suche', () => {
     expect(match?.ranges).toEqual([{ start: 5, end: 9 }]);
   });
 
+  it('stellt die Eingabe an einem Stück vor verstreute Anfangsbuchstaben', () => {
+    const titel = ['Agenten bewerten', 'Arbeitsverzeichnis', 'Teilauftrag abgeben', 'Aufgabe'];
+    const reihenfolge = rankEntries(
+      titel.map((title) => ({ title })),
+      'ab',
+    ).map((treffer) => treffer.item.title);
+    expect(reihenfolge[0]).toBe('Teilauftrag abgeben');
+    expect(reihenfolge.at(-1)).toBe('Arbeitsverzeichnis');
+  });
+
+  it('markiert mehrere Wörter samt Leerzeichen und lieber den Wortanfang', () => {
+    expect(fuzzyMatch('Was ist ein Programm?', 'ein prog')?.ranges).toEqual([
+      { start: 8, end: 16 },
+    ]);
+    expect(fuzzyMatch('Eingabe abfangen', 'ab')?.ranges).toEqual([{ start: 8, end: 10 }]);
+  });
+
   it('behandelt eine leere Eingabe als Treffer ohne Hervorhebung', () => {
     expect(fuzzyMatch('Egal', '')).toEqual({ score: 0, ranges: [] });
     expect(fuzzyMatch('Egal', '   ')).toEqual({ score: 0, ranges: [] });
@@ -143,23 +165,86 @@ describe('Zerlegung für die Hervorhebung', () => {
   });
 });
 
-describe('Festes Befehlsverzeichnis', () => {
-  it('hat eindeutige Kennungen', () => {
-    const ids = STATIC_COMMANDS.map((entry) => entry.id);
-    expect(new Set(ids).size).toBe(ids.length);
+describe('Stichwörter', () => {
+  const BEREICHE: SearchableEntry[] = [
+    { title: 'Fortschritt', keywords: 'dashboard statistik kompetenz übersicht' },
+  ];
+
+  it('zählen nur vom Wortanfang an', () => {
+    expect(rankEntries(BEREICHE, 'stat')).toHaveLength(1);
+    expect(rankEntries(BEREICHE, 'ubersicht')).toHaveLength(1);
+    // Alle Buchstaben kommen vor, aber kein Wort beginnt so.
+    expect(rankEntries(BEREICHE, 'board')).toHaveLength(0);
   });
 
-  it('gibt jedem Eintrag genau ein Ziel', () => {
-    for (const entry of STATIC_COMMANDS) {
-      const targets = [entry.href, entry.action].filter(Boolean);
-      expect(targets, `Eintrag ${entry.id}`).toHaveLength(1);
-    }
+  it('dürfen in anderer Reihenfolge stehen als die Eingabe', () => {
+    expect(rankEntries(BEREICHE, 'kompetenz dashboard')).toHaveLength(1);
+  });
+});
+
+describe('Trefferliste', () => {
+  const EINTRAEGE: SearchEntry[] = [
+    ...areaEntries('sql', { learn: 'module kurs', review: 'auffrischen' }),
+    { id: 'l1', title: 'Verbinden mit JOIN', kind: 'lektion', href: '/lernen/l1', resume: true },
+    { id: 'l2', title: 'Zeilen auswählen', kind: 'lektion', href: '/lernen/l2' },
+    { id: 'p1', title: 'Verbinden und Gruppieren', kind: 'projekt', href: '/projekte/p1' },
+    ...APPEARANCE_ENTRIES,
+  ];
+
+  it('hat eindeutige Kennungen und je Eintrag genau ein Ziel', () => {
+    expect(new Set(EINTRAEGE.map((eintrag) => eintrag.id)).size).toBe(EINTRAEGE.length);
+    for (const eintrag of EINTRAEGE)
+      expect([eintrag.href, eintrag.action].filter(Boolean), eintrag.id).toHaveLength(1);
   });
 
-  it('ist über die Suche erreichbar', () => {
-    // Stichprobe: Die Bereiche müssen mit den naheliegenden Wörtern auffindbar sein.
-    expect(rankEntries(STATIC_COMMANDS, 'labor')[0]?.item.id).toBe('bereich-labor');
-    expect(rankEntries(STATIC_COMMANDS, 'dunkel')[0]?.item.id).toBe('aktion-theme');
-    expect(rankEntries(STATIC_COMMANDS, 'wiederhol')[0]?.item.id).toBe('bereich-wiederholen');
+  it('stellt die Gruppe mit dem besten Treffer nach oben', () => {
+    const gruppen = searchSections(EINTRAEGE, 'zeilen');
+    expect(gruppen[0]?.title).toBe('Lektionen');
+    expect(gruppen[0]?.items[0]?.item.id).toBe('l2');
+  });
+
+  it('nummeriert über alle Gruppen hinweg', () => {
+    const nummern = searchSections(EINTRAEGE, 'verbinden').flatMap((gruppe) =>
+      gruppe.items.map((eintrag) => eintrag.index),
+    );
+    expect(nummern.length).toBeGreaterThan(1);
+    expect(nummern).toEqual(nummern.map((_, index) => index));
+  });
+
+  it('lässt Zufallstreffer weg, wenn es einen klaren gibt', () => {
+    const titel = searchSections(EINTRAEGE, 'wiederholen').flatMap((gruppe) =>
+      gruppe.items.map((eintrag) => eintrag.item.title),
+    );
+    expect(titel).toEqual(['Wiederholen']);
+  });
+
+  it('findet die gemeinsamen Aktionen mit naheliegenden Wörtern', () => {
+    expect(rankEntries(EINTRAEGE, 'dunkel')[0]?.item.id).toBe('aktion-farbschema');
+    expect(rankEntries(EINTRAEGE, 'dark')[0]?.item.id).toBe('aktion-farbschema');
+    expect(rankEntries(EINTRAEGE, 'animation')[0]?.item.id).toBe('aktion-bewegung');
+  });
+
+  it('zeigt ohne Eingabe Angefangenes, Bereiche und Aktionen', () => {
+    const gruppen = startSections(EINTRAEGE);
+    expect(gruppen.map((gruppe) => gruppe.title)).toEqual(['Weiterlernen', 'Bereiche', 'Aktionen']);
+    expect(gruppen[0]?.items.map((eintrag) => eintrag.item.id)).toEqual(['l1']);
+    expect(startSections(areaEntries('sql', {})).map((gruppe) => gruppe.title)).toEqual([
+      'Bereiche',
+    ]);
+  });
+});
+
+describe('Hell und Dunkel', () => {
+  it('wechselt immer auf die andere Seite und folgt dem System, wo es passt', () => {
+    expect(themeAfterToggle(false, false)).toBe('dark');
+    expect(themeAfterToggle(true, false)).toBe('system');
+    expect(themeAfterToggle(true, true)).toBe('light');
+    expect(themeAfterToggle(false, true)).toBe('system');
+  });
+
+  it('behält die Schlüssel, unter denen die Wahl schon gespeichert ist', () => {
+    expect(appearanceKey('python', 'theme')).toBe('pythonpfad-theme');
+    expect(appearanceKey('sql', 'reduce-motion')).toBe('sqlpfad-reduce-motion');
+    expect(appearanceKey('ai', 'theme')).toBe('aipfad-theme');
   });
 });

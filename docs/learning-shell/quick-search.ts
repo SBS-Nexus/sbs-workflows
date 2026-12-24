@@ -1,5 +1,10 @@
 /**
- * Unscharfe Suche für die Befehlspalette.
+ * Schnellsuche der Lernpfade: Einträge, unscharfe Suche und Reihenfolge.
+ *
+ * KANONISCH ist `docs/learning-shell/quick-search.ts`. Jede App führt eine
+ * bytegleiche Kopie unter `src/lib/quick-search.ts`; geprüft von
+ * `scripts/check-learning-shell.mjs`. Reine Daten und Funktionen: kein React,
+ * kein Zugriff auf Umgebung oder DOM.
  *
  * Warum eine eigene Umsetzung statt einer Bibliothek: Der Bedarf ist eng
  * umrissen (einige hundert Einträge, Suche im Browser, Treffer sollen
@@ -8,14 +13,20 @@
  * und „Ausführen" auch auf „ausfuhren" antworten. Ein zusätzliches Paket im
  * Client-Bundle wäre dafür unverhältnismäßig.
  *
- * Verfahren: Teilfolgen-Suche mit Bewertung. Jedes Zeichen der Eingabe muss in
- * dieser Reihenfolge im Text vorkommen, muss aber nicht zusammenhängen. Die
- * Bewertung bevorzugt Treffer, die
+ * Verfahren im Titel: Teilfolgen-Suche mit Bewertung. Jedes Zeichen der
+ * Eingabe muss in dieser Reihenfolge im Text vorkommen, muss aber nicht
+ * zusammenhängen. Die Bewertung bevorzugt Treffer, die
  *   - am Wortanfang stehen,
- *   - zusammenhängen,
+ *   - zusammenhängen, am besten die ganze Eingabe an einem Stück,
  *   - früh im Text liegen,
  *   - einen großen Teil des Textes abdecken.
+ *
+ * In den Stichwörtern zählen nur Wortanfänge. In einer langen Stichwortliste
+ * steckt fast jede Buchstabenfolge irgendwo verstreut, und solche Treffer
+ * könnte niemand nachvollziehen.
  */
+
+import { shellNav, type ShellApp, type ShellArea } from '@/lib/learning-shell';
 
 /** Ein zusammenhängender Trefferbereich, für die Hervorhebung. */
 export interface MatchRange {
@@ -106,6 +117,8 @@ function isWordStart(text: string, index: number): boolean {
 const SCORE_WORD_START = 12;
 const SCORE_CONSECUTIVE = 8;
 const SCORE_BASE = 1;
+/** Zuschlag, wenn die ganze Eingabe an einem Stück im Text steht. */
+const SCORE_WHOLE = 10;
 /** Abzug je übersprungenem Zeichen, gedeckelt, damit lange Texte nicht chancenlos sind. */
 const PENALTY_GAP = 1;
 const PENALTY_GAP_MAX = 12;
@@ -125,13 +138,8 @@ export function fuzzyMatch(text: string, query: string): FuzzyMatch | null {
   if (trimmed.length === 0) return { score: 0, ranges: [] };
 
   const haystack = foldPreservingLength(text);
-  const needle = foldPreservingLength(trimmed).replace(/\s+/g, '');
-  if (needle.length === 0) return { score: 0, ranges: [] };
-
-  const positions = matchPositions(haystack, needle);
-  if (positions !== null) {
-    return { score: scorePositions(haystack, needle, positions), ranges: toRanges(positions) };
-  }
+  const found = findBest(haystack, foldPreservingLength(trimmed));
+  if (found !== null) return { score: found.score, ranges: toRanges(found.positions) };
 
   // Zweiter Anlauf mit der vollständigen Faltung.
   //
@@ -141,15 +149,29 @@ export function fuzzyMatch(text: string, query: string): FuzzyMatch | null {
   // Positionen nicht mehr mit dem Originaltext überein, weshalb hier bewusst
   // keine Trefferbereiche zurückkommen: lieber ohne Hervorhebung gefunden als
   // gar nicht gefunden – und lieber ohne Hervorhebung als mit einer falschen.
-  const looseHaystack = foldForSearch(text);
-  const looseNeedle = foldForSearch(trimmed).replace(/\s+/g, '');
-  const loosePositions = matchPositions(looseHaystack, looseNeedle);
-  if (loosePositions === null) return null;
+  const loose = findBest(foldForSearch(text), foldForSearch(trimmed));
+  return loose === null ? null : { score: loose.score - PENALTY_LOOSE, ranges: [] };
+}
 
-  return {
-    score: scorePositions(looseHaystack, looseNeedle, loosePositions) - PENALTY_LOOSE,
-    ranges: [],
-  };
+/**
+ * Zuerst die ganze Eingabe an einem Stück, lieber am Wortanfang als mitten im
+ * Wort. Erst wenn es die nicht gibt, die verstreuten Zeichen.
+ */
+function findBest(haystack: string, phrase: string): { positions: number[]; score: number } | null {
+  let whole = haystack.indexOf(phrase);
+  for (let at = whole; at !== -1; at = haystack.indexOf(phrase, at + 1)) {
+    if (!isWordStart(haystack, at)) continue;
+    whole = at;
+    break;
+  }
+  if (whole !== -1) {
+    const positions = Array.from(phrase, (_, index) => whole + index);
+    return { positions, score: scorePositions(haystack, phrase, positions) + SCORE_WHOLE };
+  }
+
+  const needle = phrase.replace(/\s+/g, '');
+  const positions = matchPositions(haystack, needle);
+  return positions && { positions, score: scorePositions(haystack, needle, positions) };
 }
 
 /**
@@ -234,6 +256,22 @@ export interface RankedResult<T extends SearchableEntry> {
 }
 
 /**
+ * Jedes Wort der Eingabe muss ein Wort der Stichwörter beginnen. Liefert die
+ * Bewertung oder `null`.
+ */
+function keywordScore(keywords: string, query: string): number | null {
+  const words = foldForSearch(keywords).split(/[^\p{L}\p{N}]+/u);
+  const parts = foldForSearch(query).split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return null;
+  if (!parts.every((part) => words.some((word) => word.startsWith(part)))) return null;
+  const letters = parts.join('').length;
+  return letters * (SCORE_BASE + SCORE_CONSECUTIVE) + SCORE_WORD_START;
+}
+
+/** Treffer unter diesem Anteil des besten sind eher Zufall als Absicht. */
+const RELEVANCE = 0.4;
+
+/**
  * Bewertet und sortiert eine Liste.
  *
  * Der Titel zählt voll, Stichwörter nur mit halbem Gewicht: Ein Treffer im
@@ -249,15 +287,12 @@ export function rankEntries<T extends SearchableEntry>(
 
   for (const item of entries) {
     const titleMatch = fuzzyMatch(item.title, query);
-    if (titleMatch) {
+    const keywordMatch = item.keywords ? keywordScore(item.keywords, query) : null;
+    const viaKeywords = keywordMatch === null ? null : Math.round(keywordMatch / 2);
+    if (titleMatch && titleMatch.score >= (viaKeywords ?? -Infinity)) {
       results.push({ item, score: titleMatch.score, ranges: titleMatch.ranges });
-      continue;
-    }
-    if (item.keywords) {
-      const keywordMatch = fuzzyMatch(item.keywords, query);
-      if (keywordMatch) {
-        results.push({ item, score: Math.round(keywordMatch.score / 2), ranges: [] });
-      }
+    } else if (viaKeywords !== null) {
+      results.push({ item, score: viaKeywords, ranges: [] });
     }
   }
 
@@ -271,7 +306,9 @@ export function rankEntries<T extends SearchableEntry>(
     return a.item.title.localeCompare(b.item.title, 'de');
   });
 
-  return results.slice(0, limit);
+  const best = results[0]?.score ?? 0;
+  const lowest = Math.min(best, best * RELEVANCE);
+  return results.filter((result) => result.score >= lowest).slice(0, limit);
 }
 
 /**
@@ -300,4 +337,111 @@ export function splitByRanges(
   }
 
   return parts;
+}
+
+/** Arten von Einträgen, mit der Überschrift ihrer Gruppe in der Trefferliste. */
+export const SEARCH_KINDS = {
+  bereich: 'Bereiche',
+  lektion: 'Lektionen',
+  begriff: 'Begriffe',
+  lab: 'Labs',
+  projekt: 'Projekte',
+  wiederholung: 'Wiederholen',
+  aktion: 'Aktionen',
+} as const;
+
+export type SearchKind = keyof typeof SEARCH_KINDS;
+
+export interface SearchEntry extends SearchableEntry {
+  id: string;
+  kind: SearchKind;
+  /** Zielseite. Genau eines von `href` und `action` ist gesetzt. */
+  href?: string;
+  /** Name einer Aktion, die ohne Seitenwechsel ausgeführt wird. */
+  action?: string;
+  /** Rechts angezeigter Zusatz, etwa der Modulname oder „abgeschlossen". */
+  hint?: string;
+  /** Zuletzt angefangen: steht ohne Eingabe oben unter „Weiterlernen". */
+  resume?: boolean;
+}
+
+/** Aktionen, die es in jeder App gibt. Die Schnellsuche führt sie selbst aus. */
+export const APPEARANCE_ENTRIES: readonly SearchEntry[] = [
+  {
+    id: 'aktion-farbschema',
+    title: 'Zwischen Hell und Dunkel wechseln',
+    keywords: 'farbschema dark light modus nacht',
+    kind: 'aktion',
+    action: 'farbschema',
+  },
+  {
+    id: 'aktion-bewegung',
+    title: 'Bewegung reduzieren',
+    keywords: 'animation ruhig barrierefrei übergänge',
+    kind: 'aktion',
+    action: 'bewegung',
+  },
+];
+
+/** Die Bereiche der Hauptnavigation als Einträge, mit Stichwörtern der App. */
+export function areaEntries(
+  app: ShellApp,
+  keywords: Partial<Record<ShellArea, string>>,
+): SearchEntry[] {
+  return shellNav(app).map((area) => ({
+    id: `bereich-${area.id}`,
+    title: area.label,
+    keywords: keywords[area.id],
+    kind: 'bereich',
+    href: area.href,
+  }));
+}
+
+export interface SearchSection {
+  title: string;
+  items: Array<RankedResult<SearchEntry> & { index: number }>;
+}
+
+/**
+ * Treffer nach Art gruppiert. Die Gruppe mit dem besten Treffer steht oben,
+ * damit Enter immer genau das öffnet, was am besten passt. Jeder Eintrag trägt
+ * seine laufende Nummer über alle Gruppen hinweg.
+ */
+export function searchSections(entries: readonly SearchEntry[], query: string): SearchSection[] {
+  const sections = new Map<string, RankedResult<SearchEntry>[]>();
+  for (const result of rankEntries(entries, query, 14)) {
+    const title = SEARCH_KINDS[result.item.kind];
+    const section = sections.get(title);
+    if (section) section.push(result);
+    else sections.set(title, [result]);
+  }
+  return numbered([...sections].map(([title, items]) => ({ title, items })));
+}
+
+/**
+ * Ohne Eingabe: Angefangenes, die Bereiche der App und die Aktionen.
+ *
+ * Bewusst kein Verlauf im Browser. Was angefangen ist, weiß das Konto, und so
+ * steht es auf jedem Gerät gleich da.
+ */
+export function startSections(entries: readonly SearchEntry[]): SearchSection[] {
+  const plain = (item: SearchEntry): RankedResult<SearchEntry> => ({ item, score: 0, ranges: [] });
+  const only = (kind: SearchKind): SearchEntry[] => entries.filter((entry) => entry.kind === kind);
+  return numbered(
+    [
+      { title: 'Weiterlernen', items: entries.filter((entry) => entry.resume).map(plain) },
+      { title: SEARCH_KINDS.bereich, items: only('bereich').map(plain) },
+      { title: SEARCH_KINDS.aktion, items: only('aktion').map(plain) },
+    ].filter((section) => section.items.length > 0),
+  );
+}
+
+function numbered(
+  sections: ReadonlyArray<{ title: string; items: RankedResult<SearchEntry>[] }>,
+): SearchSection[] {
+  let index = 0;
+  return sections.map(({ title, items }) => ({
+    title,
+    items: items.map((item) => ({ ...item, index: index++ })),
+  }));
 }

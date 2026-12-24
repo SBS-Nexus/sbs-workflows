@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 import { completeOnboarding, freshAccount, register } from './helpers';
 
 /**
- * Bedienung über Tastatur und Befehlspalette.
+ * Bedienung über Tastatur und Schnellsuche.
  *
  * Diese Tests prüfen bewusst das Verhalten und nicht das Aussehen: Lässt sich
  * die Anwendung ohne Maus benutzen, kommt der Fokus dorthin, wo er hingehört,
  * und findet die Suche, was sie finden soll.
  */
-test.describe('Befehlspalette und Tastaturbedienung', () => {
+test.describe('Schnellsuche und Tastaturbedienung', () => {
   test.beforeEach(async ({ page }) => {
     await register(page, freshAccount());
     await completeOnboarding(page);
@@ -87,7 +87,7 @@ test.describe('Befehlspalette und Tastaturbedienung', () => {
     await page.keyboard.press('?');
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Tastaturkürzel' })).toBeVisible();
-    await expect(dialog.getByText('Befehlspalette öffnen (auf dem Mac: Cmd + K)')).toBeVisible();
+    await expect(dialog.getByText('Schnellsuche öffnen (auf dem Mac: Cmd + K)')).toBeVisible();
   });
 
   test('hält den Tabulator im Dialog fest', async ({ page }) => {

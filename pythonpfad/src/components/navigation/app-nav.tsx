@@ -2,14 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { speichereDarstellung } from '@/server/actions/account-actions';
 import { logoutAction } from '@/server/actions/auth-actions';
-import { Kbd } from '@/components/ui/primitives';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { useCommandCenter } from '@/components/navigation/command-center';
+import { QuickSearch } from '@/components/navigation/quick-search-dialog';
 import { ShellMenu } from '@/components/navigation/shell-menu';
+import { useTastenkuerzel } from '@/components/navigation/tastenkuerzel';
+import { ThemeToggle } from '@/components/navigation/theme-toggle';
 import { Icon } from '@/components/ui/icon';
 import { VollSymbol, type VollSymbolName } from '@/components/ui/icon-voll';
 import { activeShellHref, shellNav, type ShellArea } from '@/lib/learning-shell';
+import { areaEntries, type SearchEntry } from '@/lib/quick-search';
 import {
   PROJECT_THEME,
   REVIEW_THEME,
@@ -50,6 +52,35 @@ const ITEMS = shellNav('python').map((item) => {
   return { ...item, ...look };
 });
 
+/**
+ * Feste Ziele der Schnellsuche. Lektionen, Projekte und Wiederholungen kommen
+ * vom Server.
+ */
+const SUCHZIELE: readonly SearchEntry[] = [
+  ...areaEntries('python', {
+    overview: 'fortschritt dashboard statistik kompetenz übersicht landkarte',
+    learn: 'lernpfad kurs module lektionen start',
+    practice: 'aufgaben training übungsmodus',
+    projects: 'projektwerkstatt anwenden bauen',
+    review: 'wiederholung auffrischen fällig',
+    profile: 'konto daten export löschen einstellungen darstellung',
+  }),
+  {
+    id: 'bereich-labor',
+    kind: 'bereich',
+    title: 'Code-Labor',
+    keywords: 'python ausprobieren spielwiese editor frei experimentieren',
+    href: '/labor',
+  },
+  {
+    id: 'aktion-kuerzel',
+    kind: 'aktion',
+    title: 'Tastaturkürzel anzeigen',
+    keywords: 'shortcuts tasten hilfe bedienung',
+    action: 'kuerzel',
+  },
+];
+
 const REDAKTION = { href: '/admin', label: 'Redaktion' } as const;
 
 export function AppNav({
@@ -62,7 +93,7 @@ export function AppNav({
   dueReviews: number;
 }): React.ReactElement {
   const pathname = usePathname();
-  const { openPalette, openShortcuts } = useCommandCenter();
+  const zeigeKuerzel = useTastenkuerzel();
   const active = activeShellHref(pathname, isAdmin ? [...ITEMS, REDAKTION] : ITEMS);
   const current = (href: string): 'page' | undefined => (active === href ? 'page' : undefined);
 
@@ -93,7 +124,8 @@ export function AppNav({
             >
               <Icon name="schritte" size={18} />
             </span>
-            PythonPfad
+            <span className="hidden sm:inline">PythonPfad</span>
+            <span className="sr-only sm:hidden">PythonPfad</span>
           </Link>
 
           <nav
@@ -136,19 +168,9 @@ export function AppNav({
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            {/*
-             * Sichtbarer Einstieg in die Befehlspalette. Ohne ihn wäre die
-             * Funktion nur denen bekannt, die das Kürzel ohnehin schon kennen.
-             * Unterhalb von `md` steht derselbe Einstieg im Menü.
-             */}
-            <div className="hidden md:block">
-              <button type="button" onClick={openPalette} className="lp-shell-action">
-                <Icon name="suchen" size={16} />
-                <span>Suchen</span>
-                <Kbd>Strg K</Kbd>
-              </button>
-            </div>
-            <ThemeToggle />
+            {/* Die einzige eigene Aktion der Suche ist die Übersicht der Kürzel. */}
+            <QuickSearch entries={SUCHZIELE} onAction={zeigeKuerzel} save={speichereDarstellung} />
+            <ThemeToggle save={speichereDarstellung} />
             <ShellMenu
               label={
                 <>
@@ -178,24 +200,12 @@ export function AppNav({
                       </Link>
                     </div>
                   ) : null}
-                  <div className="md:hidden">
-                    <button
-                      type="button"
-                      className="lp-shell-menu-item"
-                      onClick={() => {
-                        close();
-                        openPalette();
-                      }}
-                    >
-                      Suchen und springen
-                    </button>
-                  </div>
                   <button
                     type="button"
                     className="lp-shell-menu-item"
                     onClick={() => {
                       close();
-                      openShortcuts();
+                      zeigeKuerzel();
                     }}
                   >
                     Tastaturkürzel

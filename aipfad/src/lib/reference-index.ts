@@ -3,10 +3,9 @@ import { SETUP_SECTIONS } from '@/content/setup-commands';
 
 /**
  * Flacher Suchindex für /nachschlagen. Fasst Terminalbefehle und
- * AI-Begriffe zu einer gemeinsamen, durchsuchbaren Liste zusammen — dieselbe
- * Idee wie PythonPfads Befehlspalette, hier als eigene Nachschlage-Seite statt
- * als Overlay, weil AIPfad noch keine große Zahl an Bibliotheksseiten hat, für
- * die sich ein globales Cmd+K-Overlay bereits lohnt.
+ * AI-Begriffe zu einer gemeinsamen, durchsuchbaren Liste zusammen. Die
+ * Schnellsuche im Kopf springt zu einem Ziel, diese Seite steht auch ohne
+ * Anmeldung offen und zeigt Befehle und Erklärungen gleich mit an.
  */
 
 export interface ReferenceEntry {
