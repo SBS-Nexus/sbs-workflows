@@ -35,11 +35,15 @@ test('Ein Begriff im Blick zeigt, worauf er aufbaut und wohin er führt', async 
   ).toBeVisible();
 
   // Weiter zu einem Begriff, der darauf aufbaut, und mit „Zurück" wieder her.
-  const naechster = blick(page).getByRole('listitem').last().getByRole('link');
+  const naechster = blick(page).getByRole('list', { name: 'Führt zu' }).getByRole('link').last();
   const name = await naechster.textContent();
   await naechster.click();
   await expect(blick(page).getByRole('heading', { level: 2 })).toHaveText(name!);
-  await expect(blick(page).getByRole('link', { name: 'Halluzination', exact: true })).toBeVisible();
+  await expect(
+    blick(page)
+      .getByRole('list', { name: 'Baut auf' })
+      .getByRole('link', { name: 'Halluzination' }),
+  ).toBeVisible();
   await page.goBack();
   await expect(blick(page).getByRole('heading', { level: 2 })).toHaveText('Halluzination');
 

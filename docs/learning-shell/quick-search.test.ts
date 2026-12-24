@@ -85,14 +85,13 @@ describe('Unscharfe Suche', () => {
     expect(match?.ranges).toEqual([{ start: 5, end: 9 }]);
   });
 
-  it('stellt die Eingabe an einem Stück vor verstreute Anfangsbuchstaben', () => {
+  it('nimmt die Eingabe an einem Stück statt verstreuter Anfangsbuchstaben', () => {
     const titel = ['Agenten bewerten', 'Arbeitsverzeichnis', 'Teilauftrag abgeben', 'Aufgabe'];
     const reihenfolge = rankEntries(
       titel.map((title) => ({ title })),
       'ab',
     ).map((treffer) => treffer.item.title);
-    expect(reihenfolge[0]).toBe('Teilauftrag abgeben');
-    expect(reihenfolge.at(-1)).toBe('Arbeitsverzeichnis');
+    expect(reihenfolge).toEqual(['Teilauftrag abgeben', 'Aufgabe']);
   });
 
   it('markiert mehrere Wörter samt Leerzeichen und lieber den Wortanfang', () => {
@@ -103,8 +102,8 @@ describe('Unscharfe Suche', () => {
   });
 
   it('behandelt eine leere Eingabe als Treffer ohne Hervorhebung', () => {
-    expect(fuzzyMatch('Egal', '')).toEqual({ score: 0, ranges: [] });
-    expect(fuzzyMatch('Egal', '   ')).toEqual({ score: 0, ranges: [] });
+    expect(fuzzyMatch('Egal', '')).toEqual({ score: 0, ranges: [], whole: true });
+    expect(fuzzyMatch('Egal', '   ')).toEqual({ score: 0, ranges: [], whole: true });
   });
 
   it('lehnt Eingaben ab, die länger als der Text sind', () => {
@@ -216,6 +215,15 @@ describe('Trefferliste', () => {
       gruppe.items.map((eintrag) => eintrag.item.title),
     );
     expect(titel).toEqual(['Wiederholen']);
+  });
+
+  it('zeigt verstreute Buchstaben nur, wenn nichts an einem Stück passt', () => {
+    const titel = ['Freigabeliste für Server', 'Pipeline in Stufen'].map((title) => ({ title }));
+    const gefunden = (eingabe: string): string[] =>
+      rankEntries(titel, eingabe).map((treffer) => treffer.item.title);
+    expect(gefunden('list')).toEqual(['Freigabeliste für Server']);
+    // Ohne Vokale getippt: Hier helfen die verstreuten Buchstaben.
+    expect(gefunden('ppln')).toEqual(['Pipeline in Stufen']);
   });
 
   it('findet die gemeinsamen Aktionen mit naheliegenden Wörtern', () => {

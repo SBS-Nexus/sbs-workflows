@@ -39,6 +39,8 @@ export interface FuzzyMatch {
   /** Höher ist besser. Ohne Treffer wird `null` geliefert, nicht 0. */
   score: number;
   ranges: MatchRange[];
+  /** Steht die Eingabe an einem Stück im Text oder nur verstreut? */
+  whole: boolean;
 }
 
 /**
@@ -135,11 +137,13 @@ const PENALTY_LOOSE = 5;
  */
 export function fuzzyMatch(text: string, query: string): FuzzyMatch | null {
   const trimmed = query.trim();
-  if (trimmed.length === 0) return { score: 0, ranges: [] };
+  if (trimmed.length === 0) return { score: 0, ranges: [], whole: true };
 
   const haystack = foldPreservingLength(text);
   const found = findBest(haystack, foldPreservingLength(trimmed));
-  if (found !== null) return { score: found.score, ranges: toRanges(found.positions) };
+  if (found !== null) {
+    return { score: found.score, ranges: toRanges(found.positions), whole: found.whole };
+  }
 
   // Zweiter Anlauf mit der vollständigen Faltung.
   //
@@ -150,14 +154,17 @@ export function fuzzyMatch(text: string, query: string): FuzzyMatch | null {
   // keine Trefferbereiche zurückkommen: lieber ohne Hervorhebung gefunden als
   // gar nicht gefunden – und lieber ohne Hervorhebung als mit einer falschen.
   const loose = findBest(foldForSearch(text), foldForSearch(trimmed));
-  return loose === null ? null : { score: loose.score - PENALTY_LOOSE, ranges: [] };
+  return loose && { score: loose.score - PENALTY_LOOSE, ranges: [], whole: loose.whole };
 }
 
 /**
  * Zuerst die ganze Eingabe an einem Stück, lieber am Wortanfang als mitten im
  * Wort. Erst wenn es die nicht gibt, die verstreuten Zeichen.
  */
-function findBest(haystack: string, phrase: string): { positions: number[]; score: number } | null {
+function findBest(
+  haystack: string,
+  phrase: string,
+): { positions: number[]; score: number; whole: boolean } | null {
   let whole = haystack.indexOf(phrase);
   for (let at = whole; at !== -1; at = haystack.indexOf(phrase, at + 1)) {
     if (!isWordStart(haystack, at)) continue;
@@ -166,12 +173,15 @@ function findBest(haystack: string, phrase: string): { positions: number[]; scor
   }
   if (whole !== -1) {
     const positions = Array.from(phrase, (_, index) => whole + index);
-    return { positions, score: scorePositions(haystack, phrase, positions) + SCORE_WHOLE };
+    const score = scorePositions(haystack, phrase, positions) + SCORE_WHOLE;
+    return { positions, score, whole: true };
   }
 
   const needle = phrase.replace(/\s+/g, '');
   const positions = matchPositions(haystack, needle);
-  return positions && { positions, score: scorePositions(haystack, needle, positions) };
+  return (
+    positions && { positions, score: scorePositions(haystack, needle, positions), whole: false }
+  );
 }
 
 /**
@@ -277,25 +287,31 @@ const RELEVANCE = 0.4;
  * Der Titel zählt voll, Stichwörter nur mit halbem Gewicht: Ein Treffer im
  * sichtbaren Namen ist für die suchende Person nachvollziehbarer als einer in
  * unsichtbaren Zusatzangaben.
+ *
+ * Verstreute Buchstaben helfen bei Abkürzungen und Tippfehlern. Sobald etwas an
+ * einem Stück passt, stören sie nur: „list" meint nicht „Pipeline in Stufen".
  */
 export function rankEntries<T extends SearchableEntry>(
   entries: readonly T[],
   query: string,
   limit = 12,
 ): RankedResult<T>[] {
-  const results: RankedResult<T>[] = [];
+  const clear: RankedResult<T>[] = [];
+  const scattered: RankedResult<T>[] = [];
 
   for (const item of entries) {
     const titleMatch = fuzzyMatch(item.title, query);
     const keywordMatch = item.keywords ? keywordScore(item.keywords, query) : null;
     const viaKeywords = keywordMatch === null ? null : Math.round(keywordMatch / 2);
     if (titleMatch && titleMatch.score >= (viaKeywords ?? -Infinity)) {
-      results.push({ item, score: titleMatch.score, ranges: titleMatch.ranges });
+      const { score, ranges, whole } = titleMatch;
+      (whole ? clear : scattered).push({ item, score, ranges });
     } else if (viaKeywords !== null) {
-      results.push({ item, score: viaKeywords, ranges: [] });
+      clear.push({ item, score: viaKeywords, ranges: [] });
     }
   }
 
+  const results = clear.length > 0 ? clear : scattered;
   results.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     // Bei Gleichstand entscheidet die kürzere Bezeichnung: Sie ist meist die

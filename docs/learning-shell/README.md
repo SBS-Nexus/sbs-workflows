@@ -147,9 +147,9 @@ Strg + K (Mac: Cmd + K).
   „abgeschlossen“.
 - Fällt die Schnittstelle aus, sagt das Fenster es. Bereiche und Aktionen
   funktionieren weiter.
-- Die Eingabe an einem Stück zählt mehr als verstreute Buchstaben, ein
-  Wortanfang mehr als eine Stelle mitten im Wort. Stichwörter zählen halb und
-  nur vom Wortanfang an.
+- Ein Wortanfang zählt mehr als eine Stelle mitten im Wort. Stichwörter zählen
+  halb und nur vom Wortanfang an. Verstreute Buchstaben („ppln“ für „Pipeline“)
+  gelten nur, wenn nichts an einem Stück passt.
 - Bedienung nach dem Combobox-Muster: Pfeiltasten wählen, Enter öffnet, Escape
   schließt und gibt den Fokus zurück. Das Fenster ist ein echtes `<dialog>`.
 

@@ -101,8 +101,16 @@ export function Landkarte({
             <p className="mt-2 text-[var(--fg-muted)]">
               Dann siehst du hier, worauf er aufbaut und wohin er führt.
             </p>
-            <h3 className="mb-2 mt-5 text-sm font-semibold">Darauf baut besonders viel auf</h3>
-            <BegriffsListe slugs={einstiege} karte={karte} stile={stile} waehle={waehle} />
+            <p id="blick-einstiege" className="mb-2 mt-5 text-sm font-semibold">
+              Darauf baut besonders viel auf
+            </p>
+            <BegriffsListe
+              titelId="blick-einstiege"
+              slugs={einstiege}
+              karte={karte}
+              stile={stile}
+              waehle={waehle}
+            />
           </>
         )}
       </section>
@@ -220,18 +228,21 @@ function BegriffsMarke({
 }
 
 function BegriffsListe({
+  titelId,
   slugs,
   karte,
   stile,
   waehle,
 }: {
+  /** Kennung der Zeile darüber, sie benennt die Liste für Vorleseprogramme. */
+  titelId: string;
   slugs: readonly string[];
   karte: Karte;
   stile: Record<string, Record<string, string>>;
   waehle: Waehle;
 }): React.ReactElement {
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul aria-labelledby={titelId} className="flex flex-wrap gap-2">
       {slugs.map((slug) => {
         const begriff = karte.begriffe[slug];
         if (!begriff) return null;
@@ -271,9 +282,17 @@ function Blick({
   const modul = feld?.module.find((m) => m.slug === begriff.modul);
   return (
     <>
-      <h3 className="mb-2 text-sm font-semibold">Baut auf</h3>
+      <p id="blick-davor" className="mb-2 text-sm font-semibold">
+        Baut auf
+      </p>
       {begriff.davor.length > 0 ? (
-        <BegriffsListe slugs={begriff.davor} karte={karte} stile={stile} waehle={waehle} />
+        <BegriffsListe
+          titelId="blick-davor"
+          slugs={begriff.davor}
+          karte={karte}
+          stile={stile}
+          waehle={waehle}
+        />
       ) : (
         <p className="text-[var(--fg-muted)]">Nichts. Hier kannst du direkt anfangen.</p>
       )}
@@ -304,9 +323,17 @@ function Blick({
         </p>
       </div>
       <Verbinder />
-      <h3 className="mb-2 text-sm font-semibold">Führt zu</h3>
+      <p id="blick-danach" className="mb-2 text-sm font-semibold">
+        Führt zu
+      </p>
       {begriff.danach.length > 0 ? (
-        <BegriffsListe slugs={begriff.danach} karte={karte} stile={stile} waehle={waehle} />
+        <BegriffsListe
+          titelId="blick-danach"
+          slugs={begriff.danach}
+          karte={karte}
+          stile={stile}
+          waehle={waehle}
+        />
       ) : (
         <p className="text-[var(--fg-muted)]">
           Noch kein anderer Begriff baut darauf auf. Hier endet dieser Weg.
