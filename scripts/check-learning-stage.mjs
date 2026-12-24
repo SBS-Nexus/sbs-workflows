@@ -25,6 +25,7 @@ const SHARED = {
   'learning-stage.css': 'src/styles/learning-stage.css',
   'learning-stage.ts': 'src/lib/learning-stage.ts',
   'learning-stage.test.ts': 'tests/unit/learning-stage.test.ts',
+  'buehnen-pruefung.ts': 'e2e/buehnen-pruefung.ts',
   'aufdeck-liste.tsx': 'src/components/lernbuehne/aufdeck-liste.tsx',
   'buehnen-kopf.tsx': 'src/components/lernbuehne/buehnen-kopf.tsx',
   'buehnen-symbole.tsx': 'src/components/lernbuehne/buehnen-symbole.tsx',

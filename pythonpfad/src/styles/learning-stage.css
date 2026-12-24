@@ -27,8 +27,8 @@
    */
   .lp-stage,
   [class*='lp-stage-'] {
-    --lp-stage-area: var(--akzent);
-    --lp-stage-area-soft: var(--akzent-weich, var(--akzent-soft));
+    --lp-stage-area: var(--akzent, var(--accent));
+    --lp-stage-area-soft: var(--akzent-weich, var(--akzent-soft, var(--accent-soft)));
     --lp-stage-surface: var(--bg-raised, var(--surface-raised));
     --lp-stage-sunken: var(--bg-sunken, var(--surface-sunken));
     --lp-stage-text: var(--fg, var(--text));

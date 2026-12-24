@@ -16,6 +16,7 @@ führt **bytegleiche Kopien**:
 | `learning-stage.css`               | `src/styles/learning-stage.css` (eingebunden in `src/app/globals.css`) |
 | `learning-stage.ts`                | `src/lib/learning-stage.ts`                                             |
 | `learning-stage.test.ts`           | `tests/unit/learning-stage.test.ts`                                     |
+| `buehnen-pruefung.ts`              | `e2e/buehnen-pruefung.ts` (Prüfungen im Browser)                        |
 | `*.tsx`                            | `src/components/lernbuehne/*.tsx`                                       |
 
 Geändert wird nur hier, danach in alle drei Apps kopieren. Formatiert wird mit
