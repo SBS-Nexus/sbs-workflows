@@ -6,13 +6,13 @@ import { fasseLektionZusammen, type AufgabenStand } from '@/domain/aufgabe/absch
 import { amErgebnisPruefbar } from '@/domain/aufgabe/ausfuehrung';
 
 /**
- * Wo eine Person in einer Lektion steht – für den Fortschrittsbalken über den
- * Aufgaben und den Abschluss darunter.
+ * Wo eine Person in einer Lektion steht – für die Zählung im Kopf und den
+ * Abschluss im Rückblick.
  *
  * Gezählt wird nach derselben Regel wie beim Abschluss
  * (`src/domain/aufgabe/abschluss.ts`): Was sich unter den gegebenen
  * Bedingungen beurteilen lässt, zählt; was nur den Übungsserver bräuchte,
- * nicht. Ein Balken, der nie voll werden kann, sähe aus wie ein eigenes
+ * nicht. Eine Zählung, die nie voll werden kann, sähe aus wie ein eigenes
  * Versäumnis.
  */
 export interface Lektionsstand {
@@ -23,7 +23,14 @@ export interface Lektionsstand {
   /** Aufgaben, deren letzter Versuch gelöst war – für die Marke an der Karte. */
   geloesteAufgaben: string[];
   /** Die nächste Lektion im Kurs, oder null nach der letzten. */
-  naechste: { slug: string; titel: string } | null;
+  naechste: {
+    slug: string;
+    titel: string;
+    minuten: number;
+    modul: { slug: string; titel: string; order: number };
+  } | null;
+  /** Abgeschlossene Lektionen des Moduls, zu dem diese Lektion gehört. */
+  modul: { fertig: number; gesamt: number };
 }
 
 export type AufgabenStandMitSlug = AufgabenStand & { slug: string };
@@ -69,33 +76,58 @@ export async function ladeAufgabenstaende(
 }
 
 export async function ladeLektionsstand(userId: string, lektionId: string): Promise<Lektionsstand> {
-  const [staende, fortschritt, lektionen] = await Promise.all([
+  const [staende, fertige, lektionen] = await Promise.all([
     ladeAufgabenstaende(userId, lektionId),
-    prisma.lessonProgress.findUnique({
-      where: { userId_lessonId: { userId, lessonId: lektionId } },
-      select: { state: true },
+    prisma.lessonProgress.findMany({
+      where: { userId, state: 'COMPLETED' },
+      select: { lessonId: true },
     }),
     // Kursreihenfolge: Modul, dann Lektion – dieselbe Ordnung wie /lernen.
     prisma.lesson.findMany({
       where: { status: 'PUBLISHED', module: { status: 'PUBLISHED' } },
       orderBy: [{ module: { order: 'asc' } }, { order: 'asc' }],
-      select: { id: true, slug: true, title: true },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        estimatedMinutes: true,
+        module: { select: { slug: true, title: true, order: true } },
+      },
     }),
   ]);
 
   const { geloest, gesamt } = fasseLektionZusammen(staende, {
     uebungsserver: istSqlRunnerVerfuegbar(),
   });
+  const abgeschlossene = new Set(fertige.map((eintrag) => eintrag.lessonId));
   const position = lektionen.findIndex((lektion) => lektion.id === lektionId);
   const naechste = position >= 0 ? lektionen[position + 1] : undefined;
+  const imModul = lektionen.filter(
+    (lektion) => lektion.module.slug === lektionen[position]?.module.slug,
+  );
 
   return {
     geloest,
     gesamt,
-    abgeschlossen: fortschritt?.state === 'COMPLETED',
+    abgeschlossen: abgeschlossene.has(lektionId),
     geloesteAufgaben: staende
       .filter((stand) => stand.letztesErgebnis === 'PASSED')
       .map((stand) => stand.slug),
-    naechste: naechste ? { slug: naechste.slug, titel: naechste.title } : null,
+    naechste: naechste
+      ? {
+          slug: naechste.slug,
+          titel: naechste.title,
+          minuten: naechste.estimatedMinutes,
+          modul: {
+            slug: naechste.module.slug,
+            titel: naechste.module.title,
+            order: naechste.module.order,
+          },
+        }
+      : null,
+    modul: {
+      fertig: imModul.filter((lektion) => abgeschlossene.has(lektion.id)).length,
+      gesamt: imModul.length,
+    },
   };
 }

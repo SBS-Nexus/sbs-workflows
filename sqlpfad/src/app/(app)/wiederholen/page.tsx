@@ -127,6 +127,7 @@ export default async function WiederholenSeite(): Promise<React.ReactElement> {
                   ) : null}
                 </p>
                 <AufgabenKarte
+                  als="div"
                   aufgabe={eintrag.ansicht}
                   nummer={index + 1}
                   datensatz={vorrat.datensaetze.get(eintrag.aufgabeSlug)}

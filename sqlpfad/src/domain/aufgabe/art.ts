@@ -22,6 +22,20 @@ export const ART_IM_DATENMODELL: Record<Aufgabenart, string> = {
   TRANSFER: 'TRANSFER',
 };
 
+/** So heißt die Art in der Zeile unter dem Titel einer Aufgabe. */
+export const ART_NAME: Record<Aufgabenart, string> = {
+  EINFACHAUSWAHL: 'Auswählen',
+  MEHRFACHAUSWAHL: 'Mehrere auswählen',
+  FREITEXT: 'In eigenen Worten',
+  ERGEBNIS_VORHERSAGEN: 'Ergebnis vorhersagen',
+  REIHENFOLGE: 'Ordnen',
+  ABFRAGE_ERGAENZEN: 'Abfrage ergänzen',
+  FEHLER_FINDEN: 'Fehler finden',
+  FEHLER_ERKLAEREN: 'Fehler erklären',
+  ABFRAGE_SCHREIBEN: 'Selbst schreiben',
+  TRANSFER: 'Übertragen',
+};
+
 const AUS_DATENMODELL = new Map<string, Aufgabenart>(
   Object.entries(ART_IM_DATENMODELL).map(([art, wert]) => [wert, art as Aufgabenart]),
 );
