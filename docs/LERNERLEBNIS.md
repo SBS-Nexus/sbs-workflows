@@ -1,6 +1,6 @@
 # Lernerlebnis: Grundsätze, Entscheidungen, Etappen
 
-Stand: 23.12.2026
+Stand: 24.12.2026
 
 Dieses Dokument hält fest, wie sich das Lernen in AIPfad, PythonPfad und
 SQLPfad anfühlen soll und warum. Es ergänzt den
@@ -36,22 +36,34 @@ gesammelten Modulzeichen, nicht aus Punkten oder Konfetti.
 
 ## 3. Bausteine der Lernbühne
 
+Was in allen drei Apps gleich ist, steht als Vertrag in `docs/learning-stage/`
+(Lektion und Lernpfad) und `docs/learning-shell/` (Kopf, Schnellsuche, Hell und
+Dunkel). Jede App führt bytegleiche Kopien unter `src/components/lernbuehne/`
+und in ihrer Navigation. Die Tabelle nennt die Dateien in AIPfad.
+
 | Baustein            | Was er leistet                                                         | Datei in AIPfad                                         |
 | ------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------- |
 | Themenfelder        | Sieben Felder mit je einer Farbe, dazu die Zuordnung der Labs          | `src/domain/design/themenfelder.ts`                     |
 | Modulzeichen        | 23 eigene Zeichen, offen, begonnen oder fertig                         | `src/components/ui/modul-zeichen.tsx`                   |
-| Bühnenkopf          | Helle Kopffläche in der Farbe des Felds, mit Zeichen und Modul         | `src/components/ui/buehnen-kopf.tsx`                    |
-| Schrittleiste       | Idee, Beispiel, Aufgaben, Rückblick; antippbar, mit Zustand je Aufgabe | `src/components/lektion/schritt-leiste.tsx`             |
-| Beispiel aufdecken  | Ein Schritt je Tipp, „Alles zeigen“ daneben, beim zweiten Besuch offen | `src/components/lektion/beispiel-schritte.tsx`          |
-| Antwortkarte        | Auswahl und Zuordnung mit einem Tipp, Haken plus Rand plus Fläche      | `.wahlkarte` in `src/app/globals.css`                   |
-| Modulweg            | Lernpfad als Weg, nur das aktuelle Modul ist offen                     | `src/components/pfad/modul-weg.tsx`                     |
+| Bühnenkopf          | Helle Kopffläche in der Farbe des Felds, mit Zeichen und Modul         | `src/components/lernbuehne/buehnen-kopf.tsx`            |
+| Schrittleiste       | Idee, Beispiel, Aufgaben, Rückblick; antippbar, mit Zustand je Aufgabe | `src/components/lernbuehne/schritt-leiste.tsx`          |
+| Beispiel aufdecken  | Ein Schritt je Tipp, „Alles zeigen“ daneben, beim zweiten Besuch offen | `src/components/lernbuehne/aufdeck-liste.tsx`           |
+| Antwortkarte        | Auswahl und Zuordnung mit einem Tipp, Haken plus Rand plus Fläche      | `.lp-stage-choice` in `src/styles/learning-stage.css`   |
+| Modulweg            | Lernpfad als Weg, nur das aktuelle Modul ist offen                     | `src/components/lernbuehne/modul-weg.tsx`               |
 | Kleines Modell      | Ein Bild zum Drehen direkt in der Idee, mit einem Satz als Ergebnis    | `src/components/lektion/modelle/`                       |
 | Bibliothek, Glossar | Suche über Module, Lektionen und Begriffe                              | `src/components/bibliothek/`, `src/components/glossar/` |
+| Schnellsuche        | Ein Fenster für Lektionen, Bereiche, Begriffe und Aktionen, Strg + K   | `src/components/app/quick-search-dialog.tsx`            |
+| Hell und Dunkel     | Ein Knopf im Kopf, die Wahl gilt am Konto und damit auf jedem Gerät    | `src/components/app/theme-toggle.tsx`                   |
+| Wissenslandkarte    | Sieben Felder, ein Begriff im Blick: worauf er baut, wohin er führt    | `src/components/landkarte/landkarte.tsx`                |
 
 **Neues Modul?** In `themenfelder.ts` einem Feld zuordnen, ein Zeichen in
 `modul-zeichen.tsx` ergänzen und jedes neue Lab in `MODUL_VON_LAB` eintragen.
 `tests/unit/themenfelder.test.ts` meldet alles, was fehlt, und rechnet die
 Kontraste beider Farbschemata nach.
+
+**Neuer Begriff?** Er erscheint von selbst auf der Landkarte, beim Modul der
+Lektion, die ihn einführt. `tests/unit/landkarte.test.ts` prüft, dass keiner
+fehlt und jede Verbindung in beide Richtungen stimmt.
 
 **Neue Lektion?** Vier Aufgaben sind die Regel: kennenlernen, üben, drehen,
 allein anwenden. Die Hilfe nimmt dabei ab, mindestens drei Aufgabenformen
@@ -83,7 +95,7 @@ offenen Aufgaben.
 | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------- | --------- |
 | 1      | Neue Lernbühne | Bausteine aus Abschnitt 3 in AIPfad, dazu die Fehler aus dem Audit                                                        | umgesetzt |
 | 2      | Gleiche Tiefe  | Vier Aufgaben je Lektion in den zehn kürzeren Modulen (75 neue Aufgaben), kleine Modelle zum Drehen direkt in der Lektion | umgesetzt |
-| 3      | Eine Familie   | Dieselbe Bühne in PythonPfad und SQLPfad, Schnellsuche und Umschalter hell/dunkel überall, Landkarte nach Themenfeldern   | geplant   |
+| 3      | Eine Familie   | Dieselbe Bühne in PythonPfad und SQLPfad, Schnellsuche und Umschalter hell/dunkel überall, Landkarte nach Themenfeldern   | umgesetzt |
 | 4      | Aufträge       | Aufträge über mehrere Module, ein Betrieb, der in allen drei Apps wiederkehrt                                             | geplant   |
 
 ## 6. Etappe 1 in Zahlen
@@ -119,3 +131,32 @@ Die sieben Modelle: Kontextfenster, die drei Orte einer Datei, Branches als
 Zeiger, die zwei Arten von Merge, Winkel zwischen zwei Pfeilen, Größe der
 Trefferliste und Zuschnitt von Chunks. `e2e/lernbuehne.spec.ts` bedient sie mit
 der Tastatur, prüft sie bei 320 px Breite und in beiden Farbschemata.
+
+## 8. Etappe 3 in Zahlen
+
+Höhen am lokalen Produktionsbuild, Rechner mit 1280 px und Telefon mit 390 px
+Breite.
+
+| Messgröße                                       | vorher               | nachher                        |
+| ----------------------------------------------- | -------------------- | ------------------------------ |
+| Lernpfad in PythonPfad (Rechner / Telefon)      | 6.511 / 7.949 px     | 1.973 / 2.481 px               |
+| Lernpfad in SQLPfad (Rechner / Telefon)         | 4.845 / 8.611 px     | 1.525 / 1.807 px               |
+| Lektion in PythonPfad am Rechner                | eine Seite, 4.907 px | Schritte zu 1.029 bis 1.923 px |
+| Lektion in SQLPfad am Rechner                   | eine Seite, 3.120 px | Schritte zu 1.003 bis 2.574 px |
+| Apps mit Schnellsuche                           | 1 von 3              | 3 von 3                        |
+| Apps mit Farbschema-Knopf im Kopf               | 2 von 3              | 3 von 3                        |
+| Apps, deren Farbschema-Knopf am Konto speichert | 0 von 3              | 3 von 3                        |
+| Wissenslandkarte in AIPfad seitlich schieben    | nötig                | nicht nötig                    |
+
+**Landkarte.** 196 Begriffe mit 312 Verbindungen sind als Netz nicht lesbar.
+Die Karte zeigt das Ganze als sieben Felder und die Verbindungen immer nur für
+den Begriff im Blick. Welcher das ist, steht in der Adresse. Deshalb geht der
+Zurück-Knopf einen Begriff zurück, und die Karte funktioniert auch ohne
+JavaScript.
+
+**Datenschutz.** Gesucht wird im Browser. Was jemand eintippt, verlässt das
+Gerät nicht und wird nicht gespeichert.
+
+Geprüft von `e2e/schnellsuche.spec.ts` in allen drei Apps,
+`aipfad/e2e/landkarte.spec.ts` und den gemeinsamen Hilfen
+`buehnen-pruefung.ts` und `suche-pruefung.ts`.
