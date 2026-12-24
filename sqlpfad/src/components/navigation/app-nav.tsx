@@ -6,8 +6,11 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { BRAND } from '@/lib/brand';
 import { activeShellHref, shellNav, type ShellArea } from '@/lib/learning-shell';
 import { ShellMenu } from '@/components/navigation/shell-menu';
-import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { QuickSearch } from '@/components/navigation/quick-search-dialog';
+import { ThemeToggle } from '@/components/navigation/theme-toggle';
+import { areaEntries, type SearchEntry } from '@/lib/quick-search';
 import { logoutAction } from '@/server/actions/auth-actions';
+import { speichereDarstellung } from '@/server/actions/profil-actions';
 
 /**
  * Hauptnavigation (Lernpfade-Shell, LP-03A).
@@ -35,6 +38,25 @@ const ZIELE = shellNav('sql').map((ziel) => {
   if (!icon) throw new Error(`SQLPfad: kein Symbol für den Bereich ${ziel.id}`);
   return { ...ziel, icon };
 });
+
+/** Feste Ziele der Schnellsuche. Lektionen und Projekte kommen vom Server. */
+const SUCHZIELE: readonly SearchEntry[] = [
+  ...areaEntries('sql', {
+    overview: 'fortschritt start statistik kompetenz stand',
+    learn: 'lernpfad kurs module lektionen',
+    practice: 'aufgaben training',
+    projects: 'anwenden auftrag',
+    review: 'wiederholung auffrischen fällig',
+    profile: 'konto daten export löschen einstellungen darstellung',
+  }),
+  {
+    id: 'bereich-abfrage',
+    kind: 'bereich',
+    title: 'Freie Abfrage',
+    keywords: 'sql ausprobieren editor datenbank',
+    href: '/abfrage',
+  },
+];
 
 const REDAKTION = { href: '/admin', label: 'Redaktion', icon: 'karte' } as const;
 
@@ -86,7 +108,8 @@ export function AppNav({
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
+            <QuickSearch entries={SUCHZIELE} save={speichereDarstellung} />
+            <ThemeToggle save={speichereDarstellung} />
             <div className="hidden md:block">
               <Link
                 href="/profil"

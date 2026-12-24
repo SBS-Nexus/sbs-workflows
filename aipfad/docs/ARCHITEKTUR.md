@@ -88,6 +88,14 @@ Kontolöschung noch personenbezogene Zeilen existieren; siehe
 
 ## 5. Wissenslandkarte / Context Graph
 
+`/wissenslandkarte` zeigt alle Begriffe nach Themenfeld und Modul
+(`components/landkarte/landkarte.tsx`). `domain/content/landkarte.ts` leitet
+Ort und Verbindungen aus Kurs und Konzepten ab. Verbindungen erscheinen immer
+nur für einen Begriff, den im Blick; er steht als `?begriff=<slug>` in der
+Adresse. Jeder Begriff ist ein echter Verweis. Mit JavaScript wechselt der
+Blick ohne neue Anfrage (`history.pushState`), ohne liefert der Server ihn.
+
+Die Startseite zeigt weiter einen Ausschnitt als Graph:
 `components/context-graph.tsx`. Ebenenzerlegung des gerichteten,
 kreisfreien Konzeptgraphen (Ebene 0 = keine Voraussetzung, jede weitere
 Ebene = eine über der spätesten Voraussetzung), identischer Algorithmus wie

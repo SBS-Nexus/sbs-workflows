@@ -7,6 +7,7 @@ import {
   horizontalOverflow,
   verschachtelteLiveRegionen,
 } from './feedback-pruefung';
+import { waehleFarbschema } from './suche-pruefung';
 
 /**
  * LP-03B — Badges und Callouts in PythonPfad aus dem gemeinsamen
@@ -105,9 +106,7 @@ test('ausdrückliches Farbschema schlägt das System — in beide Richtungen', a
   ] as const) {
     await page.emulateMedia({ colorScheme: system });
     await page.goto('/profil');
-    await page.evaluate((wert) => localStorage.setItem('pythonpfad-theme', wert), gewaehlt);
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', gewaehlt);
+    await waehleFarbschema(page, gewaehlt);
     await erwarteVertrag(hinweis, gewaehlt, `System ${system}, gewählt ${gewaehlt}`);
     await bild(page, `status-py-profil-1280-system-${system}-gewaehlt-${gewaehlt}`);
   }

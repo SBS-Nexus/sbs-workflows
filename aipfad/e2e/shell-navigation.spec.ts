@@ -77,6 +77,12 @@ test('Vertrag auf jeder Breite: gleiche Bereiche, „Mehr" und Abmelden erreichb
       );
       await erwartePlattformleiste(page);
       await erwarteAnderePfade(page, 'ai');
+      for (const name of [/^Suchen/, /^Farbschema umschalten/]) {
+        await erwarteWirklichSichtbar(
+          page.getByRole('banner').getByRole('button', { name }),
+          `${breite} px: ${name.source}`,
+        );
+      }
 
       const knopf = mehr(page);
       await expect(knopf).toHaveCount(1);

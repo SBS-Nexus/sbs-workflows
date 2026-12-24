@@ -82,18 +82,15 @@ export async function speichereLernangaben(
 
 // --- Darstellung -----------------------------------------------------------
 
-const darstellungSchema = z.object({
-  theme: z.enum(['system', 'light', 'dark']),
-  reduceMotion: z.boolean(),
-});
+const darstellungSchema = z
+  .object({ theme: z.enum(['system', 'light', 'dark']), reduceMotion: z.boolean() })
+  .partial();
 
 /**
  * Farbschema und Bewegungsreduktion am Konto festhalten.
  *
- * Wird sowohl vom Profil als auch vom Umschalter in der Kopfzeile aufgerufen.
- * **Ohne Anmeldung passiert nichts** – der Umschalter steht auch auf der
- * Startseite, und dort gibt es kein Konto, an dem etwas zu speichern wäre. Das
- * ist kein Fehlerfall und wird deshalb auch nicht als einer gemeldet.
+ * Wird vom Profil, vom Knopf in der Kopfzeile und von der Schnellsuche
+ * aufgerufen. Gespeichert wird nur, was sich ändert.
  */
 export async function speichereDarstellung(daten: unknown): Promise<{ gespeichert: boolean }> {
   const user = await getCurrentUser();
@@ -104,7 +101,7 @@ export async function speichereDarstellung(daten: unknown): Promise<{ gespeicher
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { theme: geprueft.data.theme, reduceMotion: geprueft.data.reduceMotion },
+    data: geprueft.data,
   });
 
   return { gespeichert: true };

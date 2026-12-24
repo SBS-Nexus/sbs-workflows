@@ -377,7 +377,10 @@ export function CodeBlock({
             {lines.map((line, index) => (
               <span
                 key={index}
-                className={cx('flex', highlighted.has(index + 1) && 'bg-[var(--accent-soft)]')}
+                className={cx(
+                  'flex',
+                  highlighted.has(index + 1) && 'bg-[var(--akzent-soft,var(--accent-soft))]',
+                )}
               >
                 <span
                   aria-hidden="true"

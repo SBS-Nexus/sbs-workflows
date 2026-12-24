@@ -16,6 +16,7 @@ import {
   tabBis,
   uebergaengeAbwarten,
 } from './shell-pruefung';
+import { waehleFarbschema } from './suche-pruefung';
 
 /**
  * LP-03A — Lernpfade-Shell in SQLPfad gegen den echten Produktionsbuild.
@@ -91,6 +92,12 @@ test('Vertrag auf jeder Breite: gleiche Bereiche, gleiche Reihenfolge, Abmelden 
       );
       await erwartePlattformleiste(page);
       await erwarteAnderePfade(page, 'sql');
+      for (const name of [/^Suchen/, /^Farbschema umschalten/]) {
+        await erwarteWirklichSichtbar(
+          page.getByRole('banner').getByRole('button', { name }),
+          `${breite} px: ${name.source}`,
+        );
+      }
 
       const kopf = page.getByRole('banner');
       if (breite >= 768) {
@@ -266,11 +273,10 @@ test('Theme, Bewegung und Fokusfarbe der Shell; axe ohne schwere Befunde', async
   const schalter = page.getByRole('button', { name: /Farbschema umschalten/ });
 
   for (const thema of ['light', 'dark'] as const) {
-    for (let i = 0; i < 3; i += 1) {
-      if ((await page.evaluate(() => document.documentElement.dataset.theme)) === thema) break;
-      await schalter.click();
-    }
-    await expect(page.locator('html')).toHaveAttribute('data-theme', thema);
+    // Das System zeigt das Gegenteil, damit die Wahl ausdrücklich gespeichert wird.
+    const system = thema === 'dark' ? 'light' : 'dark';
+    await page.emulateMedia({ colorScheme: system, reducedMotion: 'reduce' });
+    await waehleFarbschema(page, thema);
     /*
      * Das Attribut steht sofort, die Farben folgen unter „Bewegung reduzieren"
      * erst nach einem 0,01-ms-Übergang (siehe `uebergaengeAbwarten`). Deshalb

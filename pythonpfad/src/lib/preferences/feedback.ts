@@ -5,7 +5,7 @@ import { FEEDBACK_DEFAULTS, type FeedbackPreferences } from '@/domain/feedback/f
  *
  * Nach demselben Muster wie `appearance.ts`: ein winziger Speicher außerhalb
  * von React, den Komponenten über `useSyncExternalStore` lesen. So sehen die
- * Einstellungsseite, die Befehlspalette und jede auslösende Stelle denselben
+ * Einstellungsseite und jede auslösende Stelle denselben
  * Zustand, auch über Tabs hinweg.
  *
  * Bewusst nur im Browser gespeichert und nicht im Konto – anders als das

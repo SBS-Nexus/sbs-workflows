@@ -44,15 +44,23 @@ test('lässt sich auf dem Telefon vollständig bedienen', async ({ page }) => {
     }
   });
 
-  await test.step('Die Lektion ist in Abschnitte gegliedert statt in schmale Spalten', async () => {
+  await test.step('Die Lektion führt Schritt für Schritt, jeder ist mit dem Daumen zu treffen', async () => {
     await page.goto('/lernen/was-ist-ein-programm');
 
-    const abschnitte = page.getByRole('navigation', { name: 'Abschnitte der Lektion' });
-    await expect(abschnitte).toBeVisible();
-    await expect(abschnitte.getByRole('button', { name: 'Aufgaben' })).toBeVisible();
+    const schritte = page.getByRole('navigation', { name: 'Schritte dieser Lektion' });
+    await expect(schritte.getByRole('link')).toHaveCount(7);
+    for (const link of await schritte.getByRole('link').all()) {
+      const box = await link.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.width).toBeGreaterThanOrEqual(24);
+    }
 
-    await abschnitte.getByRole('button', { name: 'Aufgaben' }).click();
-    await expect(page.getByRole('heading', { name: 'Aufgaben' })).toBeVisible();
+    await schritte.getByRole('link', { name: /Aufgabe 1/ }).click();
+    await expect(page.getByRole('region', { name: 'Was macht ein Programm aus?' })).toBeVisible();
+
+    // Idee und Beispiel liegen unter der Aufgabe, einen Sprung entfernt.
+    await page.getByRole('link', { name: 'Idee und Beispiel nachsehen' }).click();
+    await expect(page.getByRole('heading', { name: 'Zum Nachsehen' })).toBeInViewport();
   });
 
   await test.step('In der Lektion ragt nichts über den Bildschirmrand', async () => {
@@ -62,21 +70,24 @@ test('lässt sich auf dem Telefon vollständig bedienen', async ({ page }) => {
     // Passt der Inhalt nicht, zieht das Telefon die ganze Seite auf. Dann
     // wächst auch `innerWidth` mit; gemessen wird deshalb gegen die echte Breite.
     expect(await page.evaluate(() => window.innerWidth)).toBe(breite);
-    // Nur was in einem eigenen Rollbereich liegt, darf breiter sein.
-    const zuBreit = await page.evaluate((grenze) => {
-      const rollt = (element: Element | null): boolean => {
-        for (let e = element; e && e.tagName !== 'MAIN'; e = e.parentElement) {
-          if (/auto|scroll/.test(getComputedStyle(e).overflowX)) return true;
-        }
-        return false;
-      };
-      return [...document.querySelectorAll('main *')]
-        .filter((e) => e.getClientRects().length > 0 && !rollt(e.parentElement))
-        .map((e) => ({ name: e.tagName.toLowerCase(), rechts: e.getBoundingClientRect().right }))
-        .filter((e) => e.rechts > grenze + 1)
-        .map((e) => `${e.name} bis ${Math.round(e.rechts)} px`);
-    }, breite);
-    expect(zuBreit).toEqual([]);
+    for (let schritt = 1; schritt <= 7; schritt += 1) {
+      await page.goto(`/lernen/was-ist-ein-programm?schritt=${schritt}`);
+      // Nur was in einem eigenen Rollbereich liegt, darf breiter sein.
+      const zuBreit = await page.evaluate((grenze) => {
+        const rollt = (element: Element | null): boolean => {
+          for (let e = element; e && e.tagName !== 'MAIN'; e = e.parentElement) {
+            if (/auto|scroll/.test(getComputedStyle(e).overflowX)) return true;
+          }
+          return false;
+        };
+        return [...document.querySelectorAll('main *')]
+          .filter((e) => e.getClientRects().length > 0 && !rollt(e.parentElement))
+          .map((e) => ({ name: e.tagName.toLowerCase(), rechts: e.getBoundingClientRect().right }))
+          .filter((e) => e.rechts > grenze + 1)
+          .map((e) => `${e.name} bis ${Math.round(e.rechts)} px`);
+      }, breite);
+      expect(zuBreit, `Schritt ${schritt}`).toEqual([]);
+    }
   });
 });
 

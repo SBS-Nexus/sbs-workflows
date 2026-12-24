@@ -1,10 +1,23 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useSyncExternalStore } from 'react';
 import { useFormStatus } from 'react-dom';
-import { saveSettingsAction, type SettingsState } from '@/server/actions/account-actions';
+import {
+  saveSettingsAction,
+  speichereDarstellung,
+  type SettingsState,
+} from '@/server/actions/account-actions';
 import { Button, Callout, Card, Field, inputClass } from '@/components/ui/primitives';
 import { GOAL_OPTIONS } from '@/domain/path/learning-path';
+import {
+  readReduceMotion,
+  readTheme,
+  setReduceMotion,
+  setTheme,
+  subscribeAppearance,
+  type AppearanceChange,
+  type Theme,
+} from '@/lib/preferences/appearance';
 
 const initialState: SettingsState = { ok: false };
 
@@ -33,6 +46,20 @@ export function SettingsForm({
   externalAiConfigured: boolean;
 }): React.ReactElement {
   const [state, formAction] = useActionState(saveSettingsAction, initialState);
+  // Derselbe Speicher wie beim Knopf im Kopf: Beide Stellen zeigen dasselbe an.
+  const theme = useSyncExternalStore(subscribeAppearance, readTheme, () => defaults.theme);
+  const ruhig = useSyncExternalStore(
+    subscribeAppearance,
+    readReduceMotion,
+    () => defaults.reduceMotion,
+  );
+
+  /** Wirkt und gilt sofort. Sonst sähe man die Wirkung und vergäße das Speichern. */
+  function uebernimm(aenderung: AppearanceChange): void {
+    if (aenderung.theme !== undefined) setTheme(aenderung.theme);
+    if (aenderung.reduceMotion !== undefined) setReduceMotion(aenderung.reduceMotion);
+    void speichereDarstellung(aenderung).catch(() => undefined);
+  }
 
   return (
     <form action={formAction} className="space-y-5">
@@ -107,12 +134,14 @@ export function SettingsForm({
       <Card as="section" className="space-y-5">
         <h2 className="text-lg font-semibold">Darstellung und Bedienung</h2>
 
-        <Field
-          label="Farbschema"
-          htmlFor="theme"
-          hint="Diese Auswahl gilt auf allen deinen Geräten."
-        >
-          <select id="theme" name="theme" defaultValue={defaults.theme} className={inputClass}>
+        <Field label="Farbschema" htmlFor="theme" hint="Gilt sofort und auf allen deinen Geräten.">
+          <select
+            id="theme"
+            name="theme"
+            value={theme}
+            onChange={(event) => uebernimm({ theme: event.target.value as Theme })}
+            className={inputClass}
+          >
             <option value="system">Wie im System eingestellt</option>
             <option value="light">Hell</option>
             <option value="dark">Dunkel</option>
@@ -123,7 +152,8 @@ export function SettingsForm({
           <input
             type="checkbox"
             name="reduceMotion"
-            defaultChecked={defaults.reduceMotion}
+            checked={ruhig}
+            onChange={(event) => uebernimm({ reduceMotion: event.target.checked })}
             className="mt-1 size-4"
           />
           <span>

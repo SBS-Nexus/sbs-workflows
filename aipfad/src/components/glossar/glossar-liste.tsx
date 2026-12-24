@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { EmptyState } from '@/components/ui/primitives';
 import { Suchfeld } from '@/components/ui/suchfeld';
+import { kartenAdresse } from '@/domain/content/landkarte';
 import { normalizeForSearch } from '@/lib/suche';
 
 export interface GlossarEintrag {
@@ -108,6 +109,15 @@ export function GlossarListe({ eintraege }: { eintraege: GlossarEintrag[] }): Re
                         className="inline-block py-1 font-semibold underline underline-offset-4"
                       >
                         {begriff.lektion.title}
+                      </Link>
+                      {' · '}
+                      <Link
+                        href={kartenAdresse(begriff.slug)}
+                        prefetch={false}
+                        aria-label={`${begriff.name} auf der Karte zeigen`}
+                        className="inline-block py-1 font-semibold underline underline-offset-4"
+                      >
+                        Auf der Karte
                       </Link>
                     </dd>
                   ) : null}

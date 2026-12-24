@@ -82,7 +82,7 @@ test('Der Lernpfad bleibt kurz, am Rechner wie am Telefon', async () => {
 
   // Jedes Modul trägt sein Zeichen, auch in „Weitere Module“.
   await page.goto('/pfad');
-  await expect(page.locator('.modulweg .modul-zeichen svg')).toHaveCount(23);
+  await expect(page.locator('.lp-stage-path .lp-stage-sign svg')).toHaveCount(23);
 });
 
 test('Die Schrittleiste zeigt den Ort, das Beispiel deckt sich Schritt für Schritt auf', async () => {
@@ -154,7 +154,7 @@ test('Der Rückblick führt zur offenen Aufgabe und danach zur nächsten Lektion
   await expect(weiter.getByRole('link', { name: /Zum Ausprobieren im Lab/ })).toBeVisible();
 
   await page.goto('/fortschritt');
-  await expect(page.locator('.modul-zeichen[data-zustand="begonnen"]')).toHaveCount(1);
+  await expect(page.locator('.lp-stage-sign[data-zustand="begonnen"]')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Arbeitsverzeichnis' })).toBeVisible();
 });
 

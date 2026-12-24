@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { LEHRPLAN } from '../src/content';
 
 /**
  * Der ganze Weg: Anwendung → Runner-Dienst → SQL Server.
@@ -39,11 +40,17 @@ async function fuehreAus(page: Page, sql: string): Promise<void> {
   await page.getByRole('button', { name: 'Ausführen' }).click();
 }
 
-function aufgabe(page: Page, titel: string): Locator {
-  return page
-    .locator('li')
-    .filter({ hasText: titel })
-    .filter({ has: page.locator('.cm-editor') });
+/** Jede Aufgabe ist ein eigener Schritt der Lektion, hier über ihre Adresse. */
+async function oeffneAufgabe(page: Page, lektion: string, titel: string): Promise<Locator> {
+  const eintrag = LEHRPLAN.module
+    .flatMap((modul) => modul.lektionen)
+    .find((l) => l.slug === lektion);
+  const stelle = eintrag?.aufgaben.findIndex((aufgabe) => aufgabe.titel === titel) ?? -1;
+  expect(stelle, `Aufgabe „${titel}“ steht in ${lektion}`).toBeGreaterThanOrEqual(0);
+  await page.goto(`/lernen/${lektion}?schritt=${stelle + 2}`);
+  const karte = page.getByRole('region', { name: titel, exact: true });
+  await expect(karte.locator('.cm-editor')).toBeVisible();
+  return karte;
 }
 
 async function gibAb(page: Page, karte: Locator, sql: string): Promise<void> {
@@ -86,9 +93,7 @@ test('eine Schreibaufgabe wird am Ergebnis bewertet: noch nicht, Fehler, stimmt'
   page,
 }) => {
   await meldeAn(page);
-  await page.goto('/lernen/lektion-zeilen-auswaehlen');
-  const karte = aufgabe(page, 'Alle aus Mannheim');
-  await expect(karte).toBeVisible();
+  const karte = await oeffneAufgabe(page, 'lektion-zeilen-auswaehlen', 'Alle aus Mannheim');
 
   // Läuft, liefert aber das Falsche – der häufigste Fehler, ohne Fehlermeldung.
   await gibAb(page, karte, "SELECT Name, Telefon FROM Kunden WHERE Stadt = 'Heidelberg'");
@@ -114,8 +119,7 @@ test('eine Aufgabe mit Datumswerten wird richtig bewertet', async ({ page }) => 
   // Erwartetes Ergebnis aus der Datenbank und eigenes Ergebnis vom Runner gehen
   // beide durch JSON. Ohne Rückwandlung zu Datumswerten wäre das hier Glück.
   await meldeAn(page);
-  await page.goto('/lernen/lektion-zeilen-auswaehlen');
-  const karte = aufgabe(page, 'Aufträge seit Februar');
+  const karte = await oeffneAufgabe(page, 'lektion-zeilen-auswaehlen', 'Aufträge seit Februar');
   await gibAb(
     page,
     karte,
@@ -128,8 +132,11 @@ test('eine Aufgabe mit Datumswerten wird richtig bewertet', async ({ page }) => 
 test('eine Gruppierungsaufgabe: die korrigierte Erwartung trägt', async ({ page }) => {
   // Hier standen drei Zeilen im Lehrplan; die Daten geben eine her.
   await meldeAn(page);
-  await page.goto('/lernen/lektion-auf-gruppen-filtern');
-  const karte = aufgabe(page, 'Kundinnen mit mehr als zwei Aufträgen');
+  const karte = await oeffneAufgabe(
+    page,
+    'lektion-auf-gruppen-filtern',
+    'Kundinnen mit mehr als zwei Aufträgen',
+  );
   await gibAb(
     page,
     karte,
@@ -143,8 +150,7 @@ test('eine Änderungsaufgabe bekommt eine ehrliche Auskunft statt eines Urteils'
   page,
 }) => {
   await meldeAn(page);
-  await page.goto('/lernen/lektion-zeilen-aendern');
-  const karte = aufgabe(page, 'Die neue Kundin eintragen');
+  const karte = await oeffneAufgabe(page, 'lektion-zeilen-aendern', 'Die neue Kundin eintragen');
   await gibAb(
     page,
     karte,

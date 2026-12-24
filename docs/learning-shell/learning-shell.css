@@ -465,6 +465,313 @@
   right: -0.5rem;
 }
 
+/* --- Hell und Dunkel ----------------------------------------------------- */
+
+/* Zu sehen ist, wohin der Knopf führt: im Hellen der Mond, im Dunkeln die Sonne. */
+.lp-shell-theme-sun {
+  display: none;
+}
+
+:root[data-theme='dark'] .lp-shell-theme-sun {
+  display: inline;
+}
+
+:root[data-theme='dark'] .lp-shell-theme-moon {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .lp-shell-theme-sun {
+    display: inline;
+  }
+
+  :root:not([data-theme='light']) .lp-shell-theme-moon {
+    display: none;
+  }
+}
+
+.lp-shell-theme-sun,
+.lp-shell-theme-moon {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: lp-shell-turn-in var(--lp-shell-duration-base) var(--lp-shell-ease);
+}
+
+@keyframes lp-shell-turn-in {
+  from {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.6);
+  }
+}
+
+/* Nur für Screenreader. */
+.lp-shell-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* --- Schnellsuche --------------------------------------------------------- */
+
+.lp-shell-key {
+  display: inline-flex;
+  min-width: 1.375rem;
+  min-height: 1.375rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.375rem;
+  border: 1px solid var(--lp-shell-border);
+  border-radius: 0.375rem;
+  background: var(--lp-shell-surface-hover);
+  color: var(--lp-shell-text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Auf schmalen Bildschirmen nur das Zeichen, der Name bleibt für alle lesbar. */
+@media (max-width: 767.98px) {
+  .lp-shell-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lp-shell-search-open .lp-shell-key {
+    display: none;
+  }
+}
+
+/* Ab hier steht die Navigation in derselben Zeile, der Platz ist knapp. */
+@media (min-width: 1280px) and (max-width: 1439.98px) {
+  .lp-shell-search-open .lp-shell-key {
+    display: none;
+  }
+}
+
+.lp-shell-search {
+  width: min(40rem, calc(100vw - 1rem));
+  max-width: none;
+  max-height: none;
+  margin: 0.5rem auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--lp-shell-border);
+  border-radius: 1rem;
+  background: var(--lp-shell-surface);
+  color: var(--lp-shell-text);
+  box-shadow: 0 32px 64px -24px rgb(11 14 14 / 0.5);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  animation: lp-shell-drop-in var(--lp-shell-duration-base) var(--lp-shell-ease);
+}
+
+.lp-shell-search::backdrop {
+  background: rgb(11 14 14 / 0.5);
+}
+
+/* Der Hintergrund scrollt nicht mit. */
+:root:has(.lp-shell-search[open]) {
+  overflow: hidden;
+}
+
+@keyframes lp-shell-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.98);
+  }
+}
+
+.lp-shell-search-body {
+  display: flex;
+  max-height: min(34rem, calc(100dvh - 1rem));
+  flex-direction: column;
+}
+
+.lp-shell-search-head {
+  display: flex;
+  align-items: center;
+  gap: var(--lp-shell-space-3);
+  padding: var(--lp-shell-space-1) var(--lp-shell-space-2) var(--lp-shell-space-1) 1rem;
+  border-bottom: 2px solid var(--lp-shell-accent);
+  color: var(--lp-shell-accent);
+}
+
+.lp-shell-search-head svg {
+  flex-shrink: 0;
+}
+
+.lp-shell-search-input {
+  min-width: 0;
+  min-height: 3.25rem;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--lp-shell-text);
+  font: inherit;
+  font-size: 1.125rem;
+}
+
+.lp-shell-search-input::placeholder {
+  color: var(--lp-shell-text-muted);
+  opacity: 1;
+}
+
+/* Hier zeigen Schreibmarke und farbige Linie den Fokus, kein zweiter Rahmen. */
+.lp-shell .lp-shell-search-input:focus-visible {
+  outline: none;
+}
+
+.lp-shell-search-close {
+  min-height: var(--lp-shell-target);
+  padding-inline: var(--lp-shell-space-3);
+  border: 0;
+  border-radius: var(--lp-shell-radius-small);
+  background: transparent;
+  color: var(--lp-shell-text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lp-shell-search-close:hover {
+  background: var(--lp-shell-surface-hover);
+  color: var(--lp-shell-text);
+}
+
+.lp-shell-search-message {
+  margin: 0;
+  padding: 1rem 1.25rem 0.5rem;
+  color: var(--lp-shell-text-muted);
+}
+
+.lp-shell-search-list {
+  flex: 1;
+  padding: var(--lp-shell-space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lp-shell-search-group {
+  margin: 0;
+  padding: var(--lp-shell-space-2) var(--lp-shell-space-3) var(--lp-shell-space-1);
+  color: var(--lp-shell-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.lp-shell-search-option {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: var(--lp-shell-space-3);
+  padding: var(--lp-shell-space-1) var(--lp-shell-space-3);
+  border-radius: var(--lp-shell-radius);
+  cursor: pointer;
+}
+
+.lp-shell-search-option[aria-selected='true'] {
+  background: var(--lp-shell-accent-soft);
+}
+
+.lp-shell-search-icon {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.625rem;
+  background: var(--lp-shell-surface-hover);
+  color: var(--lp-shell-text-muted);
+}
+
+.lp-shell-search-option[aria-selected='true'] .lp-shell-search-icon {
+  background: var(--lp-shell-accent);
+  color: var(--lp-shell-on-accent);
+}
+
+/* Schmal steht der Zusatz unter dem Titel, sonst bliebe dem Titel zu wenig Platz. */
+.lp-shell-search-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.lp-shell-search-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lp-shell-search-title mark {
+  background: transparent;
+  color: var(--lp-shell-accent);
+  font-weight: 700;
+}
+
+.lp-shell-search-hint {
+  overflow: hidden;
+  color: var(--lp-shell-text-muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tastenhilfe nur, wo es eine Tastatur mit Maus oder Touchpad gibt. */
+.lp-shell-search-keys {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .lp-shell-search {
+    width: min(40rem, calc(100vw - 2rem));
+    margin-top: 10vh;
+  }
+
+  .lp-shell-search-body {
+    max-height: min(34rem, 80dvh);
+  }
+
+  .lp-shell-search-text {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--lp-shell-space-3);
+  }
+
+  .lp-shell-search-title {
+    flex: 1;
+  }
+
+  .lp-shell-search-hint {
+    max-width: 45%;
+    flex-shrink: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .lp-shell-search-keys {
+    display: flex;
+    gap: 1.25rem;
+    margin: 0;
+    padding: var(--lp-shell-space-2) 1.25rem;
+    border-top: 1px solid var(--lp-shell-border);
+    color: var(--lp-shell-text-muted);
+    font-size: 0.8125rem;
+  }
+}
+
 /* --- Rechtliche Verweise unter jedem Inhalt (E6.1) ----------------------- */
 
 .lp-shell-legal {

@@ -17,6 +17,7 @@ import {
   tabBis,
   uebergaengeAbwarten,
 } from './shell-pruefung';
+import { waehleFarbschema } from './suche-pruefung';
 
 /**
  * LP-03A — Lernpfade-Shell in PythonPfad gegen den echten Produktionsbuild.
@@ -90,12 +91,16 @@ test('Vertrag auf jeder Breite: gleiche Bereiche, gleiche Reihenfolge, alles err
       await expect(knopf).toHaveAttribute('aria-expanded', 'true');
       for (const name of MENUE)
         await erwarteWirklichSichtbar(menueEintrag(page, name), `${breite} px: ${name}`);
-      // Suche: ab 768 px als Knopf im Kopf, darunter im Menü.
-      const suche =
-        breite >= 768
-          ? page.getByRole('banner').getByRole('button', { name: /^Suchen/ })
-          : menueEintrag(page, 'Suchen und springen');
-      await erwarteWirklichSichtbar(suche, `${breite} px: Suche`);
+      // Suche und Farbschema stehen auf jeder Breite im Kopf.
+      const kopf = page.getByRole('banner');
+      await erwarteWirklichSichtbar(
+        kopf.getByRole('button', { name: /^Suchen/ }),
+        `${breite} px: Suche`,
+      );
+      await erwarteWirklichSichtbar(
+        kopf.getByRole('button', { name: /^Farbschema umschalten/ }),
+        `${breite} px: Farbschema`,
+      );
       await expect(page.getByText(`Angemeldet als ${LANGER_NAME}`)).toBeVisible();
       if (breite === 375 || breite === 1280) await bild(page, `shell-python-${breite}-menue`);
 
@@ -209,9 +214,7 @@ test('Tastatur: Skip-Link, Plattform, Hauptnavigation, Menü mit Escape und Ziel
   }
 });
 
-test('Befehlspalette und Kürzel heißen „Überblick" — g f und das Ziel bleiben', async ({
-  page,
-}) => {
+test('Schnellsuche und Kürzel heißen „Überblick" — g f und das Ziel bleiben', async ({ page }) => {
   await anmelden(page);
   await page.keyboard.press('g');
   await page.keyboard.press('f');
@@ -267,14 +270,11 @@ test('Theme, Bewegung und Fokusfarbe der Shell; axe ohne schwere Befunde', async
   const aktiv = (await sichtbareHauptnavigation(page)).getByRole('link', { name: 'Überblick' });
   const ruhig = (await sichtbareHauptnavigation(page)).getByRole('link', { name: 'Lernen' });
 
-  // Vorhandene Nutzereinstellung: der Theme-Schalter des Kopfs.
-  const schalter = page.getByRole('button', { name: /Farbschema umschalten/ });
   for (const thema of ['light', 'dark'] as const) {
-    for (let i = 0; i < 3; i += 1) {
-      if ((await page.evaluate(() => document.documentElement.dataset.theme)) === thema) break;
-      await schalter.click();
-    }
-    await expect(page.locator('html')).toHaveAttribute('data-theme', thema);
+    // Das System zeigt das Gegenteil, damit die Wahl ausdrücklich gespeichert wird.
+    const system = thema === 'dark' ? 'light' : 'dark';
+    await page.emulateMedia({ colorScheme: system, reducedMotion: 'reduce' });
+    await waehleFarbschema(page, thema);
     /*
      * Das Attribut steht sofort, die Farben folgen unter „Bewegung reduzieren"
      * erst nach einem 0,01-ms-Übergang (siehe `uebergaengeAbwarten`). Deshalb
