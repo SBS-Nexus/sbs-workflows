@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/server/auth/session';
+import { naechstesProjekt } from '@/server/services/betrieb-service';
 import { getProjectView } from '@/server/services/project-service';
 import { ProjectWorkspace } from './project-workspace';
 
@@ -23,7 +24,10 @@ export default async function ProjectPage({
 }): Promise<React.ReactElement> {
   const { slug } = await params;
   const user = await requirePageUser();
-  const project = await getProjectView(user.id, slug);
+  const [project, next] = await Promise.all([
+    getProjectView(user.id, slug),
+    naechstesProjekt(user.id, slug),
+  ]);
 
   if (!project) notFound();
 
@@ -34,7 +38,8 @@ export default async function ProjectPage({
           Projektwerkstatt
         </Link>
       </nav>
-      <ProjectWorkspace project={project} />
+      {/* Mit Schlüssel: Beim Wechsel zum nächsten Projekt fängt der Editor neu an. */}
+      <ProjectWorkspace key={project.slug} project={project} next={next} />
     </div>
   );
 }

@@ -35,6 +35,7 @@ const PROTECTED_PREFIXES = [
   '/ueben',
   '/wiederholen',
   '/labs',
+  '/auftraege',
   '/fortschritt',
   '/profil',
   '/onboarding',

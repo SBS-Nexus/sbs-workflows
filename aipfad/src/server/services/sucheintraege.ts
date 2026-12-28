@@ -1,19 +1,23 @@
 import 'server-only';
+import { AUFTRAEGE } from '@/content/auftraege';
 import { concepts } from '@/content/concepts';
+import { auftragsStand } from '@/domain/auftraege/auftrag';
+import { PERSONEN } from '@/lib/betrieb';
 import type { SearchEntry } from '@/lib/quick-search';
 import { veroeffentlichteLektion } from '@/server/content/publication';
 import { prisma } from '@/server/db/prisma';
+import { vergebeneAuftragsSchluessel } from '@/server/services/auftrag-service';
 
 /** So viele angefangene Lektionen stehen oben, bevor jemand etwas eintippt. */
 const WEITERLERNEN = 3;
 
 /**
  * Alles, was die Schnellsuche außer den festen Bereichen findet: Lektionen,
- * Labs und Begriffe. Nur veröffentlichte Inhalte; vom Konto kommt allein der
- * Stand „begonnen" oder „abgeschlossen".
+ * Labs, Aufträge und Begriffe. Nur veröffentlichte Inhalte; vom Konto kommt
+ * allein der Stand „begonnen" oder „abgeschlossen".
  */
 export async function sucheintraege(userId: string): Promise<SearchEntry[]> {
-  const [lektionen, stand, labs, geschafft] = await Promise.all([
+  const [lektionen, stand, labs, geschafft, vergeben] = await Promise.all([
     prisma.lesson.findMany({
       where: veroeffentlichteLektion,
       orderBy: [{ module: { order: 'asc' } }, { order: 'asc' }],
@@ -39,6 +43,7 @@ export async function sucheintraege(userId: string): Promise<SearchEntry[]> {
       select: { labId: true },
       distinct: ['labId'],
     }),
+    vergebeneAuftragsSchluessel(userId),
   ]);
 
   const standVon = new Map(stand.map((eintrag) => [eintrag.lesson.slug, eintrag]));
@@ -75,6 +80,22 @@ export async function sucheintraege(userId: string): Promise<SearchEntry[]> {
       href: `/labs/${lab.slug}`,
       hint: fertigeLabs.has(lab.id) ? 'geschafft' : undefined,
     })),
+    ...AUFTRAEGE.map((auftrag): SearchEntry => {
+      const { zustand } = auftragsStand(auftrag, vergeben);
+      return {
+        id: `auftrag-${auftrag.slug}`,
+        kind: 'auftrag',
+        title: auftrag.titel,
+        keywords: [
+          'Auftrag Betrieb',
+          PERSONEN[auftrag.von].name,
+          auftrag.kurz,
+          ...auftrag.ziele.map((ziel) => ziel.ziel),
+        ].join(' '),
+        href: `/auftraege/${auftrag.slug}/1`,
+        hint: zustand === 'fertig' ? 'erledigt' : zustand === 'begonnen' ? 'begonnen' : undefined,
+      };
+    }),
     ...concepts.map((begriff): SearchEntry => ({
       id: `begriff-${begriff.slug}`,
       kind: 'begriff',

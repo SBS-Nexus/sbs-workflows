@@ -4,7 +4,7 @@ import { schrittAnsage, schrittStand, type LernSchritt } from '@/lib/learning-st
 import { BuehnenSymbol } from './buehnen-symbole';
 
 /**
- * Schrittleiste einer Lektion: Jeder Schritt hat einen Namen und ist
+ * Schrittleiste einer Lektion oder eines Auftrags: Jeder Schritt hat einen Namen und ist
  * antippbar. Ein Balken sagt nur, wie weit man ist, nicht, was kommt, und
  * führt nirgendwohin.
  *
@@ -17,15 +17,18 @@ export function SchrittLeiste({
   aktuell,
   adresse,
   beiWechsel,
+  name = 'Schritte dieser Lektion',
 }: {
   schritte: readonly LernSchritt[];
   /** Laufende Nummer des aktuellen Schritts, beginnend bei 1. */
   aktuell: number;
   adresse: (schritt: number) => string;
   beiWechsel?: (schritt: number) => void;
+  /** Name der Leiste für Hilfstechnik, wenn es keine Lektion ist. */
+  name?: string;
 }): React.ReactElement {
   return (
-    <nav aria-label="Schritte dieser Lektion" className="lp-stage">
+    <nav aria-label={name} className="lp-stage">
       <ol className="lp-stage-steps">
         {schritte.map((schritt, i) => {
           const nummer = i + 1;

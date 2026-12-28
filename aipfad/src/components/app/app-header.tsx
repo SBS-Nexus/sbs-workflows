@@ -15,8 +15,8 @@ import { areaEntries, type SearchEntry } from '@/lib/quick-search';
  * Kopf und Hauptnavigation (Lernpfade-Shell, LP-03A).
  *
  * Bereiche, Reihenfolge, Beschriftung und Routen kommen aus dem gemeinsamen
- * Vertrag (`@/lib/learning-shell`). AIPfad hat dort keinen Projekt- und keinen
- * Profilbereich, das Profil steht unter „Mehr"; Überblick (`/pfad`) und
+ * Vertrag (`@/lib/learning-shell`). Der Projektbereich heißt hier „Aufträge“.
+ * Einen Profilbereich hat AIPfad dort nicht, das Profil steht unter „Mehr"; Überblick (`/pfad`) und
  * Fortschritt (`/fortschritt`) bleiben getrennt. Lektionen unter
  * `/lektion/...` gehören zu „Lernen".
  *
@@ -31,7 +31,7 @@ const SYMBOL: Record<ShellArea, IconName | undefined> = {
   overview: 'layers',
   learn: 'book',
   practice: 'terminal',
-  projects: undefined,
+  projects: 'clipboard',
   review: 'clock',
   progress: 'graphNode',
   profile: undefined,
@@ -58,6 +58,7 @@ const SUCHZIELE: readonly SearchEntry[] = [
     overview: 'pfad start ziel nächster schritt',
     learn: 'bibliothek module lektionen kurs',
     practice: 'ausprobieren üben experimente',
+    projects: 'betrieb praxis projekte anwenden',
     review: 'wiederholung auffrischen fällig',
     progress: 'statistik kompetenz stand',
   }),

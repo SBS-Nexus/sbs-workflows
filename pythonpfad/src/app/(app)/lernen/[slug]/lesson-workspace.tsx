@@ -534,8 +534,26 @@ function Rueckblick({
         <h2 id="anschluss" className="lp-stage-h">
           Wie es von hier aus geht
         </h2>
-        <div className="mt-3">
+        <div className="mt-3 space-y-3">
           <NaechstesZiel lesson={lesson} betont={completed} />
+          {lesson.moduleProject ? (
+            <CardLink href={`/projekte/${lesson.moduleProject.slug}`}>
+              <span className="flex items-center gap-4">
+                <span className="flex size-13 shrink-0 items-center justify-center rounded-[28%] border-2 border-[var(--akzent)] text-[var(--akzent)]">
+                  <Icon name="projekte" size={24} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm text-[var(--text-muted)]">
+                    Ein Projekt, das dieses Modul braucht
+                  </span>
+                  <span className="block text-lg font-semibold">{lesson.moduleProject.title}</span>
+                  <span className="block text-sm text-[var(--text-muted)]">
+                    etwa {lesson.moduleProject.estimatedMinutes} Minuten
+                  </span>
+                </span>
+              </span>
+            </CardLink>
+          ) : null}
         </div>
       </section>
     </div>

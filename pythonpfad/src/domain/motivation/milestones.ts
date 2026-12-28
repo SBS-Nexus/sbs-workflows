@@ -115,11 +115,18 @@ export const MILESTONES: readonly MilestoneDefinition[] = [
     progress: (stats) => stats.exercisesPassedFirstTry,
   },
   {
+    // Der Schlüssel stammt aus der Zeit mit vier Projekten. Wer ihn hat, behält ihn.
     key: 'alle-projekte',
-    label: 'Alle Projekte abgenommen',
-    description:
-      'Jedes Projekt des Kurses erfüllt seine Anforderungen, einschließlich des Debugging-Labors.',
+    label: 'Vier Projekte abgenommen',
+    description: 'Vier eigene Programme erfüllen alles, was von ihnen verlangt war.',
     target: 4,
+    progress: (stats) => stats.projectsAccepted,
+  },
+  {
+    key: 'acht-projekte',
+    label: 'Alle acht Projekte abgenommen',
+    description: 'Jedes Projekt des Kurses ist fertig, auch die vier aus dem Betrieb.',
+    target: 8,
     progress: (stats) => stats.projectsAccepted,
   },
 ];

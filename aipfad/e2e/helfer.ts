@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { AUFTRAEGE } from '../src/content/auftraege';
 import { course } from '../src/content/course';
 import type { ExerciseContent } from '../src/domain/content/schema';
 
@@ -111,7 +112,7 @@ export async function reihenfolgeLegen(page: Page, ziel: readonly string[]): Pro
   }
 }
 
-/** Eine Aufgabe aus dem Kursinhalt samt ihrer Adresse in der Lektion. */
+/** Eine Aufgabe aus dem Kursinhalt samt ihrer Adresse in der Lektion oder im Auftrag. */
 export function aufgabeMitAdresse(slug: string): { aufgabe: ExerciseContent; adresse: string } {
   for (const lektion of course.modules.flatMap((m) => m.lessons)) {
     const stelle = lektion.exercises.findIndex((e) => e.slug === slug);
@@ -120,6 +121,16 @@ export function aufgabeMitAdresse(slug: string): { aufgabe: ExerciseContent; adr
       return {
         aufgabe: lektion.exercises[stelle]!,
         adresse: `/lektion/${lektion.slug}/${stelle + 3}`,
+      };
+    }
+  }
+  for (const auftrag of AUFTRAEGE) {
+    const stelle = auftrag.ziele.findIndex((ziel) => ziel.aufgabe.slug === slug);
+    // Schritt 1 ist der Zettel.
+    if (stelle >= 0) {
+      return {
+        aufgabe: auftrag.ziele[stelle]!.aufgabe,
+        adresse: `/auftraege/${auftrag.slug}/${stelle + 2}`,
       };
     }
   }
@@ -160,9 +171,22 @@ export async function aufgabeLoesen(page: Page, slug: string): Promise<void> {
         p.correctOrder.map((id) => p.items.find((e) => e.id === id)!.text),
       );
       break;
+    case 'fillIn':
+      for (const luecke of p.blanks) {
+        await page.getByLabel(luecke.description, { exact: true }).fill(luecke.accepted[0]!);
+      }
+      break;
+    case 'terminalSimulation':
+      for (const befehl of p.expectedCommands) {
+        await page.getByLabel('Befehl eingeben').fill(befehl);
+        await page.getByLabel('Befehl eingeben').press('Enter');
+      }
+      break;
     default:
       throw new Error(`Für ${p.kind} fehlt hier noch ein Weg.`);
   }
-  await page.getByRole('button', { name: /^(Antwort|Reihenfolge) abgeben$/ }).click();
+  await page
+    .getByRole('button', { name: /^((Antwort|Reihenfolge) abgeben|Fertig — Befehle einreichen)$/ })
+    .click();
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
 }

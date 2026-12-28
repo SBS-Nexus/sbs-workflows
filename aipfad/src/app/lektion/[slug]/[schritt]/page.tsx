@@ -15,7 +15,9 @@ import {
 import { getPublicExercise, getRevealedHints } from '@/server/services/exercise-service';
 import { modulStand, naechsteLektion } from '@/server/services/path-service';
 import { listLabTitles } from '@/server/services/lab-service';
+import { auftragZurLektion } from '@/server/services/auftrag-service';
 import { AppHeader } from '@/components/app/app-header';
+import { standInWorten } from '@/components/auftraege/auftrags-karte';
 import { ExerciseRunner } from '@/components/exercise/exercise-runner';
 import { AufdeckListe } from '@/components/lernbuehne/aufdeck-liste';
 import { BuehnenKopf } from '@/components/lernbuehne/buehnen-kopf';
@@ -287,10 +289,11 @@ async function RueckblickSchritt({
   // Zuerst abschließen, dann zählen: Der Stand des Moduls soll diese Lektion
   // schon enthalten.
   const completion = await checkLessonCompletion(userId, lesson.id);
-  const [stand, naechste, labs] = await Promise.all([
+  const [stand, naechste, labs, auftrag] = await Promise.all([
     modulStand(userId, lesson.module.id),
     naechsteLektion(userId, lesson),
     listLabTitles(labsVonModul(lesson.module.slug)),
+    auftragZurLektion(userId, lesson.slug),
   ]);
   const modulFertig = stand.fertig === stand.gesamt;
 
@@ -383,7 +386,7 @@ async function RueckblickSchritt({
         </ul>
       </section>
 
-      {naechste || labs.length > 0 ? (
+      {naechste || labs.length > 0 || auftrag ? (
         <section aria-labelledby="anschluss">
           <h2 id="anschluss" className={ABSCHNITT}>
             Wie es von hier aus geht
@@ -430,6 +433,24 @@ async function RueckblickSchritt({
                 </span>
               </CardLink>
             ))}
+            {auftrag ? (
+              <CardLink href={`/auftraege/${auftrag.auftrag.slug}/1`}>
+                <span className="flex items-center gap-4">
+                  <span className="flex size-13 shrink-0 items-center justify-center rounded-[28%] border-2 border-[var(--akzent)] text-[var(--akzent)]">
+                    <Icon name="clipboard" size={24} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm text-[var(--fg-muted)]">
+                      Ein Auftrag, der das braucht
+                    </span>
+                    <span className="block text-lg font-semibold">{auftrag.auftrag.titel}</span>
+                    <span className="block text-sm text-[var(--fg-muted)]">
+                      {standInWorten(auftrag.auftrag, auftrag.stand)}
+                    </span>
+                  </span>
+                </span>
+              </CardLink>
+            ) : null}
           </div>
         </section>
       ) : null}

@@ -31,6 +31,8 @@ import { concepts as conceptDrafts } from '../src/content/concepts';
 import { labs as labDrafts } from '../src/content/labs';
 import { SETUP_SECTIONS } from '../src/content/setup-commands';
 import { placementQuestions } from '../src/content/placement';
+import { AUFTRAEGE } from '../src/content/auftraege';
+import { validateAuftraege } from '../src/domain/auftraege/auftrag';
 import {
   placementQuestionSchema,
   validatePlacementQuestions,
@@ -118,6 +120,11 @@ function main(): number {
         labs: parsedLabs,
         referenzBefehle: referenzBefehle.map((befehl) => befehl.command),
       }).issues,
+      ...validateAuftraege({
+        auftraege: AUFTRAEGE,
+        course: parsedCourse,
+        conceptSlugs: new Set(parsedConcepts.map((konzept) => konzept.slug)),
+      }),
     );
   }
 

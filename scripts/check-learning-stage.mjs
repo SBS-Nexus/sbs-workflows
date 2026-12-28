@@ -7,8 +7,9 @@
  *     Dateien aus `docs/learning-stage/`.
  *  2. Jede App bindet das CSS in `src/app/globals.css` ein und definiert keine
  *     der Klassen daneben noch einmal selbst.
- *  3. Jede App benutzt die Bühne auf ihrer Lektionsseite, statt eine
- *     ungenutzte Kopie neben einer eigenen Lösung zu führen.
+ *  3. Jede App benutzt die Bühne auf ihrer Lektionsseite und den Zettel in
+ *     ihren Aufträgen, statt eine ungenutzte Kopie neben einer eigenen Lösung
+ *     zu führen.
  *
  * Es wird nichts repariert. Aufruf: `node scripts/check-learning-stage.mjs`.
  * Exit-Code 0 = alles im Vertrag, 1 = Drift (mit Liste der Befunde).
@@ -25,8 +26,10 @@ const SHARED = {
   'learning-stage.css': 'src/styles/learning-stage.css',
   'learning-stage.ts': 'src/lib/learning-stage.ts',
   'learning-stage.test.ts': 'tests/unit/learning-stage.test.ts',
+  'betrieb.ts': 'src/lib/betrieb.ts',
   'buehnen-pruefung.ts': 'e2e/buehnen-pruefung.ts',
   'aufdeck-liste.tsx': 'src/components/lernbuehne/aufdeck-liste.tsx',
+  'auftrags-zettel.tsx': 'src/components/lernbuehne/auftrags-zettel.tsx',
   'buehnen-kopf.tsx': 'src/components/lernbuehne/buehnen-kopf.tsx',
   'buehnen-symbole.tsx': 'src/components/lernbuehne/buehnen-symbole.tsx',
   'modul-weg.tsx': 'src/components/lernbuehne/modul-weg.tsx',
@@ -39,6 +42,13 @@ const APPS = {
   aipfad: 'src/app/lektion/[slug]/[schritt]/page.tsx',
   pythonpfad: 'src/app/(app)/lernen/[slug]/lesson-workspace.tsx',
   sqlpfad: 'src/components/aufgabe/lektionsbuehne.tsx',
+};
+
+/** Wo jede App ihre Aufträge aus dem Betrieb zeigt. */
+const AUFTRAEGE = {
+  aipfad: 'src/app/auftraege/[slug]/[schritt]/page.tsx',
+  pythonpfad: 'src/app/(app)/projekte/[slug]/project-workspace.tsx',
+  sqlpfad: 'src/components/projekt/projekt-zettel.tsx',
 };
 
 const CSS_IMPORT = "@import '../styles/learning-stage.css';";
@@ -80,6 +90,12 @@ for (const [app, stage] of Object.entries(APPS)) {
       if (!source.includes(`'@/components/lernbuehne/${part}'`))
         fail(`${rel(stageFile)} nutzt den gemeinsamen Baustein ${part} nicht`);
   }
+
+  const orderFile = path.join(root, app, AUFTRAEGE[app]);
+  const order = read(orderFile)?.toString('utf8');
+  if (order === undefined) fail(`fehlt: ${rel(orderFile)}`);
+  else if (!order.includes(`'@/components/lernbuehne/auftrags-zettel'`))
+    fail(`${rel(orderFile)} nutzt den gemeinsamen Baustein auftrags-zettel nicht`);
 }
 
 if (failures.length > 0) {
@@ -93,5 +109,5 @@ if (failures.length > 0) {
 
 console.log(
   `Lernbühne: ${Object.keys(SHARED).length} Vertragsdateien in ${Object.keys(APPS).length} Apps ` +
-    'bytegleich, CSS eingebunden, Lektionen bauen darauf auf.',
+    'bytegleich, CSS eingebunden, Lektionen und Aufträge bauen darauf auf.',
 );

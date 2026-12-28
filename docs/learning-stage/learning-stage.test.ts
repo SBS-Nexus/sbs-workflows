@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  auftragsSchritte,
   lernSchritte,
   lernZustand,
   leseSchritt,
@@ -7,6 +8,7 @@ import {
   schrittAnsage,
   schrittStand,
 } from '@/lib/learning-stage';
+import { betriebAnderswo, PERSONEN } from '@/lib/betrieb';
 
 /**
  * KANONISCH ist `docs/learning-stage/learning-stage.test.ts`; jede App prüft
@@ -52,6 +54,38 @@ describe('Schritte einer Lektion', () => {
     expect(schrittAnsage(schritte[2]!, 3, 1)).toBe('Aufgabe 1, bestanden');
     expect(schrittAnsage(schritte[3]!, 4, 5)).toBe('Aufgabe 2, noch offen');
     expect(schrittAnsage(schritte[3]!, 4, 1)).toBe('Aufgabe 2');
+  });
+});
+
+describe('Schritte eines Auftrags', () => {
+  it('gehen vom Zettel über die Ziele zum Ergebnis', () => {
+    const schritte = auftragsSchritte(aufgaben);
+    expect(schritte.map((s) => s.name)).toEqual(['Zettel', 'Ziel 1', 'Ziel 2', 'Ergebnis']);
+    expect(schrittAnsage(schritte[1]!, 2, 1)).toBe('Ziel 1, bestanden');
+    expect(schrittAnsage(schritte[2]!, 3, 4)).toBe('Ziel 2, noch offen');
+  });
+});
+
+describe('Der Betrieb', () => {
+  it('nennt jede Person mit Aufgabe und eigenem Kürzel', () => {
+    const personen = Object.values(PERSONEN);
+    expect(personen).toHaveLength(5);
+    expect(new Set(personen.map((p) => p.kuerzel)).size).toBe(personen.length);
+    for (const person of personen) {
+      expect(person.kuerzel).toMatch(/^[A-Z]{2}$/);
+      expect(person.aufgabe).not.toBe('');
+    }
+  });
+
+  it('führt nur in Pfade, deren Adresse bekannt ist', () => {
+    expect(betriebAnderswo([])).toEqual([]);
+    expect(betriebAnderswo([{ app: 'ai', name: 'AIPfad', href: 'https://ai.example' }])).toEqual([
+      {
+        name: 'AIPfad',
+        href: 'https://ai.example/auftraege',
+        text: expect.any(String),
+      },
+    ]);
   });
 });
 

@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -32,15 +33,65 @@ async function meldeAn(page: Page): Promise<void> {
 
 const PROJEKT = '/projekte/projekt-kundenliste';
 
+const zettel = (page: Page) => page.getByRole('region', { name: 'Der Auftrag' });
+
 test('die Projektliste führt zu einem Projekt', async ({ page }) => {
   await meldeAn(page);
   await page.goto('/projekte');
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Projekte');
+  const karten = page.getByRole('list').getByRole('link', { name: /Braucht:/ });
+  await expect(karten).toHaveCount(8);
+  await expect(page.getByText('Passt jetzt')).toHaveCount(1);
   await page.getByRole('link', { name: /Kundenliste/i }).click();
 
   await expect(page).toHaveURL(/\/projekte\/projekt-kundenliste$/);
   await expect(page.getByRole('heading', { name: /Der Auftrag/i })).toBeVisible();
+  await expect(zettel(page)).toContainText('Miriam Hoff');
+});
+
+test('Kriterien lassen sich mit der Tastatur abhaken und bleiben eine Notiz an sich selbst', async ({
+  page,
+}) => {
+  await meldeAn(page);
+  await page.goto(PROJEKT);
+
+  const kaestchen = zettel(page).getByRole('checkbox');
+  await expect(kaestchen).toHaveCount(4);
+  await kaestchen.nth(1).focus();
+  await page.keyboard.press('Space');
+  await expect(kaestchen.nth(1)).toBeChecked();
+  await expect(kaestchen.nth(0)).not.toBeChecked();
+  await expect(zettel(page).getByText('Erledigt', { exact: true })).toHaveCount(0);
+
+  await page.reload();
+  await expect(kaestchen.nth(1)).not.toBeChecked();
+});
+
+test('barrierefrei und ohne Querlaufen, hell und dunkel, auch auf dem Telefon', async ({
+  page,
+}) => {
+  await meldeAn(page);
+  for (const farbe of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: farbe, reducedMotion: 'reduce' });
+    for (const breite of [1280, 390]) {
+      await page.setViewportSize({ width: breite, height: 844 });
+      for (const pfad of ['/projekte', PROJEKT, '/projekte/projekt-lager']) {
+        const ort = `${pfad} ${farbe} ${breite}`;
+        await page.goto(pfad);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        const ueberstand = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(ueberstand, ort).toBeLessThanOrEqual(0);
+        const { violations } = await new AxeBuilder({ page }).include('main').analyze();
+        expect(
+          violations.map((befund) => `${befund.id}: ${befund.nodes[0]?.html}`),
+          ort,
+        ).toEqual([]);
+      }
+    }
+  }
 });
 
 test('ein gesicherter Zwischenstand übersteht das Neuladen', async ({ page }) => {
@@ -70,8 +121,15 @@ test('als fertig markieren lässt sich zurücknehmen', async ({ page }) => {
   await page.getByRole('button', { name: /Als fertig markieren/i }).click();
   await expect(page.getByText('Als fertig markiert')).toBeVisible();
 
+  // Der Stempel kommt sofort, ohne Neuladen, und alle Kriterien sind abgehakt.
+  await expect(zettel(page).getByText('Erledigt', { exact: true })).toBeVisible();
+  await expect(zettel(page).getByRole('checkbox')).toHaveCount(0);
+
   await page.reload();
-  await expect(page.getByText('Fertig', { exact: true })).toBeVisible();
+  await expect(zettel(page).getByText('Erledigt', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Weiter mit: Die Liste der offenen Aufträge' }),
+  ).toBeVisible();
 
   await page.getByRole('button', { name: /Wieder in Bearbeitung nehmen/i }).click();
 
@@ -88,6 +146,7 @@ test('als fertig markieren lässt sich zurücknehmen', async ({ page }) => {
 
   await page.reload();
   await expect(page.getByRole('button', { name: /Als fertig markieren/i })).toBeVisible();
+  await expect(zettel(page).getByText('Erledigt', { exact: true })).toHaveCount(0);
 });
 
 test('ein serverweiter Befehl wird erklärt, aber die Arbeit nicht verworfen', async ({ page }) => {

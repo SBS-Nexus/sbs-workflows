@@ -559,7 +559,7 @@ function checkBefehleNachschlagbar(
   }
 }
 
-function validateExercise(
+export function validateExercise(
   exercise: ExerciseContent,
   ctx: { where: string; conceptSlugs: Set<string>; issues: ContentIssue[] },
 ): void {

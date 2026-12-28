@@ -345,6 +345,7 @@ const SYMBOLS: Record<SearchKind | 'suche', string> = {
   begriff: 'M4 5.5h16v10.5H11l-4.5 3.5V16H4ZM8 9.3h8M8 12.5h5',
   lab: 'M9.5 3.5h5M10.5 3.5v6L5 18.5a1.4 1.4 0 0 0 1.2 2h11.6a1.4 1.4 0 0 0 1.2-2l-5.5-9v-6M7.7 15h8.6',
   projekt: 'M12 3 4 7.3v9.4L12 21l8-4.3V7.3ZM4 7.3l8 4.2 8-4.2M12 11.5V21',
+  auftrag: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9.5 8.5h5M9.5 12.5h5',
   wiederholung:
     'M4.5 12a7.5 7.5 0 0 1 13-5.1L20 9M20 4.5V9h-4.5M19.5 12a7.5 7.5 0 0 1-13 5.1L4 15M4 19.5V15h4.5',
   aktion:

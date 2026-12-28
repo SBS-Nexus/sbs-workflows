@@ -1,6 +1,6 @@
 # Lernerlebnis: Grundsätze, Entscheidungen, Etappen
 
-Stand: 24.12.2026
+Stand: 28.12.2026
 
 Dieses Dokument hält fest, wie sich das Lernen in AIPfad, PythonPfad und
 SQLPfad anfühlen soll und warum. Es ergänzt den
@@ -55,6 +55,8 @@ und in ihrer Navigation. Die Tabelle nennt die Dateien in AIPfad.
 | Schnellsuche        | Ein Fenster für Lektionen, Bereiche, Begriffe und Aktionen, Strg + K   | `src/components/app/quick-search-dialog.tsx`            |
 | Hell und Dunkel     | Ein Knopf im Kopf, die Wahl gilt am Konto und damit auf jedem Gerät    | `src/components/app/theme-toggle.tsx`                   |
 | Wissenslandkarte    | Sieben Felder, ein Begriff im Blick: worauf er baut, wohin er führt    | `src/components/landkarte/landkarte.tsx`                |
+| Auftragszettel      | Wer fragt, worum es geht, was am Ende stimmen soll, Stempel „Erledigt“ | `src/components/lernbuehne/auftrags-zettel.tsx`         |
+| Der Betrieb         | Fünf Personen und ein Vorschlag „Passt jetzt“, in allen Apps gleich    | `src/lib/betrieb.ts`                                    |
 
 **Neues Modul?** In `themenfelder.ts` einem Feld zuordnen, ein Zeichen in
 `modul-zeichen.tsx` ergänzen und jedes neue Lab in `MODUL_VON_LAB` eintragen.
@@ -81,6 +83,14 @@ nächste Handlung der Seite ist „Weiter“.
 behält den Abschluss. Der Rückblick sagt dann „Hier gibt es Neues“ und nennt die
 offenen Aufgaben.
 
+**Neuer Auftrag?** Ein Auftrag kommt von einer Person aus dem Betrieb und endet
+mit etwas, das man vorzeigen kann. Er verlangt nichts, was der Kurs bis dahin
+nicht gelehrt hat. In AIPfad steht er unter `src/content/auftraege/`, in
+PythonPfad in `src/content/betrieb-projekte.ts`, in SQLPfad in
+`src/content/projekte.ts`. Wer im Betrieb arbeitet, steht für alle drei Apps in
+`docs/learning-stage/betrieb.ts`. Die Tests prüfen Personen, Reihenfolge und
+Textlängen. Jeder Auftrag wird dort einmal gelöst.
+
 ## 4. Was bewusst nicht kommt
 
 - Punkte, Münzen, Leben, Ranglisten und Serien, die man verlieren kann. Das
@@ -96,7 +106,7 @@ offenen Aufgaben.
 | 1      | Neue Lernbühne | Bausteine aus Abschnitt 3 in AIPfad, dazu die Fehler aus dem Audit                                                        | umgesetzt |
 | 2      | Gleiche Tiefe  | Vier Aufgaben je Lektion in den zehn kürzeren Modulen (75 neue Aufgaben), kleine Modelle zum Drehen direkt in der Lektion | umgesetzt |
 | 3      | Eine Familie   | Dieselbe Bühne in PythonPfad und SQLPfad, Schnellsuche und Umschalter hell/dunkel überall, Landkarte nach Themenfeldern   | umgesetzt |
-| 4      | Aufträge       | Aufträge über mehrere Module, ein Betrieb, der in allen drei Apps wiederkehrt                                             | geplant   |
+| 4      | Aufträge       | Aufträge über mehrere Module, ein Betrieb, der in allen drei Apps wiederkehrt                                             | umgesetzt |
 
 ## 6. Etappe 1 in Zahlen
 
@@ -160,3 +170,34 @@ Gerät nicht und wird nicht gespeichert.
 Geprüft von `e2e/schnellsuche.spec.ts` in allen drei Apps,
 `aipfad/e2e/landkarte.spec.ts` und den gemeinsamen Hilfen
 `buehnen-pruefung.ts` und `suche-pruefung.ts`.
+
+## 9. Etappe 4 in Zahlen
+
+Ein Handwerksbetrieb für Elektro, Sanitär und Heizung mit vier Leuten und einer
+Chefin. SQLPfad kannte ihn schon aus den Übungsdaten, jetzt arbeiten alle drei
+Apps für ihn.
+
+| Messgröße                                   | vorher                    | nachher                            |
+| ------------------------------------------- | ------------------------- | ---------------------------------- |
+| Aufträge in AIPfad                          | 0                         | 6 mit zusammen 25 Zielen           |
+| Projekte in PythonPfad                      | 4, zu den Modulen 1 bis 4 | 8, zu allen Modulen                |
+| Projekte in SQLPfad                         | 4, zu den Modulen 1 bis 4 | 8, zu allen Modulen                |
+| Ende des Moduls nennt den passenden Auftrag | nie                       | in allen drei Apps, wo es ihn gibt |
+| Aufträge, die gesperrt sind                 | entfällt                  | 0                                  |
+
+**Was sich je App unterscheidet.** In AIPfad besteht ein Auftrag aus Zielen, die
+nacheinander gelöst werden und über mehrere Module gehen. In PythonPfad ist er
+ein Programm, das Tests abnehmen. In SQLPfad ist er eine Abfrage, die man selbst
+an Kriterien misst. Die Häkchen dort sind eine Notiz an sich selbst und werden
+nicht gespeichert.
+
+**Nichts geht verloren.** Ein abgenommenes Projekt bleibt abgenommen, auch wenn
+ein späterer Versuch scheitert. Eine Abgabe in SQLPfad bleibt bestehen, bis man
+sie selbst zurücknimmt. Bloßes Ansehen beginnt noch kein Projekt.
+
+**Nur Kulisse.** Vom Betrieb muss man nichts wissen. Preise und Zeiten stehen in
+der Aufgabe, und die Personen sind erfunden.
+
+Geprüft von `aipfad/e2e/auftraege.spec.ts`, `e2e/projekte.spec.ts` in PythonPfad
+und SQLPfad und den Tests `handwerksbetrieb.test.ts`. Jede Lösung läuft einmal:
+die Programme in Python, die Abfragen auf einem echten SQL Server.

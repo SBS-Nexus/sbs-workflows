@@ -6,6 +6,7 @@ import { veroeffentlichteAufgabe } from '@/server/content/publication';
 // die `instanceof`-Prüfung gebraucht.
 import { Prisma } from '@/generated/prisma/client';
 import { enforceRateLimit, RATE_LIMITS } from '@/server/security/rate-limit';
+import { vermerkeAuftragsziel } from '@/server/services/auftrag-service';
 import { gradeSubmission, toPublicPayload } from '@/domain/grading/grade';
 import {
   exercisePayloadSchema,
@@ -442,6 +443,8 @@ export async function submitAttempt(
         isReview: input.isReview,
       },
     });
+
+    if (grading.outcome === 'PASSED') await vermerkeAuftragsziel(tx, userId, exercise.slug);
 
     for (const link of exercise.concepts) {
       const existing = await tx.conceptMastery.findUnique({

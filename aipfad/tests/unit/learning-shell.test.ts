@@ -43,11 +43,14 @@ describe('Navigationsvertrag', () => {
       expect(ids).not.toContain('progress');
       expect(shellNav(app).find((item) => item.id === 'overview')?.href).toBe('/fortschritt');
     }
-    // AIPfad: Überblick und Fortschritt getrennt; keine Projekte, kein Profil.
+    // AIPfad: Überblick und Fortschritt getrennt; Projekte heißen Aufträge, kein Profil.
     const ai = shellNav('ai');
     expect(ai.find((item) => item.id === 'overview')?.href).toBe('/pfad');
     expect(ai.find((item) => item.id === 'progress')?.href).toBe('/fortschritt');
-    expect(ai.map((item) => item.id)).not.toContain('projects');
+    expect(ai.find((item) => item.id === 'projects')).toMatchObject({
+      href: '/auftraege',
+      label: 'Aufträge',
+    });
     expect(ai.map((item) => item.id)).not.toContain('profile');
   });
 
@@ -72,6 +75,7 @@ describe('aktiver Eintrag', () => {
     const ai = SHELL_NAV.ai;
     expect(activeShellHref('/lektion/grundlagen/3', ai)).toBe('/lernen');
     expect(activeShellHref('/labs/git-grundlagen', ai)).toBe('/labs');
+    expect(activeShellHref('/auftraege/terminhelfer/2', ai)).toBe('/auftraege');
     expect(activeShellHref('/fortschritt', ai)).toBe('/fortschritt');
     expect(activeShellHref('/pfad', ai)).toBe('/pfad');
 

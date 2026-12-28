@@ -362,6 +362,7 @@ export const SEARCH_KINDS = {
   begriff: 'Begriffe',
   lab: 'Labs',
   projekt: 'Projekte',
+  auftrag: 'Aufträge',
   wiederholung: 'Wiederholen',
   aktion: 'Aktionen',
 } as const;
