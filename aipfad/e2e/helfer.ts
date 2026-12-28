@@ -21,8 +21,37 @@ export async function registriere(page: Page, name = 'E2E Testperson'): Promise<
   await page.getByLabel('E-Mail-Adresse').fill(email);
   await page.getByLabel('Passwort').fill(TESTPASSWORT);
   await page.getByRole('button', { name: 'Konto anlegen' }).click();
-  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(
+    page,
+    'Bleibt die Seite stehen, sind meist mehr als 60 Konten je Stunde angelegt: geteiltesKonto() nutzen',
+  ).toHaveURL(/\/onboarding$/);
   return email;
+}
+
+/**
+ * Ein Konto für mehrere Prüfungen derselben Datei.
+ *
+ * Der ganze Lauf darf höchstens 60 Konten anlegen, dann greift die Grenze für
+ * Registrierungen (`registerPerIp`). Sie ist Absicht und bleibt auch im Test
+ * an. Wer Seiten nur ansieht, meldet sich deshalb hiermit an: Beim ersten
+ * Aufruf entsteht das Konto, danach reicht seine Sitzung.
+ *
+ * Ein eigenes Konto (`registriere`) braucht, wer Lernfortschritt oder
+ * Einstellungen verändert, die eine andere Prüfung der Datei stören.
+ */
+export function geteiltesKonto(name?: string): (page: Page) => Promise<void> {
+  let sitzung: Awaited<ReturnType<ReturnType<Page['context']>['cookies']>> | undefined;
+  return async (page) => {
+    if (sitzung) {
+      await page.context().addCookies(sitzung);
+      await page.goto('/pfad');
+      await expect(page).toHaveURL(/\/pfad$/);
+      return;
+    }
+    await registriere(page, name);
+    await onboardingAbschliessen(page);
+    sitzung = await page.context().cookies();
+  };
 }
 
 /** Beantwortet die vier Einstellungen mit der jeweils ersten Möglichkeit. */

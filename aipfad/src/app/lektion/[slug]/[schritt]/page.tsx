@@ -17,21 +17,22 @@ import { modulStand, naechsteLektion } from '@/server/services/path-service';
 import { listLabTitles } from '@/server/services/lab-service';
 import { AppHeader } from '@/components/app/app-header';
 import { ExerciseRunner } from '@/components/exercise/exercise-runner';
-import { BeispielSchritte } from '@/components/lektion/beispiel-schritte';
+import { AufdeckListe } from '@/components/lernbuehne/aufdeck-liste';
+import { BuehnenKopf } from '@/components/lernbuehne/buehnen-kopf';
+import { SchrittLeiste } from '@/components/lernbuehne/schritt-leiste';
 import { KleinesModell } from '@/components/lektion/modelle/kleines-modell';
-import { lektionsSchritte, SchrittLeiste } from '@/components/lektion/schritt-leiste';
-import { BuehnenKopf } from '@/components/ui/buehnen-kopf';
 import { Icon } from '@/components/ui/icon';
 import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { ButtonLink, Callout, CardLink } from '@/components/ui/primitives';
 import { workedExampleSchema } from '@/domain/content/schema';
 import { labsVonModul, modulStil } from '@/domain/design/themenfelder';
 import { modellVonLektion } from '@/domain/lektion/modelle';
+import { lernSchritte } from '@/lib/learning-stage';
 
 const commonMistakeSchema = z.object({ mistake: z.string(), why: z.string(), fix: z.string() });
 const commonMistakesSchema = z.array(commonMistakeSchema);
 
-const ABSCHNITT = 'text-lg font-bold tracking-tight';
+const ABSCHNITT = 'lp-stage-h';
 
 interface LessonStepPageProps {
   params: Promise<{ slug: string; schritt: string }>;
@@ -70,7 +71,7 @@ export default async function LessonStepPage({
   await startLesson(user.id, lesson.id, step);
 
   const bestanden = await bestandeneAufgaben(user.id, lesson.id);
-  const schritte = lektionsSchritte(
+  const schritte = lernSchritte(
     lesson.exercises.map((aufgabe) => ({ bestanden: bestanden.has(aufgabe.id) })),
   );
   const stepUrl = (target: number): string => `/lektion/${slug}/${target}`;
@@ -84,16 +85,24 @@ export default async function LessonStepPage({
     <>
       <AppHeader userName={user.name} />
       <main id="hauptinhalt" style={modulStil(lesson.module.slug) as CSSProperties}>
-        <BuehnenKopf modul={lesson.module} titel={lesson.title}>
-          <p className="mt-5 text-sm">
+        <BuehnenKopf
+          zeichen={<ModulZeichen modul={lesson.module.slug} />}
+          ort={{
+            name: lesson.module.title,
+            href: `/lernen#modul-${lesson.module.slug}`,
+          }}
+          titel={lesson.title}
+          stil={modulStil(lesson.module.slug)}
+        >
+          <p className="lp-stage-count">
             Schritt {step} von {totalSteps}
-            <span className="sm:hidden"> · {schritte[step - 1]?.name}</span>
+            <span className="lp-stage-only-narrow"> · {schritte[step - 1]?.name}</span>
             {step === 1 ? ` · etwa ${lesson.estimatedMinutes} Minuten` : null}
           </p>
           <SchrittLeiste schritte={schritte} aktuell={step} adresse={stepUrl} />
         </BuehnenKopf>
 
-        <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="lp-stage-body">
           {step === 1 ? <IdeeSchritt lesson={lesson} /> : null}
           {step === 2 ? <BeispielSchritt lesson={lesson} offen={beispielOffen} /> : null}
           {step > 2 && step <= exerciseCount + 2 ? (
@@ -111,10 +120,7 @@ export default async function LessonStepPage({
             />
           ) : null}
 
-          <nav
-            aria-label="Zwischen den Schritten"
-            className="mt-10 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-6"
-          >
+          <nav aria-label="Zwischen den Schritten" className="lp-stage-nav mt-10">
             {step > 1 ? (
               <ButtonLink href={stepUrl(step - 1)} variant="ghost">
                 <Icon name="arrowLeft" size={18} />
@@ -152,10 +158,7 @@ function IdeeSchritt({ lesson }: { lesson: LessonWithRelations }): React.ReactEl
         <p className="mt-2 text-lg leading-relaxed">{lesson.everydayProblem}</p>
       </section>
 
-      <section
-        aria-labelledby="modell"
-        className="rounded-[var(--radius-lg)] bg-[var(--akzent-weich)] p-5 sm:p-6"
-      >
+      <section aria-labelledby="modell" className="lp-stage-idea">
         <h2 id="modell" className={`flex items-center gap-2 ${ABSCHNITT}`}>
           <Icon name="lightbulb" size={22} className="text-[var(--akzent)]" />
           So kannst du es dir vorstellen
@@ -192,7 +195,7 @@ function IdeeSchritt({ lesson }: { lesson: LessonWithRelations }): React.ReactEl
           <ul className="mt-3 flex flex-wrap gap-2">
             {lesson.concepts.map(({ concept }) => (
               <li key={concept.slug}>
-                <Link href={`/glossar#${concept.slug}`} prefetch={false} className="marke">
+                <Link href={`/glossar#${concept.slug}`} prefetch={false} className="lp-stage-chip">
                   {concept.name}
                 </Link>
               </li>
@@ -218,7 +221,19 @@ function BeispielSchritt({
         Einmal ganz durchgespielt
       </h2>
       <p className="mb-6 mt-2 text-lg leading-relaxed">{example.summary}</p>
-      <BeispielSchritte schritte={example.annotations} ergebnis={example.outcome} offen={offen} />
+      <AufdeckListe
+        eintraege={example.annotations.map((schritt) => schritt.text)}
+        ergebnis={
+          <>
+            <p className="flex items-center gap-2 font-semibold text-[var(--akzent)]">
+              <Icon name="flag" size={18} />
+              Ergebnis
+            </p>
+            <p className="mt-1.5 whitespace-pre-line">{example.outcome}</p>
+          </>
+        }
+        offen={offen}
+      />
     </section>
   );
 }
@@ -282,15 +297,12 @@ async function RueckblickSchritt({
   return (
     <div className="space-y-8">
       {completion.completed ? (
-        <section
-          aria-labelledby="abschluss"
-          className="flex flex-col items-center rounded-[var(--radius-lg)] bg-[var(--akzent-weich)] px-5 py-8 text-center"
-        >
+        <section aria-labelledby="abschluss" className="lp-stage-finish">
           <ModulZeichen
             modul={lesson.module.slug}
             zustand={modulFertig ? 'fertig' : 'begonnen'}
             groesse="lg"
-            className="stempel"
+            className="lp-stage-stamp"
           />
           <h2 id="abschluss" className="mt-4 text-2xl font-bold tracking-tight">
             Lektion abgeschlossen
@@ -327,7 +339,7 @@ async function RueckblickSchritt({
           <ul className="mt-3 flex flex-wrap gap-2">
             {offeneAufgaben.map((aufgabe) => (
               <li key={aufgabe.href}>
-                <Link href={aufgabe.href} prefetch={false} className="marke">
+                <Link href={aufgabe.href} prefetch={false} className="lp-stage-chip">
                   {aufgabe.name} öffnen
                 </Link>
               </li>
@@ -342,10 +354,7 @@ async function RueckblickSchritt({
         </h2>
         <ul className="mt-3 space-y-3">
           {mistakes.map((mistake, index) => (
-            <li
-              key={index}
-              className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-raised)] p-4"
-            >
+            <li key={index} className="lp-stage-panel">
               <p className="font-semibold">{mistake.mistake}</p>
               <p className="mt-1 text-sm text-[var(--fg-muted)]">{mistake.why}</p>
               <p className="mt-2 flex gap-2 text-sm">

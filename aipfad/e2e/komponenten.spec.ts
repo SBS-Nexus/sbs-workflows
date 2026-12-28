@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { onboardingAbschliessen, registriere } from './helfer';
+import { geteiltesKonto } from './helfer';
 import { erwarteKeineSchwerenAxeBefunde } from './feedback-pruefung';
 import {
   AKZENT,
@@ -29,10 +29,7 @@ async function bild(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 }
 
-async function anmelden(page: Page): Promise<void> {
-  await registriere(page);
-  await onboardingAbschliessen(page);
-}
+const anmelden = geteiltesKonto();
 
 test('/pfad: Fortschritt „x von y", betonter nächster Schritt, Knopf im Bernstein-Akzent', async ({
   page,

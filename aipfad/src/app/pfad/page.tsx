@@ -12,7 +12,7 @@ import { aendereLernziel } from '@/server/actions/pfad-actions';
 import { bandZuPunktzahl, pfadErklaerung } from '@/domain/placement/placement';
 import { LERNZIELE, LERNZIEL_BEZEICHNUNG } from '@/domain/path/lernziel';
 import { AppHeader } from '@/components/app/app-header';
-import { ModulWeg } from '@/components/pfad/modul-weg';
+import { PfadWeg } from '@/components/pfad/modul-weg';
 import { Icon } from '@/components/ui/icon';
 import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import {
@@ -111,7 +111,7 @@ export default async function PathPage(): Promise<React.ReactElement> {
           </p>
         </div>
 
-        <details className="klappe mb-10 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-raised)]">
+        <details className="lp-stage-fold mb-10 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-raised)]">
           <summary className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm">
             <span>
               <span className="text-[var(--fg-muted)]">Dein Ziel: </span>
@@ -119,7 +119,7 @@ export default async function PathPage(): Promise<React.ReactElement> {
             </span>
             <span className="flex shrink-0 items-center gap-1 text-[var(--fg-muted)]">
               Ändern
-              <Icon name="chevronDown" size={18} className="klappe-pfeil" />
+              <Icon name="chevronDown" size={18} className="lp-stage-fold-arrow" />
             </span>
           </summary>
           <div className="border-t border-[var(--border)] px-4 py-4">
@@ -156,7 +156,7 @@ export default async function PathPage(): Promise<React.ReactElement> {
           <h2 id="deine-module" className="mb-3 text-xl font-bold tracking-tight">
             Deine Module
           </h2>
-          <ModulWeg module={pfadModule} aktuell={aktuellesModul} />
+          <PfadWeg module={pfadModule} aktuell={aktuellesModul} />
         </section>
 
         {weitereModule.length > 0 ? (
@@ -168,7 +168,7 @@ export default async function PathPage(): Promise<React.ReactElement> {
               Nicht Teil deines Pfads und trotzdem jederzeit offen, etwa wenn du doch mit Terminal
               und Git arbeiten möchtest.
             </p>
-            <ModulWeg module={weitereModule} aktuell={aktuellesModul} verbunden={false} />
+            <PfadWeg module={weitereModule} aktuell={aktuellesModul} verbunden={false} />
           </section>
         ) : null}
       </main>

@@ -5,17 +5,22 @@ import { requirePageUser } from '@/server/auth/session';
 import { getDashboardData } from '@/server/services/progress-service';
 import { getMotivationSummary } from '@/server/services/motivation-service';
 import { LearningRhythm } from '@/components/motivation/learning-rhythm';
-import { LessonTrail, type TrailModule } from '@/components/path/lesson-trail';
+import { ModulWeg } from '@/components/lernbuehne/modul-weg';
 import { Icon } from '@/components/ui/icon';
+import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { moduleTheme, themeStyle } from '@/domain/design/module-theme';
+import { lernZustand } from '@/lib/learning-stage';
 import { prisma } from '@/server/db/prisma';
-import { ButtonLink, Callout, EmptyState, SectionHeading } from '@/components/ui/primitives';
-import { EckBoegen, PunktStreuung } from '@/components/ui/zierformen';
+import { ButtonLink, Callout, Card, EmptyState, ProgressBar } from '@/components/ui/primitives';
 import { IllustrationSequence } from '@/components/ui/illustration';
 
 export const metadata: Metadata = { title: 'Mein Lernpfad' };
 
-export default async function LearningPathPage(): Promise<React.ReactElement> {
+export default async function LearningPathPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ modul?: string | string[] }>;
+}): Promise<React.ReactElement> {
   const user = await requirePageUser();
   if (!user.onboardingCompleted) redirect('/onboarding');
 
@@ -46,124 +51,129 @@ export default async function LearningPathPage(): Promise<React.ReactElement> {
 
   const stateBySlug = new Map(data.lessons.map((l) => [l.slug, l.state]));
   const completed = data.totals.lessonsCompleted;
-  const anteil = Math.round((completed / data.lessons.length) * 100);
 
-  const trailModules: TrailModule[] = modules
+  const pfadModule = modules
     .map((mod) => ({
       slug: mod.slug,
-      title: mod.title,
-      summary: mod.summary,
+      titel: mod.title,
+      text: mod.summary,
       order: mod.order,
-      lessons: mod.lessons
+      stil: themeStyle(moduleTheme(mod.order)),
+      lektionen: mod.lessons
         .filter((lesson) => stateBySlug.has(lesson.slug))
         .map((lesson) => ({
           slug: lesson.slug,
-          title: lesson.title,
-          estimatedMinutes: lesson.estimatedMinutes,
-          state: stateBySlug.get(lesson.slug) ?? 'NOT_STARTED',
+          titel: lesson.title,
+          href: `/lernen/${lesson.slug}`,
+          minuten: lesson.estimatedMinutes,
+          zustand: lernZustand(stateBySlug.get(lesson.slug)),
         })),
     }))
-    .filter((mod) => mod.lessons.length > 0);
+    .filter((mod) => mod.lektionen.length > 0);
 
-  /*
-   * Die Bereichsfarbe gilt für die ganze Seite, nicht nur für den Kopf. Ohne
-   * sie erbt alles darunter die allgemeine Akzentfarbe – der Kopf wäre in der
-   * Bereichsfarbe und die Überschrift zwei Zentimeter darunter blau. Von hier
-   * aus greifen Abschnittsüberschriften, Symbolkacheln und Hervorhebungen auf
-   * `--akzent` zu.
-   */
+  // Offen steht das Modul, zu dem ein Verweis führt (`?modul=…`), sonst das
+  // erste, in dem noch etwas zu tun ist.
+  const { modul: gewuenscht } = await searchParams;
+  const naechstes = pfadModule.find((mod) => mod.lektionen.some((l) => l.zustand !== 'fertig'));
+  const aktuell = pfadModule.find((mod) => mod.slug === gewuenscht) ?? naechstes;
+
+  const wiederholen = data.nextStep.kind === 'review';
+  // Die Empfehlung beim Namen nennen: „Nächste Lektion beginnen“ sagt nicht, welche.
+  const empfohlen = pfadModule
+    .flatMap((mod) => mod.lektionen.map((lektion) => ({ mod, lektion })))
+    .find(({ lektion }) => lektion.href === data.nextStep.href);
+
   return (
-    <div
-      style={themeStyle(moduleTheme(0))}
-      className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6"
-    >
-      {/* ------------------------------------------------------------------ */}
-      {/* Kopf: der nächste Schritt, groß und farbig                          */}
-      {/* ------------------------------------------------------------------ */}
-      <header className="gradient-hero relative isolate overflow-hidden rounded-3xl p-6 text-white sm:p-8 muster-raster-hell muster-verlauf">
-        <EckBoegen
-          farbe="#ffffff"
-          className="pointer-events-none absolute -right-8 -top-12 -z-10 size-72 opacity-60"
-        />
-        <PunktStreuung
-          farbe="#ffffff"
-          className="pointer-events-none absolute -bottom-8 -left-8 -z-10 size-44 opacity-70"
-        />
-        <h1 className="text-display-sm font-black leading-tight tracking-[-0.02em]">
-          {data.path?.title ?? 'Mein Lernpfad'}
-        </h1>
-        {data.path?.rationale ? (
-          <p className="mt-3 max-w-prose text-white/80">{data.path.rationale}</p>
-        ) : null}
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+      <h1 className="text-3xl font-bold tracking-tight">{data.path?.title ?? 'Mein Lernpfad'}</h1>
+      {data.path?.rationale ? (
+        <p className="mt-2 text-[var(--text-muted)]">{data.path.rationale}</p>
+      ) : null}
 
-        {/* Fortschritt. Der Wert steht als Text daneben – der Balken allein
-            wäre eine rein visuelle Angabe. */}
-        <div className="mt-6">
-          <p className="flex items-baseline justify-between gap-3 text-sm font-semibold">
-            <span>
-              {completed} von {data.lessons.length} Lektionen abgeschlossen
+      {/* Genau eine Empfehlung, was jetzt dran ist. */}
+      <Card className="mt-6" emphasis="accent">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          {!empfohlen ? (
+            <span
+              aria-hidden="true"
+              className="flex size-18 shrink-0 items-center justify-center rounded-[28%] border-2 border-[var(--accent)] text-[var(--accent)] sm:size-20"
+            >
+              <Icon name={wiederholen ? 'wiederholen' : 'projekte'} size={36} />
             </span>
-            <span className="text-2xl font-black tabular-nums">{anteil}&nbsp;%</span>
-          </p>
-          <div
-            role="progressbar"
-            aria-valuenow={completed}
-            aria-valuemin={0}
-            aria-valuemax={data.lessons.length}
-            aria-label={`Lernpfad: ${completed} von ${data.lessons.length} Lektionen abgeschlossen`}
-            className="mt-2 h-3 overflow-hidden rounded-full bg-white/20"
-          >
-            <div
-              className="h-full rounded-full bg-white transition-[width] duration-500"
-              style={{ width: `${anteil}%` }}
+          ) : (
+            <ModulZeichen
+              modul={empfohlen.mod.slug}
+              order={empfohlen.mod.order}
+              zustand="begonnen"
+              groesse="lg"
             />
-          </div>
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/20"
-          >
-            <Icon name={data.nextStep.kind === 'review' ? 'wiederholen' : 'abspielen'} size={22} />
-          </span>
+          )}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-widest text-white/60">
-              Nächster Schritt
+            <p className="text-sm font-semibold text-[var(--accent)]">Nächster Schritt</p>
+            <p className="mt-0.5 text-xl font-bold leading-snug tracking-tight">
+              {empfohlen ? empfohlen.lektion.titel : data.nextStep.label}
             </p>
-            <p className="truncate text-lg font-bold">{data.nextStep.label}</p>
+            {empfohlen ? (
+              <p className="mt-1 text-sm text-[var(--text-muted)]">
+                {empfohlen.mod.titel} · etwa {empfohlen.lektion.minuten} Minuten
+              </p>
+            ) : null}
           </div>
-          <ButtonLink href={data.nextStep.href} variant="onDark">
-            {data.nextStep.kind === 'review' ? 'Wiederholen' : 'Öffnen'}
-            <Icon name="vor" size={16} />
+          <ButtonLink href={data.nextStep.href} size="lg">
+            {wiederholen
+              ? 'Wiederholen'
+              : empfohlen?.lektion.zustand === 'begonnen'
+                ? 'Weiterlernen'
+                : empfohlen
+                  ? 'Lektion starten'
+                  : 'Öffnen'}
+            <Icon name="vor" size={18} />
           </ButtonLink>
         </div>
-      </header>
+      </Card>
 
-      <LearningRhythm rhythm={motivation.rhythm} variant="compact" />
+      <div className="mt-6 space-y-2">
+        <ProgressBar
+          value={completed}
+          max={data.lessons.length}
+          label={`Lernpfad: ${completed} von ${data.lessons.length} Lektionen abgeschlossen`}
+        />
+        <p className="text-sm text-[var(--text-muted)]">
+          {completed} von {data.lessons.length} Lektionen abgeschlossen
+        </p>
+      </div>
 
-      {data.dueReviews > 0 ? (
-        <Callout tone="info" title="Wiederholungen stehen an">
+      {data.dueReviews > 0 && !wiederholen ? (
+        <Callout tone="info" title="Wiederholungen stehen an" className="mt-6">
           {data.dueReviews === 1
             ? 'Eine Aufgabe ist heute zur Wiederholung fällig.'
             : `${data.dueReviews} Aufgaben sind heute zur Wiederholung fällig.`}{' '}
-          Der Abruf nach einer Pause festigt deutlich besser als erneutes Lesen.{' '}
           <Link href="/wiederholen" className="font-medium underline">
             Zum Wiederholungscenter
           </Link>
         </Callout>
       ) : null}
 
-      <section>
-        <SectionHeading
-          emoji="lektion"
-          description="Die Reihenfolge ergibt sich aus deiner Einstufung. Frühere Lektionen sind Voraussetzung für spätere."
-        >
-          Alle Lektionen
-        </SectionHeading>
-
-        <LessonTrail modules={trailModules} />
+      <section aria-labelledby="module" className="mt-10">
+        <h2 id="module" className="mb-3 text-xl font-bold tracking-tight">
+          Deine Module
+        </h2>
+        <ModulWeg
+          module={pfadModule}
+          aktuell={aktuell?.slug}
+          zeichen={(slug, zustand) => (
+            <ModulZeichen
+              modul={slug}
+              order={pfadModule.find((mod) => mod.slug === slug)?.order ?? 0}
+              zustand={zustand}
+            />
+          )}
+        />
       </section>
+
+      <div className="mt-10">
+        <LearningRhythm rhythm={motivation.rhythm} variant="compact" />
+      </div>
     </div>
   );
 }

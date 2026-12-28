@@ -93,8 +93,9 @@ abnehmender Hilfestellung → Reflexion → automatische Wiederholungsplanung.
   Behaltensprognose nach der Vergessenskurve.
 - **Lernrhythmus ohne Dunkelmuster.** Tagesziel, Lerntage der letzten 30 Tage
   und Meilensteine, die an Fähigkeiten hängen statt an Regelmäßigkeit.
-- **Befehlspalette.** Strg/Cmd + K findet Lektionen, Projekte und Funktionen;
-  die unscharfe Suche kommt mit deutschen Schreibweisen zurecht.
+- **Schnellsuche.** Strg/Cmd + K findet Lektionen, Projekte und Funktionen;
+  die unscharfe Suche kommt mit deutschen Schreibweisen zurecht. Sie ist in
+  allen drei Lernpfaden dieselbe (`docs/learning-shell/`).
 - **Für Unternehmen und Bildung über die Plattform.** Organisationen, Teams
   und Lernpläne liegen seit E5.6 im Hub der Lernpfade. PythonPfad liefert dafür
   Team- und Fortschrittsquelle.

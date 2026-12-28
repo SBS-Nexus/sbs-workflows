@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ERSTE_LEKTION, nummerDerArt, oeffneAufgabe } from './lektion-schritte';
 
 /**
  * Üben und Wiederholen.
@@ -70,10 +71,7 @@ test('eine falsch beantwortete Aufgabe taucht im Wiederholen auf', async ({ page
    * stimmt, die zweite. Die richtige Antwort steht dem Browser nicht zur
    * Verfügung, und genau so soll es sein.
    */
-  const aufgabe = page
-    .locator('li')
-    .filter({ has: page.getByRole('radio') })
-    .first();
+  const aufgabe = await oeffneAufgabe(page, nummerDerArt('EINFACHAUSWAHL'));
 
   await aufgabe.getByRole('radio').nth(0).check();
   await aufgabe.getByRole('button', { name: /Antwort abgeben/i }).click();
@@ -102,11 +100,8 @@ test('eine Lektion lässt sich abschließen', async ({ page }) => {
   await meldeAn(page);
   await page.goto('/lernen/lektion-was-steht-in-einer-tabelle');
 
-  const karten = page.locator('ol > li');
-  const anzahl = await karten.count();
-
-  for (let index = 0; index < anzahl; index += 1) {
-    const karte = karten.nth(index);
+  for (let nummer = 1; nummer <= ERSTE_LEKTION.aufgaben.length; nummer += 1) {
+    const karte = await oeffneAufgabe(page, nummer);
 
     const optionen = karte.getByRole('radio');
     const zahlfeld = karte.locator('input[type=number]');
@@ -143,7 +138,8 @@ test('eine Lektion lässt sich abschließen', async ({ page }) => {
   }
 
   await page.goto('/lernen');
-  await expect(page.getByText('Bearbeitet').first()).toBeVisible();
+  await expect(page.getByText('Abgeschlossen').first()).toBeVisible();
+  await expect(page.getByText('1 von 4 Lektionen')).toBeVisible();
 });
 
 test('die Wissenslandkarte zeigt keine erfundenen Prozente', async ({ page }) => {
@@ -172,10 +168,7 @@ test('ein gelöster Versuch bewegt die Wissenslandkarte', async ({ page }) => {
   await meldeAn(page);
   await page.goto('/lernen/lektion-was-steht-in-einer-tabelle');
 
-  const aufgabe = page
-    .locator('li')
-    .filter({ has: page.getByRole('radio') })
-    .first();
+  const aufgabe = await oeffneAufgabe(page, nummerDerArt('EINFACHAUSWAHL'));
 
   for (let wahl = 0; wahl < (await aufgabe.getByRole('radio').count()); wahl += 1) {
     await aufgabe.getByRole('radio').nth(wahl).check();
@@ -202,10 +195,7 @@ test('die Lernzeit zählt erst mit der Arbeit, nicht mit dem Öffnen', async ({ 
   await expect(page.getByText('0 Minuten')).toBeVisible();
 
   await page.goto('/lernen/lektion-was-steht-in-einer-tabelle');
-  const aufgabe = page
-    .locator('li')
-    .filter({ has: page.getByRole('radio') })
-    .first();
+  const aufgabe = await oeffneAufgabe(page, nummerDerArt('EINFACHAUSWAHL'));
   await aufgabe.getByRole('radio').first().check();
   await aufgabe.getByRole('button', { name: /Antwort abgeben/i }).click();
   await expect(aufgabe.getByText(/Stimmt|Noch nicht/)).toBeVisible();

@@ -4,20 +4,13 @@ import { GlossarListe, type GlossarEintrag } from '@/components/glossar/glossar-
 import { SeitenTitel } from '@/components/ui/primitives';
 import { concepts } from '@/content/concepts';
 import { course } from '@/content/course';
+import { einfuehrung } from '@/domain/content/landkarte';
 
 export const metadata: Metadata = {
   title: 'Glossar',
   description: 'Alle AI-Begriffe dieser Ausbaustufe, alphabetisch und durchsuchbar.',
   alternates: { canonical: '/glossar' },
 };
-
-/** Die erste Lektion im Kurs, die den Begriff als Hauptbegriff einführt. */
-function lektionZu(slug: string): GlossarEintrag['lektion'] {
-  const lektion = course.modules
-    .flatMap((modul) => modul.lessons)
-    .find((l) => l.primaryConceptSlugs.includes(slug));
-  return lektion ? { slug: lektion.slug, title: lektion.title } : null;
-}
 
 function anfangsbuchstabe(name: string): string {
   const erster = name.normalize('NFD').charAt(0).toUpperCase();
@@ -32,7 +25,7 @@ export default function GlossarPage(): React.ReactElement {
       name: concept.name,
       beschreibung: concept.description,
       buchstabe: anfangsbuchstabe(concept.name),
-      lektion: lektionZu(concept.slug),
+      lektion: einfuehrung(course, concept.slug)?.lektion ?? null,
     }));
 
   return (

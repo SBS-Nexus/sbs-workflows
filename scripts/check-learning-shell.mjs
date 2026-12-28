@@ -4,7 +4,8 @@
  *
  * Prüft, nur lesend:
  *  1. Jede App führt bytegleiche Kopien der kanonischen Dateien aus
- *     `docs/learning-shell/` (Tokens, Navigationsvertrag, Dachleiste, Menü).
+ *     `docs/learning-shell/` (Tokens, Navigationsvertrag, Dachleiste, Menü,
+ *     Schnellsuche, Hell und Dunkel).
  *  2. Jede App bindet das Shell-CSS in `src/app/globals.css` ein.
  *  3. Die sechs Dachleistenfarben (`--lp-platform-*`) stehen mit den
  *     kanonischen Werten im gemeinsamen Token-Vertrag
@@ -13,7 +14,8 @@
  *     Dass jede App die Token-Datei bytegleich einbindet, prüft
  *     `check-learning-tokens.mjs`.
  *  4. Die Navigation jeder App nutzt den Vertrag tatsächlich (keine
- *     ungenutzte Kopie neben einer eigenen Liste).
+ *     ungenutzte Kopie neben einer eigenen Liste) und zeigt Schnellsuche und
+ *     Farbschema-Knopf.
  *
  * Es wird nichts repariert. Aufruf: `node scripts/check-learning-shell.mjs`.
  * Exit-Code 0 = alles im Vertrag, 1 = Drift (mit Liste der Befunde).
@@ -44,6 +46,33 @@ const SHARED = [
       aipfad: 'src/components/app/shell-menu.tsx',
     },
   },
+  // Schnellsuche sowie Hell und Dunkel (Lernerlebnis, Etappe 3).
+  { canonical: 'quick-search.ts', target: { default: 'src/lib/quick-search.ts' } },
+  { canonical: 'quick-search.test.ts', target: { default: 'tests/unit/quick-search.test.ts' } },
+  {
+    canonical: 'quick-search-dialog.tsx',
+    target: {
+      default: 'src/components/navigation/quick-search-dialog.tsx',
+      aipfad: 'src/components/app/quick-search-dialog.tsx',
+    },
+  },
+  { canonical: 'search-route.ts', target: { default: 'src/app/api/suche/route.ts' } },
+  { canonical: 'appearance.ts', target: { default: 'src/lib/preferences/appearance.ts' } },
+  {
+    canonical: 'appearance-sync.tsx',
+    target: {
+      default: 'src/components/navigation/appearance-sync.tsx',
+      aipfad: 'src/components/app/appearance-sync.tsx',
+    },
+  },
+  {
+    canonical: 'theme-toggle.tsx',
+    target: {
+      default: 'src/components/navigation/theme-toggle.tsx',
+      aipfad: 'src/components/app/theme-toggle.tsx',
+    },
+  },
+  { canonical: 'suche-pruefung.ts', target: { default: 'e2e/suche-pruefung.ts' } },
   {
     // E6.1: Impressum, Datenschutz und Status unter jedem Inhalt.
     canonical: 'learning-legal-footer.tsx',
@@ -132,6 +161,8 @@ for (const app of APPS) {
       fail(`${rel(navFile)} importiert den Navigationsvertrag nicht`);
     if (!nav.includes(`shellNav('${app.key}')`))
       fail(`${rel(navFile)} nutzt nicht shellNav('${app.key}')`);
+    for (const part of ['<QuickSearch', '<ThemeToggle'])
+      if (!nav.includes(part)) fail(`${rel(navFile)} zeigt ${part}> nicht`);
     if (!nav.includes(`data-lp-app="${app.key}"`))
       fail(`${rel(navFile)} setzt data-lp-app="${app.key}" nicht`);
   }

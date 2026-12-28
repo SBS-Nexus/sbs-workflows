@@ -9,11 +9,12 @@ import {
   veroeffentlichtesModul,
 } from '@/server/content/publication';
 import { AppHeader } from '@/components/app/app-header';
-import { modulZustand } from '@/components/pfad/modul-weg';
+import { lektionsStand } from '@/components/pfad/modul-weg';
 import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { ButtonLink, Card, EmptyState, ProgressBar, SeitenTitel } from '@/components/ui/primitives';
 import { kurzTitel, nachThemenfeld } from '@/domain/design/themenfelder';
 import { describeMastery, type MasteryBand } from '@/domain/mastery/mastery';
+import { modulStand } from '@/lib/learning-stage';
 
 export const metadata: Metadata = {
   title: 'Fortschritt',
@@ -78,7 +79,10 @@ export default async function FortschrittPage(): Promise<React.ReactElement> {
     }),
   ]);
 
-  const zeichen = module.map((modul) => ({ ...modul, ...modulZustand(modul) }));
+  const zeichen = module.map((modul) => ({
+    ...modul,
+    ...modulStand(modul.lessons.map(lektionsStand)),
+  }));
   const gesammelt = zeichen.filter((modul) => modul.zustand === 'fertig').length;
   const nachBand = BAENDER.map((band) => ({
     ...band,
@@ -184,7 +188,7 @@ export default async function FortschrittPage(): Promise<React.ReactElement> {
                           <Link
                             href={`/glossar#${eintrag.concept.slug}`}
                             prefetch={false}
-                            className="marke"
+                            className="lp-stage-chip"
                           >
                             {eintrag.concept.name}
                           </Link>

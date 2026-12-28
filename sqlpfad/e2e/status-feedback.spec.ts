@@ -6,6 +6,7 @@ import {
   horizontalOverflow,
   verschachtelteLiveRegionen,
 } from './feedback-pruefung';
+import { waehleFarbschema } from './suche-pruefung';
 
 /**
  * LP-03B — Badges und Callouts in SQLPfad aus dem gemeinsamen Statusvertrag,
@@ -112,18 +113,13 @@ test('ausgewähltes Farbschema (Umschalter) schlägt das System — in beide Ric
   const warnung = page.locator('.lp-feedback-callout', {
     hasText: 'Abfragen ausführen ist gerade nicht möglich',
   });
-  const schalter = page.getByRole('button', { name: /Farbschema umschalten/ });
   for (const [system, gewaehlt] of [
     ['light', 'dark'],
     ['dark', 'light'],
   ] as const) {
     await page.emulateMedia({ colorScheme: system });
     await page.goto('/fortschritt');
-    for (let i = 0; i < 3; i += 1) {
-      if ((await page.evaluate(() => document.documentElement.dataset.theme)) === gewaehlt) break;
-      await schalter.click();
-    }
-    await expect(page.locator('html')).toHaveAttribute('data-theme', gewaehlt);
+    await waehleFarbschema(page, gewaehlt);
     await erwarteVertrag(warnung, gewaehlt, `System ${system}, gewählt ${gewaehlt}`);
     await bild(page, `status-sql-fortschritt-1280-system-${system}-gewaehlt-${gewaehlt}`);
   }

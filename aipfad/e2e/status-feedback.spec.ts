@@ -7,6 +7,7 @@ import {
   horizontalOverflow,
   verschachtelteLiveRegionen,
 } from './feedback-pruefung';
+import { waehleFarbschema } from './suche-pruefung';
 
 /**
  * LP-03B — Badges und Callouts in AIPfad aus dem gemeinsamen Statusvertrag,
@@ -18,12 +19,9 @@ import {
 const SHOTS = 'test-results/screenshots';
 const BREITEN = [375, 640, 1280];
 
-async function anmeldenMitBegonnenerLektion(page: Page): Promise<string> {
+async function anmelden(page: Page): Promise<string> {
   await registriere(page);
   await onboardingAbschliessen(page);
-  await page.goto('/pfad');
-  await page.getByRole('link', { name: 'Weiterlernen' }).click();
-  await page.waitForURL(/\/lektion\//);
   await page.goto('/labs');
   const lab = await page.locator('main a[href^="/labs/"]').first().getAttribute('href');
   expect(lab).toBeTruthy();
@@ -38,16 +36,11 @@ async function bild(page: Page, name: string): Promise<void> {
 test('echte Seiten: Vertragsfarben, Kontrast, Umbruch — System hell und dunkel, 375/640/1280 px', async ({
   page,
 }) => {
-  const lab = await anmeldenMitBegonnenerLektion(page);
+  const lab = await anmelden(page);
   const stellen = [
     {
-      route: '/pfad',
-      finde: () => page.locator('.lp-feedback-badge', { hasText: /^Begonnen$/ }).first(),
-      tone: 'in-progress',
-    },
-    {
-      route: '/pfad',
-      finde: () => page.locator('.lp-feedback-badge', { hasText: /^Offen$/ }).first(),
+      route: '/nachschlagen',
+      finde: () => page.locator('.lp-feedback-badge', { hasText: /^(Befehl|Begriff)$/ }).first(),
       tone: 'neutral',
     },
     {
@@ -83,19 +76,17 @@ test('echte Seiten: Vertragsfarben, Kontrast, Umbruch — System hell und dunkel
 });
 
 test('ausgewähltes Farbschema schlägt das System — in beide Richtungen', async ({ page }) => {
-  await anmeldenMitBegonnenerLektion(page);
-  const begonnen = page.locator('.lp-feedback-badge', { hasText: /^Begonnen$/ }).first();
+  await anmelden(page);
+  const marke = page.locator('.lp-feedback-badge', { hasText: /^(Befehl|Begriff)$/ }).first();
   for (const [system, gewaehlt] of [
     ['light', 'dark'],
     ['dark', 'light'],
   ] as const) {
     await page.emulateMedia({ colorScheme: system });
-    await page.goto('/pfad');
-    await page.evaluate((wert) => localStorage.setItem('aipfad-theme', wert), gewaehlt);
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', gewaehlt);
-    await erwarteVertrag(begonnen, gewaehlt, `System ${system}, gewählt ${gewaehlt}`);
-    await bild(page, `status-ai-pfad-1280-system-${system}-gewaehlt-${gewaehlt}`);
+    await page.goto('/nachschlagen');
+    await waehleFarbschema(page, gewaehlt);
+    await erwarteVertrag(marke, gewaehlt, `System ${system}, gewählt ${gewaehlt}`);
+    await bild(page, `status-ai-nachschlagen-1280-system-${system}-gewaehlt-${gewaehlt}`);
   }
 });
 

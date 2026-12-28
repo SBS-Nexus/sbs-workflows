@@ -266,13 +266,15 @@ Zusätzlich führt `scripts/verify_tracer.py` das echte Gerüst aus der
 TypeScript-Datei aus und prüft 32 Zusicherungen – so kann die Aufzeichnung
 nicht auseinanderlaufen, ohne dass es auffällt.
 
-### Suchverzeichnis der Befehlspalette
+### Suchverzeichnis der Schnellsuche
 
-Wird im Rahmenlayout je Seitenaufruf zusammengestellt und an den Browser
-gegeben. Das ist vertretbar, weil es klein ist und nur veröffentlichte Inhalte
-enthält – also nichts, was nicht ohnehin über die Navigation erreichbar wäre.
-Personenbezogenes steht nicht darin; der Fortschrittsvermerk nennt nur
-„begonnen" oder „abgeschlossen".
+Der Browser holt es beim Öffnen des Suchfensters über `GET /api/suche`. Vorher
+steckte es in jeder Seite, auch wenn niemand suchte. Es enthält nur
+veröffentlichte Inhalte und den eigenen Vermerk „begonnen" oder
+„abgeschlossen", geht nur an Angemeldete und wird nirgends zwischengespeichert.
+Gesucht wird im Browser; die Eingabe verlässt das Gerät nicht.
+Fenster und Suche stammen aus dem Shell-Vertrag (`docs/learning-shell/`), die
+Einträge aus `src/server/services/sucheintraege.ts`.
 
 Die unscharfe Suche ist eigenhändig umgesetzt statt zugekauft. Der Grund ist
 nicht Sparsamkeit, sondern eine Anforderung, die die verbreiteten Pakete nicht

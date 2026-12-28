@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { nummerDerArt, oeffneAufgabe } from './lektion-schritte';
 
 /**
  * Die Wiederholungsplanung auf dem ganzen Weg.
@@ -54,10 +55,7 @@ test('ein bearbeiteter Versuch erzeugt einen Termin und die Seite findet ihn', a
   await meldeAn(page);
   await page.goto(LEKTION);
 
-  const aufgabe = page
-    .locator('li')
-    .filter({ has: page.getByRole('radio') })
-    .first();
+  const aufgabe = await oeffneAufgabe(page, nummerDerArt('EINFACHAUSWAHL'));
   await expect(aufgabe).toBeVisible();
 
   await aufgabe.getByRole('radio').first().check();
@@ -99,39 +97,8 @@ test('die angesehene Lösung lässt das Konzept sofort wieder anstehen', async (
   await meldeAn(page);
   await page.goto(LEKTION);
 
-  /*
-   * Die Aufgabe über ihre **Position** ansprechen, nicht über einen Knopf
-   * darin.
-   *
-   * Beide naheliegenden Locator sind hier Fallen: „Lösung ansehen" verschwindet
-   * durch den eigenen Klick, und „Ich brauche einen Hinweis" heißt ab dem
-   * zweiten Klick „Noch einen Hinweis". Ein Locator, den die eigene
-   * Interaktion ungültig macht, trifft danach eine andere Aufgabe oder gar
-   * keine – und die Fehlermeldung nennt nicht den Grund. Die Position in der
-   * Aufgabenliste ändert sich durch nichts davon.
-   */
-  const aufgaben = page
-    .getByRole('region', { name: 'Aufgaben' })
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('heading', { level: 3 }) });
-
-  let index = -1;
-  for (let i = 0; i < (await aufgaben.count()); i += 1) {
-    if (
-      await aufgaben
-        .nth(i)
-        .getByRole('button', { name: /Lösung ansehen/i })
-        .isVisible()
-    ) {
-      index = i;
-      break;
-    }
-  }
-  expect(index, 'in dieser Lektion gibt es keine Aufgabe mit Musterlösung').toBeGreaterThanOrEqual(
-    0,
-  );
-
-  const sqlAufgabe = aufgaben.nth(index);
+  // Nur eine Schreibaufgabe hat eine Musterlösung zum Ansehen.
+  const sqlAufgabe = await oeffneAufgabe(page, nummerDerArt('ABFRAGE_SCHREIBEN'));
 
   // Die Hinweisleiter ganz durchklicken - vorher ist die Lösung gesperrt.
   const hinweisKnopf = sqlAufgabe.getByRole('button', { name: /Hinweis/i });

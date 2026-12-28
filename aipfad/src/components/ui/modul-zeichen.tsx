@@ -1,6 +1,13 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { cx } from '@/components/ui/primitives';
+import type { ReactNode } from 'react';
+import {
+  ZEICHEN_ERSATZ,
+  ZEICHEN_LEICHT as LEICHT,
+  ZEICHEN_STRICH as STRICH,
+  ZeichenRahmen,
+  type ZeichenGroesse,
+} from '@/components/lernbuehne/zeichen-rahmen';
 import { modulStil } from '@/domain/design/themenfelder';
+import type { LernZustand } from '@/lib/learning-stage';
 
 /**
  * Modulzeichen: ein kleines Bild je Modul, gebaut aus denselben Bausteinen.
@@ -11,25 +18,9 @@ import { modulStil } from '@/domain/design/themenfelder';
  * eine Schleife um einen Kern. Selbst gezeichnet, ohne Bilddatei und ohne
  * Symbolbibliothek.
  *
- * Drei Zustände, die sich nicht nur in der Farbe unterscheiden:
- *  - `offen`: gestrichelter Rand, keine Fläche
- *  - `begonnen`: helle Fläche, durchgezogener Rand
- *  - `fertig`: volle Fläche
- *
- * Das Zeichen ist immer Beiwerk zu einem Namen, der danebensteht, und deshalb
- * für Hilfstechnik unsichtbar. Der Zustand muss an der Aufrufstelle zusätzlich
- * als Text stehen.
+ * Rahmen, Größen und die drei Zustände kommen aus dem gemeinsamen Vertrag
+ * (`components/lernbuehne/zeichen-rahmen.tsx`), hier stehen nur die Bilder.
  */
-
-/** Zweiter Ton: dieselbe Farbe, deutlich leichter. */
-const LEICHT = { opacity: 0.42 } as const;
-const STRICH = {
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 3.5,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-} as const;
 
 export const MODUL_ZEICHEN: Readonly<Record<string, ReactNode>> = {
   // Kompass
@@ -239,39 +230,25 @@ export const MODUL_ZEICHEN: Readonly<Record<string, ReactNode>> = {
   ),
 };
 
-/** Für ein Modul, dem noch niemand ein Zeichen gegeben hat. */
-const ERSATZ: ReactNode = (
-  <>
-    <rect x="9" y="9" width="30" height="30" rx="8" style={LEICHT} />
-    <circle cx="24" cy="24" r="6" />
-  </>
-);
-
-export type ZeichenZustand = 'offen' | 'begonnen' | 'fertig';
-
-const GROESSE = { sm: 'size-10', md: 'size-13', lg: 'size-18 sm:size-20' } as const;
-
 export function ModulZeichen({
   modul,
-  zustand = 'fertig',
-  groesse = 'md',
+  zustand,
+  groesse,
   className,
 }: {
   modul: string;
-  zustand?: ZeichenZustand;
-  groesse?: keyof typeof GROESSE;
+  zustand?: LernZustand;
+  groesse?: ZeichenGroesse;
   className?: string;
 }): ReactNode {
   return (
-    <span
-      aria-hidden="true"
-      data-zustand={zustand}
-      style={modulStil(modul) as CSSProperties}
-      className={cx('modul-zeichen', GROESSE[groesse], className)}
+    <ZeichenRahmen
+      stil={modulStil(modul)}
+      zustand={zustand}
+      groesse={groesse}
+      className={className}
     >
-      <svg viewBox="0 0 48 48" fill="currentColor" focusable="false" className="size-[86%]">
-        {MODUL_ZEICHEN[modul] ?? ERSATZ}
-      </svg>
-    </span>
+      {MODUL_ZEICHEN[modul] ?? ZEICHEN_ERSATZ}
+    </ZeichenRahmen>
   );
 }

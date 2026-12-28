@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+/**
+ * Drift-Check für die gemeinsame Lernbühne (Lernerlebnis, Etappe 3).
+ *
+ * Prüft, nur lesend:
+ *  1. AIPfad, PythonPfad und SQLPfad führen bytegleiche Kopien der kanonischen
+ *     Dateien aus `docs/learning-stage/`.
+ *  2. Jede App bindet das CSS in `src/app/globals.css` ein und definiert keine
+ *     der Klassen daneben noch einmal selbst.
+ *  3. Jede App benutzt die Bühne auf ihrer Lektionsseite, statt eine
+ *     ungenutzte Kopie neben einer eigenen Lösung zu führen.
+ *
+ * Es wird nichts repariert. Aufruf: `node scripts/check-learning-stage.mjs`.
+ * Exit-Code 0 = alles im Vertrag, 1 = Drift (mit Liste der Befunde).
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const canonicalDir = path.join(root, 'docs', 'learning-stage');
+
+/** Kanonische Datei → Ziel in jeder App (relativ zur App-Wurzel). */
+const SHARED = {
+  'learning-stage.css': 'src/styles/learning-stage.css',
+  'learning-stage.ts': 'src/lib/learning-stage.ts',
+  'learning-stage.test.ts': 'tests/unit/learning-stage.test.ts',
+  'buehnen-pruefung.ts': 'e2e/buehnen-pruefung.ts',
+  'aufdeck-liste.tsx': 'src/components/lernbuehne/aufdeck-liste.tsx',
+  'buehnen-kopf.tsx': 'src/components/lernbuehne/buehnen-kopf.tsx',
+  'buehnen-symbole.tsx': 'src/components/lernbuehne/buehnen-symbole.tsx',
+  'modul-weg.tsx': 'src/components/lernbuehne/modul-weg.tsx',
+  'schritt-leiste.tsx': 'src/components/lernbuehne/schritt-leiste.tsx',
+  'zeichen-rahmen.tsx': 'src/components/lernbuehne/zeichen-rahmen.tsx',
+};
+
+/** Wo die Lektion jeder App ihre Bühne aufbaut. */
+const APPS = {
+  aipfad: 'src/app/lektion/[slug]/[schritt]/page.tsx',
+  pythonpfad: 'src/app/(app)/lernen/[slug]/lesson-workspace.tsx',
+  sqlpfad: 'src/components/aufgabe/lektionsbuehne.tsx',
+};
+
+const CSS_IMPORT = "@import '../styles/learning-stage.css';";
+
+const failures = [];
+const fail = (message) => failures.push(message);
+const rel = (file) => path.relative(root, file);
+const read = (file) => (existsSync(file) ? readFileSync(file) : null);
+
+for (const [name, target] of Object.entries(SHARED)) {
+  const canonicalFile = path.join(canonicalDir, name);
+  const canonical = read(canonicalFile);
+  if (canonical === null) {
+    fail(`kanonische Datei fehlt: ${rel(canonicalFile)}`);
+    continue;
+  }
+  for (const app of Object.keys(APPS)) {
+    const file = path.join(root, app, target);
+    const copy = read(file);
+    if (copy === null) fail(`Kopie fehlt: ${rel(file)}`);
+    else if (!copy.equals(canonical))
+      fail(`Kopie weicht ab: ${rel(file)} ≠ ${rel(canonicalFile)}`);
+  }
+}
+
+for (const [app, stage] of Object.entries(APPS)) {
+  const globalsFile = path.join(root, app, 'src/app/globals.css');
+  const globals = read(globalsFile)?.toString('utf8') ?? '';
+  if (!globals.includes(CSS_IMPORT))
+    fail(`${rel(globalsFile)} bindet das CSS der Lernbühne nicht ein (${CSS_IMPORT})`);
+  if (/\.lp-stage[\w-]*[^{};]*\{/.test(globals.replace(/\/\*[\s\S]*?\*\//g, '')))
+    fail(`${rel(globalsFile)}: Regeln für .lp-stage gehören in den Vertrag, nicht in die App`);
+
+  const stageFile = path.join(root, app, stage);
+  const source = read(stageFile)?.toString('utf8');
+  if (source === undefined) fail(`fehlt: ${rel(stageFile)}`);
+  else {
+    for (const part of ['schritt-leiste', 'buehnen-kopf'])
+      if (!source.includes(`'@/components/lernbuehne/${part}'`))
+        fail(`${rel(stageFile)} nutzt den gemeinsamen Baustein ${part} nicht`);
+  }
+}
+
+if (failures.length > 0) {
+  console.error(`Lernbühne: ${failures.length} Abweichung(en) vom Vertrag`);
+  for (const message of failures) console.error(`  ✗ ${message}`);
+  console.error(
+    '\nKanonisch ist docs/learning-stage/ — dort ändern und in alle drei Apps kopieren.',
+  );
+  process.exit(1);
+}
+
+console.log(
+  `Lernbühne: ${Object.keys(SHARED).length} Vertragsdateien in ${Object.keys(APPS).length} Apps ` +
+    'bytegleich, CSS eingebunden, Lektionen bauen darauf auf.',
+);

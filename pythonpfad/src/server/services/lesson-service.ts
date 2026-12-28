@@ -45,6 +45,17 @@ export interface LessonView {
   /** Vorherige und nächste Lektion im persönlichen Pfad. */
   previousSlug: string | null;
   nextSlug: string | null;
+  /** Kurzangaben zur nächsten Lektion, damit der Rückblick sie beim Namen nennt. */
+  nextLesson: {
+    slug: string;
+    title: string;
+    estimatedMinutes: number;
+    moduleSlug: string;
+    moduleTitle: string;
+    moduleOrder: number;
+  } | null;
+  /** Stand des Moduls ohne diese Lektion; ihr eigener kann sich auf der Seite ändern. */
+  moduleProgress: { total: number; completedOthers: number };
 }
 
 export async function getLessonView(
@@ -80,6 +91,29 @@ export async function getLessonView(
 
   const slugs = path?.lessonSlugs ?? [];
   const index = slugs.indexOf(lessonSlug);
+  const nextSlug = index >= 0 && index < slugs.length - 1 ? (slugs[index + 1] ?? null) : null;
+
+  const [next, total, completedOthers] = await Promise.all([
+    nextSlug
+      ? prisma.lesson.findUnique({
+          where: { slug: nextSlug },
+          select: {
+            slug: true,
+            title: true,
+            estimatedMinutes: true,
+            module: { select: { slug: true, title: true, order: true } },
+          },
+        })
+      : null,
+    prisma.lesson.count({ where: { moduleId: lesson.moduleId, status: 'PUBLISHED' } }),
+    prisma.lessonProgress.count({
+      where: {
+        userId,
+        state: 'COMPLETED',
+        lesson: { moduleId: lesson.moduleId, status: 'PUBLISHED', id: { not: lesson.id } },
+      },
+    }),
+  ]);
 
   return {
     id: lesson.id,
@@ -108,7 +142,18 @@ export async function getLessonView(
       completedAt: progress?.completedAt ?? null,
     },
     previousSlug: index > 0 ? (slugs[index - 1] ?? null) : null,
-    nextSlug: index >= 0 && index < slugs.length - 1 ? (slugs[index + 1] ?? null) : null,
+    nextSlug,
+    nextLesson: next
+      ? {
+          slug: next.slug,
+          title: next.title,
+          estimatedMinutes: next.estimatedMinutes,
+          moduleSlug: next.module.slug,
+          moduleTitle: next.module.title,
+          moduleOrder: next.module.order,
+        }
+      : null,
+    moduleProgress: { total, completedOthers },
   };
 }
 

@@ -1,8 +1,17 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useSyncExternalStore, useTransition } from 'react';
 import { speichereDarstellung } from '@/server/actions/profil-actions';
-import { setReduceMotion, setTheme, THEME_LABELS, type Theme } from '@/lib/preferences/appearance';
+import {
+  readReduceMotion,
+  readTheme,
+  setReduceMotion,
+  setTheme,
+  subscribeAppearance,
+  THEME_LABELS,
+  type AppearanceChange,
+  type Theme,
+} from '@/lib/preferences/appearance';
 import { Callout } from '@/components/ui/primitives';
 
 /**
@@ -12,6 +21,9 @@ import { Callout } from '@/components/ui/primitives';
  * html-Element) **und** wird am Konto gespeichert. Ein „Speichern"-Knopf wäre
  * hier eine Falle: Man sieht die Wirkung sofort, hält es für erledigt und geht
  * weg – und auf dem nächsten Gerät ist wieder alles auf Anfang.
+ *
+ * Gelesen wird aus demselben Speicher wie der Knopf in der Kopfzeile. So zeigen
+ * beide Stellen immer dasselbe an.
  */
 export function DarstellungForm({
   theme,
@@ -20,21 +32,16 @@ export function DarstellungForm({
   theme: Theme;
   reduceMotion: boolean;
 }): React.ReactElement {
-  const [gewaehltesTheme, setGewaehltesTheme] = useState<Theme>(theme);
-  const [ruhig, setRuhig] = useState(reduceMotion);
+  const gewaehltesTheme = useSyncExternalStore(subscribeAppearance, readTheme, () => theme);
+  const ruhig = useSyncExternalStore(subscribeAppearance, readReduceMotion, () => reduceMotion);
   const [gespeichert, setGespeichert] = useState(false);
   const [, starte] = useTransition();
 
-  function uebernimm(neuesTheme: Theme, neueRuhe: boolean): void {
-    setGewaehltesTheme(neuesTheme);
-    setRuhig(neueRuhe);
-    setTheme(neuesTheme);
-    setReduceMotion(neueRuhe);
+  function uebernimm(aenderung: AppearanceChange): void {
+    if (aenderung.theme !== undefined) setTheme(aenderung.theme);
+    if (aenderung.reduceMotion !== undefined) setReduceMotion(aenderung.reduceMotion);
     starte(async () => {
-      const antwort = await speichereDarstellung({
-        theme: neuesTheme,
-        reduceMotion: neueRuhe,
-      });
+      const antwort = await speichereDarstellung(aenderung);
       setGespeichert(antwort.gespeichert);
     });
   }
@@ -54,7 +61,7 @@ export function DarstellungForm({
                 name="theme"
                 value={wert}
                 checked={gewaehltesTheme === wert}
-                onChange={() => uebernimm(wert, ruhig)}
+                onChange={() => uebernimm({ theme: wert })}
                 className="size-4 accent-[var(--accent)]"
               />
               <span className="text-[0.95rem]">{THEME_LABELS[wert]}</span>
@@ -68,7 +75,7 @@ export function DarstellungForm({
           <input
             type="checkbox"
             checked={ruhig}
-            onChange={() => uebernimm(gewaehltesTheme, !ruhig)}
+            onChange={() => uebernimm({ reduceMotion: !ruhig })}
             className="mt-1 size-4 shrink-0 accent-[var(--accent)]"
           />
           <span>

@@ -3,6 +3,7 @@
 @import '../styles/learning-shell.css';
 @import '../styles/learning-feedback.css';
 @import '../styles/learning-components.css';
+@import '../styles/learning-stage.css';
 
 /*
  * PythonPfad – Gestaltungsgrundlage
@@ -686,7 +687,7 @@ body::before {
 }
 
 /* --------------------------------------------------------------------------
- * Überlagerungen (Befehlspalette, Dialoge)
+ * Überlagerungen (Dialoge)
  * -------------------------------------------------------------------------- */
 
 .pp-overlay {

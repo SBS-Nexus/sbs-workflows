@@ -3,17 +3,22 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { logoutAction } from '@/server/actions/auth-actions';
+import { speichereDarstellung } from '@/server/actions/darstellung-actions';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { QuickSearch } from '@/components/app/quick-search-dialog';
 import { ShellMenu } from '@/components/app/shell-menu';
+import { ThemeToggle } from '@/components/app/theme-toggle';
 import { activeShellHref, shellNav, type ShellArea } from '@/lib/learning-shell';
+import { areaEntries, type SearchEntry } from '@/lib/quick-search';
 
 /**
  * Kopf und Hauptnavigation (Lernpfade-Shell, LP-03A).
  *
  * Bereiche, Reihenfolge, Beschriftung und Routen kommen aus dem gemeinsamen
  * Vertrag (`@/lib/learning-shell`). AIPfad hat dort keinen Projekt- und keinen
- * Profilbereich, das Profil steht unter „Mehr"; Überblick (`/pfad`) und Fortschritt (`/fortschritt`) bleiben
- * getrennt. Lektionen unter `/lektion/...` gehören zu „Lernen".
+ * Profilbereich, das Profil steht unter „Mehr"; Überblick (`/pfad`) und
+ * Fortschritt (`/fortschritt`) bleiben getrennt. Lektionen unter
+ * `/lektion/...` gehören zu „Lernen".
  *
  * Unter 640 px liegt die Navigation unten, „Mehr" und Abmelden stehen im
  * Menü oben rechts. Von 640 bis 1279 px steht die Navigation in eigener Zeile
@@ -39,12 +44,30 @@ const PRIMARY_NAV = shellNav('ai').map((item) => {
 });
 
 /** Weitere Ziele — vorhanden und erreichbar, aber nicht in der Hauptleiste. */
-const MORE_NAV: ReadonlyArray<{ href: string; label: string }> = [
-  { href: '/wissenslandkarte', label: 'Wissenslandkarte' },
-  { href: '/nachschlagen', label: 'Nachschlagen' },
-  { href: '/glossar', label: 'Glossar' },
-  { href: '/setup', label: 'Setup' },
-  { href: '/profil', label: 'Profil' },
+const MORE_NAV: ReadonlyArray<{ href: string; label: string; suche: string }> = [
+  { href: '/wissenslandkarte', label: 'Wissenslandkarte', suche: 'konzepte zusammenhang karte' },
+  { href: '/nachschlagen', label: 'Nachschlagen', suche: 'befehle suchen referenz' },
+  { href: '/glossar', label: 'Glossar', suche: 'begriffe wörterbuch erklärung' },
+  { href: '/setup', label: 'Setup', suche: 'einrichten installieren terminal' },
+  { href: '/profil', label: 'Profil', suche: 'konto daten export löschen geräte einstellungen' },
+];
+
+/** Feste Ziele der Schnellsuche. Lektionen, Labs und Begriffe kommen vom Server. */
+const SUCHZIELE: readonly SearchEntry[] = [
+  ...areaEntries('ai', {
+    overview: 'pfad start ziel nächster schritt',
+    learn: 'bibliothek module lektionen kurs',
+    practice: 'ausprobieren üben experimente',
+    review: 'wiederholung auffrischen fällig',
+    progress: 'statistik kompetenz stand',
+  }),
+  ...MORE_NAV.map((ziel): SearchEntry => ({
+    id: `bereich${ziel.href.replace('/', '-')}`,
+    kind: 'bereich',
+    title: ziel.label,
+    keywords: ziel.suche,
+    href: ziel.href,
+  })),
 ];
 
 export function AppHeader({ userName }: { userName: string }): React.ReactElement {
@@ -116,7 +139,9 @@ export function AppHeader({ userName }: { userName: string }): React.ReactElemen
             </ul>
           </nav>
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2">
+            <QuickSearch entries={SUCHZIELE} save={speichereDarstellung} />
+            <ThemeToggle save={speichereDarstellung} />
             <div className="hidden items-center gap-3 sm:flex">
               <span className="max-w-32 truncate text-sm text-[var(--lp-shell-text-muted)]">
                 {userName}

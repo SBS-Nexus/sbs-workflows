@@ -45,7 +45,7 @@ Dark mode inverts the ink scale (paper → near-black `ink-950`, ink → `ink-50
 
 **Module signs**: 23 two-tone glyphs on a 48 grid, built from a few basic shapes (`src/components/ui/modul-zeichen.tsx`). Three states: dashed outline (open), tinted (started), solid (finished). They are the playful motif, and they are functional: they identify a module everywhere and fill up on `/fortschritt`. They are always decorative for assistive technology; the name stands beside them.
 
-**Signature**: the **Context Graph** — a real, data-driven DAG of the actual taught concepts (Terminal → Dateien → Tokens → Context Window → Nachrichtenrollen → Prompting), laid out with the level-layering algorithm shared with PythonPfad's Wissenslandkarte (SVG connective lines in `wire-500`, real `<button>` nodes for keyboard/AT access — never `<text>` inside the SVG). It appears in miniature on the landing page and in full under `/wissenslandkarte`. It is functional, not decorative: every node is the real concept page.
+**Signature**: the **Context Graph** — a real, data-driven DAG of the actual taught concepts (Terminal → Dateien → Tokens → Context Window → Nachrichtenrollen → Prompting), laid out with the level-layering algorithm shared with PythonPfad's Wissenslandkarte (SVG connective lines in `wire-500`, real link nodes for keyboard/AT access — never `<text>` inside the SVG). It appears in miniature on the landing page. The full map under `/wissenslandkarte` is ordered by topic field since 24.12.2026: 196 concepts with 312 lines are unreadable as one web, so the page shows the seven fields as a landscape and draws relations only for the one concept in view (what it builds on, where it leads). It is functional, not decorative: every node links to the real concept.
 
 ## Self-critique against generic AI-design defaults
 
@@ -60,4 +60,4 @@ One orchestrated moment on load: the hero sentence's tokens visually separate in
 
 ## Accessibility
 
-WCAG 2.2 AA contrast for all text/background pairs in both themes (verified per-pair, not assumed from the ramp). Focus is always visible (`:focus-visible`, 2px `wire` outline, never removed). Every callout/feedback state pairs color with an icon and text label, never color alone. Context Graph nodes are real buttons in document order, not SVG-only shapes.
+WCAG 2.2 AA contrast for all text/background pairs in both themes (verified per-pair, not assumed from the ramp). Focus is always visible (`:focus-visible`, 2px `wire` outline, never removed). Every callout/feedback state pairs color with an icon and text label, never color alone. Context Graph nodes are real links in document order, not SVG-only shapes.

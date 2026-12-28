@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { MODUL_VON_LAB } from '@/domain/design/themenfelder';
+import { MODUL_VON_LAB, modulStil } from '@/domain/design/themenfelder';
 import { getCurrentUser } from '@/server/auth/session';
 import { veroeffentlichtesModul } from '@/server/content/publication';
 import { prisma } from '@/server/db/prisma';
 import { getLabBySlug, LabNotFoundError } from '@/server/services/lab-service';
 import { getPublicExercise, getRevealedHints } from '@/server/services/exercise-service';
 import { AppHeader } from '@/components/app/app-header';
-import { BuehnenKopf } from '@/components/ui/buehnen-kopf';
+import { BuehnenKopf } from '@/components/lernbuehne/buehnen-kopf';
+import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { Callout } from '@/components/ui/primitives';
 import { LabRunner } from '@/components/labs/lab-runner';
 import { ExerciseRunner } from '@/components/exercise/exercise-runner';
@@ -59,12 +60,21 @@ export default async function LabPage({ params }: LabPageProps): Promise<React.R
     <>
       <AppHeader userName={user.name} />
       <main id="hauptinhalt">
-        <BuehnenKopf modul={modul ?? { slug: '', title: 'Labs' }} titel={lab.title}>
+        <BuehnenKopf
+          zeichen={<ModulZeichen modul={modul?.slug ?? ''} />}
+          ort={
+            modul
+              ? { name: modul.title, href: `/lernen#modul-${modul.slug}` }
+              : { name: 'Labs', href: '/labs' }
+          }
+          titel={lab.title}
+          stil={modulStil(modul?.slug ?? '')}
+        >
           <p className="mt-4 text-lg leading-relaxed">{lab.summary}</p>
           <p className="mt-2 text-sm">Lab · etwa {lab.estimatedMinutes} Minuten</p>
         </BuehnenKopf>
 
-        <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="lp-stage-body">
           <Callout tone="info" title="Anleitung" className="mb-6">
             {lab.instructions}
           </Callout>

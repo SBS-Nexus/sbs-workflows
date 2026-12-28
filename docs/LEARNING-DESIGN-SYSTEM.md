@@ -106,10 +106,10 @@ Regeln:
   (`aipfad/src/domain/design/themenfelder.ts`, seit 22.12.2026). Farbe heißt
   „hier bist du“, der Fachakzent heißt „hier kannst du etwas tun“; Knöpfe und
   Balken bleiben deshalb im Fachakzent.
-- Lektionen und Labs in AIPfad haben statt der Tinte eine helle Kopffläche in
-  der weichen Farbe des Themenfelds, mit dunkler Schrift
-  ([Lernerlebnis](LERNERLEBNIS.md), Etappe 1; die anderen Apps folgen in
-  Etappe 3).
+- Lektionen haben in allen drei Apps statt der Tinte eine helle Kopffläche in
+  der weichen Farbe ihres Orts, mit dunkler Schrift. In AIPfad ist das die Farbe
+  des Themenfelds, auch bei den Labs, sonst die des Moduls
+  ([Lernerlebnis](LERNERLEBNIS.md)).
 - Die acht Modulfarben sind auch in der Helligkeit gestaffelt (seit 01.12.2026
   acht, weil jeder Pfad acht Module trägt). Farbe allein
   trägt trotzdem nie: Modulnummer und Name stehen immer dabei.
@@ -361,13 +361,14 @@ Ein echtes `packages/learning-ui` wird erst eingeführt, wenn:
 4. kein Fachpfad unnötig sein Bundle vergrößert.
 
 Bis dahin gilt: gemeinsame Semantik, kleine bewusst synchronisierte
-Plattformkomponenten, automatisierte Regressionen. Umgesetzt in vier
+Plattformkomponenten, automatisierte Regressionen. Umgesetzt in fünf
 Verträgen mit je kanonischen Dateien, bytegleichen Kopien und eigenem
 Drift-Check in der CI:
 
 | Vertrag                                                                    | Ordner                      | Drift-Check                                  |
 | -------------------------------------------------------------------------- | --------------------------- | -------------------------------------------- |
-| Shell und Navigation (LP-03A)                                              | `docs/learning-shell/`      | `node scripts/check-learning-shell.mjs`      |
+| Shell, Navigation, Schnellsuche, Hell und Dunkel (LP-03A)                  | `docs/learning-shell/`      | `node scripts/check-learning-shell.mjs`      |
+| Lernbühne: Lektion und Lernpfad                                            | `docs/learning-stage/`      | `node scripts/check-learning-stage.mjs`      |
 | Badges und Callouts (LP-03B)                                               | `docs/learning-feedback/`   | `node scripts/check-learning-feedback.mjs`   |
 | Button, Card, ProgressBar, Empty-/ErrorState (LP-03C)                      | `docs/learning-components/` | `node scripts/check-learning-components.mjs` |
 | Learning-OS-Tokens: Grundskala, Signalfarben, Dachleiste, Modulfarben (E3) | `docs/learning-tokens/`     | `node scripts/check-learning-tokens.mjs`     |

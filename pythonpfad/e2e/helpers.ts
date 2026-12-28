@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 /** Erzeugt ein frisches Konto, damit sich Tests nicht gegenseitig beeinflussen. */
@@ -62,4 +62,18 @@ export async function waitForPythonReady(page: Page): Promise<void> {
   await expect(page.getByText(/Python .* läuft in deinem Browser/).first()).toBeVisible({
     timeout: 90_000,
   });
+}
+
+/**
+ * Öffnet eine Aufgabe über die Schrittleiste der Lektion und liefert ihren
+ * Bereich. Jede Aufgabe ist ein eigener Schritt.
+ */
+export async function oeffneAufgabe(page: Page, nummer: number, titel: string): Promise<Locator> {
+  await page
+    .getByRole('navigation', { name: 'Schritte dieser Lektion' })
+    .getByRole('link', { name: new RegExp(`Aufgabe ${nummer}\\b`) })
+    .click();
+  const aufgabe = page.getByRole('region', { name: titel, exact: true });
+  await expect(aufgabe).toBeVisible();
+  return aufgabe;
 }

@@ -369,7 +369,7 @@ function InterpretationForm({
       <fieldset className="space-y-2.5">
         <legend className="mb-2 text-sm font-semibold">{payload.frage}</legend>
         {payload.options.map((option) => (
-          <label key={option.id} className="wahlkarte">
+          <label key={option.id} className="lp-stage-choice">
             <input
               type="radio"
               name="interpretation"
@@ -440,7 +440,7 @@ function ClassificationForm({
             </legend>
             <div className="clear-both flex flex-wrap gap-2">
               {payload.categories.map((kategorie) => (
-                <label key={kategorie.id} data-klein className="wahlkarte">
+                <label key={kategorie.id} data-klein className="lp-stage-choice">
                   <input
                     type="radio"
                     name={`${gruppe}-${item.id}`}
@@ -529,7 +529,7 @@ function ConflictResolutionForm({
             <legend className="mb-2 text-sm font-semibold">Konfliktstelle {konflikt.id}</legend>
             <div className="space-y-2.5">
               {wahlen.map((wahl) => (
-                <label key={wahl.wert} className="wahlkarte">
+                <label key={wahl.wert} className="lp-stage-choice">
                   <input
                     type="radio"
                     name={`konflikt-${konflikt.id}`}
@@ -615,7 +615,7 @@ function HintLadder({
           {revealedHints.map((hint) => (
             <li
               key={hint.level}
-              className="aufdecken flex gap-3 rounded-[var(--radius-md)] bg-[var(--bg-sunken)] p-4"
+              className="lp-stage-reveal flex gap-3 rounded-[var(--radius-md)] bg-[var(--bg-sunken)] p-4"
             >
               <Icon
                 name="lightbulb"
@@ -696,7 +696,7 @@ function ChoiceForm({
       <fieldset className="space-y-2.5">
         <legend className="sr-only">Antwortmöglichkeiten</legend>
         {payload.options.map((option) => (
-          <label key={option.id} className="wahlkarte">
+          <label key={option.id} className="lp-stage-choice">
             <input
               type={multi ? 'checkbox' : 'radio'}
               name="option"
@@ -741,7 +741,7 @@ function PromptRepairForm({
       <fieldset className="space-y-2.5">
         <legend className="text-sm font-semibold">Welche Version behebt das am besten?</legend>
         {payload.options.map((option) => (
-          <label key={option.id} className="wahlkarte font-mono text-sm">
+          <label key={option.id} className="lp-stage-choice font-mono text-sm">
             <input
               type="radio"
               name="option"

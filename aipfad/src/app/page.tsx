@@ -147,8 +147,8 @@ export default function LandingPage(): React.ReactElement {
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <h2 className="text-3xl font-bold tracking-tight">Die Wissenslandkarte</h2>
           <p className="mt-3 max-w-2xl text-[var(--fg-muted)]">
-            Jedes Konzept baut sichtbar auf anderen auf. Kein Diagramm zur Zierde — jeder Knoten ist
-            eine echte Seite, jede Linie eine echte Voraussetzung.
+            Jede Linie ist eine echte Voraussetzung aus dem Kurs. Wähle einen Begriff und sieh,
+            worauf er aufbaut und wohin er führt.
           </p>
           <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-raised)] p-4 sm:p-6">
             <ContextGraph concepts={heroGraphConcepts} />

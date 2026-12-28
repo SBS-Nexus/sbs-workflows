@@ -3,6 +3,7 @@
 @import '../styles/learning-shell.css';
 @import '../styles/learning-feedback.css';
 @import '../styles/learning-components.css';
+@import '../styles/learning-stage.css';
 
 /*
  * AIPfad – Gestaltungsgrundlage
@@ -360,82 +361,10 @@
   }
 
   /* ----------------------------------------------------------------------
-   * Lernbühne (docs/LERNERLEBNIS.md)
+   * Lernbühne (docs/LERNERLEBNIS.md): Kopf, Schritte, Zeichen, Weg und
+   * Antwortkarten stehen im gemeinsamen Vertrag src/styles/learning-stage.css.
+   * Hier bleibt, was nur AIPfad hat.
    * ------------------------------------------------------------------- */
-
-  /* Modulzeichen: Zustand über Fläche UND Rand, nicht nur über die Farbe. */
-  .modul-zeichen {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid var(--akzent);
-    border-radius: 28%;
-    background: var(--akzent);
-    color: var(--bg-raised);
-  }
-
-  .modul-zeichen[data-zustand='begonnen'] {
-    background: var(--akzent-weich);
-    color: var(--akzent);
-  }
-
-  .modul-zeichen[data-zustand='offen'] {
-    border-style: dashed;
-    border-color: color-mix(in oklab, var(--akzent) 55%, transparent);
-    background: transparent;
-    color: var(--akzent);
-  }
-
-  /*
-   * Antwortkarte: gibt beim Drücken nach wie die Knöpfe des
-   * Komponentenvertrags. Die Auswahl zeigt der Haken im Feld; Rand und Fläche
-   * verstärken ihn nur.
-   */
-  .wahlkarte {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    min-height: 3.25rem;
-    padding: 0.8125rem 1rem;
-    border: 1.5px solid var(--border-strong);
-    border-bottom-width: 4px;
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    cursor: pointer;
-    transition:
-      transform var(--duration-fast) var(--ease-standard),
-      border-color var(--duration-fast) var(--ease-standard),
-      background-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .wahlkarte:active {
-    transform: translateY(2px);
-    border-bottom-width: 2px;
-    margin-bottom: 2px;
-  }
-
-  .wahlkarte:has(:checked) {
-    border-color: var(--wahl-rand);
-    background: var(--wahl-flaeche);
-  }
-
-  .wahlkarte:has(:focus-visible) {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
-  }
-
-  .wahlkarte input {
-    flex-shrink: 0;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-top: 0.125rem;
-    accent-color: var(--wahl-rand);
-  }
-
-  .wahlkarte input:focus-visible {
-    outline: none;
-  }
 
   /* Regler der kleinen Modelle: großer Griff für den Daumen, die Spur zeigt
      den Stand. Die Bedienfläche ist 44 px hoch, auch wenn die Spur dünn ist. */
@@ -506,51 +435,6 @@
       0 0 0 5px var(--focus-ring);
   }
 
-  @media (hover: hover) {
-    .wahlkarte:not(:has(:checked)):hover {
-      border-color: var(--wahl-rand);
-    }
-  }
-
-  /* Kleine Fassung für die Zuordnung: ein Tipp je Zeile statt Aufklappliste. */
-  .wahlkarte[data-klein] {
-    min-height: 2.75rem;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4375rem 0.875rem;
-    border-bottom-width: 3px;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    font-weight: 600;
-  }
-
-  .wahlkarte[data-klein] input {
-    width: 1rem;
-    height: 1rem;
-    margin-top: 0;
-  }
-
-  /* Kleiner Verweis als Marke: Begriffe, offene Aufgaben, Sprungziele. */
-  .marke {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0.375rem 1rem;
-    border: 1px solid var(--border-strong);
-    border-radius: 999px;
-    background: var(--bg-raised);
-    color: var(--fg);
-    font-size: 0.9375rem;
-    font-weight: 500;
-    text-decoration: none;
-    transition: border-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .marke:hover {
-    border-color: var(--akzent, var(--color-signal-500));
-  }
-
   /* Hoch/Runter beim Ordnen: 44 px, damit es auch mit dem Daumen klappt. */
   .pfeilknopf {
     display: inline-flex;
@@ -574,108 +458,129 @@
     opacity: 0.3;
   }
 
-  /* Verbindung zwischen den Punkten der Schrittleiste. */
-  .schritt {
-    position: relative;
+  /* --- Wissenslandkarte --------------------------------------------------- */
+
+  /* Der Begriff im Blick steht neben der Karte und bleibt beim Rollen da. */
+  .karten-blick {
+    scroll-margin-top: 5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-raised);
   }
 
-  .schritt:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    top: 1.0625rem;
-    left: calc(50% + 1.125rem);
-    width: calc(100% - 2.25rem);
-    height: 2px;
-    background: color-mix(in oklab, var(--akzent) 35%, transparent);
-  }
-
-  /* Aufgedeckter Schritt: kommt kurz von unten, dann steht er. */
-  @keyframes aufdecken {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
+  @media (min-width: 1024px) {
+    .karten-blick {
+      position: sticky;
+      top: 5rem;
+      max-height: calc(100dvh - 6rem);
+      overflow-y: auto;
     }
   }
 
-  .aufdecken {
-    animation: aufdecken var(--duration-slow) var(--ease-decelerate) both;
+  .karten-mitte {
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    background: var(--akzent-weich);
   }
 
-  /*
-   * Stempel am Ende einer Lektion: das Modulzeichen setzt einmal auf und steht
-   * dann. Bei reduzierter Bewegung steht es sofort da (Regel oben).
-   */
-  @keyframes stempel {
-    0% {
-      opacity: 0;
-      transform: scale(1.5) rotate(-10deg);
-    }
-    60% {
-      opacity: 1;
-      transform: scale(0.94) rotate(2deg);
-    }
-    100% {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .stempel {
-    animation: stempel 480ms var(--ease-standard) both;
-  }
-
-  /*
-   * Weg durch die Module: eine Linie verbindet die Zeichen. Durchgezogen, wo
-   * ein Modul fertig ist, gestrichelt, wo der Weg noch vor einem liegt.
-   */
-  .modulweg > li {
-    position: relative;
-  }
-
-  /* Zeichen oben, auch neben mehrzeiligen Titeln: Dort setzt die Linie an. */
-  .modulweg .klappe-kopf > .modul-zeichen {
-    align-self: start;
-  }
-
-  .modulweg[data-verbunden='true'] > li:not(:last-child)::before {
-    content: '';
-    position: absolute;
-    top: 4rem;
-    bottom: -0.75rem;
-    left: calc(0.75rem + 1.625rem - 1px);
-    border-left: 2px dashed var(--border-strong);
-  }
-
-  .modulweg[data-verbunden='true'] > li[data-zustand='fertig']:not(:last-child)::before {
-    border-left: 2px solid var(--akzent);
-  }
-
-  /* Schmale Schirme: Die Lektionen eines offenen Moduls nutzen die volle Breite. */
-  @media (max-width: 639.98px) {
-    .modulweg[data-verbunden='true'] > li:has(> details[open])::before {
-      display: none;
-    }
-  }
-
-  /* Zeile einer Lektion: ganze Zeile ist das Ziel. */
-  .lektionszeile {
+  .karten-verbinder {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    min-height: 3rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-sm);
-    color: var(--fg);
-    text-decoration: none;
+    justify-content: center;
+    padding-block: 0.375rem;
+    color: var(--akzent);
   }
 
-  .lektionszeile:hover {
-    background: var(--bg-sunken);
+  .karten-feld {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-raised);
+  }
+
+  .karten-feld-kopf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .karten-feld-kopf:hover {
+    background: var(--akzent-weich);
+  }
+
+  .karten-feld-pfeil {
+    grid-area: 1 / 2 / 4 / 3;
+    color: var(--akzent);
+  }
+
+  .karten-feld-text {
+    color: var(--fg-muted);
+  }
+
+  .karten-feld-stand {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.25rem;
+    color: var(--fg-muted);
+    font-size: 0.875rem;
+  }
+
+  .karten-feld-stand strong {
+    color: var(--akzent);
+    font-weight: 600;
+  }
+
+  .karten-feld-zeichen {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  /* Offen steht jedes Zeichen bei seinem Modul. */
+  .karten-feld[open] .karten-feld-zeichen {
+    display: none;
+  }
+
+  .karten-module {
+    display: grid;
+    gap: 2rem;
+    padding: 0.75rem 1.25rem 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .karten-module {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Lange Begriffe brechen um, statt die Zeile zu sprengen. */
+  .karten-begriff {
+    border-radius: var(--radius-md);
+    padding-inline: 0.75rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .karten-begriff[data-bezug] {
+    border-color: var(--akzent);
+    background: var(--akzent-weich);
+  }
+
+  .karten-begriff[data-bezug='gewaehlt'] {
+    background: var(--akzent);
+    color: var(--bg-raised);
+    font-weight: 600;
+  }
+
+  .karten-bezug {
+    color: var(--akzent);
+    font-size: 0.8125rem;
+    font-weight: 700;
   }
 
   /* Über einen Verweis angesteuerter Begriff im Glossar. */
@@ -683,43 +588,6 @@
     border-radius: var(--radius-md);
     background: var(--bg-sunken);
     box-shadow: 0 0 0 0.75rem var(--bg-sunken);
-  }
-
-  /* Aufklappbare Zeilen: eigener Pfeil statt des Dreiecks im Browser. */
-  .klappe > summary {
-    cursor: pointer;
-    list-style: none;
-  }
-
-  /*
-   * Kopf eines Moduls: Zeichen, Name, Umfang, Pfeil. Die Überschrift steht
-   * direkt in `summary`; nur dort ist sie gültiges HTML.
-   */
-  .klappe-kopf {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 1rem;
-    align-items: center;
-  }
-
-  .klappe-kopf > .modul-zeichen {
-    grid-row: 1 / 3;
-  }
-
-  .klappe-kopf > .klappe-pfeil {
-    grid-area: 1 / 3 / 3 / 4;
-  }
-
-  .klappe > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .klappe > summary .klappe-pfeil {
-    transition: transform var(--duration-base) var(--ease-standard);
-  }
-
-  .klappe[open] > summary .klappe-pfeil {
-    transform: rotate(180deg);
   }
 
   .skeleton {

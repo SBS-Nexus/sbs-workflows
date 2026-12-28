@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import Link from 'next/link';
+import { LektionsZeilen } from '@/components/lernbuehne/modul-weg';
 import { Icon } from '@/components/ui/icon';
 import { EmptyState } from '@/components/ui/primitives';
 import { Suchfeld } from '@/components/ui/suchfeld';
@@ -97,7 +97,7 @@ export function Bibliothek({ felder }: { felder: BibliothekFeld[] }): React.Reac
           <ul className="flex flex-wrap gap-2">
             {felder.map((feld) => (
               <li key={feld.id} style={feld.stil as CSSProperties}>
-                <a href={`#feld-${feld.id}`} className="marke">
+                <a href={`#feld-${feld.id}`} className="lp-stage-chip">
                   <span aria-hidden="true" className="size-3 rounded-full bg-[var(--akzent)]" />
                   {feld.titel}
                 </a>
@@ -139,9 +139,9 @@ export function Bibliothek({ felder }: { felder: BibliothekFeld[] }): React.Reac
                   // zugeklappt hat.
                   key={`${modul.slug}-${nadel === '' ? 'alle' : 'suche'}`}
                   open={nadel !== ''}
-                  className="klappe rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-raised)]"
+                  className="lp-stage-fold rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-raised)]"
                 >
-                  <summary className="klappe-kopf rounded-[var(--radius-lg)] p-4">
+                  <summary className="lp-stage-fold-head rounded-[var(--radius-lg)] p-4">
                     {modul.zeichen}
                     <h3
                       id={`modul-${modul.slug}`}
@@ -155,41 +155,20 @@ export function Bibliothek({ felder }: { felder: BibliothekFeld[] }): React.Reac
                     <Icon
                       name="chevronDown"
                       size={20}
-                      className="klappe-pfeil shrink-0 text-[var(--fg-muted)]"
+                      className="lp-stage-fold-arrow shrink-0 text-[var(--fg-muted)]"
                     />
                   </summary>
                   <div className="px-2 pb-3 sm:px-4">
                     <p className="px-3 text-sm text-[var(--fg-muted)]">{modul.summary}</p>
-                    <ul className="mt-2">
-                      {modul.lektionen.map((lektion) => (
-                        <li key={lektion.slug}>
-                          <Link
-                            href={`/lektion/${lektion.slug}/1`}
-                            prefetch={false}
-                            className="lektionszeile"
-                          >
-                            <span className="font-medium">{lektion.title}</span>
-                            <span className="flex shrink-0 items-center gap-2 text-sm text-[var(--fg-muted)]">
-                              {lektion.stand === 'fertig' ? (
-                                <>
-                                  <Icon
-                                    name="check"
-                                    size={18}
-                                    strokeWidth={2.5}
-                                    className="text-[var(--akzent)]"
-                                  />
-                                  Fertig
-                                </>
-                              ) : lektion.stand === 'begonnen' ? (
-                                'Begonnen'
-                              ) : (
-                                `${lektion.minuten} Min.`
-                              )}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                    <LektionsZeilen
+                      lektionen={modul.lektionen.map((lektion) => ({
+                        slug: lektion.slug,
+                        titel: lektion.title,
+                        href: `/lektion/${lektion.slug}/1`,
+                        minuten: lektion.minuten,
+                        zustand: lektion.stand ?? 'offen',
+                      }))}
+                    />
                   </div>
                 </details>
               ))}

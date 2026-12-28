@@ -6,6 +6,7 @@ import { getCurrentUser } from '@/server/auth/session';
 import { BRAND } from '@/lib/brand';
 import { siteUrl } from '@/server/site';
 import { NONCE_HEADER } from '@/server/security/csp';
+import { AppearanceSync } from '@/components/app/appearance-sync';
 import { LearningPlatformBar } from '@/components/app/learning-platform-bar';
 import { LearningLegalFooter } from '@/components/app/learning-legal-footer';
 
@@ -111,6 +112,7 @@ export default async function RootLayout({
         <a href="#hauptinhalt" className="skip-link">
           Direkt zum Hauptinhalt springen
         </a>
+        {user ? <AppearanceSync theme={user.theme} reduceMotion={user.reduceMotion} /> : null}
         <LearningPlatformBar app="ai" />
         {children}
         <LearningLegalFooter app="ai" />
