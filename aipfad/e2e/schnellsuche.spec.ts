@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { onboardingAbschliessen, registriere } from './helfer';
+import { geteiltesKonto } from './helfer';
 import { erwarteKeineSchwerenAxeBefunde, horizontalOverflow } from './shell-pruefung';
 import {
   erwarteBereicheOhneServer,
@@ -16,12 +16,18 @@ import {
  * Das gemeinsame Verhalten steht in `suche-pruefung.ts`, hier stehen die Ziele
  * dieser App.
  */
+
+/*
+ * Ein Konto für alle: Begonnen wird überall dieselbe Lektion, und das
+ * Farbschema steht am Ende seiner Prüfung wieder auf „System“.
+ */
+const anmelden = geteiltesKonto();
+
 test('Suche führt zu Inhalten und Bereichen und lässt sich mit Tasten bedienen', async ({
   page,
 }) => {
   await erwarteSucheNurAngemeldet(page);
-  await registriere(page);
-  await onboardingAbschliessen(page);
+  await anmelden(page);
   await page.goto('/pfad');
   await erwarteSprung(page, {
     eingabe: 'was ist aipfad',
@@ -51,8 +57,7 @@ test('Suche führt zu Inhalten und Bereichen und lässt sich mit Tasten bedienen
 });
 
 test('Angefangenes steht ohne Eingabe oben', async ({ page }) => {
-  await registriere(page);
-  await onboardingAbschliessen(page);
+  await anmelden(page);
   await page.goto('/lektion/was-ist-aipfad/2');
   await page.goto('/pfad');
   await page.keyboard.press('ControlOrMeta+k');
@@ -63,14 +68,12 @@ test('Angefangenes steht ohne Eingabe oben', async ({ page }) => {
 });
 
 test('Hell und Dunkel gilt am Konto, nicht nur im Browser', async ({ page }) => {
-  await registriere(page);
-  await onboardingAbschliessen(page);
+  await anmelden(page);
   await erwarteFarbwahlAmKonto(page, '/pfad');
 });
 
 test('Suchfenster: axe und kein Überlauf, hell und dunkel, bis 320 px', async ({ page }) => {
-  await registriere(page);
-  await onboardingAbschliessen(page);
+  await anmelden(page);
   for (const breite of [1280, 320]) {
     for (const schema of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: breite, height: 720 });

@@ -2,10 +2,11 @@ import { test, expect, type Locator, type Page, type Request } from '@playwright
 import AxeBuilder from '@axe-core/playwright';
 import {
   aufgabeLoesen,
-  reihenfolgeLegen,
+  geteiltesKonto,
   modulAufklappen,
   onboardingAbschliessen,
   registriere,
+  reihenfolgeLegen,
 } from './helfer';
 
 /**
@@ -47,6 +48,9 @@ async function anmelden(page: Page): Promise<void> {
   await onboardingAbschliessen(page);
 }
 
+/** Für Prüfungen, die Bibliothek und Lab nur ansehen und bedienen. */
+const mitleser = geteiltesKonto('Retrieval-Test');
+
 function rangliste(page: Page): Locator {
   return page.getByRole('table', { name: /absteigend nach Score/ });
 }
@@ -73,7 +77,7 @@ async function setzeK(page: Page, k: number): Promise<void> {
 }
 
 test('Das Modul erscheint in der Bibliothek, ein unbekanntes Lab nicht', async ({ page }) => {
-  await anmelden(page);
+  await mitleser(page);
   await page.goto('/lernen');
   await expect(page.getByRole('heading', { name: 'Embeddings & semantische Suche' })).toBeVisible();
   await modulAufklappen(page, 'Embeddings & semantische Suche');
@@ -251,7 +255,7 @@ test('Das Lab rechnet, rankt, ändert Top-k und speichert den Abschluss', async 
 
 test('Das Lab ist vollständig mit der Tastatur bedienbar', async ({ page }) => {
   const fehler = beobachteFehler(page);
-  await anmelden(page);
+  await mitleser(page);
   await page.goto(LAB_URL);
 
   // Anfrage per Pfeiltaste wechseln (native Radiogruppe).
@@ -299,7 +303,7 @@ test.describe('bei 375 px Breite', () => {
 
   test('bleibt das Lab ohne horizontales Scrollen der Seite lesbar', async ({ page }) => {
     const fehler = beobachteFehler(page);
-    await anmelden(page);
+    await mitleser(page);
     await page.goto(LAB_URL);
 
     await expect(rangliste(page)).toBeVisible();

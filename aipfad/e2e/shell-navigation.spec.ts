@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { onboardingAbschliessen, registriere } from './helfer';
+import { geteiltesKonto } from './helfer';
 import {
   beschriftungen,
   erwarteBrauchbarenFokus,
@@ -37,10 +37,7 @@ const MEHR = ['Wissenslandkarte', 'Nachschlagen', 'Glossar', 'Setup', 'Profil'];
 const BREITEN = [375, 639, 640, 700, 900, 1279, 1280];
 const SHOTS = 'test-results/screenshots';
 
-async function anmelden(page: Page): Promise<void> {
-  await registriere(page, LANGER_NAME);
-  await onboardingAbschliessen(page);
-}
+const anmelden = geteiltesKonto(LANGER_NAME);
 
 /** „Mehr": ab 640 px in der Hauptnavigation, darunter oben rechts im Kopf. */
 function mehr(page: Page) {
