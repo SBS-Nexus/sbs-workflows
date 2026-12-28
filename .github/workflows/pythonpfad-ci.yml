@@ -10,9 +10,9 @@ name: PythonPfad
 on:
   push:
     branches: [main]
-    paths: ['pythonpfad/**', '.github/workflows/pythonpfad-ci.yml']
+    paths: ['pythonpfad/**', '.github/workflows/pythonpfad-ci.yml', '.github/actions/postgres/**']
   pull_request:
-    paths: ['pythonpfad/**', '.github/workflows/pythonpfad-ci.yml']
+    paths: ['pythonpfad/**', '.github/workflows/pythonpfad-ci.yml', '.github/actions/postgres/**']
 
 # Der Lauf prüft nur und schreibt nichts ins Repository. Die Rechte stehen
 # deshalb hier, statt sich auf die Vorgabe der Organisation zu verlassen.
@@ -31,22 +31,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
-    services:
-      postgres:
-        # Offizielles Image über den Spiegel von AWS: Docker Hub fiel am 16.12.2026 für
-        # GitHub-Maschinen aus (.github/actions/docker-hub-anonym).
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: pythonpfad
-          POSTGRES_PASSWORD: pythonpfad
-          POSTGRES_DB: pythonpfad
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U pythonpfad"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     env:
       DATABASE_URL: postgresql://pythonpfad:pythonpfad@localhost:5432/pythonpfad?schema=public
       TEST_DATABASE_URL: postgresql://pythonpfad:pythonpfad@localhost:5432/pythonpfad_test?schema=public
@@ -58,6 +42,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Postgres starten
+        uses: ./.github/actions/postgres
+        with:
+          name: pythonpfad
 
       - uses: actions/setup-node@v4
         with:

@@ -5,6 +5,7 @@ on:
     paths:
       - 'lernpfade/**'
       - '.github/workflows/lernpfade-ci.yml'
+      - '.github/actions/postgres/**'
       # E4.4: Anmeldevertrag und seine Kopien in den drei Fach-Apps.
       - 'docs/learning-auth/**'
       - 'scripts/check-learning-auth.mjs'
@@ -91,6 +92,7 @@ on:
     paths:
       - 'lernpfade/**'
       - '.github/workflows/lernpfade-ci.yml'
+      - '.github/actions/postgres/**'
       # E4.4: Anmeldevertrag und seine Kopien in den drei Fach-Apps.
       - 'docs/learning-auth/**'
       - 'scripts/check-learning-auth.mjs'
@@ -352,27 +354,16 @@ jobs:
       run:
         working-directory: lernpfade
 
-    # E5.1: Organisationen gegen echtes Postgres (nur für die Integrationstests;
-    # Build und Browser-Tests laufen weiter ohne Datenbank, Organisationen aus).
-    services:
-      postgres:
-        # Offizielles Image über den Spiegel von AWS: Docker Hub fiel am 16.12.2026 für
-        # GitHub-Maschinen aus (.github/actions/docker-hub-anonym).
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: plattform
-          POSTGRES_PASSWORD: plattform
-          POSTGRES_DB: plattform
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     steps:
       - name: Repository auschecken
         uses: actions/checkout@v4
+
+      # E5.1: Organisationen gegen echtes Postgres (nur für die Integrationstests;
+      # Build und Browser-Tests laufen weiter ohne Datenbank, Organisationen aus).
+      - name: Postgres starten
+        uses: ./.github/actions/postgres
+        with:
+          name: plattform
 
       - name: Node einrichten
         uses: actions/setup-node@v4

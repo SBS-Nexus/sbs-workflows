@@ -16,6 +16,7 @@ on:
       - 'docs/learning-auth/**'
       - 'lernpfade/**'
       - '.github/workflows/konto-e2e.yml'
+      - '.github/actions/postgres/**'
       - '.github/actions/docker-hub-anonym/**'
   pull_request:
     paths:
@@ -26,6 +27,7 @@ on:
       - 'docs/learning-auth/**'
       - 'lernpfade/**'
       - '.github/workflows/konto-e2e.yml'
+      - '.github/actions/postgres/**'
       - '.github/actions/docker-hub-anonym/**'
 
 permissions:
@@ -49,22 +51,6 @@ jobs:
           - app: sqlpfad
             port: 3100
 
-    services:
-      postgres:
-        # Offizielles Image über den Spiegel von AWS: Docker Hub fiel am 16.12.2026 für
-        # GitHub-Maschinen aus (.github/actions/docker-hub-anonym).
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: ${{ matrix.app }}
-          POSTGRES_PASSWORD: ${{ matrix.app }}
-          POSTGRES_DB: ${{ matrix.app }}
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     env:
       DATABASE_URL: postgresql://${{ matrix.app }}:${{ matrix.app }}@localhost:5432/${{ matrix.app }}?schema=public
       APP_URL: http://127.0.0.1:${{ matrix.port }}
@@ -80,6 +66,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Postgres starten
+        uses: ./.github/actions/postgres
+        with:
+          name: ${{ matrix.app }}
 
       - uses: ./.github/actions/docker-hub-anonym
 
@@ -138,22 +129,6 @@ jobs:
     timeout-minutes: 45
 
     # AIPfad läuft mit, damit /fortschritt im Hub echte Daten zeigen kann (Tor E4.5).
-    services:
-      postgres:
-        # Offizielles Image über den Spiegel von AWS: Docker Hub fiel am 16.12.2026 für
-        # GitHub-Maschinen aus (.github/actions/docker-hub-anonym).
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: aipfad
-          POSTGRES_PASSWORD: aipfad
-          POSTGRES_DB: aipfad
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     env:
       DATABASE_URL: postgresql://aipfad:aipfad@localhost:5432/aipfad?schema=public
       APP_URL: http://127.0.0.1:3101
@@ -176,6 +151,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Postgres starten
+        uses: ./.github/actions/postgres
+        with:
+          name: aipfad
 
       - uses: ./.github/actions/docker-hub-anonym
 

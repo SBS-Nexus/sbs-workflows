@@ -1,0 +1,18 @@
+name: Postgres starten
+description: Startet PostgreSQL 16 auf Port 5432 und weicht auf eine zweite Quelle aus, wenn eine Registry den Abruf ablehnt.
+
+# Ersetzt `services: postgres`. Dort holt GitHub das Image aus genau einer
+# Quelle und gibt nach drei Versuchen in wenigen Sekunden auf. Das traf uns am
+# 16.12.2026 (Docker Hub) und am 21., 23. und 28.12.2026 (Spiegel von AWS,
+# „toomanyrequests: Data limit exceeded“), jedes Mal bevor ein Test lief.
+inputs:
+  name:
+    description: Name für Nutzer, Passwort und Datenbank. Testwert, kein Geheimnis.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PG_NAME: ${{ inputs.name }}
+      run: bash "$GITHUB_ACTION_PATH/starte.sh"
