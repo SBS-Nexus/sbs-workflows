@@ -115,6 +115,22 @@ function lauf(modus) {
   return JSON.parse(ausgabe);
 }
 
+/**
+ * Wartet, bis die Suche alle eingeführten Konten kennt (höchstens 30 s).
+ *
+ * ZITADEL nimmt neue Konten leicht verzögert in die Suche auf. In der CI
+ * (28.12.2026) fehlte eines noch, der zweite Lauf wollte es erneut anlegen und
+ * bekam 409. Der Probelauf zählt nur und ändert nichts.
+ */
+async function alleAuffindbar(anzahl) {
+  const ende = Date.now() + 30_000;
+  while (lauf('probe').vorhanden !== anzahl) {
+    if (Date.now() > ende) return false;
+    await new Promise((weiter) => setTimeout(weiter, 500));
+  }
+  return true;
+}
+
 let fehler = 0;
 function pruefe(bedingung, text) {
   console.log(`${bedingung ? 'OK    ' : 'FEHLER'} ${text}`);
@@ -135,6 +151,8 @@ try {
 
   const einfuhr = lauf('einfuhr');
   pruefe(einfuhr.eingefuehrt === 3 && einfuhr.fehler === 0, 'Einfuhr: 3 eingeführt, Fehler 0');
+
+  pruefe(await alleAuffindbar(3), 'Einfuhr: alle 3 über die Suche auffindbar');
 
   const zweiter = lauf('einfuhr');
   pruefe(
