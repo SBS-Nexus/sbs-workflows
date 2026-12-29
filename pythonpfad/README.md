@@ -41,18 +41,18 @@ Kapitelschema.
 
 ### Was in dieser Version bereitsteht
 
-| Bereich                     | Umfang                                                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Module                      | 4 (Digitale Grundlagen, Erste Python-Schritte, Entscheidungen, Schleifen)                                                       |
-| Lektionen                   | 15, vollständig ausformuliert                                                                                                   |
-| Interaktive Aufgaben        | 61                                                                                                                              |
-| Interaktionsformen          | 8 (Einfach-/Mehrfachauswahl, freie Erklärung, Ausgabe vorhersagen, Zeilen ordnen, Code ergänzen, Fehler finden, Code schreiben) |
-| Didaktische Aufgabentypen   | 12, darunter Transfer, Refactoring, Fehlererklärung und Lösungsvergleich                                                        |
-| Konzepte im Kompetenzmodell | 33                                                                                                                              |
-| Wiederholungssets           | 3 (mit Interleaving über Module hinweg)                                                                                         |
-| Projekte                    | 4, davon 3 Mini-Projekte und 1 Debugging-Labor                                                                                  |
-| Vokabular im Editor         | 37 Python-Bausteine mit deutscher Erklärung und Beispiel                                                                        |
-| Meilensteine                | 10, ausnahmslos an Fähigkeiten gekoppelt                                                                                        |
+| Bereich                     | Umfang                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Module                      | 8 (Digitale Grundlagen, Erste Python-Schritte, Entscheidungen, Schleifen, Listen und Tupel, Wörterbücher und Mengen, Funktionen, Fehler finden und behandeln) |
+| Lektionen                   | 31, vollständig ausformuliert                                                                                                                                 |
+| Interaktive Aufgaben        | 135                                                                                                                                                           |
+| Interaktionsformen          | 8 (Einfach-/Mehrfachauswahl, freie Erklärung, Ausgabe vorhersagen, Zeilen ordnen, Code ergänzen, Fehler finden, Code schreiben)                               |
+| Didaktische Aufgabentypen   | 13, darunter Transfer, Refactoring, Fehlererklärung und Lösungsvergleich                                                                                      |
+| Konzepte im Kompetenzmodell | 50                                                                                                                                                            |
+| Wiederholungssets           | 7 (mit Interleaving über Module hinweg)                                                                                                                       |
+| Projekte                    | 8: 4 freie zu den ersten Modulen, 4 Aufträge aus einem Handwerksbetrieb                                                                                       |
+| Vokabular im Editor         | 37 Python-Bausteine mit deutscher Erklärung und Beispiel                                                                                                      |
+| Meilensteine                | 11, ausnahmslos an Fähigkeiten gekoppelt                                                                                                                      |
 
 ### Wie eine Lektion aufgebaut ist
 

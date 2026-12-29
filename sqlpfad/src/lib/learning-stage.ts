@@ -7,17 +7,18 @@
  *
  * Eine Lektion hat überall dieselbe Reihenfolge: Idee, Beispiel, Aufgaben,
  * Rückblick. Ein Pfad ohne durchgearbeitetes Beispiel lässt den Schritt weg,
- * statt ihn leer zu zeigen.
+ * statt ihn leer zu zeigen. Ein Auftrag geht vom Zettel über seine Ziele zum
+ * Ergebnis und benutzt dieselbe Leiste.
  */
 
-export type SchrittArt = 'idee' | 'beispiel' | 'aufgabe' | 'rueckblick';
+export type SchrittArt = 'idee' | 'beispiel' | 'aufgabe' | 'rueckblick' | 'zettel';
 
 export interface LernSchritt {
   art: SchrittArt;
   name: string;
-  /** Nur bei Aufgaben: laufende Nummer, beginnend bei 1. */
+  /** Nur bei Aufgaben und Zielen: laufende Nummer, beginnend bei 1. */
   nummer?: number;
-  /** Nur bei Aufgaben. */
+  /** Nur bei Aufgaben und Zielen. */
   bestanden?: boolean;
 }
 
@@ -35,6 +36,20 @@ export function lernSchritte(
       bestanden: aufgabe.bestanden,
     })),
     { art: 'rueckblick', name: 'Rückblick' },
+  ];
+}
+
+/** Schritte eines Auftrags: der Zettel, seine Ziele, das Ergebnis. */
+export function auftragsSchritte(ziele: readonly { bestanden: boolean }[]): LernSchritt[] {
+  return [
+    { art: 'zettel', name: 'Zettel' },
+    ...ziele.map((ziel, i) => ({
+      art: 'aufgabe' as const,
+      name: `Ziel ${i + 1}`,
+      nummer: i + 1,
+      bestanden: ziel.bestanden,
+    })),
+    { art: 'rueckblick', name: 'Ergebnis' },
   ];
 }
 

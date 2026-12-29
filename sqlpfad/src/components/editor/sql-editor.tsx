@@ -154,7 +154,13 @@ export function SqlEditor({
       }),
       EditorView.theme({
         '&': { fontSize: '0.875rem', backgroundColor: 'transparent' },
-        '.cm-content': { fontFamily: 'var(--font-mono)', padding: '0.75rem 0' },
+        '.cm-content': {
+          fontFamily: 'var(--font-mono)',
+          padding: '0.75rem 0',
+          // Sonst bleibt die Schreibmarke auch auf dunklem Grund schwarz.
+          caretColor: 'var(--text)',
+        },
+        '.cm-placeholder': { color: 'var(--text-muted)' },
         '.cm-gutters': {
           backgroundColor: 'transparent',
           border: 'none',

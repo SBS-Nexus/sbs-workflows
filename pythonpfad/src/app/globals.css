@@ -433,7 +433,8 @@ body::before {
 }
 
 /* --------------------------------------------------------------------------
- * CodeMirror
+ * CodeMirror. Farben für Randspalte, aktive Zeile und Schreibmarke stehen im
+ * Editor-Thema (`code-editor.tsx`), hier würden sie überstimmt.
  * -------------------------------------------------------------------------- */
 
 .cm-editor {
@@ -453,28 +454,10 @@ body::before {
   line-height: 1.6;
 }
 
-.cm-gutters {
-  background-color: var(--surface-sunken);
-  color: var(--text-muted);
-  border-right: 1px solid var(--border);
-}
-
-.cm-activeLine {
-  background-color: color-mix(in srgb, var(--accent) 7%, transparent);
-}
-
-.cm-activeLineGutter {
-  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
 .cm-selectionBackground,
 .cm-editor .cm-selectionBackground,
 .cm-content ::selection {
   background-color: color-mix(in srgb, var(--accent) 26%, transparent) !important;
-}
-
-.cm-cursor {
-  border-left-color: var(--text);
 }
 
 /* Vorschlagsliste – ruhig gehalten, mit lesbarer Erklärung daneben. */
@@ -490,11 +473,6 @@ body::before {
   padding: 0.35rem 0.6rem;
   font-family: var(--font-mono);
   color: var(--text);
-}
-
-.cm-tooltip-autocomplete > ul > li[aria-selected] {
-  background-color: var(--accent-soft);
-  color: var(--accent);
 }
 
 .cm-completionDetail {

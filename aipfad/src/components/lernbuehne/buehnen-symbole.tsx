@@ -2,7 +2,7 @@
  * Die wenigen Symbole der gemeinsamen Lernbühne.
  *
  * Jede App hat ihren eigenen Symbolsatz mit eigenen Namen. Der Vertrag bringt
- * deshalb seine fünf selbst mit, statt sich auf einen davon zu verlassen.
+ * deshalb seine sechs selbst mit, statt sich auf einen davon zu verlassen.
  * Immer Beiwerk zu einem Text, daher für Hilfstechnik unsichtbar.
  */
 const FORMEN = {
@@ -10,6 +10,7 @@ const FORMEN = {
   beispiel:
     'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   rueckblick: 'M6 21V4m0 1c4-2.5 7 2.5 12 0v9c-5 2.5-8-2.5-12 0',
+  zettel: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3.5 5.5h5m-5 4h5',
   haken: 'm5 12.5 4.5 4.5L19 7.5',
   pfeil: 'm6 9 6 6 6-6',
 } as const;

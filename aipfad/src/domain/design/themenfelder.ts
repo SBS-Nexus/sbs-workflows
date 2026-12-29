@@ -10,7 +10,9 @@
  * Die Farbwerte sind die Modulfarben des gemeinsamen Vertrags
  * (`src/styles/learning-tokens.css`), hell und dunkel aufgelöst in
  * `globals.css`. Der Vertrag kennt acht Töne; sieben davon reichen, weil nicht
- * das einzelne Modul, sondern das Themenfeld die Farbe trägt. Unterscheidbar
+ * das einzelne Modul, sondern das Themenfeld die Farbe trägt. Den achten haben
+ * die Aufträge aus dem Betrieb: Sie gehören zu keinem Themenfeld, sondern
+ * brauchen mehrere zugleich. Unterscheidbar
  * wird das Modul durch sein Zeichen (`components/ui/modul-zeichen.tsx`).
  *
  * Neue Module: hier einem Themenfeld zuordnen und ein Zeichen ergänzen.
@@ -131,6 +133,12 @@ export function feldStil(feld: Themenfeld): Record<string, string> {
     '--akzent-weich': `var(--modul-${feld.farbe}-weich)`,
   };
 }
+
+/** Farbe der Aufträge aus dem Betrieb. */
+export const AUFTRAGS_STIL: Record<string, string> = {
+  '--akzent': 'var(--modul-6)',
+  '--akzent-weich': 'var(--modul-6-weich)',
+};
 
 export function modulStil(modulSlug: string): Record<string, string> {
   return feldStil(themenfeldVon(modulSlug));

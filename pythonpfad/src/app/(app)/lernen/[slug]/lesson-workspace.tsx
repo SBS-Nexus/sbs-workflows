@@ -62,7 +62,16 @@ export function LessonWorkspace({ lesson }: { lesson: LessonView }): React.React
   useEffect(() => {
     if (zuletzt.current === aktuell) return;
     zuletzt.current = aktuell;
-    void saveSectionAction(lesson.slug, `schritt-${aktuell}`);
+    // Wer schnell weiterklickt, hat zwei Speicheraufträge zugleich unterwegs, und
+    // der ältere kann zuletzt ankommen. Dann den neuesten Schritt noch einmal melden.
+    const merke = async (): Promise<void> => {
+      let gemeldet: number;
+      do {
+        gemeldet = zuletzt.current;
+        await saveSectionAction(lesson.slug, `schritt-${gemeldet}`);
+      } while (gemeldet !== zuletzt.current);
+    };
+    void merke();
     window.scrollTo({ top: 0 });
     buehne.current?.focus({ preventScroll: true });
   }, [aktuell, lesson.slug]);
@@ -534,8 +543,26 @@ function Rueckblick({
         <h2 id="anschluss" className="lp-stage-h">
           Wie es von hier aus geht
         </h2>
-        <div className="mt-3">
+        <div className="mt-3 space-y-3">
           <NaechstesZiel lesson={lesson} betont={completed} />
+          {lesson.moduleProject ? (
+            <CardLink href={`/projekte/${lesson.moduleProject.slug}`}>
+              <span className="flex items-center gap-4">
+                <span className="flex size-13 shrink-0 items-center justify-center rounded-[28%] border-2 border-[var(--akzent)] text-[var(--akzent)]">
+                  <Icon name="projekte" size={24} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm text-[var(--text-muted)]">
+                    Ein Projekt, das dieses Modul braucht
+                  </span>
+                  <span className="block text-lg font-semibold">{lesson.moduleProject.title}</span>
+                  <span className="block text-sm text-[var(--text-muted)]">
+                    etwa {lesson.moduleProject.estimatedMinutes} Minuten
+                  </span>
+                </span>
+              </span>
+            </CardLink>
+          ) : null}
         </div>
       </section>
     </div>

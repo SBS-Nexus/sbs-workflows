@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { SqlEditor } from '@/components/editor/sql-editor';
-import { Button, Callout, inputClass } from '@/components/ui/primitives';
+import { Button, ButtonLink, Callout, inputClass } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/icon';
 import {
   gibProjektAb,
@@ -15,11 +15,8 @@ import type { UebungsDatensatz } from '@/domain/sql/schema';
 /**
  * Die Arbeitsfläche eines Projekts.
  *
- * Anders als bei einer Aufgabe gibt es hier kein Urteil. Die Abnahmekriterien
- * stehen daneben und werden von der Lernenden selbst abgehakt – das Häkchen ist
- * eine Lesehilfe und keine Prüfung, und es wird bewusst **nicht** gespeichert:
- * Ein gespeichertes Häkchen sähe wie eine bestandene Abnahme aus, obwohl es nur
- * eine Behauptung wäre.
+ * Anders als bei einer Aufgabe gibt es hier kein Urteil. Der Maßstab sind die
+ * Abnahmekriterien auf dem Zettel darüber (`ProjektZettel`).
  *
  * „Abgeben" hält fest, dass jemand fertig ist. Die Oberfläche sagt ausdrücklich,
  * dass darauf keine Rückmeldung folgt – ein Knopf, der nach Einsendung aussieht
@@ -27,24 +24,24 @@ import type { UebungsDatensatz } from '@/domain/sql/schema';
  */
 export function ProjektWerkbank({
   projektSlug,
-  abnahme,
   startSql,
   gespeichertesSql,
   gespeicherteNotizen,
   abgegebenAm,
+  naechstes,
   datensatz,
 }: {
   projektSlug: string;
-  abnahme: readonly string[];
   startSql: string;
   gespeichertesSql: string | null;
   gespeicherteNotizen: string | null;
   abgegebenAm: string | null;
+  /** Womit es nach der Abgabe weitergeht. Fehlt, wenn alle Projekte fertig sind. */
+  naechstes: { slug: string; titel: string } | null;
   datensatz?: UebungsDatensatz;
 }): React.ReactElement {
   const [sql, setSql] = useState(gespeichertesSql ?? startSql);
   const [notizen, setNotizen] = useState(gespeicherteNotizen ?? '');
-  const [abgehakt, setAbgehakt] = useState<number[]>([]);
   const [antwort, setAntwort] = useState<(Projektantwort & { was: string }) | null>(null);
   const [laeuft, starte] = useTransition();
 
@@ -63,40 +60,6 @@ export function ProjektWerkbank({
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="abnahme">
-        <h2
-          id="abnahme"
-          className="text-sm font-bold uppercase tracking-widest text-[var(--accent)]"
-        >
-          Fertig ist es, wenn
-        </h2>
-        <ul className="mt-3 space-y-2">
-          {abnahme.map((kriterium, index) => (
-            <li key={kriterium}>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2.5 has-[:checked]:border-[var(--accent)] has-[:checked]:bg-[var(--accent-soft)] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)]">
-                <input
-                  type="checkbox"
-                  checked={abgehakt.includes(index)}
-                  onChange={() =>
-                    setAbgehakt(
-                      abgehakt.includes(index)
-                        ? abgehakt.filter((wert) => wert !== index)
-                        : [...abgehakt, index],
-                    )
-                  }
-                  className="mt-1 size-4 shrink-0 accent-[var(--accent)]"
-                />
-                <span className="text-[0.95rem]">{kriterium}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          Die Häkchen setzt du für dich. Sie werden nicht gespeichert und von niemandem geprüft –
-          sie sind da, damit du beim Durchgehen nichts übersiehst.
-        </p>
-      </section>
-
       <section aria-labelledby="arbeit" className="space-y-4">
         <h2
           id="arbeit"
@@ -141,6 +104,7 @@ export function ProjektWerkbank({
 
           {abgegeben ? (
             <Button
+              variant="secondary"
               onClick={() => fuehreAus(nimmProjektZurueck, 'zurueckgenommen', false)}
               disabled={laeuft}
             >
@@ -155,6 +119,18 @@ export function ProjektWerkbank({
           )}
         </div>
 
+        {abgegeben ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <ButtonLink href={naechstes ? `/projekte/${naechstes.slug}` : '/lernen'}>
+              {naechstes ? `Weiter mit: ${naechstes.titel}` : 'Zu deinem Lernpfad'}
+              <Icon name="vor" size={18} />
+            </ButtonLink>
+            <ButtonLink href="/projekte" variant="ghost">
+              Alle Projekte
+            </ButtonLink>
+          </div>
+        ) : null}
+
         <div aria-live="polite" className="space-y-3 empty:hidden">
           {antwort?.gespeichert && antwort.was === 'gesichert' ? (
             <Callout tone="success" title="Gesichert">
@@ -165,7 +141,7 @@ export function ProjektWerkbank({
           {antwort?.gespeichert && antwort.was === 'abgegeben' ? (
             <Callout tone="success" title="Als fertig markiert">
               Notiert – mit Datum. Eine Rückmeldung von jemand anderem folgt hier nicht; der Maßstab
-              sind die Abnahmekriterien oben. Du kannst das jederzeit zurücknehmen.
+              sind die Kriterien auf dem Zettel. Du kannst das jederzeit zurücknehmen.
             </Callout>
           ) : null}
 

@@ -96,7 +96,7 @@ nicht vorhandene Bereiche fehlen.
 | Überblick `overview`  | `/fortschritt`      | `/fortschritt`      | `/pfad`                        |
 | Lernen `learn`        | `/lernen`           | `/lernen`           | `/lernen` (+ `/lektion/...`)   |
 | Praxis `practice`     | Üben `/ueben`       | Üben `/ueben`       | Labs `/labs`                   |
-| Projekte `projects`   | `/projekte`         | `/projekte`         | —                              |
+| Projekte `projects`   | `/projekte`         | `/projekte`         | Aufträge `/auftraege`          |
 | Wiederholen `review`  | `/wiederholen`      | `/wiederholen`      | `/wiederholen`                 |
 | Fortschritt `progress`| — (ist Überblick)   | — (ist Überblick)   | `/fortschritt`                 |
 | Profil `profile`      | `/profil`           | `/profil`           | —                              |
@@ -134,7 +134,7 @@ ausdrücklich zugeordnet (AIPfad `/lektion/...` → Lernen).
 ## Schnellsuche
 
 Ein Fenster für alles: Lektionen, Bereiche und je nach App Begriffe, Labs,
-Projekte und Wiederholungen. Geöffnet wird es mit dem Knopf „Suchen“ oder mit
+Projekte, Aufträge und Wiederholungen. Geöffnet wird es mit dem Knopf „Suchen“ oder mit
 Strg + K (Mac: Cmd + K).
 
 - **Ohne Eingabe** stehen oben höchstens drei angefangene Lektionen, darunter

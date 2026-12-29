@@ -1,4 +1,5 @@
 import 'server-only';
+import { BETRIEBS_AUFTRAEGE } from '@/content/betrieb-projekte';
 import { prisma } from '@/server/db/prisma';
 import { z } from 'zod';
 import { getPublicExercise, type PublicExercise } from './exercise-service';
@@ -54,6 +55,8 @@ export interface LessonView {
     moduleTitle: string;
     moduleOrder: number;
   } | null;
+  /** Am Ende eines Moduls: das Projekt aus dem Betrieb, das genau dieses Modul braucht. */
+  moduleProject: { slug: string; title: string; estimatedMinutes: number } | null;
   /** Stand des Moduls ohne diese Lektion; ihr eigener kann sich auf der Seite ändern. */
   moduleProgress: { total: number; completedOthers: number };
 }
@@ -93,7 +96,9 @@ export async function getLessonView(
   const index = slugs.indexOf(lessonSlug);
   const nextSlug = index >= 0 && index < slugs.length - 1 ? (slugs[index + 1] ?? null) : null;
 
-  const [next, total, completedOthers] = await Promise.all([
+  const auftrag = BETRIEBS_AUFTRAEGE.find((eintrag) => eintrag.modul === lesson.module.slug);
+
+  const [next, total, completedOthers, projekt] = await Promise.all([
     nextSlug
       ? prisma.lesson.findUnique({
           where: { slug: nextSlug },
@@ -113,6 +118,12 @@ export async function getLessonView(
         lesson: { moduleId: lesson.moduleId, status: 'PUBLISHED', id: { not: lesson.id } },
       },
     }),
+    auftrag
+      ? prisma.project.findUnique({
+          where: { slug: auftrag.slug },
+          select: { slug: true, title: true, estimatedMinutes: true, status: true },
+        })
+      : null,
   ]);
 
   return {
@@ -153,6 +164,14 @@ export async function getLessonView(
           moduleOrder: next.module.order,
         }
       : null,
+    moduleProject:
+      projekt?.status === 'PUBLISHED' && next?.module.slug !== lesson.module.slug
+        ? {
+            slug: projekt.slug,
+            title: projekt.title,
+            estimatedMinutes: projekt.estimatedMinutes,
+          }
+        : null,
     moduleProgress: { total, completedOthers },
   };
 }

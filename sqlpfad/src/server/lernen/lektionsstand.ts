@@ -29,6 +29,8 @@ export interface Lektionsstand {
     minuten: number;
     modul: { slug: string; titel: string; order: number };
   } | null;
+  /** Am Ende eines Moduls: das Projekt, das genau dieses Modul braucht. */
+  projekt: { slug: string; titel: string } | null;
   /** Abgeschlossene Lektionen des Moduls, zu dem diese Lektion gehört. */
   modul: { fertig: number; gesamt: number };
 }
@@ -76,7 +78,7 @@ export async function ladeAufgabenstaende(
 }
 
 export async function ladeLektionsstand(userId: string, lektionId: string): Promise<Lektionsstand> {
-  const [staende, fertige, lektionen] = await Promise.all([
+  const [staende, fertige, lektionen, projekt] = await Promise.all([
     ladeAufgabenstaende(userId, lektionId),
     prisma.lessonProgress.findMany({
       where: { userId, state: 'COMPLETED' },
@@ -93,6 +95,11 @@ export async function ladeLektionsstand(userId: string, lektionId: string): Prom
         estimatedMinutes: true,
         module: { select: { slug: true, title: true, order: true } },
       },
+    }),
+    prisma.project.findFirst({
+      where: { status: 'PUBLISHED', module: { lessons: { some: { id: lektionId } } } },
+      orderBy: { order: 'asc' },
+      select: { slug: true, title: true },
     }),
   ]);
 
@@ -125,6 +132,10 @@ export async function ladeLektionsstand(userId: string, lektionId: string): Prom
           },
         }
       : null,
+    projekt:
+      projekt && naechste?.module.slug !== lektionen[position]?.module.slug
+        ? { slug: projekt.slug, titel: projekt.title }
+        : null,
     modul: {
       fertig: imModul.filter((lektion) => abgeschlossene.has(lektion.id)).length,
       gesamt: imModul.length,

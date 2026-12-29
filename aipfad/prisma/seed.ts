@@ -14,10 +14,13 @@ import {
   labSchema,
   validateCourseGraph,
   type ConceptContent,
+  type ExerciseContent,
 } from '../src/domain/content/schema';
 import { course } from '../src/content/course';
 import { concepts as conceptDrafts } from '../src/content/concepts';
 import { labs as labDrafts } from '../src/content/labs';
+import { AUFTRAEGE } from '../src/content/auftraege';
+import { validateAuftraege } from '../src/domain/auftraege/auftrag';
 import { hashPassword } from '../src/server/auth/password';
 
 const envDatei = path.join(import.meta.dirname, '..', '.env');
@@ -68,6 +71,46 @@ async function positionenFreimachen(
   ]);
 }
 
+/** Eine Aufgabe samt ihren Begriffen, in einer Lektion oder als Ziel eines Auftrags. */
+async function aufgabeAnlegen(
+  exercise: ExerciseContent,
+  conceptIdBySlug: ReadonlyMap<string, string>,
+  platz: { lessonId: string | null; order: number },
+): Promise<void> {
+  const inhalt = {
+    type: exercise.type,
+    title: exercise.title,
+    prompt: exercise.prompt,
+    payload: exercise.payload,
+    solutionNotes: exercise.solutionNotes,
+    hints: exercise.hints,
+    difficulty: exercise.difficulty,
+    scaffoldLevel: exercise.scaffoldLevel,
+    transferContext: exercise.transferContext,
+    order: platz.order,
+    status: exercise.status,
+  };
+  const { id: exerciseId } = await prisma.exercise.upsert({
+    where: { slug: exercise.slug },
+    create: {
+      ...inhalt,
+      slug: exercise.slug,
+      lessonId: platz.lessonId,
+      contentVersion: '1.0.0',
+    },
+    update: inhalt,
+  });
+
+  await prisma.exerciseConcept.deleteMany({ where: { exerciseId } });
+  for (const [index, slug] of exercise.conceptSlugs.entries()) {
+    const conceptId = conceptIdBySlug.get(slug);
+    if (!conceptId) continue;
+    await prisma.exerciseConcept.create({
+      data: { exerciseId, conceptId, weight: index === 0 ? 1 : 0.5 },
+    });
+  }
+}
+
 async function main(): Promise<void> {
   console.log('→ Inhalte werden geprüft …');
 
@@ -75,23 +118,28 @@ async function main(): Promise<void> {
   const parsedConcepts: ConceptContent[] = conceptDrafts.map((c) => conceptSchema.parse(c));
   const parsedLabs = labDrafts.map((l) => labSchema.parse(l));
 
-  const validation = validateCourseGraph({
-    course: parsedCourse,
-    concepts: parsedConcepts,
-    labs: parsedLabs,
-  });
+  const issues = [
+    ...validateCourseGraph({
+      course: parsedCourse,
+      concepts: parsedConcepts,
+      labs: parsedLabs,
+    }).issues,
+    ...validateAuftraege({
+      auftraege: AUFTRAEGE,
+      course: parsedCourse,
+      conceptSlugs: new Set(parsedConcepts.map((konzept) => konzept.slug)),
+    }),
+  ];
 
-  for (const issue of validation.issues.filter((i) => i.severity === 'warning')) {
+  for (const issue of issues.filter((i) => i.severity === 'warning')) {
     console.warn(`  ⚠ ${issue.where}: ${issue.message}`);
   }
-  const errors = validation.issues.filter((i) => i.severity === 'error');
+  const errors = issues.filter((i) => i.severity === 'error');
   if (errors.length > 0) {
     for (const issue of errors) console.error(`  ✖ ${issue.where}: ${issue.message}`);
     throw new Error(`${errors.length} Inhaltsfehler. Seeding abgebrochen.`);
   }
-  console.log(
-    `  ✓ ${parsedConcepts.length} Konzepte, ${validation.issues.length} Hinweis(e), keine Fehler.`,
-  );
+  console.log(`  ✓ ${parsedConcepts.length} Konzepte, ${issues.length} Hinweis(e), keine Fehler.`);
 
   // --- Konzepte -------------------------------------------------------------
   console.log('→ Konzepte …');
@@ -220,48 +268,21 @@ async function main(): Promise<void> {
       }
 
       for (const [exerciseIndex, exercise] of lesson.exercises.entries()) {
-        const exerciseRow = await prisma.exercise.upsert({
-          where: { slug: exercise.slug },
-          create: {
-            lessonId: lessonRow.id,
-            slug: exercise.slug,
-            type: exercise.type,
-            title: exercise.title,
-            prompt: exercise.prompt,
-            payload: exercise.payload,
-            solutionNotes: exercise.solutionNotes,
-            hints: exercise.hints,
-            difficulty: exercise.difficulty,
-            scaffoldLevel: exercise.scaffoldLevel,
-            transferContext: exercise.transferContext,
-            order: exerciseIndex,
-            contentVersion: '1.0.0',
-            status: exercise.status,
-          },
-          update: {
-            type: exercise.type,
-            title: exercise.title,
-            prompt: exercise.prompt,
-            payload: exercise.payload,
-            solutionNotes: exercise.solutionNotes,
-            hints: exercise.hints,
-            difficulty: exercise.difficulty,
-            scaffoldLevel: exercise.scaffoldLevel,
-            transferContext: exercise.transferContext,
-            order: exerciseIndex,
-            status: exercise.status,
-          },
+        await aufgabeAnlegen(exercise, conceptIdBySlug, {
+          lessonId: lessonRow.id,
+          order: exerciseIndex,
         });
-
-        await prisma.exerciseConcept.deleteMany({ where: { exerciseId: exerciseRow.id } });
-        for (const [index, slug] of exercise.conceptSlugs.entries()) {
-          const conceptId = conceptIdBySlug.get(slug);
-          if (!conceptId) continue;
-          await prisma.exerciseConcept.create({
-            data: { exerciseId: exerciseRow.id, conceptId, weight: index === 0 ? 1 : 0.5 },
-          });
-        }
       }
+    }
+  }
+
+  // --- Aufträge ---------------------------------------------------------------
+  // Aufgaben ohne Lektion. Zettel, Reihenfolge und Ergebnis stehen im Code
+  // (`src/content/auftraege`), in der Datenbank liegt nur, was bewertet wird.
+  console.log('→ Aufträge …');
+  for (const auftrag of AUFTRAEGE) {
+    for (const [order, ziel] of auftrag.ziele.entries()) {
+      await aufgabeAnlegen(ziel.aufgabe, conceptIdBySlug, { lessonId: null, order });
     }
   }
 

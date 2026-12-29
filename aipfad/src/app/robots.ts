@@ -30,6 +30,7 @@ export default function robots(): MetadataRoute.Robots {
           '/ueben',
           '/wiederholen',
           '/labs',
+          '/auftraege',
           '/fortschritt',
           '/profil',
           '/onboarding',

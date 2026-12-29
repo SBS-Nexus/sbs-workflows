@@ -25,6 +25,7 @@ import {
  *    nur durch Bearbeitung); bereit = `meetsPrerequisite` der App. Der
  *    Rohwert 0–100 verlässt die App nicht.
  *  - Projekte: AIPfad kennt keine Projekte — `unsupported`, nicht „0 von 0".
+ *    Aufträge aus dem Betrieb zählt der Hub-Vertrag nicht mit.
  *  - Letzte Aktivität: der späteste erfasste Lernvorgang — Aufgabenversuch,
  *    Lab-Interaktion oder Lektionsabschluss.
  */

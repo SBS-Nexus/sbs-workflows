@@ -41,14 +41,18 @@ grundlegend andere Architektur der Codeausführung.
 
 ### Der Lehrplan
 
-Vier Module, 15 Lektionen, 64 Aufgaben, 31 Konzepte, 4 Projekte.
+Acht Module, 31 Lektionen, 134 Aufgaben, 48 Konzepte, 8 Projekte.
 
-| Modul                      | Lektionen | Worum es geht                                               |
-| -------------------------- | --------- | ----------------------------------------------------------- |
-| 1 Tabellen und Daten       | 4         | Tabelle, Zeile, Spalte, Datentypen, NULL, Schlüssel         |
-| 2 Abfragen                 | 4         | SELECT, WHERE, Sortieren, Ausdrücke, Textsuche              |
-| 3 Verbinden und Gruppieren | 4         | INNER und LEFT JOIN, Aggregate, GROUP BY, HAVING            |
-| 4 Ändern und Struktur      | 3         | INSERT, UPDATE, DELETE, Transaktionen, DDL, Einschränkungen |
+| Modul                       | Lektionen | Worum es geht                                               |
+| --------------------------- | --------- | ----------------------------------------------------------- |
+| 1 Tabellen und Daten        | 4         | Tabelle, Zeile, Spalte, Datentypen, NULL, Schlüssel         |
+| 2 Abfragen                  | 4         | SELECT, WHERE, Sortieren, Ausdrücke, Textsuche              |
+| 3 Verbinden und Gruppieren  | 4         | INNER und LEFT JOIN, Aggregate, GROUP BY, HAVING            |
+| 4 Ändern und Struktur       | 3         | INSERT, UPDATE, DELETE, Transaktionen, DDL, Einschränkungen |
+| 5 Ausdrücke und Funktionen  | 4         | CASE, Textfunktionen, Datum, COALESCE, CAST                 |
+| 6 Unterabfragen und CTEs    | 4         | IN, EXISTS, WITH, Ergebnisse kombinieren                    |
+| 7 Auswertungen mit Fenstern | 4         | Rangfolgen, laufende Summen, PARTITION BY, LAG              |
+| 8 Datenmodell und Leistung  | 4         | Normalisieren, UNIQUE und DEFAULT, Indizes, Sichten         |
 
 Alle Inhalte liegen als versionierte TypeScript-Dateien unter `src/content`.
 Die Datenbank ist die Kopie, nicht die Quelle – siehe

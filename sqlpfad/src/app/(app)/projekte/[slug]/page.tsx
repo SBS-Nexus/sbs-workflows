@@ -6,9 +6,11 @@ import { prisma } from '@/server/db/prisma';
 import { Lektionstext } from '@/components/inhalt/lektionstext';
 import { SchemaExplorer } from '@/components/sql/schema-explorer';
 import { ProjektWerkbank } from '@/components/projekt/projekt-werkbank';
+import { ProjektZettel } from '@/components/projekt/projekt-zettel';
 import { UEBUNGSDATEN } from '@/content';
-import { Badge } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/icon';
+import { moduleTheme, themeStyle } from '@/domain/design/module-theme';
+import { absenderVon, naechstesProjekt } from '@/server/lernen/projekte';
 
 export async function generateMetadata({
   params,
@@ -23,10 +25,9 @@ export async function generateMetadata({
 /**
  * Ein Projekt.
  *
- * Links der Auftrag und die Arbeitsfläche, rechts die Tabellen – dieselbe
- * Aufteilung wie in der Lektion und auf der Werkbank. Der Auftrag steht **über**
- * den Abnahmekriterien: Erst die Frage, dann die Bedingungen, unter denen sie
- * beantwortet ist.
+ * Links der Zettel und die Arbeitsfläche, rechts die Tabellen – dieselbe
+ * Aufteilung wie in der Lektion und auf der Werkbank. Auf dem Zettel steht erst
+ * die Frage, dann die Bedingungen, unter denen sie beantwortet ist.
  */
 export default async function ProjektSeite({
   params,
@@ -39,7 +40,13 @@ export default async function ProjektSeite({
   const projekt = await prisma.project.findUnique({
     where: { slug },
     include: {
-      module: { select: { title: true, lessons: { select: { practiceSchemaId: true }, take: 1 } } },
+      module: {
+        select: {
+          title: true,
+          order: true,
+          lessons: { select: { practiceSchemaId: true }, take: 1 },
+        },
+      },
       submissions: { where: { userId: user.id }, take: 1 },
     },
   });
@@ -65,9 +72,10 @@ export default async function ProjektSeite({
     ? projekt.acceptance.filter((eintrag): eintrag is string => typeof eintrag === 'string')
     : [];
   const stand = projekt.submissions[0];
+  const naechstes = await naechstesProjekt(user.id, slug);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" style={themeStyle(moduleTheme(projekt.module?.order ?? 0))}>
       <div>
         <Link
           href="/projekte"
@@ -77,12 +85,9 @@ export default async function ProjektSeite({
           Projekte
         </Link>
 
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <h1 className="text-display-sm font-black leading-tight tracking-[-0.02em]">
-            {projekt.title}
-          </h1>
-          {stand?.status === 'SUBMITTED' ? <Badge tone="success">Fertig</Badge> : null}
-        </div>
+        <h1 className="mt-3 text-display-sm font-black leading-tight tracking-[-0.02em]">
+          {projekt.title}
+        </h1>
 
         {projekt.module ? (
           <p className="mt-2 text-sm text-[var(--text-muted)]">Gehört zu {projekt.module.title}</p>
@@ -91,25 +96,25 @@ export default async function ProjektSeite({
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-8">
-          <section aria-labelledby="auftrag">
-            <h2
-              id="auftrag"
-              className="text-sm font-bold uppercase tracking-widest text-[var(--accent)]"
-            >
-              Der Auftrag
-            </h2>
-            <div className="mt-3">
-              <Lektionstext text={projekt.brief} />
-            </div>
-          </section>
-
-          <ProjektWerkbank
-            projektSlug={projekt.slug}
+          <ProjektZettel
+            key={`zettel-${projekt.slug}`}
+            von={absenderVon(projekt.slug)}
+            nachricht={<Lektionstext text={projekt.brief} />}
             abnahme={abnahme}
+            abgegeben={stand?.status === 'SUBMITTED'}
+          />
+
+          {/* Mit Schlüssel: Beim Wechsel zum nächsten Projekt fängt der Editor neu an. */}
+          <ProjektWerkbank
+            key={projekt.slug}
+            projektSlug={projekt.slug}
+            naechstes={naechstes}
             startSql={projekt.starterSql ?? ''}
             gespeichertesSql={stand?.sql ?? null}
             gespeicherteNotizen={stand?.notes ?? null}
-            abgegebenAm={stand?.submittedAt?.toISOString() ?? null}
+            abgegebenAm={
+              stand?.status === 'SUBMITTED' ? (stand.submittedAt?.toISOString() ?? null) : null
+            }
             datensatz={datensatz}
           />
         </div>

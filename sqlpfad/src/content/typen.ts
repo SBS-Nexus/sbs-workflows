@@ -1,5 +1,6 @@
 import type { AnweisungsKlasse } from '@/domain/sql/statement-policy';
 import type { Resultset, VergleichsOptionen } from '@/domain/sql/resultset';
+import type { BetriebsPerson } from '@/lib/betrieb';
 
 /**
  * Der Lehrplan als Daten.
@@ -107,7 +108,11 @@ export interface Modul {
 export interface Projekt {
   slug: string;
   titel: string;
-  /** Der Auftrag in Prosa – eine Frage, die jemand wirklich stellen würde. */
+  /** Wer im Betrieb das Ergebnis braucht. */
+  von: BetriebsPerson;
+  /** Ein Satz für die Übersicht. */
+  kurz: string;
+  /** Der Auftrag, so wie die Person ihn sagen würde. */
   auftrag: string;
   /** Woran man merkt, dass es fertig ist. */
   abnahme: readonly string[];

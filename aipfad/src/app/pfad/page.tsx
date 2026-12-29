@@ -8,10 +8,12 @@ import {
   pfadModuleFuer,
   type NextStep,
 } from '@/server/services/path-service';
+import { auftraegeMitStand } from '@/server/services/auftrag-service';
 import { aendereLernziel } from '@/server/actions/pfad-actions';
 import { bandZuPunktzahl, pfadErklaerung } from '@/domain/placement/placement';
 import { LERNZIELE, LERNZIEL_BEZEICHNUNG } from '@/domain/path/lernziel';
 import { AppHeader } from '@/components/app/app-header';
+import { AuftragKarte } from '@/components/auftraege/auftrags-karte';
 import { PfadWeg } from '@/components/pfad/modul-weg';
 import { Icon } from '@/components/ui/icon';
 import { ModulZeichen } from '@/components/ui/modul-zeichen';
@@ -47,6 +49,8 @@ export default async function PathPage(): Promise<React.ReactElement> {
   const path = await getOrCreatePath(user.id);
   const nextStep = await getNextStep(user.id);
   const { ziel, slugs, punktzahl } = await pfadModuleFuer(user.id);
+  const { auftraege, passend } = await auftraegeMitStand(user.id);
+  const auftrag = auftraege.find((eintrag) => eintrag.auftrag.slug === passend);
   const erklaerung = pfadErklaerung(punktzahl === null ? null : bandZuPunktzahl(punktzahl), ziel);
 
   // Auch der Kurs selbst muss veröffentlicht sein — bislang wurde nur nach
@@ -159,6 +163,22 @@ export default async function PathPage(): Promise<React.ReactElement> {
           <PfadWeg module={pfadModule} aktuell={aktuellesModul} />
         </section>
 
+        {auftrag ? (
+          <section aria-labelledby="aus-dem-betrieb" className="mt-12">
+            <h2 id="aus-dem-betrieb" className="text-xl font-bold tracking-tight">
+              Aus dem Betrieb
+            </h2>
+            <p className="mb-4 mt-1 text-sm text-[var(--fg-muted)]">
+              Ein Auftrag, der zu deinem Stand passt. Er braucht mehrere Module zugleich.
+            </p>
+            <AuftragKarte auftrag={auftrag.auftrag} stand={auftrag.stand} />
+            <ButtonLink href="/auftraege" variant="ghost" className="mt-3">
+              Alle Aufträge
+              <Icon name="arrowRight" size={18} />
+            </ButtonLink>
+          </section>
+        ) : null}
+
         {weitereModule.length > 0 ? (
           <section aria-labelledby="weitere-module" className="mt-12">
             <h2 id="weitere-module" className="text-xl font-bold tracking-tight">
@@ -197,6 +217,10 @@ function Startkarte({
             ? 'Unter „Weitere Module“ kannst du tiefer einsteigen, oder du wiederholst gezielt einzelne Konzepte.'
             : 'Schau in der Bibliothek vorbei oder wiederhole gezielt einzelne Konzepte.'}
         </p>
+        <ButtonLink href="/auftraege" className="mt-5">
+          Aufträge aus dem Betrieb
+          <Icon name="arrowRight" size={18} />
+        </ButtonLink>
       </Card>
     );
   }

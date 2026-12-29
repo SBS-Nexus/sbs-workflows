@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requirePageUser } from '@/server/auth/session';
 import { getDashboardData } from '@/server/services/progress-service';
+import { listBetriebsProjekte } from '@/server/services/betrieb-service';
 import { getMotivationSummary } from '@/server/services/motivation-service';
+import { BetriebsKarte } from '@/components/projekte/betrieb';
 import { LearningRhythm } from '@/components/motivation/learning-rhythm';
 import { ModulWeg } from '@/components/lernbuehne/modul-weg';
 import { Icon } from '@/components/ui/icon';
@@ -24,10 +26,12 @@ export default async function LearningPathPage({
   const user = await requirePageUser();
   if (!user.onboardingCompleted) redirect('/onboarding');
 
-  const [data, motivation] = await Promise.all([
+  const [data, motivation, betrieb] = await Promise.all([
     getDashboardData(user.id),
     getMotivationSummary(user.id),
+    listBetriebsProjekte(user.id),
   ]);
+  const passend = betrieb.find((projekt) => projekt.empfohlen);
 
   if (data.lessons.length === 0) {
     return (
@@ -170,6 +174,22 @@ export default async function LearningPathPage({
           )}
         />
       </section>
+
+      {passend ? (
+        <section aria-labelledby="aus-dem-betrieb" className="mt-12">
+          <h2 id="aus-dem-betrieb" className="text-xl font-bold tracking-tight">
+            Aus dem Betrieb
+          </h2>
+          <p className="mb-4 mt-1 text-sm text-[var(--text-muted)]">
+            Ein Projekt, das zu deinem Stand passt. Jemand braucht dein Programm wirklich.
+          </p>
+          <BetriebsKarte projekt={passend} />
+          <ButtonLink href="/projekte" variant="ghost" className="mt-3">
+            Alle Projekte
+            <Icon name="vor" size={18} />
+          </ButtonLink>
+        </section>
+      ) : null}
 
       <div className="mt-10">
         <LearningRhythm rhythm={motivation.rhythm} variant="compact" />

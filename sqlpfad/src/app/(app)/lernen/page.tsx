@@ -3,6 +3,8 @@ import { requirePageUser } from '@/server/auth/session';
 import { prisma } from '@/server/db/prisma';
 import { ButtonLink, Card, EmptyState, ProgressBar } from '@/components/ui/primitives';
 import { ModulWeg } from '@/components/lernbuehne/modul-weg';
+import { ProjektKarte } from '@/components/projekt/projekt-karte';
+import { ladeProjekte } from '@/server/lernen/projekte';
 import { hubLinks } from '@/lib/learning-shell';
 import { lernZustand } from '@/lib/learning-stage';
 import { Icon } from '@/components/ui/icon';
@@ -94,6 +96,8 @@ export default async function LernenSeite({
   const fertig = alle.filter(({ lektion }) => lektion.zustand === 'fertig').length;
   const naechste = alle.find(({ lektion }) => lektion.zustand !== 'fertig');
 
+  const passend = (await ladeProjekte(user.id)).find((projekt) => projekt.empfohlen);
+
   const { modul: gewuenscht } = await searchParams;
   const aktuell = pfadModule.find((modul) => modul.slug === gewuenscht) ?? naechste?.modul;
 
@@ -172,6 +176,22 @@ export default async function LernenSeite({
           )}
         />
       </section>
+
+      {passend ? (
+        <section aria-labelledby="aus-dem-betrieb" className="mt-12">
+          <h2 id="aus-dem-betrieb" className="text-xl font-bold tracking-tight">
+            Aus dem Betrieb
+          </h2>
+          <p className="mb-4 mt-1 text-sm text-[var(--text-muted)]">
+            Ein Projekt, das zu deinem Stand passt. Jemand braucht deine Antwort wirklich.
+          </p>
+          <ProjektKarte projekt={passend} />
+          <ButtonLink href="/projekte" variant="ghost" className="mt-3">
+            Alle Projekte
+            <Icon name="vor" size={18} />
+          </ButtonLink>
+        </section>
+      ) : null}
     </div>
   );
 }

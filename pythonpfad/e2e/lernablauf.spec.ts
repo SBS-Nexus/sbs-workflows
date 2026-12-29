@@ -322,3 +322,31 @@ test('erlaubt Datenexport und Kontolöschung', async ({ page }) => {
   await login(page, account);
   await expect(page.getByText(/E-Mail-Adresse oder Passwort stimmen nicht/)).toBeVisible();
 });
+
+test('schnelles Weiterklicken merkt sich den letzten Schritt, nicht den langsamsten', async ({
+  page,
+  context,
+}) => {
+  await register(page, freshAccount());
+  await completeOnboarding(page);
+
+  // Der Auftrag für Schritt 2 hängt im Netz und kommt erst nach Schritt 3 an.
+  let verspaetet = false;
+  await page.route('**/lernen/was-ist-ein-programm**', async (route) => {
+    if (!verspaetet && route.request().postData()?.includes('schritt-2')) {
+      verspaetet = true;
+      await new Promise((fertig) => setTimeout(fertig, 1_500));
+    }
+    await route.continue();
+  });
+  await page.goto('/lernen/was-ist-ein-programm');
+  await page.getByRole('link', { name: /^Weiter/ }).click();
+  await expect(page.getByRole('heading', { name: 'Einmal ganz durchgespielt' })).toBeVisible();
+  await oeffneAufgabe(page, 1, 'Was macht ein Programm aus?');
+  await page.waitForTimeout(3_000);
+  expect(verspaetet).toBe(true);
+
+  const spaeter = await context.newPage();
+  await spaeter.goto('/lernen/was-ist-ein-programm');
+  await expect(spaeter.getByText('Schritt 3 von 7')).toBeVisible();
+});

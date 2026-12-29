@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Button, Callout, Card, ProgressBar, cx } from '@/components/ui/primitives';
+import { useEffect, useRef, useState } from 'react';
+import { AuftragsZettel } from '@/components/lernbuehne/auftrags-zettel';
+import { Button, ButtonLink, Callout, Card, ProgressBar, cx } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/icon';
 import { PROJECT_THEME, heroGradient, themeStyle } from '@/domain/design/module-theme';
 import { PythonWorkbench } from '@/components/editor/python-workbench';
@@ -22,8 +23,19 @@ import { EckBoegen } from '@/components/ui/zierformen';
  * Links stehen Anforderungen, Meilensteine und Bewertungsraster, rechts der
  * Editor. Die Meilensteine bleiben beim Arbeiten sichtbar – sie sind die
  * eigentliche Anleitung, ohne den Lösungsweg vorzugeben.
+ *
+ * Bei Projekten aus dem Betrieb stehen die Anforderungen auf dem Zettel der
+ * Person, die das Ergebnis braucht. Abgehakt sind sie erst mit der Abnahme:
+ * Geprüft werden die Meilensteine, nicht die einzelnen Zeilen.
  */
-export function ProjectWorkspace({ project }: { project: ProjectView }): React.ReactElement {
+export function ProjectWorkspace({
+  project,
+  next,
+}: {
+  project: ProjectView;
+  /** Womit es nach der Abnahme weitergeht. Fehlt, wenn alles abgenommen ist. */
+  next: { slug: string; title: string } | null;
+}): React.ReactElement {
   const firstFile = project.files[0];
   const [code, setCode] = useState(firstFile?.content ?? '');
   const [result, setResult] = useState<ProjectSubmitResult | null>(
@@ -47,10 +59,15 @@ export function ProjectWorkspace({ project }: { project: ProjectView }): React.R
   const [error, setError] = useState<string | null>(null);
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
 
-  // Zwischenstand automatisch sichern.
+  // Schon einmal abgenommen gilt auch dann, wenn ein späterer Lauf nicht alles besteht.
+  const [accepted, setAccepted] = useState(project.submission?.status === 'ACCEPTED');
+
+  // Zwischenstand automatisch sichern. Bloßes Ansehen ist noch kein Zwischenstand.
+  const savedCode = useRef(code);
   useEffect(() => {
-    if (!firstFile) return;
+    if (!firstFile || code === savedCode.current) return;
     const timer = setTimeout(() => {
+      savedCode.current = code;
       void saveProjectDraftAction({
         projectSlug: project.slug,
         files: [{ path: firstFile.path, content: code }],
@@ -91,6 +108,7 @@ export function ProjectWorkspace({ project }: { project: ProjectView }): React.R
         return;
       }
       setResult(response.result);
+      if (response.result.status === 'ACCEPTED') setAccepted(true);
     } finally {
       setBusy(false);
     }
@@ -115,7 +133,7 @@ export function ProjectWorkspace({ project }: { project: ProjectView }): React.R
           <span className="rounded-full bg-white/15 px-3 py-1">
             etwa {project.estimatedMinutes} Minuten
           </span>
-          {result?.status === 'ACCEPTED' ? (
+          {accepted ? (
             <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[var(--color-success-700)]">
               <Icon name="haken" size={14} />
               abgenommen
@@ -141,22 +159,34 @@ export function ProjectWorkspace({ project }: { project: ProjectView }): React.R
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         {/* --- Anforderungen ---------------------------------------------- */}
         <div className="space-y-5">
-          <Card as="section">
-            <h2 className="text-lg font-semibold">Anforderungen</h2>
-            <ul className="mt-3 space-y-2">
-              {project.requirements.map((requirement) => (
-                <li key={requirement} className="flex items-start gap-2.5 text-[0.95rem]">
-                  <span
-                    aria-hidden="true"
-                    className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--akzent-soft)] text-[var(--akzent)]"
-                  >
-                    <Icon name="haken" size={13} />
-                  </span>
-                  <span>{requirement}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          {project.auftrag ? (
+            <AuftragsZettel
+              von={project.auftrag.von}
+              nachricht={<p>{project.auftrag.nachricht}</p>}
+              ziele={project.requirements.map((text) => ({
+                text,
+                erledigt: accepted ? true : undefined,
+              }))}
+              erledigt={accepted}
+            />
+          ) : (
+            <Card as="section">
+              <h2 className="text-lg font-semibold">Anforderungen</h2>
+              <ul className="mt-3 space-y-2">
+                {project.requirements.map((requirement) => (
+                  <li key={requirement} className="flex items-start gap-2.5 text-[0.95rem]">
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--akzent-soft)] text-[var(--akzent)]"
+                    >
+                      <Icon name="haken" size={13} />
+                    </span>
+                    <span>{requirement}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card as="section">
             <div className="flex items-center justify-between gap-2">
@@ -239,7 +269,7 @@ export function ProjectWorkspace({ project }: { project: ProjectView }): React.R
         {/* --- Arbeitsbereich ---------------------------------------------- */}
         <div className="space-y-5">
           <Card as="section">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between gap-4">
               <h2 className="text-lg font-semibold">
                 <span className="font-mono text-base">{firstFile?.path ?? 'main.py'}</span>
               </h2>
@@ -309,6 +339,18 @@ export function ProjectWorkspace({ project }: { project: ProjectView }): React.R
                 >
                   {result.message}
                 </Callout>
+              </div>
+            ) : null}
+
+            {accepted ? (
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <ButtonLink href={next ? `/projekte/${next.slug}` : '/lernen'}>
+                  {next ? `Weiter mit: ${next.title}` : 'Zu deinem Lernpfad'}
+                  <Icon name="vor" size={18} />
+                </ButtonLink>
+                <ButtonLink href="/projekte" variant="ghost">
+                  Alle Projekte
+                </ButtonLink>
               </div>
             ) : null}
           </Card>

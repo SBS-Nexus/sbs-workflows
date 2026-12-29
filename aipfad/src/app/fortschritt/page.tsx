@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -8,11 +9,14 @@ import {
   veroeffentlichteLektion,
   veroeffentlichtesModul,
 } from '@/server/content/publication';
+import { auftraegeMitStand } from '@/server/services/auftrag-service';
 import { AppHeader } from '@/components/app/app-header';
+import { standInWorten } from '@/components/auftraege/auftrags-karte';
+import { BuehnenSymbol } from '@/components/lernbuehne/buehnen-symbole';
 import { lektionsStand } from '@/components/pfad/modul-weg';
 import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { ButtonLink, Card, EmptyState, ProgressBar, SeitenTitel } from '@/components/ui/primitives';
-import { kurzTitel, nachThemenfeld } from '@/domain/design/themenfelder';
+import { AUFTRAGS_STIL, kurzTitel, nachThemenfeld } from '@/domain/design/themenfelder';
 import { describeMastery, type MasteryBand } from '@/domain/mastery/mastery';
 import { modulStand } from '@/lib/learning-stage';
 
@@ -40,44 +44,46 @@ export default async function FortschrittPage(): Promise<React.ReactElement> {
   if (!user) redirect('/anmelden');
   if (!user.onboardingCompleted) redirect('/onboarding');
 
-  const [mastery, dueReviews, completedLessons, totalLessons, module] = await Promise.all([
-    prisma.conceptMastery.findMany({
-      where: { userId: user.id },
-      include: { concept: true },
-      orderBy: { updatedAt: 'desc' },
-    }),
-    prisma.reviewQueueItem.count({
-      // Gleicher Filter wie in `getNextStep()` und im Wiederholungscenter,
-      // damit die angezeigte Zahl zu dem passt, was dort tatsächlich
-      // erscheint (Codex-Review auf PR #29).
-      where: {
-        userId: user.id,
-        completedAt: null,
-        dueAt: { lte: new Date() },
-        exercise: veroeffentlichteAufgabe,
-      },
-    }),
-    // Zähler und Nenner müssen denselben Bestand meinen: Wird ein Modul
-    // zurückgezogen, verschwinden seine Lektionen aus der Gesamtzahl — dann
-    // dürfen bereits abgeschlossene Lektionen daraus auch nicht mehr
-    // mitgezählt werden, sonst steht dort "5 von 4" (Codex-Review auf PR #29).
-    prisma.lessonProgress.count({
-      where: { userId: user.id, state: 'COMPLETED', lesson: veroeffentlichteLektion },
-    }),
-    prisma.lesson.count({ where: veroeffentlichteLektion }),
-    prisma.courseModule.findMany({
-      where: veroeffentlichtesModul,
-      orderBy: { order: 'asc' },
-      select: {
-        slug: true,
-        title: true,
-        lessons: {
-          where: { status: 'PUBLISHED' },
-          select: { progress: { where: { userId: user.id }, select: { state: true } } },
+  const [mastery, dueReviews, completedLessons, totalLessons, module, { auftraege }] =
+    await Promise.all([
+      prisma.conceptMastery.findMany({
+        where: { userId: user.id },
+        include: { concept: true },
+        orderBy: { updatedAt: 'desc' },
+      }),
+      prisma.reviewQueueItem.count({
+        // Gleicher Filter wie in `getNextStep()` und im Wiederholungscenter,
+        // damit die angezeigte Zahl zu dem passt, was dort tatsächlich
+        // erscheint (Codex-Review auf PR #29).
+        where: {
+          userId: user.id,
+          completedAt: null,
+          dueAt: { lte: new Date() },
+          exercise: veroeffentlichteAufgabe,
         },
-      },
-    }),
-  ]);
+      }),
+      // Zähler und Nenner müssen denselben Bestand meinen: Wird ein Modul
+      // zurückgezogen, verschwinden seine Lektionen aus der Gesamtzahl — dann
+      // dürfen bereits abgeschlossene Lektionen daraus auch nicht mehr
+      // mitgezählt werden, sonst steht dort "5 von 4" (Codex-Review auf PR #29).
+      prisma.lessonProgress.count({
+        where: { userId: user.id, state: 'COMPLETED', lesson: veroeffentlichteLektion },
+      }),
+      prisma.lesson.count({ where: veroeffentlichteLektion }),
+      prisma.courseModule.findMany({
+        where: veroeffentlichtesModul,
+        orderBy: { order: 'asc' },
+        select: {
+          slug: true,
+          title: true,
+          lessons: {
+            where: { status: 'PUBLISHED' },
+            select: { progress: { where: { userId: user.id }, select: { state: true } } },
+          },
+        },
+      }),
+      auftraegeMitStand(user.id),
+    ]);
 
   const zeichen = module.map((modul) => ({
     ...modul,
@@ -160,6 +166,39 @@ export default async function FortschrittPage(): Promise<React.ReactElement> {
               </div>
             ))}
           </div>
+        </section>
+
+        <section
+          aria-labelledby="auftraege"
+          style={AUFTRAGS_STIL as CSSProperties}
+          className="lp-stage mb-12"
+        >
+          <h2 id="auftraege" className="text-2xl font-bold tracking-tight">
+            Deine Aufträge
+          </h2>
+          <p className="mt-1 text-[var(--fg-muted)]">
+            {auftraege.filter(({ stand }) => stand.zustand === 'fertig').length} von{' '}
+            {auftraege.length} hast du für den Betrieb erledigt.
+          </p>
+          <ul className="lp-stage-rows mt-3">
+            {auftraege.map(({ auftrag, stand }) => (
+              <li key={auftrag.slug}>
+                <Link
+                  href={`/auftraege/${auftrag.slug}/1`}
+                  prefetch={false}
+                  className="lp-stage-row"
+                >
+                  <span aria-hidden="true" data-zustand={stand.zustand} className="lp-stage-mark">
+                    {stand.zustand === 'fertig' ? (
+                      <BuehnenSymbol name="haken" groesse={14} strich={3} />
+                    ) : null}
+                  </span>
+                  <span className="lp-stage-row-title">{auftrag.titel}</span>{' '}
+                  <span className="lp-stage-row-note">{standInWorten(auftrag, stand)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="konzepte">

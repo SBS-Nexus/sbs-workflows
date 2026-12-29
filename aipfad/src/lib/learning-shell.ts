@@ -43,7 +43,9 @@ export type ShellNavItem = {
  * Fähigkeitsmatrix: Ein Bereich, den eine App nicht hat, fehlt — er wird
  * nicht erfunden. Python und SQL zeigen ihren Überblick unter `/fortschritt`
  * und deshalb keinen zweiten Fortschritts-Eintrag; AIPfad trennt Überblick
- * (`/pfad`) und Fortschritt (`/fortschritt`).
+ * (`/pfad`) und Fortschritt (`/fortschritt`). Der Projektbereich heißt in
+ * AIPfad „Aufträge“: Dort entsteht kein Programm, sondern ein Ergebnis aus
+ * mehreren Modulen.
  */
 export const SHELL_NAV: Readonly<Record<ShellApp, readonly ShellNavItem[]>> = {
   python: [
@@ -66,6 +68,7 @@ export const SHELL_NAV: Readonly<Record<ShellApp, readonly ShellNavItem[]>> = {
     { id: 'overview', href: '/pfad', label: 'Überblick' },
     { id: 'learn', href: '/lernen', label: 'Lernen', also: ['/lektion'] },
     { id: 'practice', href: '/labs', label: 'Labs' },
+    { id: 'projects', href: '/auftraege', label: 'Aufträge' },
     { id: 'review', href: '/wiederholen', label: 'Wiederholen' },
     { id: 'progress', href: '/fortschritt', label: 'Fortschritt' },
   ],

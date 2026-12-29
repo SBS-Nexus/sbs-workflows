@@ -2,6 +2,7 @@ import 'server-only';
 import { z } from 'zod';
 import { prisma } from '@/server/db/prisma';
 import { testCaseSchema, type TestCase } from '@/domain/content/exercise-payload';
+import { BETRIEBS_AUFTRAEGE, type BetriebsAuftrag } from '@/content/betrieb-projekte';
 import { recordAnonymousEvent } from './lesson-service';
 
 /**
@@ -38,10 +39,18 @@ export interface ProjectView {
   difficulty: number;
   estimatedMinutes: number;
   requirements: string[];
+  /** Wer das Ergebnis braucht und wozu. Fehlt bei Projekten ohne den Betrieb. */
+  auftrag: Pick<BetriebsAuftrag, 'von' | 'nachricht'> | null;
   milestones: z.infer<typeof milestonesSchema>;
   rubric: z.infer<typeof rubricSchema>;
   /** Sichtbare Testfälle – bei Projekten sind alle Tests sichtbar. */
-  tests: Array<{ id: string; name: string; stdin?: string[]; expectedStdout?: string }>;
+  tests: Array<{
+    id: string;
+    name: string;
+    stdin?: string[];
+    expectedStdout?: string;
+    assertion?: string;
+  }>;
   files: Array<{ path: string; content: string; readOnly: boolean }>;
   submission: {
     status: 'IN_PROGRESS' | 'SUBMITTED' | 'ACCEPTED' | 'NEEDS_REVISION';
@@ -52,25 +61,30 @@ export interface ProjectView {
   } | null;
 }
 
-export async function listProjects(userId: string): Promise<
-  Array<{
-    slug: string;
-    title: string;
-    description: string;
-    difficulty: number;
-    estimatedMinutes: number;
-    milestoneCount: number;
-    status: string;
-    milestonesDone: number;
-  }>
-> {
+export interface ProjectListItem {
+  slug: string;
+  title: string;
+  description: string;
+  difficulty: number;
+  estimatedMinutes: number;
+  milestoneCount: number;
+  status: string;
+  milestonesDone: number;
+}
+
+/** Erst die freien Projekte nach Schwierigkeit, dann die aus dem Betrieb in Kursfolge. */
+export async function listProjects(userId: string): Promise<ProjectListItem[]> {
   const projects = await prisma.project.findMany({
     where: { status: 'PUBLISHED' },
-    orderBy: { difficulty: 'asc' },
+    orderBy: [{ difficulty: 'asc' }, { slug: 'asc' }],
   });
 
   const submissions = await prisma.projectSubmission.findMany({ where: { userId } });
   const byProjectId = new Map(submissions.map((s) => [s.projectId, s]));
+
+  const platz = (slug: string): number =>
+    BETRIEBS_AUFTRAEGE.findIndex((auftrag) => auftrag.slug === slug);
+  projects.sort((a, b) => platz(a.slug) - platz(b.slug));
 
   return projects.map((project) => {
     const submission = byProjectId.get(project.id);
@@ -100,6 +114,7 @@ export async function getProjectView(userId: string, slug: string): Promise<Proj
   const savedByPath = new Map(savedFiles.map((f) => [f.path, f.content]));
 
   const tests = z.array(testCaseSchema).parse(project.tests);
+  const auftrag = BETRIEBS_AUFTRAEGE.find((eintrag) => eintrag.slug === slug);
 
   return {
     slug: project.slug,
@@ -108,6 +123,7 @@ export async function getProjectView(userId: string, slug: string): Promise<Proj
     difficulty: project.difficulty,
     estimatedMinutes: project.estimatedMinutes,
     requirements: project.requirements,
+    auftrag: auftrag ? { von: auftrag.von, nachricht: auftrag.nachricht } : null,
     milestones: milestonesSchema.parse(project.milestones),
     rubric: rubricSchema.parse(project.rubric),
     tests: tests.map((t) => ({
@@ -115,6 +131,8 @@ export async function getProjectView(userId: string, slug: string): Promise<Proj
       name: t.name,
       ...(t.stdin !== undefined ? { stdin: t.stdin } : {}),
       ...(t.expectedStdout !== undefined ? { expectedStdout: t.expectedStdout } : {}),
+      // Ohne die Prüfung gälte ein Test als bestanden, sobald der Code nur durchläuft.
+      ...(t.assertion !== undefined ? { assertion: t.assertion } : {}),
     })),
     files: starterFiles.map((f) => ({
       path: f.path,
@@ -187,6 +205,16 @@ export async function submitProject(
       ? 'NEEDS_REVISION'
       : 'IN_PROGRESS';
 
+  /*
+   * Abgenommen bleibt abgenommen. Wer danach weiterbaut und dabei etwas kaputt
+   * macht, sieht das am Ergebnis dieses Laufs. Den Stempel verliert niemand.
+   */
+  const bisher = await prisma.projectSubmission.findUnique({
+    where: { userId_projectId: { userId: input.userId, projectId: project.id } },
+    select: { status: true },
+  });
+  const schonAbgenommen = bisher?.status === 'ACCEPTED' && status !== 'ACCEPTED';
+
   await prisma.projectSubmission.upsert({
     where: { userId_projectId: { userId: input.userId, projectId: project.id } },
     create: {
@@ -199,14 +227,16 @@ export async function submitProject(
       reflection: input.reflection?.slice(0, 4000) ?? null,
       submittedAt: status === 'ACCEPTED' ? new Date() : null,
     },
-    update: {
-      files: input.files,
-      status,
-      automatedResult: Object.fromEntries(milestoneResults.map((m) => [m.id, m.done])),
-      milestonesDone: done,
-      reflection: input.reflection?.slice(0, 4000) ?? undefined,
-      submittedAt: status === 'ACCEPTED' ? new Date() : null,
-    },
+    update: schonAbgenommen
+      ? { files: input.files }
+      : {
+          files: input.files,
+          status,
+          automatedResult: Object.fromEntries(milestoneResults.map((m) => [m.id, m.done])),
+          milestonesDone: done,
+          reflection: input.reflection?.slice(0, 4000) ?? undefined,
+          submittedAt: status === 'ACCEPTED' ? new Date() : null,
+        },
   });
 
   if (status === 'ACCEPTED') {
