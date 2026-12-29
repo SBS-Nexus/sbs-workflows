@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import loesungen from '../scripts/project-reference-solutions.json' with { type: 'json' };
+import { messeEditorfarben } from './editorfarben';
 /* Python lädt hier erst mit dem ersten Lauf, deshalb die langen Fristen. */
 import { completeOnboarding, freshAccount, register } from './helpers';
 
@@ -109,6 +110,21 @@ test('von dort geht es ins nächste Projekt, mit eigenem Code', async () => {
   const fertig = page.getByRole('link', { name: /Die Liste zum Packen/ });
   await expect(fertig).toContainText('Abgenommen');
   await expect(fertig).toContainText('Erledigt');
+});
+
+test('das Codefeld ist hell und dunkel lesbar, auch Zeilennummern und Schreibmarke', async () => {
+  for (const farbe of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: farbe, reducedMotion: 'reduce' });
+    await page.goto('/projekte/materialliste');
+    await schreibe('# Liste\nfor i in range(3):\n    print("Kabel", i)');
+    const { befunde, rand } = await messeEditorfarben(page);
+    expect(befunde.length, farbe).toBeGreaterThan(8);
+    expect(rand, farbe).toBeLessThan(1.5);
+    expect(
+      befunde.filter((befund) => befund.kontrast < befund.noetig),
+      farbe,
+    ).toEqual([]);
+  }
 });
 
 test('barrierefrei und ohne Querlaufen, hell und dunkel, auch auf dem Telefon', async () => {

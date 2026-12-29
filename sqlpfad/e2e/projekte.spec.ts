@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { messeEditorfarben } from './editorfarben';
 
 /**
  * Ein Projekt bearbeiten.
@@ -90,6 +91,26 @@ test('barrierefrei und ohne Querlaufen, hell und dunkel, auch auf dem Telefon', 
           ort,
         ).toEqual([]);
       }
+    }
+  }
+});
+
+test('das Codefeld ist hell und dunkel lesbar, auch Zeilennummern und Schreibmarke', async ({
+  page,
+}) => {
+  await meldeAn(page);
+  for (const farbe of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: farbe, reducedMotion: 'reduce' });
+    await page.goto(PROJEKT);
+    for (const code of ['', "-- Liste\nSELECT Name, 1 AS Eins\nFROM Kunden WHERE Stadt = 'Ulm';"]) {
+      await page.locator('.cm-content').fill(code);
+      const { befunde, rand } = await messeEditorfarben(page);
+      expect(befunde.length, farbe).toBeGreaterThan(code ? 8 : 1);
+      expect(rand, farbe).toBeLessThan(1.5);
+      expect(
+        befunde.filter((befund) => befund.kontrast < befund.noetig),
+        `${farbe}: ${code || 'leer'}`,
+      ).toEqual([]);
     }
   }
 });
