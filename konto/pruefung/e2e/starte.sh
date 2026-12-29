@@ -36,13 +36,33 @@ export KONTO_E2E_SYSTEMAPIUSERS
 # Sekunde, der Job brach ab. Darum getrennt vom Start laden und wiederholen.
 # Der Start selbst bekommt keinen zweiten Versuch: Scheitert er, soll das
 # auffallen. Schon vorhandene Images lädt `--policy missing` nicht neu.
+#
+# Für Postgres genügt Wiederholen nicht: Am 29.12.2026 lehnte der Spiegel von
+# AWS zweimal in einer Stunde alle fünf Versuche ab („Data limit exceeded“).
+# Darum gibt es wie in .github/actions/postgres drei Quellen für dasselbe
+# offizielle Image. Es bekommt danach den Namen aus compose.yaml.
+DB_IMAGE=$("${COMPOSE[@]}" config --images konto-db)
+DB_NAME=${DB_IMAGE#public.ecr.aws/docker/}
+
+lade_datenbank() {
+  local quelle
+  if docker image inspect "$DB_IMAGE" >/dev/null 2>&1; then return 0; fi
+  for quelle in "$DB_IMAGE" "mirror.gcr.io/$DB_NAME" "docker.io/$DB_NAME"; do
+    echo "   $quelle"
+    if docker pull --quiet "$quelle" >/dev/null && docker tag "$quelle" "$DB_IMAGE"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 echo "== Images laden"
 for versuch in 1 2 3 4 5; do
-  if "${COMPOSE[@]}" pull --quiet --policy missing konto-db konto; then
+  if lade_datenbank && "${COMPOSE[@]}" pull --quiet --policy missing konto; then
     break
   fi
   if [ "$versuch" -eq 5 ]; then
-    echo "FEHLER: Die Images ließen sich in 5 Versuchen nicht laden." >&2
+    echo "FEHLER: Die Images ließen sich in 5 Versuchen nicht laden. Das ist kein Fehler im Code, bitte den Job neu starten." >&2
     exit 1
   fi
   pause=$((versuch * 15))
