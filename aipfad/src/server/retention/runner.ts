@@ -1,3 +1,9 @@
+import {
+  istBestaetigt,
+  RetentionLimitExceededError,
+  ueberschreitetLoeschgrenze,
+  type RetentionConfirmation,
+} from '@/server/retention/limit';
 import type {
   RetentionMode,
   RetentionRule,
@@ -24,6 +30,8 @@ export interface RetentionRunOptions {
   mode: RetentionMode;
   now: Date;
   runId: string;
+  /** Freigaben für große Löschmengen. Ohne Angabe ist nichts freigegeben. */
+  confirmations?: readonly RetentionConfirmation[];
   /** Wird je Regel aufgerufen, sobald ihr Ergebnis feststeht. */
   onRuleFinished?: (result: RetentionRuleResult) => void;
 }
@@ -42,25 +50,29 @@ async function regelAusfuehren(
   rule: RetentionRule,
   mode: RetentionMode,
   now: Date,
+  confirmations: readonly RetentionConfirmation[],
 ): Promise<RetentionRuleResult> {
   const begonnen = Date.now();
   const basis = { ruleId: rule.id, dataCategory: rule.dataCategory };
   let retentionDays = 0;
   let cutoffIso: string | undefined;
   let candidateCount = 0;
+  let totalCount = 0;
   let deletedCount = 0;
+  let confirmationRequired = false;
 
   try {
     retentionDays = rule.retentionDays();
 
     // Eine negative Frist ergäbe eine Grenze in der ZUKUNFT — und damit eine
     // Bedingung, auf die jede Zeile passt. Heute kann das nicht auftreten,
-    // weil `ATTEMPT_RETENTION_DAYS` über `env.ts` als `int().min(0)` geprüft
-    // wird. Diese Zusicherung gehört aber der Variablen, nicht dem Rahmen:
-    // `RetentionRule.retentionDays()` darf jede Zahl liefern, und eine
-    // spätere Regel muss ihre Frist nicht aus `env.ts` beziehen. Deshalb
-    // steht die Prüfung hier, wo die Grenze entsteht, und nicht nur dort, wo
-    // heute zufällig ihr einziger Wert herkommt. Nicht ganzzahlige Werte
+    // weil beide Fristen über `env.ts` geprüft werden:
+    // `ATTEMPT_RETENTION_DAYS` als `int().min(0)`, `AUDIT_RETENTION_DAYS`
+    // (E07) als `int().min(1)`. Diese Zusicherung gehört aber den Variablen,
+    // nicht dem Rahmen: `RetentionRule.retentionDays()` darf jede Zahl
+    // liefern, und eine spätere Regel muss ihre Frist nicht aus `env.ts`
+    // beziehen. Deshalb steht die Prüfung hier, wo die Grenze entsteht, und
+    // nicht nur dort, wo heute zufällig ihre Werte herkommen. Nicht ganzzahlige Werte
     // fallen mit heraus: Sie sind kein Sicherheitsproblem, aber die
     // Schnittstelle sagt Tage, und ein Bruchteil eines Tages ist keine.
     if (!Number.isInteger(retentionDays) || retentionDays < 0) {
@@ -76,7 +88,9 @@ async function regelAusfuehren(
         status: 'skipped-disabled',
         retentionDays,
         candidateCount: 0,
+        totalCount: 0,
         deletedCount: 0,
+        confirmationRequired: false,
         durationMs: Date.now() - begonnen,
       };
     }
@@ -93,7 +107,19 @@ async function regelAusfuehren(
     // anschließend `deleteCandidates` sieht. Beide bekommen deshalb eigene
     // Objekte mit exakt demselben Zeitwert.
     candidateCount = await rule.countCandidates(new Date(cutoffMs));
-    deletedCount = mode === 'execute' ? await rule.deleteCandidates(new Date(cutoffMs)) : 0;
+    totalCount = await rule.countTotal();
+
+    // Die Bremse wird in beiden Modi gerechnet. Nur so sagt der Trockenlauf
+    // voraus, ob der Ernstfall anhielte. Gelöscht wird erst danach: Eine
+    // unbestätigte Menge verlässt die Regel als Fehler, bevor eine Zeile fällt.
+    confirmationRequired =
+      ueberschreitetLoeschgrenze(candidateCount, totalCount) &&
+      !istBestaetigt(confirmations, rule.id, retentionDays, candidateCount);
+
+    if (mode === 'execute') {
+      if (confirmationRequired) throw new RetentionLimitExceededError();
+      deletedCount = await rule.deleteCandidates(new Date(cutoffMs));
+    }
 
     return {
       ...basis,
@@ -101,7 +127,9 @@ async function regelAusfuehren(
       retentionDays,
       cutoff: cutoffIso,
       candidateCount,
+      totalCount,
       deletedCount,
+      confirmationRequired,
       durationMs: Date.now() - begonnen,
     };
   } catch (error) {
@@ -111,7 +139,9 @@ async function regelAusfuehren(
       retentionDays,
       ...(cutoffIso ? { cutoff: cutoffIso } : {}),
       candidateCount,
+      totalCount,
       deletedCount,
+      confirmationRequired,
       durationMs: Date.now() - begonnen,
       errorType: error instanceof Error ? error.name : 'unbekannt',
     };
@@ -138,12 +168,12 @@ function gesamtstatus(ergebnisse: readonly RetentionRuleResult[]): RetentionRunS
  * Verbindungspool streiten; die Läufe sind selten und dürfen dauern.
  */
 export async function runRetention(options: RetentionRunOptions): Promise<RetentionRunReport> {
-  const { rules, mode, now, runId, onRuleFinished } = options;
+  const { rules, mode, now, runId, confirmations = [], onRuleFinished } = options;
   const startedAt = new Date();
   const ergebnisse: RetentionRuleResult[] = [];
 
   for (const rule of rules) {
-    const ergebnis = await regelAusfuehren(rule, mode, now);
+    const ergebnis = await regelAusfuehren(rule, mode, now, confirmations);
     ergebnisse.push(ergebnis);
     onRuleFinished?.(ergebnis);
   }

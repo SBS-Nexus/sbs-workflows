@@ -44,7 +44,7 @@ test('an empty, authenticated source is a valid zero — with null activity', ()
 });
 
 test('unknown version is rejected, not interpreted', () => {
-  for (const schemaVersion of [0, 2, '1', null, undefined]) {
+  for (const schemaVersion of [0, 3, '1', null, undefined]) {
     rejects({ ...progressBody('python'), schemaVersion }, 'python', String(schemaVersion));
   }
 });
@@ -112,4 +112,44 @@ test('source-specific semantics cannot be swapped', () => {
 test('"no activity" next to existing evidence is contradictory', () => {
   const body = progressBody('python');
   rejects({ ...body, participation: { hasActivity: false } });
+});
+
+test('E5.7: Version 2 bringt den Stand je Modul mit; Version 1 bleibt gültig', () => {
+  const v1 = parseSourceProgress(progressBody('python'), 'python');
+  assert.equal(v1.modules, undefined);
+  const basis = progressBody('python');
+  const lessons = basis.lessons as { completed: number; total: number };
+  const v2 = parseSourceProgress(
+    {
+      ...basis,
+      schemaVersion: 2,
+      modules: [
+        { slug: 'grundlagen', completed: Math.min(lessons.completed, 3), total: 3 },
+        { slug: 'vertiefung', completed: 0, total: Math.max(lessons.total - 3, 0) },
+      ],
+    },
+    'python',
+  );
+  assert.equal(v2.modules?.length, 2);
+  assert.equal(v2.modules?.[0]?.slug, 'grundlagen');
+});
+
+test('E5.7: Version 2 ohne Module oder mit unstimmigen Modulen wird abgelehnt', () => {
+  const basis = { ...progressBody('python'), schemaVersion: 2 };
+  rejects(basis, 'python', 'ohne modules');
+  rejects({ ...basis, modules: [{ slug: 'A!', completed: 0, total: 1 }] }, 'python', 'Kennung');
+  rejects(
+    {
+      ...basis,
+      modules: [
+        { slug: 'a', completed: 0, total: 1 },
+        { slug: 'a', completed: 0, total: 1 },
+      ],
+    },
+    'python',
+    'doppelt',
+  );
+  rejects({ ...basis, modules: [{ slug: 'a', completed: 2, total: 1 }] }, 'python', 'mehr als vorhanden');
+  rejects({ ...basis, modules: [{ slug: 'a', completed: 0, total: 1, titel: 'x' }] }, 'python', 'Feld zu viel');
+  rejects({ ...basis, modules: [{ slug: 'a', completed: 999, total: 999 }] }, 'python', 'mehr als insgesamt');
 });

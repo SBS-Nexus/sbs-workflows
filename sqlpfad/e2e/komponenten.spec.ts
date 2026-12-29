@@ -1,12 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { erwarteLernweg, erwarteSchritteOhneUeberlauf } from './buehnen-pruefung';
 import { erwarteKeineSchwerenAxeBefunde } from './feedback-pruefung';
 import {
   AKZENT,
   GEFAHR,
   erwarte404,
-  erwarteEinsinken,
   erwarteFokusring,
+  erwarteFortschritt,
   erwarteLeerzustand,
   erwarteTragenderKnopf,
   horizontalOverflow,
@@ -40,7 +41,7 @@ async function anmelden(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/fortschritt$/);
 }
 
-test('Lektionskarten auf /lernen sind als Ganzes Ziel: Unterkante, Einsinken, Fokus, Modulfarbe', async ({
+test('Lernpfad: nächster Schritt trägt den Akzent, Zeichen die Modulfarbe, Zeilen sind groß genug', async ({
   page,
 }) => {
   await anmelden(page);
@@ -50,26 +51,41 @@ test('Lektionskarten auf /lernen sind als Ganzes Ziel: Unterkante, Einsinken, Fo
         await page.emulateMedia({ colorScheme: schema });
         await page.setViewportSize({ width: breite, height: 900 });
         await page.goto('/lernen');
-        const karten = page.locator('a.lp-ui-card[data-lp-card="interactive"]');
-        expect(await karten.count(), 'eine Karte je Lektion').toBeGreaterThan(8);
-        const erste = karten.first();
-        await expect(erste).toHaveAttribute('href', /^\/lernen\//);
-        const m = await messe(erste);
-        expect(m.edgeWidth, 'taktile Unterkante').toBe(4);
-        expect(m.height, 'Zielgröße').toBeGreaterThanOrEqual(44);
-        await erwarteEinsinken(page, erste, `Karte ${schema} ${breite}`);
-        await erwarteFokusring(page, erste, `Karte ${schema} ${breite}`);
-        // Die Modulfarbe kommt über --lp-ui-area: Karten aus verschiedenen
-        // Modulen haben verschiedene Kanten.
-        const kanten = await karten.evaluateAll((nodes) =>
-          nodes.map((node) => getComputedStyle(node).borderBottomColor),
+        const los = page.getByRole('link', { name: 'Lektion starten' });
+        await erwarteTragenderKnopf(los, AKZENT.sql[schema]!, `Los ${schema} ${breite}`);
+        await erwarteFokusring(page, los, `Los ${schema} ${breite}`);
+        await erwarteFortschritt(
+          page.getByRole('progressbar', { name: /^Lernpfad: 0 von \d+ Lektionen/ }),
+          /^0 von \d+$/,
+          `Lernpfad ${schema} ${breite}`,
         );
-        expect(new Set(kanten).size, 'Modulfarben').toBeGreaterThan(1);
+        await erwarteLernweg(page, `Lernpfad ${schema} ${breite}`);
         expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
         await bild(page, `komponenten-sql-lernen-${breite}-${schema}`);
       });
     }
     await erwarteKeineSchwerenAxeBefunde(page, `/lernen ${schema}`);
+  }
+});
+
+test('Lektion: jeder Schritt passt auf 320 px, ohne schwere Axe-Befunde in hell und dunkel', async ({
+  page,
+}) => {
+  await anmelden(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/lernen/lektion-was-steht-in-einer-tabelle');
+  await erwarteSchritteOhneUeberlauf(page, '320 px');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const schema of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: schema });
+    // Idee, Auswahl, Editor, Rückblick: je ein Schritt von jeder Sorte.
+    for (const schritt of [1, 2, 5, 6]) {
+      await page.goto(`/lernen/lektion-was-steht-in-einer-tabelle?schritt=${schritt}`);
+      await expect(
+        page.getByRole('region', { name: new RegExp(`^Schritt ${schritt}:`) }),
+      ).toBeVisible();
+      await erwarteKeineSchwerenAxeBefunde(page, `Schritt ${schritt} ${schema}`);
+    }
   }
 });
 
@@ -117,18 +133,4 @@ test('Unbekannte Adresse: eigene 404-Seite statt der englischen Vorgabe', async 
     await erwarteKeineSchwerenAxeBefunde(page, `404 ${schema} ${breite}`);
     await bild(page, `komponenten-sql-404-${breite}-${schema}`);
   }
-});
-
-test('Modulleisten auf /lernen tragen ihre Modulfarbe (Randfarben-Befund)', async ({ page }) => {
-  await anmelden(page);
-  await page.goto('/lernen');
-  // Vorher überstimmte `* { border-color }` die Klasse border-[var(--akzent)];
-  // alle vier Leisten waren gleich grau.
-  const leisten = page.locator('section[aria-labelledby] > div.border-l-4');
-  await expect(leisten.first()).toBeVisible();
-  const farben = await leisten.evaluateAll((nodes) =>
-    nodes.map((node) => getComputedStyle(node).borderLeftColor),
-  );
-  expect(farben.length, 'eine Leiste je Modul').toBeGreaterThan(1);
-  expect(new Set(farben).size, 'verschiedene Modulfarben').toBe(farben.length);
 });

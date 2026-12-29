@@ -5,6 +5,25 @@ import { hashPassword } from '@/server/auth/password';
 import { startLesson, checkLessonCompletion } from '@/server/services/lesson-service';
 import { getNextStep } from '@/server/services/path-service';
 import { submitAttempt } from '@/server/services/exercise-service';
+import type { ExercisePayload } from '@/domain/content/exercise-payload';
+import { musterloesung } from '../musterloesung';
+
+/** Besteht die Aufgaben einer Lektion, auf Wunsch nur die ersten `anzahl`. */
+async function besteheAufgaben(userId: string, lessonId: string, anzahl?: number): Promise<void> {
+  const aufgaben = await prisma.exercise.findMany({
+    where: { lessonId },
+    orderBy: { order: 'asc' },
+    ...(anzahl === undefined ? {} : { take: anzahl }),
+  });
+  for (const aufgabe of aufgaben) {
+    await submitAttempt(userId, {
+      exerciseSlug: aufgabe.slug,
+      submission: musterloesung(aufgabe.payload as unknown as ExercisePayload),
+      durationMs: 1000,
+      isReview: false,
+    });
+  }
+}
 
 /**
  * Regressionstest für den Codex-Fund "Completed Lesson Regression" (PR #29):
@@ -15,7 +34,6 @@ describe('Lektionsfortschritt bleibt beim erneuten Öffnen erhalten', () => {
   const email = 'lesson-progress@integrationtest.local';
   let userId: string;
   let lessonId: string;
-  let exerciseId: string;
 
   beforeEach(async () => {
     await prisma.user.deleteMany({ where: { email } });
@@ -28,28 +46,14 @@ describe('Lektionsfortschritt bleibt beim erneuten Öffnen erhalten', () => {
     });
     userId = user.id;
 
-    const lesson = await prisma.lesson.findUniqueOrThrow({
-      where: { slug: 'was-ist-aipfad' },
-      include: { exercises: true },
-    });
+    const lesson = await prisma.lesson.findUniqueOrThrow({ where: { slug: 'was-ist-aipfad' } });
     lessonId = lesson.id;
-    const exercise = lesson.exercises[0];
-    if (!exercise) throw new Error('Testfixtur: Lektion hat keine Aufgabe.');
-    exerciseId = exercise.id;
   });
 
   it('bleibt COMPLETED und behält completedAt, wenn eine abgeschlossene Lektion erneut geöffnet wird', async () => {
     await startLesson(userId, lessonId);
 
-    // Lektion abschließen: die einzige Aufgabe bestehen.
-    const exercise = await prisma.exercise.findUniqueOrThrow({ where: { id: exerciseId } });
-    const payload = exercise.payload as { correctOptionId: string };
-    await submitAttempt(userId, {
-      exerciseSlug: exercise.slug,
-      submission: { kind: 'singleChoice', optionId: payload.correctOptionId },
-      durationMs: 1000,
-      isReview: false,
-    });
+    await besteheAufgaben(userId, lessonId);
     const completion = await checkLessonCompletion(userId, lessonId);
     expect(completion.completed).toBe(true);
 
@@ -71,6 +75,42 @@ describe('Lektionsfortschritt bleibt beim erneuten Öffnen erhalten', () => {
 
     const completionAfterReopen = await checkLessonCompletion(userId, lessonId);
     expect(completionAfterReopen.completed).toBe(true);
+  });
+
+  it('behält den Abschluss, wenn eine Lektion später mehr Aufgaben bekommt', async () => {
+    // Der Stand von früher: abgeschlossen, als es erst eine Aufgabe gab.
+    await prisma.lessonProgress.create({
+      data: { userId, lessonId, state: 'COMPLETED', completedAt: new Date('2026-12-01') },
+    });
+    await besteheAufgaben(userId, lessonId, 1);
+
+    const stand = await checkLessonCompletion(userId, lessonId);
+    expect(stand).toMatchObject({
+      completed: false,
+      passedExercises: 1,
+      frueherAbgeschlossen: true,
+    });
+    const zeile = await prisma.lessonProgress.findUniqueOrThrow({
+      where: { userId_lessonId: { userId, lessonId } },
+    });
+    expect(zeile.state).toBe('COMPLETED');
+    expect(zeile.completedAt).toEqual(new Date('2026-12-01'));
+
+    // Wer die neuen Aufgaben auch besteht, sieht wieder den normalen Abschluss.
+    await besteheAufgaben(userId, lessonId);
+    expect(await checkLessonCompletion(userId, lessonId)).toMatchObject({
+      completed: true,
+      frueherAbgeschlossen: false,
+    });
+  });
+
+  it('nennt eine nur begonnene Lektion nicht früher abgeschlossen', async () => {
+    await startLesson(userId, lessonId);
+    await besteheAufgaben(userId, lessonId, 1);
+    expect(await checkLessonCompletion(userId, lessonId)).toMatchObject({
+      completed: false,
+      frueherAbgeschlossen: false,
+    });
   });
 
   it('legt eine neue Lektion normal als IN_PROGRESS an', async () => {
@@ -157,7 +197,6 @@ describe('Abschlusszeitpunkt und zuletzt geöffneter Schritt', () => {
   const email = 'lesson-progress-details@integrationtest.local';
   let userId: string;
   let lessonId: string;
-  let exerciseSlug: string;
 
   beforeEach(async () => {
     await prisma.user.deleteMany({ where: { email } });
@@ -169,26 +208,13 @@ describe('Abschlusszeitpunkt und zuletzt geöffneter Schritt', () => {
       },
     });
     userId = user.id;
-    const lesson = await prisma.lesson.findUniqueOrThrow({
-      where: { slug: 'was-ist-aipfad' },
-      include: { exercises: true },
-    });
+    const lesson = await prisma.lesson.findUniqueOrThrow({ where: { slug: 'was-ist-aipfad' } });
     lessonId = lesson.id;
-    const exercise = lesson.exercises[0];
-    if (!exercise) throw new Error('Testfixtur: Lektion hat keine Aufgabe.');
-    exerciseSlug = exercise.slug;
   });
 
   it('behält den ursprünglichen Abschlusszeitpunkt bei erneuter Prüfung', async () => {
     await startLesson(userId, lessonId);
-    const exercise = await prisma.exercise.findUniqueOrThrow({ where: { slug: exerciseSlug } });
-    const payload = exercise.payload as { correctOptionId: string };
-    await submitAttempt(userId, {
-      exerciseSlug,
-      submission: { kind: 'singleChoice', optionId: payload.correctOptionId },
-      durationMs: 1000,
-      isReview: false,
-    });
+    await besteheAufgaben(userId, lessonId);
 
     await checkLessonCompletion(userId, lessonId);
     const ersterAbschluss = await prisma.lessonProgress.findUniqueOrThrow({

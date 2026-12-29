@@ -120,10 +120,9 @@ async function schreibe(
     update: {
       sql: geprueft.data.sql,
       notes: geprueft.data.notizen,
-      status,
-      // Beim Sichern bleibt ein früheres Abgabedatum unangetastet; erst das
-      // Zurücknehmen löscht es.
-      ...(status === 'SUBMITTED' ? { submittedAt: new Date() } : {}),
+      // Beim Sichern bleibt eine Abgabe eine Abgabe, mit Stand und Datum. Erst
+      // das Zurücknehmen löscht beides.
+      ...(status === 'SUBMITTED' ? { status, submittedAt: new Date() } : {}),
     },
   });
 

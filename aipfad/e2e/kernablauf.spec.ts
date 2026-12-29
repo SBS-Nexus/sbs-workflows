@@ -45,9 +45,12 @@ test('Registrierung bis Fortschrittsanzeige', async ({ page }) => {
 
   await expect(page.getByText(/Richtig|Teilweise richtig|Noch nicht/)).toBeVisible();
 
-  await page.getByRole('link', { name: 'Weiter' }).click();
-  await expect(page).toHaveURL(/\/4$/);
-  await expect(page.getByText(/Lektion abgeschlossen|Noch nicht ganz/)).toBeVisible();
+  // Schritte 4 bis 6: weitere Aufgaben. Danach folgt der Rückblick.
+  for (const schritt of [4, 5, 6, 7]) {
+    await page.getByRole('link', { name: 'Weiter' }).click();
+    await expect(page).toHaveURL(new RegExp(`/${schritt}$`));
+  }
+  await expect(page.getByText('Noch nicht ganz')).toBeVisible();
 
   await page.getByRole('link', { name: 'Fortschritt', exact: true }).click();
   await expect(page).toHaveURL(/\/fortschritt$/);

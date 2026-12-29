@@ -117,6 +117,32 @@ export interface CodeEditorProps {
   errorMarker?: { line: number; message: string } | null;
 }
 
+/*
+ * Farben, die CodeMirror selbst mitbringt.
+ *
+ * Ohne Angabe hält sich der Editor für hell, auch wenn die Seite dunkel ist.
+ * Seine Vorgaben wiegen schwerer als einfache Regeln in `globals.css`: Dort
+ * stand das Richtige und griff nie. Als Thema gesetzt gewinnen die Farbmarken
+ * der App, in beiden Schemata.
+ */
+const editorFarben = EditorView.theme({
+  '.cm-content': { caretColor: 'var(--text)' },
+  '.cm-gutters': {
+    backgroundColor: 'var(--surface-sunken)',
+    color: 'var(--text-muted)',
+    borderRight: '1px solid var(--border)',
+  },
+  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--accent) 7%, transparent)' },
+  '.cm-activeLineGutter': {
+    backgroundColor: 'color-mix(in srgb, var(--accent) 10%, transparent)',
+  },
+  '.cm-placeholder': { color: 'var(--text-muted)' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+    backgroundColor: 'var(--accent-soft)',
+    color: 'var(--accent)',
+  },
+});
+
 export default function CodeEditor({
   value,
   onChange,
@@ -195,6 +221,7 @@ export default function CodeEditor({
       }),
       EditorState.readOnly.of(readOnly),
       EditorView.editable.of(!readOnly),
+      editorFarben,
     ];
 
     if (placeholder) extensions.push(cmPlaceholder(placeholder));

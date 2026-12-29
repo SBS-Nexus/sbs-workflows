@@ -83,10 +83,12 @@ unberührt.
 
 ## 4. Reverse Proxy
 
-Die Anwendung setzt ihre Sicherheits-Header selbst
-(`next.config.ts`). Ein vorgelagerter Proxy sollte sie nicht überschreiben,
-insbesondere nicht die Content Security Policy: `'wasm-unsafe-eval'` ist für
-Pyodide notwendig.
+Die Anwendung setzt ihre Sicherheits-Header selbst (`next.config.ts` und,
+für die Content Security Policy der Seiten, `src/proxy.ts`). Ein
+vorgelagerter Proxy sollte sie nicht überschreiben und keine eigene
+Content Security Policy ergänzen: Die Seitenrichtlinie trägt einen Nonce pro
+Anfrage, und mehrere Richtlinien wendet der Browser alle zugleich an.
+`'wasm-unsafe-eval'` ist für Pyodide notwendig (`docs/SICHERHEIT.md` §2.6).
 
 Beispiel für nginx:
 
@@ -108,8 +110,11 @@ location /pyodide/ {
 }
 ```
 
-`X-Forwarded-For` wird für die Ratenbegrenzung ausgewertet. Ohne diesen Header
-teilen sich alle Anfragen einen Zähler.
+Die Ratenbegrenzung liest zuerst `X-Real-IP`, sonst den rechten Eintrag von
+`X-Forwarded-For` (`src/server/security/client-ip.ts`). Beide Zeilen oben sind
+deshalb Pflicht. Fehlt `proxy_set_header X-Real-IP`, reicht nginx einen vom
+Client mitgeschickten Wert durch, und jeder Versuch bekäme einen frischen
+Zähler. Ohne beide Kopfzeilen teilen sich alle Anfragen einen Zähler.
 
 ---
 
@@ -215,7 +220,7 @@ Dateinamen sorgen dafür, dass Browser die neue Fassung laden.
 - [ ] `SEED_DEMO_USERS` nicht gesetzt; keine Beispielkonten in der Datenbank
 - [ ] Datenbankbenutzer mit minimalen Rechten
 - [ ] Sicherung eingerichtet und einmal wiederhergestellt
-- [ ] `X-Forwarded-For` wird durchgereicht
+- [ ] Der Proxy setzt `X-Real-IP` und hängt `X-Forwarded-For` an (Abschnitt 4)
 - [ ] Aufbewahrungsfrist mit der Datenschutzerklärung abgeglichen
 - [ ] `npm run verify` läuft in der Auslieferungskette
 - [ ] `npm audit` in der Auslieferungskette
@@ -240,12 +245,11 @@ Lebenszeichen wäre schlimmer als keines.
 
 ### Funktionsschalter
 
-Vier Bereiche lassen sich ohne neue Fassung abschalten:
+Drei Bereiche lassen sich ohne neue Fassung abschalten:
 
 ```bash
 FEATURE_AUSFUEHRUNGS_VISUALISIERER="false"   # Zeitleiste abschalten
 FEATURE_WISSENSLANDKARTE="false"             # Konzeptgraph und Prognose
-FEATURE_ORGANISATIONEN="false"               # nur Einzelkonten
 FEATURE_EDITOR_VORSCHLAEGE="false"           # Vorschlagsliste im Editor
 ```
 
@@ -254,8 +258,11 @@ Wirksam nach einem Neustart. Gelesen werden nur die ausdrücklichen Werte
 Verhalten. Ohne jede gesetzte Variable funktioniert die Anwendung vollständig.
 
 Abgeschaltete Bereiche werden nicht nur ausgeblendet: Die Wissenslandkarte wird
-gar nicht erst berechnet, und die Organisationsseiten antworten wie nicht
-vorhanden.
+gar nicht erst berechnet.
+
+Den früheren Schalter `FEATURE_ORGANISATIONEN` gibt es seit E5.6 nicht mehr;
+Organisationen liegen auf der Lernplattform. Eine noch gesetzte Variable wirkt
+nicht und kann entfernt werden.
 
 ### Protokolle einsammeln
 

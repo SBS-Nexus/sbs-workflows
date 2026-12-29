@@ -1,30 +1,13 @@
 import type { NextConfig } from 'next';
 
 /**
- * Sicherheits-Header. Die CSP ist streng: kein `unsafe-eval`, kein externes
- * Skript, keine Drittanbieter-Fonts oder -CDNs. AIPfad führt anders als
- * PythonPfad keinen WebAssembly-Code im Browser aus, daher entfällt die dort
- * nötige `wasm-unsafe-eval`-Ausnahme.
+ * Sicherheits-Header. Die Content Security Policy steht NICHT hier: Sie
+ * trägt einen Nonce, der für jede Anfrage neu ist, und wird deshalb in
+ * `src/proxy.ts` gesetzt (E05D, Aufbau in `src/server/security/csp.ts`).
+ * Browser wenden mehrere CSP-Kopfzeilen gemeinsam an: Eine zweite ohne den
+ * Nonce würde hier die Inline-Skripte blockieren.
  */
-const isDev = process.env.NODE_ENV !== 'production';
-
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "font-src 'self' data:",
-  `connect-src 'self'${isDev ? ' ws: http://localhost:*' : ''}`,
-  "worker-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  'upgrade-insecure-requests',
-].join('; ');
-
 const securityHeaders = [
-  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

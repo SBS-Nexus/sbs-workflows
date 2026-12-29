@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { onboardingAbschliessen } from './helfer';
+import { aufgabeLoesen, aufgabeMitAdresse, onboardingAbschliessen } from './helfer';
+import { course } from '../src/content/course';
 
 /**
  * Regressionstests für die vier Codex-Funde auf PR #29. Jeder Test deckt
@@ -60,12 +61,13 @@ test('Eine abgeschlossene Lektion bleibt beim erneuten Öffnen abgeschlossen', a
   await goToNextStep(page, 2);
   await goToNextStep(page, 3);
 
-  await page
-    .getByText('Wenig Inhalt gleichzeitig, dafür echtes Verständnis durch Anwenden.')
-    .click();
-  await page.getByRole('button', { name: 'Antwort abgeben' }).click();
-  await expect(page.getByText('Richtig')).toBeVisible();
-  await goToNextStep(page, 4);
+  const aufgaben = course.modules
+    .flatMap((modul) => modul.lessons)
+    .find((lektion) => lektion.slug === 'was-ist-aipfad')!.exercises;
+  for (const [index, aufgabe] of aufgaben.entries()) {
+    await aufgabeLoesen(page, aufgabe.slug);
+    await goToNextStep(page, index + 4);
+  }
   await expect(page.getByText('Lektion abgeschlossen')).toBeVisible();
 
   await page.getByRole('link', { name: 'Zum Pfad' }).click();
@@ -232,7 +234,7 @@ test('Terminal-Lab führt die beworbenen Befehle wirklich aus', async ({ page })
  */
 test('Terminal-Aufgabe in der Lektion führt die Befehle wirklich aus', async ({ page }) => {
   await registerAndOnboard(page);
-  await page.goto('/lektion/terminal-grundlagen/3');
+  await page.goto(aufgabeMitAdresse('terminal-simulation-uebung').adresse);
 
   const eingabe = page.getByLabel('Befehl eingeben');
   async function befehl(text: string): Promise<void> {

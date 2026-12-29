@@ -74,4 +74,88 @@ export const reviewSets: ReviewSetDraft[] = [
       'e1-zahlen-division',
     ],
   },
+  {
+    slug: 'wiederholung-listen-und-tupel',
+    title: 'Wiederholung: Listen und Tupel',
+    description:
+      'Index, Ausschnitt, Verändern, Auswerten und Entpacken in gemischter Reihenfolge – dazu eine Schleife aus Modul 3, weil Listen und Schleifen fast immer gemeinsam auftreten.',
+    unlockAfterDays: 3,
+    requiredLessonSlugs: [
+      'index-und-ausschnitt',
+      'listen-veraendern',
+      'listen-auswerten',
+      'tupel-und-entpacken',
+    ],
+    exerciseSlugs: [
+      'e4-index-vorhersage',
+      'e4-sort-sorted',
+      'e4-auswerten-vorhersage',
+      'e4-tupel-vorhersage',
+      'e4-index-fehler',
+      'e3-for-vorhersage',
+    ],
+  },
+  {
+    slug: 'wiederholung-woerterbuecher-und-mengen',
+    title: 'Wiederholung: Wörterbücher und Mengen',
+    description:
+      'Schlüssel und Werte, Zählen, Datensätze und Mengen gemischt mit Listen aus Modul 4 – damit die Wahl zwischen Liste, Wörterbuch und Menge zur Gewohnheit wird.',
+    unlockAfterDays: 3,
+    requiredLessonSlugs: [
+      'schluessel-und-werte',
+      'woerterbuch-durchlaufen',
+      'listen-von-datensaetzen',
+      'mengen',
+    ],
+    exerciseSlugs: [
+      'e5-dict-vorhersage',
+      'e5-items-vorhersage',
+      'e5-datensatz-vorhersage',
+      'e5-menge-vorhersage',
+      'e5-dict-get',
+      'e4-auswerten-vorhersage',
+    ],
+  },
+  {
+    slug: 'wiederholung-funktionen',
+    title: 'Wiederholung: Funktionen',
+    description:
+      'Aufruf, Rückgabe, Standardwerte und Gültigkeitsbereich gemischt mit einer Zählaufgabe aus Modul 5. Wer hier print() und return sicher trennt, hat den wichtigsten Schritt geschafft.',
+    unlockAfterDays: 3,
+    requiredLessonSlugs: [
+      'funktionen-definieren',
+      'parameter-und-rueckgabe',
+      'standardwerte',
+      'gueltigkeitsbereich',
+    ],
+    exerciseSlugs: [
+      'e6-aufruf-vorhersage',
+      'e6-return-vorhersage',
+      'e6-standard-vorhersage',
+      'e6-lokal-vorhersage',
+      'e6-print-statt-return',
+      'e5-items-vorhersage',
+    ],
+  },
+  {
+    slug: 'wiederholung-fehler',
+    title: 'Wiederholung: Fehler finden und behandeln',
+    description:
+      'Tracebacks lesen, stille Fehler eingrenzen, Ausnahmen abfangen und eigene Prüfungen – gemischt mit einer Aufgabe zu Funktionen. Am Ende dieser Runde steht der Einstieg in Python.',
+    unlockAfterDays: 3,
+    requiredLessonSlugs: [
+      'fehlermeldungen-lesen',
+      'systematisch-suchen',
+      'ausnahmen-abfangen',
+      'eigene-pruefungen',
+    ],
+    exerciseSlugs: [
+      'e7-fehlertypen',
+      'e7-kontrollausgabe-vorhersage',
+      'e7-try-vorhersage',
+      'e7-raise-vorhersage',
+      'e7-except-zu-breit',
+      'e6-return-vorhersage',
+    ],
+  },
 ];

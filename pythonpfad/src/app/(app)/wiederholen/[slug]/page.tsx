@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { getReviewSetExercises } from '@/server/services/review-service';
 import { ReviewSetRunner } from './review-set-runner';
 
@@ -11,7 +11,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const user = await requireUser();
+  const user = await requirePageUser();
   const set = await getReviewSetExercises(user.id, slug);
   return { title: set?.title ?? 'Wiederholungsset' };
 }
@@ -22,7 +22,7 @@ export default async function ReviewSetPage({
   params: Promise<{ slug: string }>;
 }): Promise<React.ReactElement> {
   const { slug } = await params;
-  const user = await requireUser();
+  const user = await requirePageUser();
   const set = await getReviewSetExercises(user.id, slug);
 
   if (!set) notFound();

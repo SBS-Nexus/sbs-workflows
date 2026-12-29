@@ -10,6 +10,7 @@ import {
   OnboardingBereitsAbgeschlossen,
   type OnboardingErgebnis,
 } from '@/server/services/onboarding-service';
+import { protokolliereAktion } from '@/server/observability/aktion';
 
 export interface OnboardingFormState {
   ok: boolean;
@@ -65,55 +66,57 @@ export async function abschliessenAction(
   _previous: OnboardingFormState,
   formData: FormData,
 ): Promise<OnboardingFormState> {
-  const user = await requireUser();
+  return protokolliereAktion('onboarding.complete', async () => {
+    const user = await requireUser();
 
-  // Wer schon fertig ist, fängt nicht versehentlich von vorne an: Ein
-  // erneutes Absenden dürfte sonst eine vorhandene Einstufung überschreiben.
-  if (user.onboardingCompleted) redirect('/pfad');
+    // Wer schon fertig ist, fängt nicht versehentlich von vorne an: Ein
+    // erneutes Absenden dürfte sonst eine vorhandene Einstufung überschreiben.
+    if (user.onboardingCompleted) redirect('/pfad');
 
-  const einstellungen = onboardingSchema.safeParse({
-    learningGoal: formData.get('learningGoal'),
-    experience: formData.get('experience'),
-    dailyTimeBudget: formData.get('dailyTimeBudget'),
-    pace: formData.get('pace'),
-  });
+    const einstellungen = onboardingSchema.safeParse({
+      learningGoal: formData.get('learningGoal'),
+      experience: formData.get('experience'),
+      dailyTimeBudget: formData.get('dailyTimeBudget'),
+      pace: formData.get('pace'),
+    });
 
-  if (!einstellungen.success) {
-    return {
-      ok: false,
-      fieldErrors: Object.fromEntries(
-        einstellungen.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
-      ),
-    };
-  }
-
-  const roh = formData.get('platzierung');
-  let platzierung;
-  try {
-    platzierung = platzierungSchema.parse(JSON.parse(typeof roh === 'string' ? roh : '""'));
-  } catch {
-    return { ok: false, error: 'Die Antworten der Einstufung waren unvollständig.' };
-  }
-
-  try {
-    const ergebnis = await finalisiereOnboarding(user.id, einstellungen.data, platzierung);
-    return { ok: true, ergebnis };
-  } catch (fehler) {
-    // Zwischen der Prüfung oben und dem Schreiben kann ein zweiter Versuch
-    // durchgekommen sein. Dann ist das Onboarding fertig — dorthin, wohin
-    // die Prüfung oben ohnehin geschickt hätte.
-    if (fehler instanceof OnboardingBereitsAbgeschlossen) redirect('/pfad');
-    // Nur hier bleibt die Eingabe in der Maske stehen: Es wird ein Zustand
-    // zurückgegeben, die Komponente bleibt stehen, die acht Antworten auch.
-    // Die beiden anderen Zweige verlassen die Seite — der eine leitet
-    // weiter, der andere fällt an die Fehlergrenze, die den Baum abräumt.
-    if (fehler instanceof PlatzierungUngueltig) {
-      return { ok: false, error: 'Diese Antworten passen nicht zu den Fragen der Einstufung.' };
+    if (!einstellungen.success) {
+      return {
+        ok: false,
+        fieldErrors: Object.fromEntries(
+          einstellungen.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
+        ),
+      };
     }
-    // Alles andere weiterreichen, wie es auch die Anmeldeaktionen halten:
-    // Ein fehlender Kurs oder eine abgerissene Datenbankverbindung ist kein
-    // Fall für "versuch es noch einmal" — das schickte Lernende in eine
-    // Schleife und verschwiege den Fehler zugleich.
-    throw fehler;
-  }
+
+    const roh = formData.get('platzierung');
+    let platzierung;
+    try {
+      platzierung = platzierungSchema.parse(JSON.parse(typeof roh === 'string' ? roh : '""'));
+    } catch {
+      return { ok: false, error: 'Die Antworten der Einstufung waren unvollständig.' };
+    }
+
+    try {
+      const ergebnis = await finalisiereOnboarding(user.id, einstellungen.data, platzierung);
+      return { ok: true, ergebnis };
+    } catch (fehler) {
+      // Zwischen der Prüfung oben und dem Schreiben kann ein zweiter Versuch
+      // durchgekommen sein. Dann ist das Onboarding fertig — dorthin, wohin
+      // die Prüfung oben ohnehin geschickt hätte.
+      if (fehler instanceof OnboardingBereitsAbgeschlossen) redirect('/pfad');
+      // Nur hier bleibt die Eingabe in der Maske stehen: Es wird ein Zustand
+      // zurückgegeben, die Komponente bleibt stehen, die acht Antworten auch.
+      // Die beiden anderen Zweige verlassen die Seite — der eine leitet
+      // weiter, der andere fällt an die Fehlergrenze, die den Baum abräumt.
+      if (fehler instanceof PlatzierungUngueltig) {
+        return { ok: false, error: 'Diese Antworten passen nicht zu den Fragen der Einstufung.' };
+      }
+      // Alles andere weiterreichen, wie es auch die Anmeldeaktionen halten:
+      // Ein fehlender Kurs oder eine abgerissene Datenbankverbindung ist kein
+      // Fall für "versuch es noch einmal" — das schickte Lernende in eine
+      // Schleife und verschwiege den Fehler zugleich.
+      throw fehler;
+    }
+  });
 }

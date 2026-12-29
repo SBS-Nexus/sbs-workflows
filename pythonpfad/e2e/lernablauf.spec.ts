@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { completeOnboarding, freshAccount, login, register, waitForPythonReady } from './helpers';
+import {
+  completeOnboarding,
+  freshAccount,
+  login,
+  oeffneAufgabe,
+  register,
+  waitForPythonReady,
+} from './helpers';
+import { erwarteKeineSchwerenAxeBefunde } from './feedback-pruefung';
 
 /**
  * Der geforderte Ende-zu-Ende-Ablauf in einem zusammenhängenden Test:
@@ -42,15 +50,17 @@ test('vollständiger Lernablauf von der Registrierung bis zum Dashboard', async 
     await page.waitForURL('**/lernen/was-ist-ein-programm');
 
     await expect(page.getByRole('heading', { name: 'Was ist ein Programm?' })).toBeVisible();
-    await expect(page.getByText('Das Problem')).toBeVisible();
-    await expect(page.getByText('Beispiel, Zeile für Zeile')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aus dem Alltag' })).toBeVisible();
+
+    // Ein Schritt weiter steht das Beispiel, ohne dass die Seite neu lädt.
+    await page.getByRole('link', { name: 'Weiter', exact: true }).click();
+    await expect(page).toHaveURL(/\?schritt=2$/);
+    await expect(page.getByRole('heading', { name: 'Einmal ganz durchgespielt' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aus dem Alltag' })).toBeHidden();
   });
 
   await test.step('6./7. Lösung einreichen und automatisch bewerten lassen', async () => {
-    const aufgabe = page.getByRole('heading', { name: 'Was macht ein Programm aus?' });
-    await aufgabe.scrollIntoViewIfNeeded();
-
-    const karte = page.locator('section', { has: aufgabe });
+    const karte = await oeffneAufgabe(page, 1, 'Was macht ein Programm aus?');
     // Die richtige Antwort gezielt wählen – die Reihenfolge der Optionen wird
     // bewusst gemischt, der Text bleibt stabil.
     await karte
@@ -64,9 +74,7 @@ test('vollständiger Lernablauf von der Registrierung bis zum Dashboard', async 
   });
 
   await test.step('8./9. Fortschritt und Wiederholungsplan werden gespeichert', async () => {
-    const karte = page.locator('section', {
-      has: page.getByRole('heading', { name: 'Was macht ein Programm aus?' }),
-    });
+    const karte = page.getByRole('region', { name: 'Was macht ein Programm aus?' });
 
     // Der Kompetenzverlauf wird nachvollziehbar ausgewiesen …
     await expect(karte.getByText(/Wie sich das auf deinen Lernstand auswirkt/)).toBeVisible();
@@ -126,7 +134,9 @@ test('vollständiger Lernablauf von der Registrierung bis zum Dashboard', async 
     await zweiteSeite.waitForURL(/\/(fortschritt|lernen)/);
 
     await zweiteSeite.goto('/lernen/was-ist-ein-programm');
-    // Der Fortschritt aus dem ersten Gerät ist vorhanden.
+    // Der Fortschritt aus dem ersten Gerät ist vorhanden, und es geht dort
+    // weiter, wo man aufgehört hat: bei der ersten Aufgabe, nicht bei der Idee.
+    await expect(zweiteSeite.getByText('Schritt 3 von 7')).toBeVisible();
     await expect(zweiteSeite.getByText(/1 von 4 Aufgaben gelöst/)).toBeVisible();
 
     await zweitesGeraet.close();
@@ -140,16 +150,14 @@ test('führt eine Code-Aufgabe aus und bewertet sie automatisch', async ({ page 
 
   await page.goto('/lernen/variablen-und-zuweisung');
 
-  const aufgabe = page.getByRole('heading', { name: 'Rechnung mit Variablen' });
-  await aufgabe.scrollIntoViewIfNeeded();
-  const karte = page.locator('section', { has: aufgabe });
+  const karte = await oeffneAufgabe(page, 4, 'Rechnung mit Variablen');
 
   // Der Editor lädt verzögert.
   const editor = karte.getByRole('textbox', { name: /Python-Editor/ });
   await expect(editor).toBeVisible({ timeout: 30_000 });
 
   await editor.click();
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type(
     'grundgebuehr = 40\nstundenpreis = 12\nstunden = 5\ngesamt = grundgebuehr + stundenpreis * stunden\nprint(gesamt)',
   );
@@ -169,9 +177,7 @@ test('gibt Hinweise nur stufenweise frei', async ({ page }) => {
 
   await page.goto('/lernen/variablen-und-zuweisung');
 
-  const aufgabe = page.getByRole('heading', { name: 'Rechnung mit Variablen' });
-  await aufgabe.scrollIntoViewIfNeeded();
-  const karte = page.locator('section', { has: aufgabe });
+  const karte = await oeffneAufgabe(page, 4, 'Rechnung mit Variablen');
 
   // Stufe 1 ist sofort verfügbar.
   await karte.getByRole('button', { name: /Hinweis 1: Denkimpuls/ }).click();
@@ -218,7 +224,7 @@ test('stoppt eine Endlosschleife über den Stopp-Knopf', async ({ page }) => {
   await waitForPythonReady(page);
 
   await editor.click();
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('print("los")\nwhile True:\n    pass\n');
 
   await page.getByRole('button', { name: /Ausführen/ }).click();
@@ -248,6 +254,39 @@ test('schützt angemeldete Bereiche und meldet ab', async ({ page }) => {
   await expect(page).toHaveURL(/\/anmelden/);
 });
 
+test('überall abmelden beendet die Sitzungen auf allen Geräten', async ({ page, browser }) => {
+  // Wer im Profil ein fremdes Gerät sieht, muss es loswerden können, ohne das
+  // Passwort zu ändern. Geprüft wird deshalb das andere Gerät, nicht nur dieses.
+  const account = freshAccount();
+  await register(page, account);
+  await completeOnboarding(page);
+
+  const zweitesGeraet = await browser.newContext({ locale: 'de-DE' });
+  const zweiteSeite = await zweitesGeraet.newPage();
+  await login(zweiteSeite, account);
+  await zweiteSeite.waitForURL(/\/(fortschritt|lernen)/);
+
+  await test.step('das Profil zeigt beide Geräte, dieses markiert', async () => {
+    await page.goto('/profil');
+    const geraete = page.getByRole('list', { name: 'Angemeldete Geräte' }).getByRole('listitem');
+    await expect(geraete).toHaveCount(2);
+    await expect(geraete.filter({ hasText: '(dieses Gerät)' })).toHaveCount(1);
+    await erwarteKeineSchwerenAxeBefunde(page, 'Profil mit Geräten');
+  });
+
+  await test.step('nach „Überall abmelden“ ist auch das andere Gerät abgemeldet', async () => {
+    await page.getByRole('button', { name: 'Überall abmelden' }).click();
+    await page.waitForURL('/');
+    await page.goto('/profil');
+    await expect(page).toHaveURL(/\/anmelden/);
+
+    await zweiteSeite.goto('/profil');
+    await expect(zweiteSeite).toHaveURL(/\/anmelden/);
+  });
+
+  await zweitesGeraet.close();
+});
+
 test('erlaubt Datenexport und Kontolöschung', async ({ page }) => {
   const account = freshAccount();
   await register(page, account);
@@ -261,7 +300,16 @@ test('erlaubt Datenexport und Kontolöschung', async ({ page }) => {
   const datei = await download;
   expect(datei.suggestedFilename()).toMatch(/^pythonpfad-daten-\d{4}-\d{2}-\d{2}\.json$/);
 
+  // Das Wort allein reicht nicht: Ohne das richtige Passwort bleibt das Konto.
   await page.getByRole('button', { name: /Löschung vorbereiten/ }).click();
+  await page.getByLabel('Dein Passwort').fill('falsches-passwort-123');
+  await page.getByLabel('Bestätigung').fill('LÖSCHEN');
+  await page.getByRole('button', { name: /Konto endgültig löschen/ }).click();
+  await expect(
+    page.getByText('Das Passwort stimmt nicht. Es wurde nichts gelöscht.'),
+  ).toBeVisible();
+
+  await page.getByLabel('Dein Passwort').fill(account.password);
   await page.getByLabel('Bestätigung').fill('LÖSCHEN');
   await page.getByRole('button', { name: /Konto endgültig löschen/ }).click();
 
@@ -273,4 +321,32 @@ test('erlaubt Datenexport und Kontolöschung', async ({ page }) => {
   // Die Anmeldung mit den gelöschten Zugangsdaten schlägt fehl.
   await login(page, account);
   await expect(page.getByText(/E-Mail-Adresse oder Passwort stimmen nicht/)).toBeVisible();
+});
+
+test('schnelles Weiterklicken merkt sich den letzten Schritt, nicht den langsamsten', async ({
+  page,
+  context,
+}) => {
+  await register(page, freshAccount());
+  await completeOnboarding(page);
+
+  // Der Auftrag für Schritt 2 hängt im Netz und kommt erst nach Schritt 3 an.
+  let verspaetet = false;
+  await page.route('**/lernen/was-ist-ein-programm**', async (route) => {
+    if (!verspaetet && route.request().postData()?.includes('schritt-2')) {
+      verspaetet = true;
+      await new Promise((fertig) => setTimeout(fertig, 1_500));
+    }
+    await route.continue();
+  });
+  await page.goto('/lernen/was-ist-ein-programm');
+  await page.getByRole('link', { name: /^Weiter/ }).click();
+  await expect(page.getByRole('heading', { name: 'Einmal ganz durchgespielt' })).toBeVisible();
+  await oeffneAufgabe(page, 1, 'Was macht ein Programm aus?');
+  await page.waitForTimeout(3_000);
+  expect(verspaetet).toBe(true);
+
+  const spaeter = await context.newPage();
+  await spaeter.goto('/lernen/was-ist-ein-programm');
+  await expect(spaeter.getByText('Schritt 3 von 7')).toBeVisible();
 });

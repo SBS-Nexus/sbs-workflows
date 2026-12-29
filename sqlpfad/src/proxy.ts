@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { CSP_HEADER, NONCE_HEADER, erzeugeNonce, inhaltsRichtlinie } from '@/server/security/csp';
 
 /**
  * Vorgelagerte Zugriffsprüfung (in Next.js 16 heißt diese Datei `proxy.ts`;
@@ -7,11 +8,21 @@ import { NextResponse, type NextRequest } from 'next/server';
  * Die Middleware prüft nur, ob überhaupt ein Sitzungscookie vorhanden ist. Sie
  * spart damit unnötige Seitenaufrufe für nicht angemeldete Besuchende. Die
  * eigentliche Berechtigungsprüfung erfolgt bewusst NICHT hier, sondern in jedem
- * Server-Aufruf über `requireUser()` bzw. `requireAdmin()`: Ein gefälschtes
- * Cookie kommt hier zwar vorbei, scheitert aber sofort an der Datenbankprüfung.
+ * Server-Aufruf über `requirePageUser()`, `requireUser()` bzw.
+ * `requireAdmin()`: Ein gefälschtes Cookie kommt hier zwar vorbei, scheitert
+ * aber sofort an der Datenbankprüfung.
  *
  * Zusätzlich wird der Origin bei zustandsverändernden Anfragen gegen den Host
- * geprüft – eine zweite Verteidigungslinie neben dem CSRF-Token.
+ * geprüft, sofern die Anfrage einen Origin mitschickt. Das ergänzt
+ * `SameSite=Lax` und die eingebaute Herkunftsprüfung von Next.js für Server
+ * Actions; ein Double-Submit-Token gibt es bewusst nicht (siehe
+ * `server/auth/session.ts`).
+ *
+ * Außerdem setzt der Proxy die Content Security Policy mit einem Nonce, der
+ * für jede Anfrage neu erzeugt wird (E05D, siehe `server/security/csp.ts`).
+ * Jede Antwort des Proxys trägt sie, auch Umleitung und Abweisung. Was der
+ * Matcher auslässt (`_next/static`, `_next/image`, `favicon.ico`), sind
+ * fertige Dateien ohne eigenes Dokument; für sie gilt keine CSP.
  */
 
 const PROTECTED_PREFIXES = [
@@ -49,7 +60,27 @@ const SESSION_COOKIE = 'sqlpfad_session';
  */
 const HSTS_VALUE = 'max-age=63072000; includeSubDomains';
 
-function withStrictTransport(response: NextResponse): NextResponse {
+/**
+ * Anfrage-Kennung (E06): Jede Anfrage bekommt eine neue, als `x-request-id`
+ * für den Server und als `X-Request-Id` in jeder Antwort, auch bei Umleitung
+ * und Abweisung. Die Anmeldung über das gemeinsame Konto schreibt sie in ihre
+ * Protokollzeilen (`server/auth/zentral-protokoll.ts`). 16
+ * Hexadezimalzeichen aus einer zufälligen UUID; was der Client unter diesem
+ * Namen mitschickt, wird überschrieben.
+ */
+const ANFRAGE_KOPF = 'x-request-id';
+
+function erzeugeAnfrageKennung(): string {
+  return crypto.randomUUID().replaceAll('-', '').slice(0, 16);
+}
+
+function withSecurityHeaders(
+  response: NextResponse,
+  richtlinie: string,
+  anfrageKennung: string,
+): NextResponse {
+  response.headers.set(CSP_HEADER, richtlinie);
+  response.headers.set(ANFRAGE_KOPF, anfrageKennung);
   if ((process.env.APP_URL ?? '').startsWith('https://')) {
     response.headers.set('Strict-Transport-Security', HSTS_VALUE);
   }
@@ -58,6 +89,13 @@ function withStrictTransport(response: NextResponse): NextResponse {
 
 export default function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
+  const nonce = erzeugeNonce();
+  const richtlinie = inhaltsRichtlinie(nonce, {
+    entwicklung: process.env.NODE_ENV !== 'production',
+  });
+  const anfrageKennung = erzeugeAnfrageKennung();
+  const sicher = (response: NextResponse): NextResponse =>
+    withSecurityHeaders(response, richtlinie, anfrageKennung);
 
   // --- Herkunftsprüfung für schreibende Anfragen -------------------------
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -67,14 +105,10 @@ export default function proxy(request: NextRequest): NextResponse {
     if (origin && host) {
       try {
         if (new URL(origin).host !== host) {
-          return withStrictTransport(
-            new NextResponse('Ungültige Herkunft der Anfrage.', { status: 403 }),
-          );
+          return sicher(new NextResponse('Ungültige Herkunft der Anfrage.', { status: 403 }));
         }
       } catch {
-        return withStrictTransport(
-          new NextResponse('Ungültige Herkunft der Anfrage.', { status: 403 }),
-        );
+        return sicher(new NextResponse('Ungültige Herkunft der Anfrage.', { status: 403 }));
       }
     }
   }
@@ -88,10 +122,21 @@ export default function proxy(request: NextRequest): NextResponse {
     const url = request.nextUrl.clone();
     url.pathname = '/anmelden';
     url.search = '';
-    return withStrictTransport(NextResponse.redirect(url));
+    // Nach der Anmeldung geht es dorthin zurück; geprüft wird das Ziel erst
+    // beim Verwenden (`sicheresZiel()` in server/auth/zentral-zustand.ts).
+    url.searchParams.set('ziel', `${pathname}${request.nextUrl.search}`);
+    return sicher(NextResponse.redirect(url));
   }
 
-  return withStrictTransport(NextResponse.next());
+  // Next.js liest die Richtlinie beim Rendern aus der ANFRAGE und versieht
+  // seine Skripte mit dem Nonce; das Themen-Skript im Layout liest `x-nonce`.
+  // Diese Werte und die Anfrage-Kennung werden gesetzt, nicht übernommen: Was
+  // der Client unter diesen Namen mitschickt, zählt nicht.
+  const anfrageKoepfe = new Headers(request.headers);
+  anfrageKoepfe.set(NONCE_HEADER, nonce);
+  anfrageKoepfe.set(CSP_HEADER, richtlinie);
+  anfrageKoepfe.set(ANFRAGE_KOPF, anfrageKennung);
+  return sicher(NextResponse.next({ request: { headers: anfrageKoepfe } }));
 }
 
 export const config = {

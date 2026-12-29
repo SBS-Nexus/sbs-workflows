@@ -1,42 +1,49 @@
 import type { Metadata } from 'next';
-import { SiteHeader } from '@/components/marketing/site-header';
-import { ContextGraph } from '@/components/context-graph';
+import Link from 'next/link';
+import { SeitenKopf } from '@/components/app/seiten-kopf';
+import { Landkarte } from '@/components/landkarte/landkarte';
+import { ModulZeichen } from '@/components/ui/modul-zeichen';
+import { SeitenTitel } from '@/components/ui/primitives';
 import { concepts } from '@/content/concepts';
+import { course } from '@/content/course';
+import { baueLandkarte, knotenpunkte } from '@/domain/content/landkarte';
+import { feldStil, THEMENFELDER } from '@/domain/design/themenfelder';
 
 export const metadata: Metadata = {
   title: 'Wissenslandkarte',
-  description: 'Alle Konzepte dieser Ausbaustufe und wie sie aufeinander aufbauen.',
+  description: 'Alle Begriffe nach Themenfeldern und wie sie aufeinander aufbauen.',
   alternates: { canonical: '/wissenslandkarte' },
 };
+
+const karte = baueLandkarte(course, concepts);
 
 export default function WissenslandkartePage(): React.ReactElement {
   return (
     <>
-      <SiteHeader />
-      <main id="hauptinhalt" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-signal-600 dark:text-signal-300">
-          Wissenslandkarte
-        </p>
-        <h1 className="mt-2 font-mono text-3xl font-bold tracking-tight">
-          Jedes Konzept baut auf einem anderen auf
-        </h1>
-        <p className="mt-3 max-w-2xl text-[var(--fg-muted)]">
-          {concepts.length} Konzepte,{' '}
-          {concepts.filter((c) => (c.prerequisiteSlugs ?? []).length === 0).length} davon ohne
-          Voraussetzung. Kein Diagramm zur Zierde — jede Linie ist eine echte Voraussetzung, jeder
-          Knoten führt zum Begriff im Glossar.
-        </p>
-
-        <div className="mt-8 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-raised)] p-4 sm:p-6">
-          <ContextGraph concepts={concepts} basePath="/glossar" />
-        </div>
-
-        <p className="mt-6 max-w-2xl text-sm text-[var(--fg-muted)]">
-          Alphabetische Liste stattdessen? Sieh dir das{' '}
-          <a href="/glossar" className="font-medium text-signal-500 underline underline-offset-4">
-            Glossar
-          </a>{' '}
-          an.
+      <SeitenKopf />
+      <main id="hauptinhalt" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+        <SeitenTitel
+          etikett="Wissenslandkarte"
+          beschreibung={`${concepts.length} Begriffe in ${THEMENFELDER.length} Themenfeldern. Jede Verbindung ist eine echte Voraussetzung aus dem Kurs.`}
+        >
+          So hängt alles zusammen
+        </SeitenTitel>
+        <Landkarte
+          karte={karte}
+          stile={Object.fromEntries(THEMENFELDER.map((feld) => [feld.id, feldStil(feld)]))}
+          zeichen={Object.fromEntries(
+            course.modules.map((modul) => [
+              modul.slug,
+              <ModulZeichen key={modul.slug} modul={modul.slug} zustand="fertig" groesse="sm" />,
+            ]),
+          )}
+          einstiege={knotenpunkte(karte, 4)}
+        />
+        <p className="mt-8 text-[var(--fg-muted)]">
+          Lieber von A bis Z?{' '}
+          <Link href="/glossar" className="font-semibold underline underline-offset-4">
+            Zum Glossar
+          </Link>
         </p>
       </main>
     </>

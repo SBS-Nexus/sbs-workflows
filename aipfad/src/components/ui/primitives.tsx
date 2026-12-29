@@ -501,17 +501,53 @@ export function SectionHeading({
   return (
     <div className="mb-5">
       {eyebrow ? (
-        <p className="mb-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-signal-600 dark:text-signal-300">
+        <p className="mb-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--signal-schrift)]">
           {eyebrow}
         </p>
       ) : null}
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-signal-500" />
-        <h2 id={id} className="font-mono text-xl font-bold tracking-tight sm:text-2xl">
+        <h2 id={id} className="text-xl font-bold tracking-tight sm:text-2xl">
           {children}
         </h2>
       </div>
       {description ? <p className="mt-2 pl-[1rem] text-[var(--fg-muted)]">{description}</p> : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// SeitenTitel
+// ---------------------------------------------------------------------------
+
+/**
+ * Titel einer Seite: kleines Etikett, Überschrift erster Ordnung, ein Satz.
+ *
+ * `SectionHeading` stand früher auch über ganzen Seiten und setzte dort eine
+ * Überschrift zweiter Ordnung – die erste fehlte. Für Abschnitte bleibt sie.
+ */
+export function SeitenTitel({
+  children,
+  etikett,
+  beschreibung,
+}: {
+  children: ReactNode;
+  etikett?: string;
+  beschreibung?: ReactNode;
+}): ReactNode {
+  return (
+    <div className="mb-8">
+      {etikett ? (
+        <p className="mb-2 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--signal-schrift)]">
+          {etikett}
+        </p>
+      ) : null}
+      <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{children}</h1>
+      {beschreibung ? (
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-[var(--fg-muted)]">
+          {beschreibung}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -9,6 +9,8 @@ import {
   startLesson,
 } from '@/server/services/lesson-service';
 import { listLabsWithStatus } from '@/server/services/lab-service';
+import type { ExercisePayload } from '@/domain/content/exercise-payload';
+import { musterloesung } from '../musterloesung';
 
 /**
  * Ausbaustufe 2 gegen die echte Datenbank.
@@ -177,23 +179,9 @@ describe('Stage 2: Git & GitHub', () => {
       await startLesson(userId, lektion!.id, 1);
 
       for (const aufgabe of lektion!.exercises) {
-        const payload = aufgabe.payload as {
-          kind: string;
-          correctOptionId?: string;
-          options?: { id: string; quality?: string }[];
-        };
-        const optionId =
-          payload.kind === 'singleChoice'
-            ? payload.correctOptionId
-            : payload.options?.find((o) => o.quality === 'optimal')?.id;
-        expect(optionId).toBeDefined();
-
         await submitAttempt(userId, {
           exerciseSlug: aufgabe.slug,
-          submission:
-            payload.kind === 'singleChoice'
-              ? { kind: 'singleChoice', optionId: optionId! }
-              : { kind: 'scenarioDecision', optionId: optionId! },
+          submission: musterloesung(aufgabe.payload as unknown as ExercisePayload),
           durationMs: 3000,
           isReview: false,
         });

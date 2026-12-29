@@ -1,15 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Badge,
-  Button,
-  Callout,
-  Card,
-  CodeBlock,
-  cx,
-  ProgressBar,
-} from '@/components/ui/primitives';
+import { Badge, Button, Callout, CodeBlock, cx, ProgressBar } from '@/components/ui/primitives';
 import { PythonWorkbench } from '@/components/editor/python-workbench';
 import { TutorPanel } from '@/components/tutor/tutor-panel';
 import { Icon } from '@/components/ui/icon';
@@ -70,6 +62,8 @@ export interface ExercisePanelProps {
   onPassed?: () => void;
   /** Selbsteinschätzung abfragen? Bei kurzen Aufwärmaufgaben nicht sinnvoll. */
   askConfidence?: boolean;
+  /** Ebene der Überschrift, passend zur Seite, auf der die Aufgabe steht. */
+  ebene?: 2 | 3;
 }
 
 interface FeedbackState {
@@ -91,7 +85,10 @@ export function ExercisePanel({
   isReview = false,
   onPassed,
   askConfidence = true,
+  ebene = 3,
 }: ExercisePanelProps): React.ReactElement {
+  const Titel = ebene === 2 ? 'h2' : 'h3';
+  const Untertitel = ebene === 2 ? 'h3' : 'h4';
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [code, setCode] = useState(exercise.draftCode ?? exercise.starterCode ?? '');
   const [confidence, setConfidence] = useState<ConfidenceLevel | null>(null);
@@ -281,6 +278,10 @@ export function ExercisePanel({
     revealedLevel,
   ]);
 
+  // Immer nur die nächste Stufe anbieten: Fünf Knöpfe, von denen vier gesperrt
+  // sind, helfen niemandem weiter.
+  const naechsteHilfe = hintAvailability.find((entry) => entry.level > revealedLevel);
+
   const canSubmit = exercise.payload.kind === 'code' ? code.trim().length > 0 : submission !== null;
 
   const inputElement = useMemo(() => {
@@ -383,176 +384,59 @@ export function ExercisePanel({
   }, [busy, code, exercise, feedback, submission]);
 
   return (
-    <Card
-      as="section"
-      className={cx(
-        'space-y-5 transition-colors duration-500',
-        passed && 'border-2 border-[var(--success)] bg-[var(--success-soft)]',
-      )}
-    >
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={passed ? 'success' : 'neutral'}>
-            {passed ? 'Bestanden' : `Versuch ${attempts + 1}`}
-          </Badge>
-          <Badge tone="neutral">{exerciseTypeLabel(exercise.type)}</Badge>
-          <Badge tone="neutral">Schwierigkeit {exercise.difficulty} von 5</Badge>
-          {exercise.scaffoldLevel >= 5 ? <Badge tone="info">ohne Vorlage</Badge> : null}
-        </div>
-        <h3 className="text-lg font-bold tracking-tight sm:text-xl">{exercise.title}</h3>
+    <section aria-labelledby={`aufgabe-${exercise.slug}`} className="space-y-6">
+      <header>
+        <Titel
+          id={`aufgabe-${exercise.slug}`}
+          className="text-xl font-bold leading-snug tracking-tight"
+        >
+          {exercise.title}
+        </Titel>
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--text-muted)]">
+          {passed ? <Badge tone="success">Bestanden</Badge> : null}
+          <span>
+            {[
+              exerciseTypeLabel(exercise.type),
+              `Schwierigkeit ${exercise.difficulty} von 5`,
+              ...(exercise.scaffoldLevel >= 5 ? ['ohne Vorlage'] : []),
+              ...(passed || attempts === 0 ? [] : [`Versuch ${attempts + 1}`]),
+            ].join(' · ')}
+          </span>
+        </p>
         {exercise.transferContext ? (
-          <p className="rounded-lg bg-[var(--accent-soft)] px-3 py-2 text-sm">
-            <strong>Neuer Zusammenhang:</strong> {exercise.transferContext}
+          <p className="mt-4 text-[var(--text-muted)]">
+            <strong className="text-[var(--text)]">Neuer Zusammenhang:</strong>{' '}
+            {exercise.transferContext}
           </p>
         ) : null}
-        <p className="whitespace-pre-line text-[0.95rem]">{exercise.prompt}</p>
+        <p className="mt-4 whitespace-pre-line text-lg leading-relaxed">{exercise.prompt}</p>
       </header>
-
-      {askConfidence && !feedback && !passed ? (
-        <fieldset className="rounded-lg border border-[var(--border)] p-3">
-          <legend className="px-1 text-sm font-semibold">
-            Wie sicher fühlst du dich bei dieser Aufgabe?
-          </legend>
-          <p className="mb-2 text-sm text-[var(--text-muted)]">
-            Freiwillig. Der Vergleich zwischen Gefühl und Ergebnis zeigt dir später, wo du dich
-            besonders gut oder besonders schlecht einschätzt.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {CONFIDENCE_OPTIONS.map((option) => (
-              <label
-                key={option.value}
-                className={cx(
-                  'min-h-10 cursor-pointer rounded-full border-2 px-4 py-1.5 text-sm font-semibold',
-                  'inline-flex items-center transition-colors duration-150',
-                  // Das Radio ist visuell versteckt. Ohne diese Regel wäre bei
-                  // Tastaturbedienung nicht erkennbar, wo der Fokus steht.
-                  'has-focus-visible:outline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus-ring)]',
-                  confidence === option.value
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--text-inverse)]'
-                    : 'border-[var(--border)] hover:border-[var(--accent)]',
-                )}
-              >
-                <input
-                  type="radio"
-                  name={`confidence-${exercise.slug}`}
-                  value={option.value}
-                  checked={confidence === option.value}
-                  onChange={() => setConfidence(option.value)}
-                  className="sr-only"
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
 
       {inputElement}
 
-      {/* --- Hinweise ---------------------------------------------------- */}
-      <section aria-labelledby={`hints-${exercise.slug}`} className="space-y-2">
-        <h4 id={`hints-${exercise.slug}`} className="text-sm font-semibold">
-          Hilfe – in Stufen
-        </h4>
-
-        {hints.length > 0 ? (
-          <ul className="space-y-2">
-            {hints.map((hint) => (
-              <li
-                key={hint.level}
-                className="animate-enter rounded-xl border-l-4 border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2.5"
-              >
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--accent)]">
-                  <span
-                    aria-hidden="true"
-                    className="flex size-5 items-center justify-center rounded-full bg-[var(--accent)] text-[0.6875rem] text-[var(--text-inverse)]"
-                  >
-                    {hint.level}
-                  </span>
-                  Stufe {hint.level}: {hintLevelLabel(hint.level)}
-                </p>
-                <p className="mt-1.5 text-[0.95rem]">{hint.text}</p>
-                {hint.code ? (
-                  <div className="mt-2">
-                    <CodeBlock code={hint.code} />
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        <div className="flex flex-wrap gap-2">
-          {hintAvailability.map((entry) => {
-            if (entry.level <= revealedLevel) return null;
-            return (
-              <Button
-                key={entry.level}
-                type="button"
-                variant="secondary"
-                disabled={!entry.available || busy}
-                onClick={() => void handleReveal(entry.level)}
-                title={entry.blockedReason}
-              >
-                <Icon name={entry.available ? 'gluehbirne' : 'schloss'} size={16} />
-                Hinweis {entry.level}: {hintLevelLabel(entry.level)}
-              </Button>
-            );
-          })}
-
-          {solutionUnlocked && !solution ? (
-            <Button type="button" variant="ghost" onClick={() => void handleRevealSolution()}>
-              Musterlösung ansehen
-            </Button>
-          ) : null}
-        </div>
-
-        {hintAvailability.some((e) => !e.available && e.level > revealedLevel) ? (
-          <p className="text-xs text-[var(--text-muted)]">
-            {hintAvailability.find((e) => !e.available && e.level > revealedLevel)?.blockedReason}
-          </p>
-        ) : null}
-
-        {hintError ? (
-          <Callout tone="caution" title="Noch nicht möglich" live>
-            {hintError}
-          </Callout>
-        ) : null}
-
-        {solution ? (
-          <div className="space-y-2">
-            <Callout tone="caution" title="Musterlösung angesehen">
-              {solution.reason}
-            </Callout>
-            <CodeBlock code={solution.code} label="Musterlösung" />
-            {solution.notes ? <p className="text-sm">{solution.notes}</p> : null}
-          </div>
-        ) : null}
-      </section>
-
-      {/* --- Tutor ------------------------------------------------------- */}
-      <TutorPanel
-        exerciseSlug={exercise.slug}
-        code={exercise.payload.kind === 'code' ? code : undefined}
-        traceback={lastRun?.error?.traceback}
-      />
+      {/*
+       * Die Einschätzung steht zwischen Antwort und Abgabe: Man kennt die
+       * Aufgabe schon, das Ergebnis noch nicht. Freiwillig, eine Zeile.
+       */}
+      {askConfidence && !feedback && !passed ? (
+        <Einschaetzung
+          name={`confidence-${exercise.slug}`}
+          frage="Wie sicher fühlst du dich bei dieser Aufgabe?"
+          hinweis="Freiwillig. Später siehst du, wie gut Gefühl und Ergebnis zusammenpassen."
+          wert={confidence}
+          onChange={setConfidence}
+        />
+      ) : null}
 
       {/* --- Abgabe ------------------------------------------------------ */}
-      <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-4">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
           size="lg"
           onClick={() => void handleSubmit()}
           disabled={busy || !canSubmit}
         >
-          {busy ? (
-            'Wird geprüft …'
-          ) : (
-            <>
-              <Icon name="abspielen" size={18} />
-              Lösung einreichen
-            </>
-          )}
+          {busy ? 'Wird geprüft …' : 'Lösung einreichen'}
         </Button>
         {!canSubmit ? (
           <p className="text-sm text-[var(--text-muted)]">
@@ -577,7 +461,7 @@ export function ExercisePanel({
                 : 'border-[var(--border-strong)] bg-[var(--surface-sunken)]',
           )}
         >
-          <h4 className="flex items-center gap-2.5 text-base font-semibold">
+          <Untertitel className="flex items-center gap-2.5 text-lg font-semibold">
             {/*
              * Das Zeichen springt kurz auf, wenn es erscheint – aber nur bei
              * einer bestandenen Aufgabe und nur einmal. Eine Rückmeldung, die
@@ -610,7 +494,7 @@ export function ExercisePanel({
               : feedback.grading.outcome === 'PARTIAL'
                 ? 'Teilweise richtig'
                 : 'Noch nicht richtig'}
-          </h4>
+          </Untertitel>
 
           {feedback.grading.totalTests > 1 ? (
             <div className="space-y-1">
@@ -684,40 +568,141 @@ export function ExercisePanel({
           ) : null}
 
           {feedback.grading.outcome === 'PASSED' && askConfidence ? (
-            <fieldset className="rounded border border-[var(--border)] p-3">
-              <legend className="px-1 text-sm font-semibold">
-                Und jetzt – wie sicher fühlst du dich?
-              </legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {CONFIDENCE_OPTIONS.map((option) => (
-                  <label
-                    key={option.value}
-                    className={cx(
-                      'min-h-10 cursor-pointer rounded-full border-2 px-4 py-1.5 text-sm font-semibold',
-                      'inline-flex items-center transition-colors duration-150',
-                      'has-focus-visible:outline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--focus-ring)]',
-                      confidenceAfter === option.value
-                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--text-inverse)]'
-                        : 'border-[var(--border)] hover:border-[var(--accent)]',
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name={`confidence-after-${exercise.slug}`}
-                      value={option.value}
-                      checked={confidenceAfter === option.value}
-                      onChange={() => setConfidenceAfter(option.value)}
-                      className="sr-only"
-                    />
-                    {option.label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <Einschaetzung
+              name={`confidence-after-${exercise.slug}`}
+              frage="Und jetzt: Wie sicher fühlst du dich?"
+              wert={confidenceAfter}
+              onChange={setConfidenceAfter}
+            />
           ) : null}
         </div>
       ) : null}
-    </Card>
+
+      {/* --- Hilfe -------------------------------------------------------- */}
+      <section aria-labelledby={`hints-${exercise.slug}`} className="space-y-3">
+        <Untertitel id={`hints-${exercise.slug}`} className="font-semibold">
+          Hilfe in Stufen
+        </Untertitel>
+
+        {hints.length > 0 ? (
+          <ul className="space-y-2">
+            {hints.map((hint) => (
+              <li
+                key={hint.level}
+                className="animate-enter rounded-xl border-l-4 border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2.5"
+              >
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[var(--accent)]">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-5 items-center justify-center rounded-full bg-[var(--accent)] text-[0.6875rem] text-[var(--text-inverse)]"
+                  >
+                    {hint.level}
+                  </span>
+                  Stufe {hint.level}: {hintLevelLabel(hint.level)}
+                </p>
+                <p className="mt-1.5 text-[0.95rem]">{hint.text}</p>
+                {hint.code ? (
+                  <div className="mt-2">
+                    <CodeBlock code={hint.code} />
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {naechsteHilfe ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!naechsteHilfe.available || busy}
+              onClick={() => void handleReveal(naechsteHilfe.level)}
+              aria-describedby={
+                naechsteHilfe.available ? undefined : `hints-grund-${exercise.slug}`
+              }
+            >
+              <Icon name={naechsteHilfe.available ? 'gluehbirne' : 'schloss'} size={16} />
+              Hinweis {naechsteHilfe.level}: {hintLevelLabel(naechsteHilfe.level)}
+            </Button>
+          ) : null}
+
+          {solutionUnlocked && !solution ? (
+            <Button type="button" variant="ghost" onClick={() => void handleRevealSolution()}>
+              Musterlösung ansehen
+            </Button>
+          ) : null}
+        </div>
+
+        {naechsteHilfe && !naechsteHilfe.available ? (
+          <p id={`hints-grund-${exercise.slug}`} className="text-sm text-[var(--text-muted)]">
+            {naechsteHilfe.blockedReason}
+          </p>
+        ) : null}
+
+        {hintError ? (
+          <Callout tone="caution" title="Noch nicht möglich" live>
+            {hintError}
+          </Callout>
+        ) : null}
+
+        {solution ? (
+          <div className="space-y-2">
+            <Callout tone="caution" title="Musterlösung angesehen">
+              {solution.reason}
+            </Callout>
+            <CodeBlock code={solution.code} label="Musterlösung" />
+            {solution.notes ? <p className="text-sm">{solution.notes}</p> : null}
+          </div>
+        ) : null}
+
+        <TutorPanel
+          exerciseSlug={exercise.slug}
+          code={exercise.payload.kind === 'code' ? code : undefined}
+          traceback={lastRun?.error?.traceback}
+        />
+      </section>
+    </section>
+  );
+}
+
+/** Vier Stufen in einer Zeile, vor der Abgabe und nach dem Bestehen dieselben. */
+function Einschaetzung({
+  name,
+  frage,
+  hinweis,
+  wert,
+  onChange,
+}: {
+  name: string;
+  frage: string;
+  hinweis?: string;
+  wert: ConfidenceLevel | null;
+  onChange: (wert: ConfidenceLevel) => void;
+}): React.ReactElement {
+  return (
+    <fieldset aria-describedby={hinweis ? `${name}-hinweis` : undefined}>
+      <legend className="text-sm font-semibold">{frage}</legend>
+      {hinweis ? (
+        <p id={`${name}-hinweis`} className="text-sm text-[var(--text-muted)]">
+          {hinweis}
+        </p>
+      ) : null}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {CONFIDENCE_OPTIONS.map((option) => (
+          <label key={option.value} data-klein className="lp-stage-choice">
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={wert === option.value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

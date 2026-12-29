@@ -1,12 +1,14 @@
 import Link from 'next/link';
+import { kartenAdresse } from '@/domain/content/landkarte';
 
 /**
- * Wissenslandkarte / Context Graph.
+ * Ausschnitt der Wissenslandkarte für die Startseite.
  *
- * Signatur-Element von AIPfad (siehe DESIGN.md): eine echte, aus den
- * Lerninhalten abgeleitete Ebenenzerlegung des Voraussetzungsgraphen, keine
- * dekorative KI-Netzwerkgrafik. Jeder Knoten ist ein echtes `<button>`-
- * Element (Tastatur/AT-Zugriff), die Kanten liegen als SVG-Linien darunter.
+ * Eine echte, aus den Lerninhalten abgeleitete Ebenenzerlegung des
+ * Voraussetzungsgraphen, keine dekorative Netzwerkgrafik. Jeder Knoten ist ein
+ * Verweis auf den Begriff in der ganzen Karte (`components/landkarte`), die
+ * Kanten liegen als SVG-Linien darunter. Für alle Begriffe zusammen taugt
+ * diese Darstellung nicht: Mehr als dreihundert Linien liest niemand.
  *
  * Layout-Algorithmus übernommen aus pythonpfad/docs/ARCHITEKTUR.md
  * "Wissenslandkarte": Ebene 0 sind Konzepte ohne Voraussetzung, jedes weitere
@@ -28,10 +30,10 @@ interface PositionedNode extends ContextGraphConcept {
 }
 
 const COLUMN_WIDTH = 208;
-const ROW_HEIGHT = 68;
+const ROW_HEIGHT = 76;
 const NODE_WIDTH = 176;
-const NODE_HEIGHT = 44;
-const PADDING = 24;
+const NODE_HEIGHT = 56;
+const PADDING = 16;
 
 function computeLevels(concepts: ContextGraphConcept[]): Map<string, number> {
   const bySlug = new Map(concepts.map((c) => [c.slug, c]));
@@ -96,17 +98,16 @@ function layout(concepts: ContextGraphConcept[]): {
 
 export function ContextGraph({
   concepts,
-  basePath = '/wissenslandkarte',
 }: {
   concepts: ContextGraphConcept[];
-  /** Wohin ein Knoten verweist, z. B. `/wissenslandkarte#slug` oder `/nachschlagen?konzept=slug`. */
-  basePath?: string;
 }): React.ReactElement {
   const { nodes, width, height } = layout(concepts);
   const bySlug = new Map(nodes.map((n) => [n.slug, n]));
 
   // Über der üblichen Mobil-Breite braucht das Scrollen einen sichtbaren Hinweis.
   const scrolls = width > 640;
+  // Der Ausschnitt auf der Startseite passt am Rechner ganz hinein.
+  const nurSchmal = width <= 1040 ? 'xl:hidden' : '';
 
   return (
     <div className="relative">
@@ -146,9 +147,9 @@ export function ContextGraph({
           {nodes.map((node) => (
             <Link
               key={node.slug}
-              href={`${basePath}#${node.slug}`}
+              href={kartenAdresse(node.slug)}
               style={{ left: node.x, top: node.y, width: NODE_WIDTH, height: NODE_HEIGHT }}
-              className="absolute flex items-center rounded-[var(--radius-md)] border border-wire-500/50 bg-[var(--bg-raised)] px-3 font-mono text-xs font-medium leading-tight text-[var(--fg)] shadow-sm transition-colors hover:border-signal-500 hover:text-signal-600 dark:hover:text-signal-300"
+              className="absolute flex items-center rounded-[var(--radius-md)] border border-wire-500/50 bg-[var(--bg-raised)] px-3 text-[0.8125rem] font-medium leading-tight text-[var(--fg)] shadow-sm transition-colors hover:border-signal-500 hover:text-signal-600 dark:hover:text-signal-300"
             >
               {node.name}
             </Link>
@@ -159,9 +160,9 @@ export function ContextGraph({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[var(--bg-raised)] to-transparent"
+            className={`pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[var(--bg-raised)] to-transparent ${nurSchmal}`}
           />
-          <p className="mt-2 font-mono text-[0.7rem] text-[var(--fg-muted)]">
+          <p className={`mt-2 text-xs text-[var(--fg-muted)] ${nurSchmal}`}>
             ← Karte lässt sich horizontal scrollen →
           </p>
         </>

@@ -47,12 +47,9 @@ export function SingleChoiceInput({
               key={option.id}
               htmlFor={id}
               className={cx(
-                'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors',
-                value?.optionId === option.id
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                  : 'border-[var(--border)] hover:bg-[var(--surface-sunken)]',
-                mark === true && 'border-[var(--success)] bg-[var(--success-soft)]',
-                mark === false && 'border-[var(--alert)] bg-[var(--alert-soft)]',
+                'lp-stage-choice',
+                mark === true && 'border-[var(--success)]! bg-[var(--success-soft)]!',
+                mark === false && 'border-[var(--alert)]! bg-[var(--alert-soft)]!',
               )}
             >
               <input
@@ -62,9 +59,8 @@ export function SingleChoiceInput({
                 value={option.id}
                 checked={value?.optionId === option.id}
                 onChange={() => onChange({ kind: 'singleChoice', optionId: option.id })}
-                className="mt-1 size-4 shrink-0"
               />
-              <span className="text-[0.95rem]">
+              <span>
                 {mark !== undefined ? (
                   <span
                     aria-hidden="true"
@@ -122,12 +118,9 @@ export function MultipleChoiceInput({
               key={option.id}
               htmlFor={id}
               className={cx(
-                'flex cursor-pointer items-start gap-3 rounded-lg border p-3',
-                selected.has(option.id)
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                  : 'border-[var(--border)] hover:bg-[var(--surface-sunken)]',
-                mark === true && 'border-[var(--success)] bg-[var(--success-soft)]',
-                mark === false && 'border-[var(--alert)] bg-[var(--alert-soft)]',
+                'lp-stage-choice',
+                mark === true && 'border-[var(--success)]! bg-[var(--success-soft)]!',
+                mark === false && 'border-[var(--alert)]! bg-[var(--alert-soft)]!',
               )}
             >
               <input
@@ -135,9 +128,8 @@ export function MultipleChoiceInput({
                 type="checkbox"
                 checked={selected.has(option.id)}
                 onChange={() => toggle(option.id)}
-                className="mt-1 size-4 shrink-0"
               />
-              <span className="text-[0.95rem]">
+              <span>
                 {mark !== undefined ? (
                   <span
                     aria-hidden="true"

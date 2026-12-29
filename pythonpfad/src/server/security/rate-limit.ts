@@ -36,6 +36,7 @@ export const RATE_LIMITS = {
   submitAttempt: { limit: 240, windowMs: 60 * 60 * 1000 },
   tutor: { limit: 30, windowMs: 60 * 60 * 1000 },
   export: { limit: 5, windowMs: 60 * 60 * 1000 },
+  kontoLoeschen: { limit: 10, windowMs: 15 * 60 * 1000 },
 } as const satisfies Record<string, RateLimitConfig>;
 
 export function checkRateLimit(

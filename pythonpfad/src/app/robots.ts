@@ -10,7 +10,7 @@ import { siteUrl } from '@/server/site';
  * ist für niemanden ein Treffer.
  *
  * Das `Disallow` ist dabei keine Zugangssicherung. Es ist eine Bitte an
- * höfliche Programme. Der eigentliche Schutz liegt in `requireUser()`; hier
+ * höfliche Programme. Der eigentliche Schutz liegt in `requirePageUser()`; hier
  * geht es nur darum, keine nutzlosen Treffer zu erzeugen und Krabbler nicht
  * durch geschlossene Türen laufen zu lassen.
  */
@@ -41,8 +41,6 @@ export default function robots(): MetadataRoute.Robots {
           '/labor',
           '/onboarding',
           '/einstufung',
-          '/organisation',
-          '/einladung',
           '/admin',
           '/api/',
           '/offline',

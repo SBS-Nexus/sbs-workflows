@@ -7,8 +7,19 @@ import { prisma } from '@/server/db/prisma';
 // Kein `import type`: die Fehlerklasse wird als Wert für `instanceof` gebraucht.
 import { Prisma } from '@/generated/prisma/client';
 import { checkPasswordStrength, hashPassword, verifyPassword } from '@/server/auth/password';
-import { createSession, destroySession, pruneExpiredSessions } from '@/server/auth/session';
+import {
+  createSession,
+  destroyAllSessions,
+  destroySession,
+  pruneExpiredSessions,
+  requireUser,
+} from '@/server/auth/session';
+import { abmeldeAdresse, zentraleAnmeldungAktiv, zentralerZugang } from '@/server/auth/zentral';
+import { anfrageKennung } from '@/server/observability/anfrage';
+import { fehlerArt, logger } from '@/server/observability/logger';
+import { clientIpAus } from '@/server/security/client-ip';
 import { enforceRateLimit, RATE_LIMITS, RateLimitError } from '@/server/security/rate-limit';
+import { protokolliereAktion } from '@/server/observability/aktion';
 
 /**
  * Server Actions für Registrierung, Anmeldung und Abmeldung. Übernommen aus
@@ -34,38 +45,15 @@ const loginSchema = z.object({
 });
 
 /**
- * Die IP, auf die alle Ratengrenzen dieser Datei aufsetzen.
- *
- * `x-forwarded-for` ist ein vom Client gesetzter Kopfzeilenwert: Der linke
- * Eintrag der Kette stammt von der anfragenden Seite selbst. Wer ihn bei
- * jedem Versuch anders setzt, landet in einem jeweils frischen Zähler und
- * hebelt damit sämtliche Anmelde- und Registrierungsgrenzen aus — also
- * genau den Schutz gegen Credential Stuffing und Massen-Enumeration
- * (Sicherheitsprüfung zu PR #29).
- *
- * Deshalb zuerst `x-vercel-forwarded-for`: Diesen Wert setzt die Plattform
- * selbst und überschreibt eine mitgeschickte Angabe. Er ist auf der
- * dokumentierten Zielplattform (docs/DEPLOYMENT.md) nicht fälschbar.
- * Ohne Plattform-Kopfzeile — eigener Betrieb hinter nginx/Traefik — wird der
- * RECHTE Eintrag der Kette genommen: Den hat der letzte, eigene Proxy
- * angehängt, während alles weiter links vom Client stammen kann. Fehlt jede
- * Angabe, teilen sich alle Anfragen einen gemeinsamen Zähler; das begrenzt
- * eher zu streng als zu großzügig und ist hier die richtige Richtung.
+ * Die IP, auf die alle Ratengrenzen dieser Datei aufsetzen. Welche Kopfzeile
+ * zählt und warum, steht in `server/security/client-ip.ts`. Anlass für die
+ * Regel war die Sicherheitsprüfung zu PR #29: Ein vom Client gesetzter Eintrag
+ * in `x-forwarded-for` hebelte sämtliche Anmelde- und Registrierungsgrenzen
+ * aus. Seit dem Umzug auf Railway zählt `x-real-ip` statt
+ * `x-vercel-forwarded-for`.
  */
 async function clientIp(): Promise<string> {
-  const headerList = await headers();
-
-  const platformIp = headerList.get('x-vercel-forwarded-for')?.trim();
-  if (platformIp) return platformIp;
-
-  const chain =
-    headerList
-      .get('x-forwarded-for')
-      ?.split(',')
-      .map((part) => part.trim())
-      .filter(Boolean) ?? [];
-
-  return chain.at(-1) ?? 'unbekannt';
+  return clientIpAus(await headers());
 }
 
 async function requestKey(prefix: string, identifier: string): Promise<string> {
@@ -104,65 +92,52 @@ async function enforcePerAccountLimit(
   await enforceRateLimit(`${prefix}-konto:${email.toLowerCase()}`, config);
 }
 
+/**
+ * Läuft die Anmeldung über das gemeinsame Konto (E4.2), nehmen die eigenen
+ * Formulare nichts mehr an. Die Seiten leiten dann ohnehin weiter; diese
+ * Prüfung hält auch direkte Aufrufe der Server Actions ab.
+ */
+const ZENTRAL_HINWEIS: FormState = {
+  ok: false,
+  error: 'Die Anmeldung läuft jetzt über dein Lernpfade-Konto. Lade die Seite bitte neu.',
+};
+
 export async function registerAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  const parsed = registerSchema.safeParse({
-    name: formData.get('name'),
-    email: formData.get('email'),
-    password: formData.get('password'),
-  });
+  return protokolliereAktion('auth.register', async () => {
+    if (zentraleAnmeldungAktiv()) return ZENTRAL_HINWEIS;
 
-  if (!parsed.success) {
-    return {
-      ok: false,
-      fieldErrors: Object.fromEntries(
-        parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
-      ),
-    };
-  }
-
-  const email = parsed.data.email.toLowerCase();
-
-  try {
-    await enforceRateLimit(await requestKey('register', email), RATE_LIMITS.register);
-    await enforcePerIpLimit(RATE_LIMITS.registerPerIp, 'register');
-  } catch (error) {
-    if (error instanceof RateLimitError) return { ok: false, error: error.message };
-    throw error;
-  }
-
-  const strength = checkPasswordStrength(parsed.data.password, email);
-  if (!strength.ok) {
-    return { ok: false, fieldErrors: { password: strength.problems.join(' ') } };
-  }
-
-  const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-  if (existing) {
-    return {
-      ok: false,
-      fieldErrors: {
-        email: 'Für diese Adresse gibt es bereits ein Konto. Melde dich stattdessen an.',
-      },
-    };
-  }
-
-  // Zwischen der Prüfung oben und diesem `create` liegt ein Zeitfenster: Zwei
-  // gleichzeitige Registrierungen für dieselbe, bislang unbenutzte Adresse
-  // kommen beide an der Prüfung vorbei, und eine scheitert dann am
-  // Unique-Index. Ohne diese Behandlung bekäme sie eine Serverfehlerseite
-  // statt der normalen Rückmeldung "Adresse ist schon vergeben"
-  // (Codex-Review auf PR #29, b41d724).
-  let user: { id: string };
-  try {
-    user = await prisma.user.create({
-      data: {
-        email,
-        name: parsed.data.name,
-        passwordHash: await hashPassword(parsed.data.password),
-      },
-      select: { id: true },
+    const parsed = registerSchema.safeParse({
+      name: formData.get('name'),
+      email: formData.get('email'),
+      password: formData.get('password'),
     });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+
+    if (!parsed.success) {
+      return {
+        ok: false,
+        fieldErrors: Object.fromEntries(
+          parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
+        ),
+      };
+    }
+
+    const email = parsed.data.email.toLowerCase();
+
+    try {
+      await enforceRateLimit(await requestKey('register', email), RATE_LIMITS.register);
+      await enforcePerIpLimit(RATE_LIMITS.registerPerIp, 'register');
+    } catch (error) {
+      if (error instanceof RateLimitError) return { ok: false, error: error.message };
+      throw error;
+    }
+
+    const strength = checkPasswordStrength(parsed.data.password, email);
+    if (!strength.ok) {
+      return { ok: false, fieldErrors: { password: strength.problems.join(' ') } };
+    }
+
+    const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (existing) {
       return {
         ok: false,
         fieldErrors: {
@@ -170,59 +145,134 @@ export async function registerAction(_previous: FormState, formData: FormData): 
         },
       };
     }
-    throw error;
-  }
 
-  await createSession(user.id);
-  redirect('/onboarding');
+    // Zwischen der Prüfung oben und diesem `create` liegt ein Zeitfenster: Zwei
+    // gleichzeitige Registrierungen für dieselbe, bislang unbenutzte Adresse
+    // kommen beide an der Prüfung vorbei, und eine scheitert dann am
+    // Unique-Index. Ohne diese Behandlung bekäme sie eine Serverfehlerseite
+    // statt der normalen Rückmeldung "Adresse ist schon vergeben"
+    // (Codex-Review auf PR #29, b41d724).
+    let user: { id: string };
+    try {
+      user = await prisma.user.create({
+        data: {
+          email,
+          name: parsed.data.name,
+          passwordHash: await hashPassword(parsed.data.password),
+        },
+        select: { id: true },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return {
+          ok: false,
+          fieldErrors: {
+            email: 'Für diese Adresse gibt es bereits ein Konto. Melde dich stattdessen an.',
+          },
+        };
+      }
+      throw error;
+    }
+
+    await createSession(user.id);
+    redirect('/onboarding');
+  });
 }
 
 export async function loginAction(_previous: FormState, formData: FormData): Promise<FormState> {
-  const parsed = loginSchema.safeParse({
-    email: formData.get('email'),
-    password: formData.get('password'),
+  return protokolliereAktion('auth.login', async () => {
+    if (zentraleAnmeldungAktiv()) return ZENTRAL_HINWEIS;
+
+    const parsed = loginSchema.safeParse({
+      email: formData.get('email'),
+      password: formData.get('password'),
+    });
+
+    if (!parsed.success) {
+      return {
+        ok: false,
+        fieldErrors: Object.fromEntries(
+          parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
+        ),
+      };
+    }
+
+    const email = parsed.data.email.toLowerCase();
+
+    try {
+      await enforceRateLimit(await requestKey('login', email), RATE_LIMITS.login);
+      await enforcePerIpLimit(RATE_LIMITS.loginPerIp, 'login');
+      await enforcePerAccountLimit(RATE_LIMITS.loginPerAccount, 'login', email);
+    } catch (error) {
+      if (error instanceof RateLimitError) return { ok: false, error: error.message };
+      throw error;
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // Auch bei unbekannter Adresse wird ein Hash geprüft, sonst ließe sich an
+    // der Antwortzeit ablesen, welche Adressen registriert sind.
+    const passwordHash =
+      user?.passwordHash ??
+      'scrypt$65536$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+    const valid = await verifyPassword(parsed.data.password, passwordHash);
+
+    if (!user || !valid) {
+      return { ok: false, error: 'E-Mail-Adresse oder Passwort stimmen nicht.' };
+    }
+
+    await pruneExpiredSessions();
+    await createSession(user.id);
+
+    redirect(user.onboardingCompleted ? '/pfad' : '/onboarding');
   });
-
-  if (!parsed.success) {
-    return {
-      ok: false,
-      fieldErrors: Object.fromEntries(
-        parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
-      ),
-    };
-  }
-
-  const email = parsed.data.email.toLowerCase();
-
-  try {
-    await enforceRateLimit(await requestKey('login', email), RATE_LIMITS.login);
-    await enforcePerIpLimit(RATE_LIMITS.loginPerIp, 'login');
-    await enforcePerAccountLimit(RATE_LIMITS.loginPerAccount, 'login', email);
-  } catch (error) {
-    if (error instanceof RateLimitError) return { ok: false, error: error.message };
-    throw error;
-  }
-
-  const user = await prisma.user.findUnique({ where: { email } });
-
-  // Auch bei unbekannter Adresse wird ein Hash geprüft, sonst ließe sich an
-  // der Antwortzeit ablesen, welche Adressen registriert sind.
-  const passwordHash =
-    user?.passwordHash ??
-    'scrypt$65536$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
-  const valid = await verifyPassword(parsed.data.password, passwordHash);
-
-  if (!user || !valid) {
-    return { ok: false, error: 'E-Mail-Adresse oder Passwort stimmen nicht.' };
-  }
-
-  await pruneExpiredSessions();
-  await createSession(user.id);
-
-  redirect(user.onboardingCompleted ? '/pfad' : '/onboarding');
 }
 
+/**
+ * Beendet die Sitzung in AIPfad. War sie über das gemeinsame Konto
+ * entstanden, geht es dort weiter, damit die Abmeldung auch dort gilt; das
+ * Konto leitet danach zur Startseite zurück. Ist es nicht erreichbar, bleibt
+ * die Person in AIPfad trotzdem abgemeldet.
+ */
 export async function logoutAction(): Promise<void> {
-  await destroySession();
-  redirect('/');
+  return protokolliereAktion('auth.logout', async () => {
+    const beendet = await destroySession();
+    redirect(await zielNachAbmeldung(beendet));
+  });
+}
+
+/**
+ * „Überall abmelden“ (E05A): beendet jede Sitzung der Person in AIPfad, auf
+ * allen Geräten, auch die aktuelle. Danach geht es wie beim Abmelden über das
+ * gemeinsame Konto, damit dieser Browser auch dort abgemeldet ist.
+ */
+export async function ueberallAbmeldenAction(): Promise<void> {
+  return protokolliereAktion('auth.logout_everywhere', async () => {
+    const user = await requireUser();
+    const beendet = await destroySession();
+    await destroyAllSessions(user.id);
+    redirect(await zielNachAbmeldung(beendet));
+  });
+}
+
+/**
+ * Wohin nach dem Abmelden: War die Sitzung über das gemeinsame Konto
+ * entstanden, zu dessen Abmeldung, sonst zur Startseite. Ist das Konto nicht
+ * erreichbar, bleibt die Person in AIPfad trotzdem abgemeldet.
+ */
+async function zielNachAbmeldung(beendet: {
+  zentral: boolean;
+  idToken: string | null;
+}): Promise<string> {
+  const zugang = beendet.zentral ? zentralerZugang() : null;
+  if (!zugang) return '/';
+  try {
+    return (await abmeldeAdresse(zugang, beendet.idToken)).href;
+  } catch (fehler) {
+    logger.warn('Abmeldung beim gemeinsamen Konto nicht möglich', {
+      requestId: await anfrageKennung(),
+      errorType: fehlerArt(fehler),
+    });
+    return '/';
+  }
 }

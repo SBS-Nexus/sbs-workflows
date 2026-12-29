@@ -1,4 +1,5 @@
 import type { ProjectDraft } from '@/domain/content/schema';
+import { BETRIEBS_PROJEKTE } from './betrieb-projekte';
 
 /**
  * Projektwerkstatt.
@@ -464,4 +465,7 @@ else:
     estimatedMinutes: 40,
     conceptSlugs: ['fehlermeldung', 'typumwandlung', 'if-bedingung', 'arithmetik', 'code-tracing'],
   },
+
+  // Projekte zu den Modulen 5 bis 8, mit einer Person, die das Ergebnis braucht.
+  ...BETRIEBS_PROJEKTE,
 ];

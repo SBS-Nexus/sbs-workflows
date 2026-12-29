@@ -60,7 +60,7 @@ export const gitGrundlagenModule: ModuleDraft = {
           fix: 'Denk an ein Logbuch mit Begründungen, nicht an einen Papierkorb.',
         },
       ],
-      estimatedMinutes: 6,
+      estimatedMinutes: 8,
       primaryConceptSlugs: ['versionsverwaltung'],
       supportingConceptSlugs: [],
       prerequisiteConceptSlugs: ['terminal-grundbegriffe'],
@@ -99,6 +99,59 @@ export const gitGrundlagenModule: ModuleDraft = {
               level: 1,
               kind: 'impulse',
               text: 'Was steht in einem Dateinamen — und was steht ganz sicher nicht darin?',
+            },
+          ],
+          difficulty: 1,
+          scaffoldLevel: 3,
+          conceptSlugs: ['versionsverwaltung'],
+        },
+        {
+          slug: 'git-warum-was-reicht',
+          type: 'CLASSIFICATION',
+          title: 'Kopie oder Versionsverwaltung?',
+          prompt: 'Ordne jede Frage ein.',
+          payload: {
+            kind: 'classification',
+            instruction:
+              'Reicht eine Dateikopie für die Antwort, oder braucht es eine Versionsverwaltung?',
+            categories: [
+              { id: 'kopie', label: 'Eine Kopie reicht' },
+              { id: 'vv', label: 'Braucht Versionsverwaltung' },
+            ],
+            items: [
+              {
+                id: 'wer',
+                text: 'Wer hat den dritten Absatz geändert?',
+                correctCategoryId: 'vv',
+                feedback: 'Eine Kopie zeigt den Text, aber nicht, wer ihn geändert hat.',
+              },
+              {
+                id: 'stand',
+                text: 'Wie sah die Datei aus, als ich sie gestern kopiert habe?',
+                correctCategoryId: 'kopie',
+                feedback: 'Genau das kann eine Kopie: einen einzelnen Stand zeigen.',
+              },
+              {
+                id: 'warum',
+                text: 'Warum steht dort jetzt ein anderer Preis?',
+                correctCategoryId: 'vv',
+                feedback:
+                  'Die Begründung steht nur dort, wo jemand sie beim Ändern festgehalten hat.',
+              },
+              {
+                id: 'parallel',
+                text: 'Wie kommen die Änderungen von zwei Personen in eine Fassung?',
+                correctCategoryId: 'vv',
+                feedback:
+                  'Kopien überschreiben sich. Eine Versionsverwaltung führt beide Fassungen zusammen.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Steht die Antwort im Text selbst, oder in seiner Geschichte?',
             },
           ],
           difficulty: 1,
@@ -150,6 +203,56 @@ export const gitGrundlagenModule: ModuleDraft = {
           scaffoldLevel: 4,
           conceptSlugs: ['versionsverwaltung'],
         },
+        {
+          slug: 'git-warum-handbuch',
+          type: 'TRANSFER',
+          title: 'Das Handbuch im Verein',
+          prompt: 'Was schlägst du vor?',
+          transferContext: 'Das Logbuch der Versionsverwaltung, jetzt für ein Handbuch im Verein.',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Drei Leute pflegen das Handbuch eures Vereins. Jede Fassung geht per Mail herum. Gestern hat jemand eine alte Fassung bearbeitet, und zwei Absätze sind verschwunden.',
+            options: [
+              {
+                id: 'datum',
+                text: 'Ab jetzt steht das Datum im Dateinamen.',
+                quality: 'problematic',
+                feedback:
+                  'Dann sieht man, welche Datei neuer ist. Was sich geändert hat und warum, bleibt offen.',
+              },
+              {
+                id: 'eine-person',
+                text: 'Eine Person sammelt alle Änderungen und trägt sie nacheinander ein.',
+                quality: 'acceptable',
+                feedback:
+                  'So geht nichts verloren. Alles hängt aber an einer Person, und die Gründe fehlen weiter.',
+              },
+              {
+                id: 'verlauf',
+                text: 'Ein gemeinsamer Ort mit Verlauf, an dem jede Änderung eine kurze Begründung bekommt.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Jeder Stand bleibt abrufbar, mit Person und Grund. Verschwundene Absätze lassen sich zurückholen.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welcher Vorschlag bringt die verschwundenen Absätze zurück und erklärt sie?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Eine Versionsverwaltung hält zu jedem Stand fest: wer, wann und warum.',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 5,
+          conceptSlugs: ['versionsverwaltung'],
+        },
       ],
     },
 
@@ -195,7 +298,7 @@ export const gitGrundlagenModule: ModuleDraft = {
           fix: 'Vor dem Commit noch einmal git status lesen: Eine doppelt aufgeführte Datei ist genau dieser Fall.',
         },
       ],
-      estimatedMinutes: 8,
+      estimatedMinutes: 11,
       primaryConceptSlugs: ['git-repository', 'arbeitsverzeichnis', 'staging-area'],
       supportingConceptSlugs: [],
       prerequisiteConceptSlugs: ['versionsverwaltung'],
@@ -276,6 +379,43 @@ export const gitGrundlagenModule: ModuleDraft = {
           conceptSlugs: ['arbeitsverzeichnis', 'staging-area'],
         },
         {
+          slug: 'drei-orte-drei-von-fuenf',
+          type: 'SINGLE_CHOICE',
+          title: 'Nur drei von fünf',
+          prompt:
+            'Du hast fünf Dateien geändert. Drei gehören zur selben Aufgabe. Wie kommen genau diese drei in den Commit?',
+          payload: {
+            kind: 'singleChoice',
+            options: [
+              {
+                id: 'einzeln',
+                text: 'Die drei Dateien mit git add vormerken, dann git commit.',
+                feedback:
+                  'Richtig. In den Karton kommt nur, was mitsoll. Die anderen zwei bleiben unangetastet liegen.',
+              },
+              {
+                id: 'direkt',
+                text: 'Direkt git commit ausführen, Git erkennt die passenden Dateien.',
+                feedback:
+                  'Git weiß nicht, was zusammengehört. Ohne Vormerkung nimmt der Commit nichts mit.',
+              },
+              {
+                id: 'loeschen',
+                text: 'Die zwei anderen Dateien löschen und dann alles vormerken.',
+                feedback:
+                  'Damit wäre deine unfertige Arbeit weg. Vormerken heißt auswählen, nicht aufräumen.',
+              },
+            ],
+            correctOptionId: 'einzeln',
+          },
+          hints: [
+            { level: 1, kind: 'impulse', text: 'An welchem der drei Orte triffst du die Auswahl?' },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 4,
+          conceptSlugs: ['staging-area', 'arbeitsverzeichnis'],
+        },
+        {
           slug: 'drei-orte-interpretation',
           type: 'INTERPRETATION',
           title: 'Was landet im Commit?',
@@ -329,6 +469,52 @@ export const gitGrundlagenModule: ModuleDraft = {
           scaffoldLevel: 5,
           conceptSlugs: ['staging-area', 'commit'],
         },
+        {
+          slug: 'drei-orte-geheimnis-vorgemerkt',
+          type: 'TRANSFER',
+          title: 'Falsch vorgemerkt',
+          prompt: 'Was tust du vor dem Commit?',
+          transferContext: 'Die Staging Area, jetzt als letzte Kontrolle vor einem Fehler.',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Du hast alle Dateien auf einmal mit git add vorgemerkt. In git status siehst du, dass auch zugang.env dabei ist. Darin steht ein Passwort.',
+            options: [
+              {
+                id: 'spaeter',
+                text: 'Erst einmal committen und die Datei gleich danach mit einem zweiten Commit wieder löschen.',
+                quality: 'problematic',
+                feedback:
+                  'Dann steht das Passwort dauerhaft im Verlauf. Löschen ändert daran nichts.',
+              },
+              {
+                id: 'zurueck',
+                text: 'Die Vormerkung mit git restore --staged aufheben und die Datei in .gitignore eintragen.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Die Datei bleibt auf deinem Rechner, kommt aber nicht in den Commit. Künftig überspringt Git sie.',
+              },
+              {
+                id: 'nur-zurueck',
+                text: 'Die Vormerkung mit git restore --staged aufheben und dann gleich committen.',
+                quality: 'acceptable',
+                feedback:
+                  'Dieser Commit ist sauber. Beim nächsten Mal kann dasselbe aber wieder passieren.',
+              },
+            ],
+          },
+          hints: [
+            { level: 1, kind: 'impulse', text: 'Aus welchem Ort muss die Datei wieder heraus?' },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Die Vormerkung lässt sich aufheben, ohne die Datei zu verändern.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['staging-area'],
+        },
       ],
     },
 
@@ -367,7 +553,7 @@ export const gitGrundlagenModule: ModuleDraft = {
           fix: 'Nutze die Staging Area, um pro Absicht einen eigenen Commit zu bauen.',
         },
       ],
-      estimatedMinutes: 7,
+      estimatedMinutes: 9,
       primaryConceptSlugs: ['commit'],
       supportingConceptSlugs: ['staging-area'],
       prerequisiteConceptSlugs: ['staging-area'],
@@ -439,6 +625,106 @@ export const gitGrundlagenModule: ModuleDraft = {
           scaffoldLevel: 4,
           conceptSlugs: ['commit', 'staging-area'],
         },
+        {
+          slug: 'commit-einer-oder-zwei',
+          type: 'CLASSIFICATION',
+          title: 'Ein Commit oder zwei?',
+          prompt: 'Ordne jede Arbeit ein.',
+          payload: {
+            kind: 'classification',
+            instruction: 'Gehören die Änderungen in einen gemeinsamen Commit oder in getrennte?',
+            categories: [
+              { id: 'ein', label: 'Ein Commit' },
+              { id: 'zwei', label: 'Getrennte Commits' },
+            ],
+            items: [
+              {
+                id: 'preis',
+                text: 'Der neue Preis in der Liste und im Beispieltext darunter',
+                correctCategoryId: 'ein',
+                feedback:
+                  'Eine Absicht, zwei Stellen. Einzeln wäre die Seite dazwischen widersprüchlich.',
+              },
+              {
+                id: 'tippfehler',
+                text: 'Ein Tippfehler in der Hilfe und eine neue Anmeldung',
+                correctCategoryId: 'zwei',
+                feedback:
+                  'Zwei Absichten. Wer die Anmeldung zurücknimmt, will den Tippfehler nicht zurück.',
+              },
+              {
+                id: 'test',
+                text: 'Eine neue Funktion und der Test, der sie prüft',
+                correctCategoryId: 'ein',
+                feedback: 'Der Test gehört zur Funktion. Zusammen ist die Änderung vollständig.',
+              },
+              {
+                id: 'format',
+                text: 'Eine Datei neu formatiert und dabei einen Rechenfehler behoben',
+                correctCategoryId: 'zwei',
+                feedback: 'Zwischen lauter Formatierung geht die wichtige Änderung unter.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Lässt sich die Arbeit in einem Satz ohne „und außerdem“ beschreiben?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 4,
+          conceptSlugs: ['commit'],
+        },
+        {
+          slug: 'commit-warum-in-die-nachricht',
+          type: 'SCENARIO_DECISION',
+          title: 'Das Warum gehört dazu',
+          prompt: 'Welche Nachricht schreibst du?',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Nach drei falschen Passwörtern musste man bisher zehn Sekunden warten. Du hast daraus 30 gemacht, weil automatische Anmeldeversuche stark zugenommen haben.',
+            options: [
+              {
+                id: 'was',
+                text: '„Wartezeit nach drei falschen Passwörtern von zehn auf 30 Sekunden erhöht“',
+                quality: 'acceptable',
+                feedback:
+                  'Das Was ist klar. In einem Jahr fragt aber jemand, ob zehn Sekunden nicht auch reichen.',
+              },
+              {
+                id: 'absprache',
+                text: '„Änderung an der Anmeldung, wie heute im Team besprochen“',
+                quality: 'problematic',
+                feedback: 'In einem Jahr weiß niemand mehr, was besprochen wurde.',
+              },
+              {
+                id: 'warum',
+                text: '„Wartezeit auf 30 Sekunden erhöht, weil automatische Versuche zunehmen“',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Was und Warum in einem Satz. Wer später daran dreht, kennt den Grund.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welche Frage stellt jemand, der diese Stelle in einem Jahr ändern will?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Das Was zeigt schon der Code. Das Warum steht nur in der Nachricht.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['commit'],
+        },
       ],
     },
 
@@ -475,11 +761,63 @@ export const gitGrundlagenModule: ModuleDraft = {
           fix: 'Mit git diff --staged nachsehen, was tatsächlich zum Commit bereitliegt.',
         },
       ],
-      estimatedMinutes: 7,
+      estimatedMinutes: 9,
       primaryConceptSlugs: ['diff', 'commit-verlauf'],
       supportingConceptSlugs: ['staging-area'],
       prerequisiteConceptSlugs: ['commit'],
       exercises: [
+        {
+          slug: 'diff-welcher-befehl',
+          type: 'CLASSIFICATION',
+          title: 'Welcher Befehl antwortet?',
+          prompt: 'Ordne jede Frage dem Befehl zu, der sie beantwortet.',
+          payload: {
+            kind: 'classification',
+            instruction:
+              'Welche zwei Stände müssen dafür verglichen werden, oder reicht der Verlauf?',
+            categories: [
+              { id: 'diff', label: 'git diff' },
+              { id: 'staged', label: 'git diff --staged' },
+              { id: 'log', label: 'git log' },
+            ],
+            items: [
+              {
+                id: 'offen',
+                text: 'Was habe ich geändert, aber noch nicht vorgemerkt?',
+                correctCategoryId: 'diff',
+                feedback: 'Verglichen werden Arbeitsverzeichnis und Staging Area.',
+              },
+              {
+                id: 'naechster',
+                text: 'Was genau geht mit dem nächsten Commit mit?',
+                correctCategoryId: 'staged',
+                feedback: 'Verglichen werden Staging Area und letzter Commit.',
+              },
+              {
+                id: 'woche',
+                text: 'Wer hat diese Woche was festgehalten?',
+                correctCategoryId: 'log',
+                feedback: 'Das steht im Verlauf: Person, Zeitpunkt und Nachricht je Commit.',
+              },
+              {
+                id: 'danach',
+                text: 'Habe ich nach dem letzten git add noch etwas geändert?',
+                correctCategoryId: 'diff',
+                feedback: 'Alles, was nach dem Vormerken dazukam, zeigt der einfache Vergleich.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Liegt die gesuchte Änderung vor dem Vormerken, danach oder schon im Verlauf?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['diff', 'commit-verlauf'],
+        },
         {
           slug: 'diff-lesen-interpretation',
           type: 'INTERPRETATION',
@@ -571,6 +909,64 @@ export const gitGrundlagenModule: ModuleDraft = {
           scaffoldLevel: 5,
           conceptSlugs: ['diff', 'staging-area'],
         },
+        {
+          slug: 'diff-unbemerkt-geloescht',
+          type: 'TRANSFER',
+          title: 'Vor dem Commit genau hinsehen',
+          prompt:
+            'Du wolltest nur den Beginn unter der Woche von 9 auf 8 Uhr ändern. Lies den Diff.',
+          transferContext: 'Einen Diff lesen, jetzt um einen eigenen Fehler zu finden.',
+          payload: {
+            kind: 'interpretation',
+            ansicht: {
+              art: 'diff',
+              pfad: 'oeffnungszeiten.md',
+              zeilen: [
+                { marke: 'kontext', text: '# Öffnungszeiten' },
+                { marke: 'weg', text: 'Montag bis Freitag: 9 bis 17 Uhr' },
+                { marke: 'weg', text: 'Samstag: 10 bis 14 Uhr' },
+                { marke: 'hinzu', text: 'Montag bis Freitag: 8 bis 17 Uhr' },
+                { marke: 'kontext', text: 'Sonntag: geschlossen' },
+              ],
+            },
+            frage: 'Was fällt dir auf?',
+            options: [
+              {
+                id: 'gut',
+                text: 'Nichts, der Diff zeigt genau die geplante Änderung.',
+                feedback: 'Zähl die Zeilen mit Minus. Es sind zwei, geplant war eine.',
+              },
+              {
+                id: 'doppelt',
+                text: 'Die Zeile für Montag bis Freitag steht jetzt doppelt in der Datei.',
+                feedback:
+                  'Die alte Zeile trägt ein Minus und fällt weg. Übrig bleibt nur die neue.',
+              },
+              {
+                id: 'samstag',
+                text: 'Die Zeile für den Samstag ist versehentlich verschwunden.',
+                feedback:
+                  'Richtig. Sie trägt ein Minus, und es gibt keinen Ersatz. Genau dafür lohnt der Blick vor dem Commit.',
+              },
+            ],
+            correctOptionId: 'samstag',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Wie viele Zeilen fallen weg, und wie viele kommen dazu?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Eine Zeile mit Minus ohne passende Zeile mit Plus ist ersatzlos gelöscht.',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['diff'],
+        },
       ],
     },
 
@@ -618,11 +1014,94 @@ export const gitGrundlagenModule: ModuleDraft = {
           fix: 'Zum Wechseln git switch nutzen, zum Zurücksetzen von Dateien git restore.',
         },
       ],
-      estimatedMinutes: 8,
+      estimatedMinutes: 10,
       primaryConceptSlugs: ['branch'],
       supportingConceptSlugs: ['commit-verlauf'],
       prerequisiteConceptSlugs: ['commit-verlauf'],
       exercises: [
+        {
+          slug: 'branch-befehl-auswahl',
+          type: 'SINGLE_CHOICE',
+          title: 'Branch anlegen und wechseln',
+          prompt:
+            'Du willst einen neuen Branch anlegen und sofort darauf weiterarbeiten. Welcher Befehl macht beides?',
+          payload: {
+            kind: 'singleChoice',
+            options: [
+              {
+                id: 'a',
+                text: 'git branch feature',
+                feedback:
+                  'Das legt den Branch an, wechselt aber nicht darauf — du arbeitest weiter, wo du warst.',
+              },
+              {
+                id: 'b',
+                text: 'git switch -c feature',
+                feedback: 'Richtig. Anlegen und Wechseln in einem Schritt.',
+              },
+              {
+                id: 'c',
+                text: 'git merge feature',
+                feedback: 'Das führt einen bestehenden Branch herein — es legt keinen an.',
+              },
+            ],
+            correctOptionId: 'b',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welcher Befehl bewegt HEAD, und welcher legt nur einen Zeiger an?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['branch'],
+        },
+        {
+          slug: 'branch-aussagen-pruefen',
+          type: 'MULTIPLE_CHOICE',
+          title: 'Was stimmt über Branches?',
+          prompt: 'Welche Aussagen sind richtig? Mehrfachauswahl.',
+          payload: {
+            kind: 'multipleChoice',
+            options: [
+              {
+                id: 'gleicher-commit',
+                text: 'Zwei Branches können auf denselben Commit zeigen.',
+                feedback: 'Richtig. Direkt nach dem Anlegen ist das sogar immer so.',
+              },
+              {
+                id: 'kopie',
+                text: 'Jeder Branch hält eine eigene Kopie aller Dateien.',
+                feedback:
+                  'Ein Branch ist nur ein Zeiger. Die Inhalte liegen im gemeinsamen Verlauf.',
+              },
+              {
+                id: 'ein-zeiger',
+                text: 'Ein Commit bewegt nur den Branch, auf dem du gerade bist.',
+                feedback: 'Richtig. Alle anderen Lesezeichen bleiben, wo sie sind.',
+              },
+              {
+                id: 'gross',
+                text: 'In großen Projekten dauert das Anlegen eines Branches lange.',
+                feedback:
+                  'Es entsteht nur ein Zeiger. Die Größe des Projekts spielt dafür keine Rolle.',
+              },
+            ],
+            correctOptionIds: ['gleicher-commit', 'ein-zeiger'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Denk an ein Lesezeichen: Was passiert mit dem Buch, wenn du ein zweites einlegst?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['branch'],
+        },
         {
           slug: 'branch-graph-interpretation',
           type: 'INTERPRETATION',
@@ -673,43 +1152,53 @@ export const gitGrundlagenModule: ModuleDraft = {
           conceptSlugs: ['branch'],
         },
         {
-          slug: 'branch-befehl-auswahl',
-          type: 'SINGLE_CHOICE',
-          title: 'Branch anlegen und wechseln',
-          prompt:
-            'Du willst einen neuen Branch anlegen und sofort darauf weiterarbeiten. Welcher Befehl macht beides?',
+          slug: 'branch-auf-main-gelandet',
+          type: 'TRANSFER',
+          title: 'Aus Versehen auf main',
+          prompt: 'Wie rettest du die Situation am einfachsten?',
+          transferContext: 'Branches als Zeiger, jetzt mitten in unfertiger Arbeit.',
           payload: {
-            kind: 'singleChoice',
+            kind: 'scenarioDecision',
+            scenario:
+              'Du hast eine Stunde an einer Suche gearbeitet und drei Dateien geändert. Jetzt merkst du: Du bist noch auf main. Committet hast du nichts.',
             options: [
               {
-                id: 'a',
-                text: 'git branch feature',
+                id: 'switch',
+                text: 'git switch -c feature/suche ausführen und dort committen.',
+                quality: 'optimal',
                 feedback:
-                  'Das legt den Branch an, wechselt aber nicht darauf — du arbeitest weiter, wo du warst.',
+                  'Richtig. Die offenen Änderungen kommen auf den neuen Branch mit. main bleibt, wie es war.',
               },
               {
-                id: 'b',
-                text: 'git switch -c feature',
-                feedback: 'Richtig. Anlegen und Wechseln in einem Schritt.',
+                id: 'erst-commit',
+                text: 'Auf main committen und den Commit später auf einen Branch verschieben.',
+                quality: 'acceptable',
+                feedback:
+                  'Das lässt sich reparieren, braucht aber mehrere Schritte. Vor dem Commit ist es einfacher.',
               },
               {
-                id: 'c',
-                text: 'git merge feature',
-                feedback: 'Das führt einen bestehenden Branch herein — es legt keinen an.',
+                id: 'verwerfen',
+                text: 'Die Änderungen verwerfen und auf einem neuen Branch noch einmal schreiben.',
+                quality: 'problematic',
+                feedback: 'Damit wäre eine Stunde Arbeit verloren. Ein neuer Zeiger genügt.',
               },
             ],
-            correctOptionId: 'b',
           },
           hints: [
             {
               level: 1,
               kind: 'impulse',
-              text: 'Welcher Befehl bewegt HEAD, und welcher legt nur einen Zeiger an?',
+              text: 'Gehören nicht committete Änderungen schon zu einem Branch?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Offene Änderungen liegen im Arbeitsverzeichnis. Ein neuer Branch ist nur ein weiterer Zeiger.',
             },
           ],
-          difficulty: 2,
-          scaffoldLevel: 3,
-          conceptSlugs: ['branch'],
+          difficulty: 3,
+          scaffoldLevel: 5,
+          conceptSlugs: ['branch', 'arbeitsverzeichnis'],
         },
       ],
     },
@@ -747,11 +1236,96 @@ export const gitGrundlagenModule: ModuleDraft = {
           fix: 'Den Merge-Commit als Teil des Verlaufs lesen, nicht als Störung.',
         },
       ],
-      estimatedMinutes: 8,
+      estimatedMinutes: 10,
       primaryConceptSlugs: ['merge'],
       supportingConceptSlugs: ['branch'],
       prerequisiteConceptSlugs: ['branch'],
       exercises: [
+        {
+          slug: 'merge-wann-fast-forward',
+          type: 'SINGLE_CHOICE',
+          title: 'Wann reicht ein Fast-Forward?',
+          prompt:
+            'Du führst einen Branch in main zusammen. Wann muss Git dafür keinen Merge-Commit anlegen?',
+          payload: {
+            kind: 'singleChoice',
+            options: [
+              {
+                id: 'klein',
+                text: 'Wenn der Branch nur wenige Commits enthält.',
+                feedback:
+                  'Die Zahl der Commits spielt keine Rolle. Entscheidend ist, was inzwischen auf main passiert ist.',
+              },
+              {
+                id: 'dateien',
+                text: 'Wenn beide Seiten verschiedene Dateien geändert haben.',
+                feedback:
+                  'Dann gibt es wohl keinen Konflikt. Die Linien sind aber trotzdem auseinandergelaufen.',
+              },
+              {
+                id: 'unveraendert',
+                text: 'Wenn auf main seit dem Verzweigen kein Commit dazugekommen ist.',
+                feedback:
+                  'Richtig. main liegt dann ganz in der Vorgeschichte des Branches. Der Zeiger wandert einfach vor.',
+              },
+            ],
+            correctOptionId: 'unveraendert',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Was ist die einzige Frage, die Git beim Merge stellt?',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['merge'],
+        },
+        {
+          slug: 'merge-entscheidung-szenario',
+          type: 'SCENARIO_DECISION',
+          title: 'Vor dem Merge',
+          prompt: 'Wie gehst du vor, bevor du deinen Branch zurückführst?',
+          payload: {
+            kind: 'scenarioDecision',
+            scenario:
+              'Dein Branch ist fertig. Während du gearbeitet hast, sind auf main mehrere Commits dazugekommen. Du willst deine Arbeit sauber zurückführen.',
+            options: [
+              {
+                id: 'a',
+                text: 'Erst ansehen, was auf main dazugekommen ist, dann zusammenführen.',
+                quality: 'optimal',
+                feedback:
+                  'Richtig. Wer weiß, was dazugekommen ist, wird von Konflikten nicht überrascht.',
+              },
+              {
+                id: 'b',
+                text: 'Sofort mergen und schauen, was passiert.',
+                quality: 'acceptable',
+                feedback:
+                  'Geht meistens gut, weil ein Merge sich abbrechen lässt. Angenehmer ist es, vorher zu wissen, worauf man trifft.',
+              },
+              {
+                id: 'c',
+                text: 'main mit dem eigenen Stand überschreiben, um Konflikte zu vermeiden.',
+                quality: 'problematic',
+                feedback:
+                  'Damit gehen die Commits der anderen verloren — genau das, was Versionsverwaltung verhindern soll.',
+              },
+            ],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Was weißt du über den Zielbranch, bevor du zusammenführst?',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 4,
+          conceptSlugs: ['merge'],
+        },
         {
           slug: 'merge-art-interpretation',
           type: 'INTERPRETATION',
@@ -810,48 +1384,61 @@ export const gitGrundlagenModule: ModuleDraft = {
           conceptSlugs: ['merge', 'branch'],
         },
         {
-          slug: 'merge-entscheidung-szenario',
-          type: 'SCENARIO_DECISION',
-          title: 'Vor dem Merge',
-          prompt: 'Wie gehst du vor, bevor du deinen Branch zurückführst?',
+          slug: 'merge-zeiger-vorhersagen',
+          type: 'INTERPRETATION',
+          title: 'Wohin wandert main?',
+          prompt: 'Sieh dir den Verlauf an und sag voraus, wo main nach dem Merge steht.',
           payload: {
-            kind: 'scenarioDecision',
-            scenario:
-              'Dein Branch ist fertig. Während du gearbeitet hast, sind auf main mehrere Commits dazugekommen. Du willst deine Arbeit sauber zurückführen.',
+            kind: 'interpretation',
+            ansicht: {
+              art: 'branchGraph',
+              commits: [
+                { id: 'c01', nachricht: 'Erster Commit', eltern: [] },
+                { id: 'c02', nachricht: 'Startseite', eltern: ['c01'] },
+                { id: 'c03', nachricht: 'Suchfeld', eltern: ['c02'] },
+                { id: 'c04', nachricht: 'Trefferliste', eltern: ['c03'] },
+              ],
+              branches: { main: 'c02', 'feature/suche': 'c04' },
+              aktuellerBranch: 'main',
+            },
+            frage: 'Du bist auf main und führst git merge feature/suche aus. Wo steht main danach?',
             options: [
               {
-                id: 'a',
-                text: 'Erst ansehen, was auf main dazugekommen ist, dann zusammenführen.',
-                quality: 'optimal',
+                id: 'c05',
+                text: 'Auf einem neuen Commit c05 mit zwei Eltern',
                 feedback:
-                  'Richtig. Wer weiß, was dazugekommen ist, wird von Konflikten nicht überrascht.',
+                  'Zwei Eltern braucht es nur, wenn beide Linien eigene Commits haben. Auf main ist nichts dazugekommen.',
               },
               {
-                id: 'b',
-                text: 'Sofort mergen und schauen, was passiert.',
-                quality: 'acceptable',
+                id: 'c04',
+                text: 'Auf c04, ohne dass ein neuer Commit entsteht',
                 feedback:
-                  'Geht meistens gut, weil ein Merge sich abbrechen lässt. Angenehmer ist es, vorher zu wissen, worauf man trifft.',
+                  'Richtig. c02 liegt in der Vorgeschichte von c04. Der Zeiger springt nach vorn.',
               },
               {
-                id: 'c',
-                text: 'main mit dem eigenen Stand überschreiben, um Konflikte zu vermeiden.',
-                quality: 'problematic',
+                id: 'c03',
+                text: 'Auf c03, denn ein Merge geht immer einen Commit weiter',
                 feedback:
-                  'Damit gehen die Commits der anderen verloren — genau das, was Versionsverwaltung verhindern soll.',
+                  'Ein Merge holt alle Commits des Branches herein, nicht nur den nächsten.',
               },
             ],
+            correctOptionId: 'c04',
           },
           hints: [
             {
               level: 1,
               kind: 'impulse',
-              text: 'Was weißt du über den Zielbranch, bevor du zusammenführst?',
+              text: 'Gibt es auf main einen Commit, den feature/suche nicht hat?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Liegt main ganz in der Vorgeschichte des anderen Branches, genügt ein Fast-Forward.',
             },
           ],
           difficulty: 3,
-          scaffoldLevel: 4,
-          conceptSlugs: ['merge'],
+          scaffoldLevel: 5,
+          conceptSlugs: ['merge', 'branch'],
         },
       ],
     },
@@ -898,11 +1485,79 @@ export const gitGrundlagenModule: ModuleDraft = {
           fix: 'Immer auflösen, dann git add, dann git commit.',
         },
       ],
-      estimatedMinutes: 10,
+      estimatedMinutes: 13,
       primaryConceptSlugs: ['merge-konflikt'],
       supportingConceptSlugs: ['merge'],
       prerequisiteConceptSlugs: ['merge'],
       exercises: [
+        {
+          slug: 'konflikt-marker-lesen',
+          type: 'SINGLE_CHOICE',
+          title: 'Die Marker lesen',
+          prompt:
+            'Du bist auf main und holst feature/ausflug herein. Danach steht in der Datei:\n\n<<<<<<< HEAD\nTreffpunkt: Haupteingang\n=======\nTreffpunkt: Parkplatz\n>>>>>>> feature/ausflug\n\nWelche Fassung stammt von main?',
+          payload: {
+            kind: 'singleChoice',
+            options: [
+              {
+                id: 'eingang',
+                text: '„Treffpunkt: Haupteingang“',
+                feedback:
+                  'Richtig. Zwischen der ersten Markerzeile und den Gleichheitszeichen steht die Fassung des Branches, auf dem du bist.',
+              },
+              {
+                id: 'parkplatz',
+                text: '„Treffpunkt: Parkplatz“',
+                feedback:
+                  'Diese Zeile steht unter den Gleichheitszeichen. Dort beginnt die Fassung, die du hereinholst.',
+              },
+              {
+                id: 'beide',
+                text: 'Beide, Git hat sie schon zusammengeführt',
+                feedback:
+                  'Zusammengeführt ist hier noch nichts. Git zeigt dir beide Fassungen und wartet auf deine Entscheidung.',
+              },
+            ],
+            correctOptionId: 'eingang',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'HEAD steht für den Branch, auf dem du gerade bist.',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['merge-konflikt'],
+        },
+        {
+          slug: 'konflikt-ablauf-ordering',
+          type: 'ORDERING',
+          title: 'Der Weg aus dem Konflikt',
+          prompt: 'Bring die Schritte in die Reihenfolge, die Git tatsächlich verlangt.',
+          payload: {
+            kind: 'ordering',
+            instruction: 'Ein Merge ist mit einem Konflikt stehen geblieben.',
+            items: [
+              { id: 's1', text: 'Die betroffene Stelle in der Datei entscheiden' },
+              { id: 's2', text: 'Die Konfliktmarker vollständig entfernen' },
+              { id: 's3', text: 'Die Datei mit git add als aufgelöst vormerken' },
+              { id: 's4', text: 'Den Merge mit git commit abschließen' },
+            ],
+            correctOrder: ['s1', 's2', 's3', 's4'],
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Welcher Schritt wird am häufigsten übersprungen — und warum bleibt der Merge dann unfertig?',
+            },
+          ],
+          difficulty: 3,
+          scaffoldLevel: 4,
+          conceptSlugs: ['merge-konflikt'],
+        },
         {
           slug: 'konflikt-aufloesen',
           type: 'CONFLICT_RESOLUTION',
@@ -954,30 +1609,54 @@ export const gitGrundlagenModule: ModuleDraft = {
           conceptSlugs: ['merge-konflikt'],
         },
         {
-          slug: 'konflikt-ablauf-ordering',
-          type: 'ORDERING',
-          title: 'Der Weg aus dem Konflikt',
-          prompt: 'Bring die Schritte in die Reihenfolge, die Git tatsächlich verlangt.',
+          slug: 'konflikt-ausflug-aufloesen',
+          type: 'TRANSFER',
+          title: 'Der Ausflugsplan',
+          prompt:
+            'Auf main hat jemand die Abfahrt vorverlegt, weil der Bus früher fährt. Der Branch feature/packliste ist älter und ergänzt die Packliste. Löse beide Stellen auf.',
+          transferContext: 'Dieselben zwei Fragen bei jedem Konflikt, jetzt in einem Ausflugsplan.',
           payload: {
-            kind: 'ordering',
-            instruction: 'Ein Merge ist mit einem Konflikt stehen geblieben.',
-            items: [
-              { id: 's1', text: 'Die betroffene Stelle in der Datei entscheiden' },
-              { id: 's2', text: 'Die Konfliktmarker vollständig entfernen' },
-              { id: 's3', text: 'Die Datei mit git add als aufgelöst vormerken' },
-              { id: 's4', text: 'Den Merge mit git commit abschließen' },
+            kind: 'conflictResolution',
+            pfad: 'ausflug.md',
+            unserLabel: 'main',
+            ihrLabel: 'feature/packliste',
+            abschnitte: [
+              { art: 'gemeinsam', zeilen: ['# Ausflug am Samstag', ''] },
+              {
+                art: 'konflikt',
+                id: 'k1',
+                unsere: ['Abfahrt: 7:45 Uhr'],
+                ihre: ['Abfahrt: 8:00 Uhr'],
+                korrekt: 'unsere',
+                feedback:
+                  'Die Zeit auf main ist die neuere und hat einen Grund: Der Bus fährt früher. Der Branch kannte das noch nicht.',
+              },
+              { art: 'gemeinsam', zeilen: ['', '## Packliste', '- Trinkflasche'] },
+              {
+                art: 'konflikt',
+                id: 'k2',
+                unsere: ['- Regenjacke'],
+                ihre: ['- Sonnencreme'],
+                korrekt: 'beide',
+                feedback:
+                  'Beide Seiten haben etwas ergänzt. Nichts davon ersetzt das andere, also bleiben beide Zeilen.',
+              },
             ],
-            correctOrder: ['s1', 's2', 's3', 's4'],
           },
           hints: [
             {
               level: 1,
               kind: 'impulse',
-              text: 'Welcher Schritt wird am häufigsten übersprungen — und warum bleibt der Merge dann unfertig?',
+              text: 'Ersetzt eine Fassung die andere, oder ergänzen sie sich?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Der neuere Branch hat nicht automatisch recht. Es zählt, welche Änderung einen Grund hat.',
             },
           ],
-          difficulty: 3,
-          scaffoldLevel: 4,
+          difficulty: 4,
+          scaffoldLevel: 6,
           conceptSlugs: ['merge-konflikt'],
         },
       ],

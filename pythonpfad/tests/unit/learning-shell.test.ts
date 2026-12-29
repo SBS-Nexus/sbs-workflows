@@ -5,6 +5,7 @@ import {
   activeShellHref,
   hubLinks,
   isWithin,
+  otherPaths,
   shellNav,
   type ShellApp,
 } from '@/lib/learning-shell';
@@ -42,11 +43,14 @@ describe('Navigationsvertrag', () => {
       expect(ids).not.toContain('progress');
       expect(shellNav(app).find((item) => item.id === 'overview')?.href).toBe('/fortschritt');
     }
-    // AIPfad: Überblick und Fortschritt getrennt; keine Projekte, kein Profil.
+    // AIPfad: Überblick und Fortschritt getrennt; Projekte heißen Aufträge, kein Profil.
     const ai = shellNav('ai');
     expect(ai.find((item) => item.id === 'overview')?.href).toBe('/pfad');
     expect(ai.find((item) => item.id === 'progress')?.href).toBe('/fortschritt');
-    expect(ai.map((item) => item.id)).not.toContain('projects');
+    expect(ai.find((item) => item.id === 'projects')).toMatchObject({
+      href: '/auftraege',
+      label: 'Aufträge',
+    });
     expect(ai.map((item) => item.id)).not.toContain('profile');
   });
 
@@ -71,6 +75,7 @@ describe('aktiver Eintrag', () => {
     const ai = SHELL_NAV.ai;
     expect(activeShellHref('/lektion/grundlagen/3', ai)).toBe('/lernen');
     expect(activeShellHref('/labs/git-grundlagen', ai)).toBe('/labs');
+    expect(activeShellHref('/auftraege/terminhelfer/2', ai)).toBe('/auftraege');
     expect(activeShellHref('/fortschritt', ai)).toBe('/fortschritt');
     expect(activeShellHref('/pfad', ai)).toBe('/pfad');
 
@@ -127,5 +132,36 @@ describe('Hub-Ziele der Dachleiste', () => {
     ]) {
       expect(hubLinks(value), value).toBeNull();
     }
+  });
+});
+
+describe('Andere Lernpfade in der Dachleiste', () => {
+  const alle = {
+    python: 'https://www.pythonpfad.de/',
+    sql: 'https://www.sqlpfad.de',
+    ai: 'https://www.aipfad.de//',
+  } as const;
+
+  it('nennt die anderen Apps in Vertragsreihenfolge, nie die eigene', () => {
+    expect(otherPaths('python', alle)).toEqual([
+      { app: 'sql', name: 'SQLPfad', href: 'https://www.sqlpfad.de' },
+      { app: 'ai', name: 'AIPfad', href: 'https://www.aipfad.de' },
+    ]);
+    expect(otherPaths('sql', alle).map((path) => path.app)).toEqual(['python', 'ai']);
+    expect(otherPaths('ai', alle).map((path) => path.app)).toEqual(['python', 'sql']);
+  });
+
+  it('erfindet ohne Konfiguration keine Adresse und lässt Unbrauchbares weg', () => {
+    expect(otherPaths('python', { python: undefined, sql: undefined, ai: undefined })).toEqual([]);
+    expect(
+      otherPaths('sql', {
+        python: 'javascript:alert(1)',
+        sql: 'https://www.sqlpfad.de',
+        ai: 'https://nutzer:geheim@www.aipfad.de',
+      }),
+    ).toEqual([]);
+    expect(
+      otherPaths('ai', { python: '  ', sql: 'https://www.sqlpfad.de?x=1', ai: undefined }),
+    ).toEqual([]);
   });
 });

@@ -42,21 +42,25 @@ export function WorkedExampleRunner({ code }: { code: string }): React.ReactElem
   };
 
   return (
-    <div className="mt-4 space-y-3 border-t border-[var(--border)] pt-4">
+    <div className="mt-6 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={() => void start()} disabled={runner.isRunning}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => void start()}
+          disabled={runner.isRunning}
+        >
           <Icon name="schritte" size={17} />
           {runner.isRunning ? 'Wird ausgeführt …' : 'Beispiel wirklich ausführen'}
         </Button>
-        <Button type="button" variant="secondary" onClick={openInLab}>
+        <Button type="button" variant="ghost" onClick={openInLab}>
           Im Code-Labor öffnen und verändern
         </Button>
       </div>
 
-      <p className="text-xs text-[var(--text-muted)]">
-        Das Beispiel läuft dann tatsächlich in deinem Browser – du siehst jede Zeile und jeden Wert
-        zum Zeitpunkt der Ausführung. Beim ersten Mal dauert das Laden der Python-Laufzeit einen
-        Moment.
+      <p className="text-sm text-[var(--text-muted)]">
+        Das Beispiel läuft dann wirklich in deinem Browser, Zeile für Zeile und mit allen Werten.
+        Beim ersten Mal dauert das Laden der Python-Laufzeit einen Moment.
       </p>
 
       {runner.status.phase === 'loading' ? (

@@ -245,4 +245,156 @@ export const KONZEPTE: readonly Konzept[] = [
       'durchsetzt – zuverlässiger als jede Anwendung davor.',
     schwierigkeit: 4,
   },
+
+  // ---------------------------------------------------------------------
+  // Modul 5 – Ausdrücke und Funktionen
+  // ---------------------------------------------------------------------
+  {
+    slug: 'case-ausdruck',
+    titel: 'Fallunterscheidung mit CASE',
+    beschreibung:
+      'CASE WHEN … THEN … ELSE … END entscheidet je Zeile und liefert eine berechnete Spalte. ' +
+      'Der erste passende Zweig gewinnt; ohne ELSE bleibt der Rest NULL.',
+    schwierigkeit: 3,
+  },
+  {
+    slug: 'textfunktionen',
+    titel: 'Textfunktionen',
+    beschreibung:
+      'LEFT, UPPER, LEN und TRIM bereiten Text in der Abfrage auf. Beim Zusammensetzen mit + ' +
+      'macht ein NULL das ganze Ergebnis NULL, CONCAT behandelt es wie leeren Text.',
+    schwierigkeit: 2,
+  },
+  {
+    slug: 'datumsfunktionen',
+    titel: 'Mit Datum rechnen',
+    beschreibung:
+      'DATEDIFF zählt Grenzen zwischen zwei Daten, DATEADD verschiebt ein Datum, YEAR und MONTH ' +
+      'holen Teile heraus. Bei DATEDIFF entscheidet die Reihenfolge über das Vorzeichen.',
+    schwierigkeit: 3,
+  },
+  {
+    slug: 'null-ersetzen',
+    titel: 'Fehlende Werte ersetzen',
+    beschreibung:
+      'COALESCE liefert den ersten Wert, der nicht NULL ist – für eine lesbare Anzeige oder ' +
+      'eine 0 statt einer leeren Summe. Die Daten selbst bleiben unverändert.',
+    schwierigkeit: 3,
+  },
+  {
+    slug: 'typumwandlung-sql',
+    titel: 'Datentypen umwandeln',
+    beschreibung:
+      'Die Division zweier ganzer Zahlen schneidet den Rest ab, auch AVG über int. CAST wandelt ' +
+      'in einen Typ mit Nachkommastellen um, damit richtig gerechnet wird.',
+    schwierigkeit: 4,
+  },
+
+  // ---------------------------------------------------------------------
+  // Modul 6 – Unterabfragen und CTEs
+  // ---------------------------------------------------------------------
+  {
+    slug: 'not-in-und-null',
+    titel: 'NOT IN und NULL',
+    beschreibung:
+      'NOT IN mit einer Unterabfrage findet, was fehlt – liefert aber gar nichts, sobald die ' +
+      'Liste ein NULL enthält. Abhilfe: IS NOT NULL in der Unterabfrage oder NOT EXISTS.',
+    schwierigkeit: 5,
+  },
+  {
+    slug: 'exists',
+    titel: 'EXISTS',
+    beschreibung:
+      'EXISTS prüft je Zeile, ob eine verknüpfte Unterabfrage mindestens eine Zeile liefert. ' +
+      'NOT EXISTS ist die NULL-sichere Form von „gibt es nicht“.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'cte',
+    titel: 'Zwischenergebnisse mit WITH',
+    beschreibung:
+      'Eine CTE gibt einem Zwischenergebnis einen Namen, unter dem die folgende Abfrage es wie ' +
+      'eine Tabelle verwendet. Jede Spalte braucht einen Namen; gespeichert wird nichts.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'mengenoperationen',
+    titel: 'Ergebnisse kombinieren',
+    beschreibung:
+      'UNION, UNION ALL, EXCEPT und INTERSECT stellen Zeilen zweier Abfragen untereinander oder ' +
+      'vergleichen sie. Beide Teile brauchen gleich viele Spalten; UNION entfernt Doppelungen.',
+    schwierigkeit: 3,
+  },
+
+  // ---------------------------------------------------------------------
+  // Modul 7 – Auswertungen mit Fenstern
+  // ---------------------------------------------------------------------
+  {
+    slug: 'fensterfunktion',
+    titel: 'Fensterfunktionen und Rangfolgen',
+    beschreibung:
+      'Eine Funktion mit OVER (…) rechnet über mehrere Zeilen und behält jede Zeile. ROW_NUMBER ' +
+      'zählt durch, RANK und DENSE_RANK vergeben bei Gleichstand denselben Rang.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'laufende-summe',
+    titel: 'Laufende Summen und Anteile',
+    beschreibung:
+      'SUM(…) OVER (ORDER BY …) summiert bis zur eigenen Zeile, SUM(…) OVER () schreibt die ' +
+      'Gesamtsumme in jede Zeile – Grundlage für Anteile in einer einzigen Abfrage.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'partition-by',
+    titel: 'Je Gruppe mit PARTITION BY',
+    beschreibung:
+      'PARTITION BY teilt ein Fenster in Gruppen, ohne Zeilen zusammenzufassen. Mit einer ' +
+      'Rangfunktion und einer CTE entsteht daraus der Spitzenwert je Gruppe.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'lag-lead',
+    titel: 'Vorige und nächste Zeile',
+    beschreibung:
+      'LAG und LEAD holen einen Wert aus der vorigen oder nächsten Zeile des Fensters. Am Rand ' +
+      'steht NULL; mit PARTITION BY bleibt der Blick in der eigenen Gruppe.',
+    schwierigkeit: 4,
+  },
+
+  // ---------------------------------------------------------------------
+  // Modul 8 – Datenmodell und Leistung
+  // ---------------------------------------------------------------------
+  {
+    slug: 'normalisierung',
+    titel: 'Jede Angabe genau einmal',
+    beschreibung:
+      'Mehrfach gespeicherte Angaben führen zu Widersprüchen. Eigene Tabellen mit ' +
+      'Fremdschlüsseln halten jede Angabe an einer Stelle; die bequeme Liste entsteht per JOIN.',
+    schwierigkeit: 3,
+  },
+  {
+    slug: 'unique-und-default',
+    titel: 'UNIQUE und DEFAULT',
+    beschreibung:
+      'UNIQUE verhindert Doppelungen in einer Spalte (in SQL Server mit genau einem NULL), ' +
+      'DEFAULT setzt einen Vorgabewert – auch für vorhandene Zeilen einer neuen NOT-NULL-Spalte.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'index',
+    titel: 'Indizes',
+    beschreibung:
+      'Ein Index ist ein sortiertes Verzeichnis, mit dem SQL Server gezielt springt (Seek) statt ' +
+      'alles zu lesen (Scan). Er beschleunigt Suchen, kostet beim Schreiben und ändert nie das Ergebnis.',
+    schwierigkeit: 4,
+  },
+  {
+    slug: 'sicht',
+    titel: 'Sichten',
+    beschreibung:
+      'CREATE VIEW speichert eine Abfrage unter einem Namen. Gelesen wird sie wie eine Tabelle, ' +
+      'ist immer aktuell und speichert selbst keine Daten.',
+    schwierigkeit: 3,
+  },
 ] as const;

@@ -5,6 +5,7 @@ import { completeOnboarding, freshAccount, register } from './helpers';
 import {
   beschriftungen,
   erwarteKeineSchwerenAxeBefunde,
+  erwarteAnderePfade,
   erwartePlattformleiste,
   erwarteSichtbarenFokus,
   erwarteWirklichSichtbar,
@@ -14,7 +15,9 @@ import {
   sichtbareHauptnavigation,
   stil,
   tabBis,
+  uebergaengeAbwarten,
 } from './shell-pruefung';
+import { waehleFarbschema } from './suche-pruefung';
 
 /**
  * LP-03A — Lernpfade-Shell in PythonPfad gegen den echten Produktionsbuild.
@@ -28,13 +31,7 @@ import {
 
 const LANGER_NAME = 'Maximiliane-Alexandra von Testhausen-Langenberg';
 const VERTRAG = ['Überblick', 'Lernen', 'Üben', 'Projekte', 'Wiederholen', 'Profil'];
-const MENUE = [
-  'Profil und Einstellungen',
-  'Code-Labor',
-  'Organisationen',
-  'Tastaturkürzel',
-  'Abmelden',
-];
+const MENUE = ['Profil und Einstellungen', 'Code-Labor', 'Tastaturkürzel', 'Abmelden'];
 const BREITEN = [375, 639, 640, 700, 900, 1279, 1280];
 const SHOTS = 'test-results/screenshots';
 
@@ -85,6 +82,7 @@ test('Vertrag auf jeder Breite: gleiche Bereiche, gleiche Reihenfolge, alles err
       );
 
       await erwartePlattformleiste(page);
+      await erwarteAnderePfade(page, 'python');
 
       // Sitzung und Zusatzziele: über das Menü, im Bild, nicht abgeschnitten.
       const knopf = menueKnopf(page);
@@ -93,12 +91,16 @@ test('Vertrag auf jeder Breite: gleiche Bereiche, gleiche Reihenfolge, alles err
       await expect(knopf).toHaveAttribute('aria-expanded', 'true');
       for (const name of MENUE)
         await erwarteWirklichSichtbar(menueEintrag(page, name), `${breite} px: ${name}`);
-      // Suche: ab 768 px als Knopf im Kopf, darunter im Menü.
-      const suche =
-        breite >= 768
-          ? page.getByRole('banner').getByRole('button', { name: /^Suchen/ })
-          : menueEintrag(page, 'Suchen und springen');
-      await erwarteWirklichSichtbar(suche, `${breite} px: Suche`);
+      // Suche und Farbschema stehen auf jeder Breite im Kopf.
+      const kopf = page.getByRole('banner');
+      await erwarteWirklichSichtbar(
+        kopf.getByRole('button', { name: /^Suchen/ }),
+        `${breite} px: Suche`,
+      );
+      await erwarteWirklichSichtbar(
+        kopf.getByRole('button', { name: /^Farbschema umschalten/ }),
+        `${breite} px: Farbschema`,
+      );
       await expect(page.getByText(`Angemeldet als ${LANGER_NAME}`)).toBeVisible();
       if (breite === 375 || breite === 1280) await bild(page, `shell-python-${breite}-menue`);
 
@@ -212,9 +214,7 @@ test('Tastatur: Skip-Link, Plattform, Hauptnavigation, Menü mit Escape und Ziel
   }
 });
 
-test('Befehlspalette und Kürzel heißen „Überblick" — g f und das Ziel bleiben', async ({
-  page,
-}) => {
+test('Schnellsuche und Kürzel heißen „Überblick" — g f und das Ziel bleiben', async ({ page }) => {
   await anmelden(page);
   await page.keyboard.press('g');
   await page.keyboard.press('f');
@@ -270,16 +270,20 @@ test('Theme, Bewegung und Fokusfarbe der Shell; axe ohne schwere Befunde', async
   const aktiv = (await sichtbareHauptnavigation(page)).getByRole('link', { name: 'Überblick' });
   const ruhig = (await sichtbareHauptnavigation(page)).getByRole('link', { name: 'Lernen' });
 
-  // Vorhandene Nutzereinstellung: der Theme-Schalter des Kopfs.
-  const schalter = page.getByRole('button', { name: /Farbschema umschalten/ });
   for (const thema of ['light', 'dark'] as const) {
-    for (let i = 0; i < 3; i += 1) {
-      if ((await page.evaluate(() => document.documentElement.dataset.theme)) === thema) break;
-      await schalter.click();
-    }
-    await expect(page.locator('html')).toHaveAttribute('data-theme', thema);
-    const flaeche = await stil(kopf, 'background-color');
-    expect(flaeche).toBe(thema === 'dark' ? 'rgb(21, 26, 36)' : 'rgb(255, 255, 255)');
+    // Das System zeigt das Gegenteil, damit die Wahl ausdrücklich gespeichert wird.
+    const system = thema === 'dark' ? 'light' : 'dark';
+    await page.emulateMedia({ colorScheme: system, reducedMotion: 'reduce' });
+    await waehleFarbschema(page, thema);
+    /*
+     * Das Attribut steht sofort, die Farben folgen unter „Bewegung reduzieren"
+     * erst nach einem 0,01-ms-Übergang (siehe `uebergaengeAbwarten`). Deshalb
+     * die Kopffläche wartend prüfen und erst danach die Kontraste messen.
+     */
+    // Learning-OS-Tinte und -Papier aus dem Token-Vertrag (--los-ton-900, --los-surface).
+    const flaeche = thema === 'dark' ? 'rgb(21, 27, 25)' : 'rgb(251, 251, 246)';
+    await expect(kopf, `${thema}: Kopffläche`).toHaveCSS('background-color', flaeche);
+    await uebergaengeAbwarten(page);
     expect(
       kontrast(await stil(ruhig, 'color'), flaeche),
       `${thema}: ruhiger Eintrag`,

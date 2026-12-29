@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { CodeLab } from './code-lab';
 
 export const metadata: Metadata = { title: 'Code-Labor' };
 
 export default async function LabPage(): Promise<React.ReactElement> {
-  await requireUser();
+  await requirePageUser();
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">

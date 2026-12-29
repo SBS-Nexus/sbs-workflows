@@ -14,6 +14,9 @@ import {
   saveProjectDraft,
   submitProject,
 } from '@/server/services/project-service';
+import { listBetriebsProjekte, naechstesProjekt } from '@/server/services/betrieb-service';
+import { getLessonView } from '@/server/services/lesson-service';
+import { BETRIEBS_AUFTRAEGE } from '@/content/betrieb-projekte';
 
 let userId: string;
 
@@ -34,9 +37,11 @@ describe('Konten und Sitzungen', () => {
   it('legt Konten mit gehashtem Passwort an', async () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
 
-    expect(user.passwordHash).not.toContain('einTestPasswort2026');
-    expect(user.passwordHash.startsWith('scrypt$')).toBe(true);
-    expect(await verifyPassword('einTestPasswort2026', user.passwordHash)).toBe(true);
+    // Seit E4.4 optional (Konten aus dem gemeinsamen Konto haben keins).
+    const gespeichert = user.passwordHash ?? '';
+    expect(gespeichert).not.toContain('einTestPasswort2026');
+    expect(gespeichert.startsWith('scrypt$')).toBe(true);
+    expect(await verifyPassword('einTestPasswort2026', gespeichert)).toBe(true);
   });
 
   it('verhindert doppelte E-Mail-Adressen', async () => {
@@ -215,6 +220,31 @@ describe('Projektwerkstatt', () => {
     expect(result.milestoneResults.some((m) => !m.done)).toBe(true);
   });
 
+  it('nimmt eine Abnahme nicht wieder weg, wenn ein späterer Lauf scheitert', async () => {
+    const tests = await getProjectTests('tarifrechner');
+    const abgabe = (passed: boolean, code: string) =>
+      submitProject({
+        userId,
+        projectSlug: 'tarifrechner',
+        files: [{ path: 'main.py', content: code }],
+        testResults: tests.map((t) => ({ id: t.id, passed })),
+        reflection: 'Ich habe die Grenzen zuerst auf Papier geschrieben und dann der Reihe nach.',
+      });
+
+    await abgabe(true, 'print("gut")');
+    const danach = await abgabe(false, 'print("kaputt")');
+
+    // Dieser Lauf sagt ehrlich, was er gefunden hat ...
+    if ('error' in danach) throw new Error(danach.error);
+    expect(danach.milestonesDone).toBe(0);
+    // ... und der Stand bleibt, mit dem neuen Code.
+    const view = await getProjectView(userId, 'tarifrechner');
+    expect(view!.submission?.status).toBe('ACCEPTED');
+    expect(view!.submission?.milestonesDone).toBe(view!.milestones.length);
+    expect(view!.submission?.submittedAt).not.toBeNull();
+    expect(view!.files[0]?.content).toBe('print("kaputt")');
+  });
+
   it('lehnt ein unbekanntes Projekt ab', async () => {
     const result = await submitProject({
       userId,
@@ -223,5 +253,88 @@ describe('Projektwerkstatt', () => {
       testResults: [],
     });
     expect('error' in result).toBe(true);
+  });
+});
+
+describe('Projekte aus dem Betrieb', () => {
+  const slugs = BETRIEBS_AUFTRAEGE.map((auftrag) => auftrag.slug);
+
+  async function schliesseModulAb(modul: string): Promise<void> {
+    const lektionen = await prisma.lesson.findMany({
+      where: { module: { slug: modul } },
+      select: { id: true },
+    });
+    await prisma.lessonProgress.createMany({
+      data: lektionen.map(({ id }) => ({ userId, lessonId: id, state: 'COMPLETED' as const })),
+    });
+  }
+
+  it('stehen nach den freien Projekten, in Kursreihenfolge', async () => {
+    const projekte = await listProjects(userId);
+    expect(projekte.slice(-4).map((projekt) => projekt.slug)).toEqual(slugs);
+    expect((await listBetriebsProjekte(userId)).map((projekt) => projekt.slug)).toEqual(slugs);
+  });
+
+  it('empfiehlt genau eines, passend zum Gelernten', async () => {
+    const empfohlen = async () =>
+      (await listBetriebsProjekte(userId)).filter((p) => p.empfohlen).map((p) => p.slug);
+
+    expect(await empfohlen()).toEqual(['materialliste']);
+    await schliesseModulAb('funktionen');
+    expect(await empfohlen()).toEqual(['angebotsrechner']);
+    await saveProjectDraft(userId, 'stundenzettel', [{ path: 'main.py', content: '# los' }]);
+    expect(await empfohlen()).toEqual(['stundenzettel']);
+  });
+
+  it('nennt den Stand in Worten', async () => {
+    const [erstes] = await listBetriebsProjekte(userId);
+    expect(erstes?.angabe).toBe('Braucht: Listen und Tupel · etwa 40 Minuten');
+
+    const tests = await getProjectTests('materialliste');
+    await submitProject({
+      userId,
+      projectSlug: 'materialliste',
+      files: [{ path: 'main.py', content: 'x' }],
+      testResults: tests.map((t, index) => ({ id: t.id, passed: index < 2 })),
+    });
+    const [begonnen] = await listBetriebsProjekte(userId);
+    expect(begonnen).toMatchObject({ zustand: 'begonnen', angabe: '2 von 4 Meilensteinen' });
+  });
+
+  it('bringt den Auftrag und die Prüfungen auf die Projektseite', async () => {
+    const projekt = await getProjectView(userId, 'angebotsrechner');
+    expect(projekt?.auftrag?.von).toBe('storz');
+    // Ohne die Prüfung gälte der sichtbare Test beim Ausprobieren immer als bestanden.
+    expect(projekt?.tests.filter((t) => t.assertion).length).toBe(3);
+    expect((await getProjectView(userId, 'tarifrechner'))?.auftrag).toBeNull();
+  });
+
+  it('führt nach dem letzten Projekt zum ersten offenen zurück', async () => {
+    expect((await naechstesProjekt(userId, 'materialliste'))?.slug).toBe('stundenzettel');
+    expect((await naechstesProjekt(userId, 'rechnungslauf'))?.slug).toBe(
+      'begruessung-und-altersrechner',
+    );
+  });
+
+  it('wird am Ende des passenden Moduls genannt und vorher nicht', async () => {
+    const lektionen = await prisma.lesson.findMany({
+      where: { module: { slug: 'funktionen' } },
+      orderBy: { order: 'asc' },
+      select: { slug: true },
+    });
+    const kurs = await prisma.course.findFirstOrThrow({ select: { id: true } });
+    await prisma.learningPath.create({
+      data: {
+        userId,
+        courseId: kurs.id,
+        title: 'Testpfad',
+        rationale: 'Für diesen Test.',
+        lessonSlugs: lektionen.map((lektion) => lektion.slug),
+      },
+    });
+    const erste = await getLessonView(userId, lektionen[0]!.slug);
+    const letzte = await getLessonView(userId, lektionen.at(-1)!.slug);
+    expect(erste?.moduleProject).toBeNull();
+    expect(letzte?.moduleProject?.slug).toBe('angebotsrechner');
   });
 });

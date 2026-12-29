@@ -27,12 +27,13 @@ function testregel(
   optionen: {
     days?: number;
     candidates?: number;
+    total?: number;
     deleted?: number;
     wirftBeim?: 'zaehlen' | 'loeschen' | 'frist';
     protokoll?: RegelProtokoll;
   } = {},
 ): RetentionRule {
-  const { days = 30, candidates = 0, deleted = 0, wirftBeim, protokoll } = optionen;
+  const { days = 30, candidates = 0, total = 1000, deleted = 0, wirftBeim, protokoll } = optionen;
 
   return {
     id,
@@ -48,6 +49,7 @@ function testregel(
       protokoll?.gezaehlt.push(cutoff);
       return Promise.resolve(candidates);
     },
+    countTotal: () => Promise.resolve(total),
     deleteCandidates: (cutoff) => {
       if (wirftBeim === 'loeschen') throw new RangeError('Löschen fehlgeschlagen');
       protokoll?.geloescht.push(cutoff);
@@ -334,5 +336,62 @@ describe('Aufbewahrungslauf', () => {
     // Die gesunde Regel läuft trotzdem.
     expect(bericht.totalDeletedCount).toBe(2);
     expect(bericht.status).toBe('partial-failure');
+  });
+
+  it('hält im Ernstfall vor einer unbestätigten großen Menge an', async () => {
+    const protokoll: RegelProtokoll = { gezaehlt: [], geloescht: [] };
+    const bericht = await runRetention({
+      rules: [
+        testregel('GROSS', { candidates: 900, deleted: 900, protokoll }),
+        testregel('KLEIN', { candidates: 2, deleted: 2 }),
+      ],
+      mode: 'execute',
+      now: JETZT,
+      runId: 'lauf-bremse',
+    });
+
+    // Entscheidend: Das Löschen wurde gar nicht erst aufgerufen.
+    expect(protokoll.geloescht).toHaveLength(0);
+    expect(bericht.rules[0]).toMatchObject({
+      status: 'failed',
+      errorType: 'RetentionLimitExceededError',
+      candidateCount: 900,
+      totalCount: 1000,
+      deletedCount: 0,
+      confirmationRequired: true,
+    });
+    // Die Bremse einer Datenart hält die anderen nicht auf.
+    expect(bericht.rules[1]).toMatchObject({ status: 'success', deletedCount: 2 });
+    expect(bericht.status).toBe('partial-failure');
+  });
+
+  it('kündigt die Bremse schon im Trockenlauf an, ohne zu scheitern', async () => {
+    const bericht = await runRetention({
+      rules: [testregel('GROSS', { candidates: 900 })],
+      mode: 'dry-run',
+      now: JETZT,
+      runId: 'lauf-bremse-trocken',
+    });
+
+    expect(bericht.rules[0]).toMatchObject({ status: 'success', confirmationRequired: true });
+    expect(bericht.status).toBe('success');
+  });
+
+  it('löscht eine große Menge nur mit passender Bestätigung', async () => {
+    const lauf = (retentionDays: number) =>
+      runRetention({
+        rules: [testregel('GROSS', { days: 30, candidates: 900, deleted: 900 })],
+        mode: 'execute',
+        now: JETZT,
+        runId: 'lauf-bestaetigt',
+        confirmations: [{ ruleId: 'GROSS', retentionDays, maxRows: 900 }],
+      });
+
+    expect((await lauf(30)).rules[0]).toMatchObject({
+      status: 'success',
+      deletedCount: 900,
+      confirmationRequired: false,
+    });
+    expect((await lauf(365)).rules[0]).toMatchObject({ status: 'failed', deletedCount: 0 });
   });
 });

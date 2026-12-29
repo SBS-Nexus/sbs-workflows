@@ -1,5 +1,16 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import {
+  aktiveSitzungen,
+  requirePageUser,
+  SESSION_IDLE_IN_DAYS,
+  zentralFrischBestaetigt,
+} from '@/server/auth/session';
+import {
+  passwortAendernAdresse,
+  zentraleAnmeldungAktiv,
+  zentralerZugang,
+} from '@/server/auth/zentral';
+import { buttonAttributes } from '@/lib/learning-components';
 import { prisma } from '@/server/db/prisma';
 import { logoutAction } from '@/server/actions/auth-actions';
 import { Button, Card, SectionHeading } from '@/components/ui/primitives';
@@ -7,6 +18,8 @@ import { LernangabenForm } from '@/components/profil/lernangaben-form';
 import { DarstellungForm } from '@/components/profil/darstellung-form';
 import { PasswortForm } from '@/components/profil/passwort-form';
 import { KontoLoeschen } from '@/components/profil/konto-loeschen';
+import { Sitzungen } from '@/components/profil/sitzungen';
+import { DatenHerunterladen } from '@/components/profil/daten-herunterladen';
 import type { Theme } from '@/lib/preferences/appearance';
 
 export const metadata: Metadata = { title: 'Profil' };
@@ -24,7 +37,7 @@ export const metadata: Metadata = { title: 'Profil' };
  * Gerät.
  */
 export default async function ProfilPage(): Promise<React.ReactElement> {
-  const user = await requireUser();
+  const user = await requirePageUser();
 
   // Die Sitzung trägt nur, was auf jeder Seite gebraucht wird. Die Angaben aus
   // dem Einstieg werden hier gelesen, statt sie in jede Sitzung zu packen.
@@ -38,8 +51,17 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
       theme: true,
       reduceMotion: true,
       createdAt: true,
+      passwordHash: true,
     },
   });
+
+  // Mit dem gemeinsamen Konto (E4.4) werden Passwort und Bestätigung dort
+  // verwaltet, nicht hier.
+  const zentral = angaben.passwordHash === null || zentraleAnmeldungAktiv();
+  const zugang = zentral ? zentralerZugang() : null;
+  const bestaetigt = zentral ? await zentralFrischBestaetigt() : false;
+  const knopf = buttonAttributes('secondary');
+  const sitzungen = await aktiveSitzungen(user.id);
 
   const theme: Theme =
     angaben.theme === 'light' || angaben.theme === 'dark' ? angaben.theme : 'system';
@@ -103,29 +125,66 @@ export default async function ProfilPage(): Promise<React.ReactElement> {
       <section aria-labelledby="passwort">
         <SectionHeading id="passwort">Passwort</SectionHeading>
         <Card>
-          <PasswortForm />
+          {zentral ? (
+            <div className="space-y-4">
+              <p className="text-[var(--text-muted)]">
+                Dein Passwort gilt für alle Lernpfade und wird in deinem Lernpfade-Konto geändert.
+                Dort richtest du auch Passkey oder Authenticator-App ein.
+              </p>
+              {zugang ? (
+                <a
+                  href={passwortAendernAdresse(zugang).href}
+                  className={knopf.className}
+                  data-lp-variant={knopf['data-lp-variant']}
+                  data-lp-size={knopf['data-lp-size']}
+                >
+                  Passwort im Lernpfade-Konto ändern
+                </a>
+              ) : null}
+            </div>
+          ) : (
+            <PasswortForm />
+          )}
         </Card>
       </section>
 
-      <section aria-labelledby="sitzung">
-        <SectionHeading id="sitzung">Sitzung</SectionHeading>
+      <section aria-labelledby="sitzungen">
+        <SectionHeading id="sitzungen">Angemeldete Geräte</SectionHeading>
         <Card>
-          <p className="text-[var(--text-muted)]">
-            Beim Abmelden wird die Sitzung auf dem Server gelöscht, nicht nur im Browser. Ein
-            kopiertes Cookie nützt danach niemandem mehr etwas.
-          </p>
-          <form action={logoutAction} className="mt-4">
-            <Button type="submit" variant="ghost">
-              Abmelden
-            </Button>
-          </form>
+          <div className="space-y-6">
+            <div>
+              <p className="text-[var(--text-muted)]">
+                Beim Abmelden wird die Sitzung auf dem Server gelöscht, nicht nur im Browser. Ein
+                kopiertes Cookie nützt danach niemandem mehr etwas.
+              </p>
+              <form action={logoutAction} className="mt-4">
+                <Button type="submit" variant="ghost">
+                  Abmelden
+                </Button>
+              </form>
+            </div>
+            <Sitzungen sitzungen={sitzungen} ruhetage={SESSION_IDLE_IN_DAYS} />
+          </div>
+        </Card>
+      </section>
+
+      <section aria-labelledby="daten">
+        <SectionHeading id="daten">Deine Daten</SectionHeading>
+        <Card>
+          <div className="space-y-4">
+            <p className="text-[var(--text-muted)]">
+              Lade alles herunter, was SQLPfad zu deinem Konto speichert: deine Angaben, deinen
+              Fortschritt, deine Abfragen und Projektstände. Du bekommst eine JSON-Datei.
+            </p>
+            <DatenHerunterladen />
+          </div>
         </Card>
       </section>
 
       <section aria-labelledby="loeschen">
         <SectionHeading id="loeschen">Konto löschen</SectionHeading>
         <Card emphasis="danger">
-          <KontoLoeschen />
+          <KontoLoeschen zentral={zentral ? { bestaetigt } : null} />
         </Card>
       </section>
     </div>

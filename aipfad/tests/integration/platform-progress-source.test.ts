@@ -60,7 +60,7 @@ describe('AIPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
   it('ohne eigene Aktivität: ehrliche Nullen, kein Zeitpunkt, Projekte nicht unterstützt', async () => {
     const stand = await readPlatformProgressSource(anna, { now: NOW });
     expect(stand).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       source: 'ai',
       generatedAt: NOW.toISOString(),
       participation: { hasActivity: false },
@@ -72,7 +72,11 @@ describe('AIPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
       concepts: { observed: 0, ready: 0, criterion: 'prerequisite-ready' },
       activity: { lastActiveAt: null },
       projects: { kind: 'unsupported' },
+      modules: expect.any(Array),
     });
+    // E5.7: Stand je Modul teilt dieselben Lektionen auf.
+    expect(stand.modules.reduce((summe, m) => summe + m.total, 0)).toBe(stand.lessons.total);
+    expect(stand.modules.every((m) => m.completed === 0)).toBe(true);
     expect(stand.lessons.total).toBeGreaterThan(0);
   });
 
@@ -153,6 +157,9 @@ describe('AIPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
       completed: 1,
       total: await prisma.lesson.count({ where: veroeffentlichteLektion }),
     });
+    expect(stand.modules.reduce((summe, m) => summe + m.completed, 0)).toBe(
+      stand.lessons.completed,
+    );
     expect(stand.reviews).toEqual({ due: 1 });
     expect(stand.concepts).toEqual({ observed: 3, ready: 1, criterion: 'prerequisite-ready' });
     expect(stand.projects).toEqual({ kind: 'unsupported' });

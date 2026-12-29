@@ -102,11 +102,11 @@ test.describe('Beispiel in der Lektion', () => {
   test.beforeEach(async ({ page }) => {
     await register(page, freshAccount());
     await completeOnboarding(page);
-    await page.goto('/lernen/was-ist-ein-programm');
+    await page.goto('/lernen/was-ist-ein-programm?schritt=2');
   });
 
   test('führt das Beispiel wirklich aus', async ({ page }) => {
-    const abschnitt = page.locator('section#abschnitt-beispiel');
+    const abschnitt = page.getByRole('region', { name: 'Einmal ganz durchgespielt' });
     await abschnitt.getByRole('button', { name: /Beispiel wirklich ausführen/ }).click();
 
     const leiste = abschnitt.getByRole('region', { name: 'Schritt für Schritt' });
@@ -124,7 +124,7 @@ test.describe('Beispiel in der Lektion', () => {
 
   test('übernimmt das Beispiel ins Code-Labor', async ({ page }) => {
     await page
-      .locator('section#abschnitt-beispiel')
+      .getByRole('region', { name: 'Einmal ganz durchgespielt' })
       .getByRole('button', { name: /Im Code-Labor öffnen/ })
       .click();
 
@@ -133,7 +133,7 @@ test.describe('Beispiel in der Lektion', () => {
 
     // Beim erneuten Besuch darf der übernommene Code nicht wieder auftauchen –
     // sonst überschriebe er, woran gerade gearbeitet wird.
-    await page.goto('/lernen/was-ist-ein-programm');
+    await page.goto('/lernen/was-ist-ein-programm?schritt=2');
     await page.goto('/labor');
     await expect(page.locator('.cm-content').first()).not.toContainText('Guten Morgen, ');
   });

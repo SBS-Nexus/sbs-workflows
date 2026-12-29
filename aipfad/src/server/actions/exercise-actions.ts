@@ -10,6 +10,7 @@ import {
 import { z } from 'zod';
 import { submissionSchema, type Submission } from '@/domain/content/exercise-payload';
 import { CONFIDENCE_LEVELS, type ConfidenceLevel } from '@/domain/mastery/mastery';
+import { protokolliereAktion } from '@/server/observability/aktion';
 
 /**
  * Die Sitzungsprüfung (`requireUser()`) sitzt bewusst hier, nicht im
@@ -54,11 +55,15 @@ const submitExerciseInputSchema = z.object({
 export async function submitExerciseAction(
   input: SubmitExerciseInput,
 ): Promise<SubmitAttemptResult> {
-  const user = await requireUser();
-  return submitAttempt(user.id, submitExerciseInputSchema.parse(input));
+  return protokolliereAktion('exercise.submit', async () => {
+    const user = await requireUser();
+    return submitAttempt(user.id, submitExerciseInputSchema.parse(input));
+  });
 }
 
 export async function revealHintAction(exerciseSlug: string): Promise<RevealHintResult> {
-  const user = await requireUser();
-  return revealNextHint(user.id, exerciseSlugSchema.parse(exerciseSlug));
+  return protokolliereAktion('exercise.reveal_hint', async () => {
+    const user = await requireUser();
+    return revealNextHint(user.id, exerciseSlugSchema.parse(exerciseSlug));
+  });
 }

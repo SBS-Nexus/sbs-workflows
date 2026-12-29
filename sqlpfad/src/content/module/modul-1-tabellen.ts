@@ -22,7 +22,7 @@ export const MODUL_1: Modul = {
     {
       slug: 'lektion-was-steht-in-einer-tabelle',
       titel: 'Was in einer Tabelle steht',
-      leitfrage: 'Der Chef fragt: Wie viele Kundinnen und Kunden haben wir eigentlich?',
+      leitfrage: 'Die Chefin fragt: Wie viele Kundinnen und Kunden haben wir eigentlich?',
       dauerMinuten: 12,
       datensatz: 'handwerk',
       konzepte: ['tabelle-zeile-spalte', 'datentyp'],
@@ -57,7 +57,7 @@ Sieh dir im Schema-Explorer rechts die vier Tabellen an, bevor du weiterliest.
           art: 'EINFACHAUSWAHL',
           titel: 'Welche Tabelle beantwortet die Frage?',
           aufgabenstellung:
-            'Der Chef will wissen, wie viele Kundinnen und Kunden der Betrieb hat. In welcher ' +
+            'Die Chefin will wissen, wie viele Kundinnen und Kunden der Betrieb hat. In welcher ' +
             'Tabelle steht die Antwort?',
           nutzlast: {
             optionen: ['Kunden', 'Auftraege', 'Positionen', 'Mitarbeitende'],

@@ -14,10 +14,13 @@ import {
   labSchema,
   validateCourseGraph,
   type ConceptContent,
+  type ExerciseContent,
 } from '../src/domain/content/schema';
 import { course } from '../src/content/course';
 import { concepts as conceptDrafts } from '../src/content/concepts';
 import { labs as labDrafts } from '../src/content/labs';
+import { AUFTRAEGE } from '../src/content/auftraege';
+import { validateAuftraege } from '../src/domain/auftraege/auftrag';
 import { hashPassword } from '../src/server/auth/password';
 
 const envDatei = path.join(import.meta.dirname, '..', '.env');
@@ -30,6 +33,84 @@ if (!connectionString) {
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
+/**
+ * Positionen sind je Kurs (`course_modules_courseId_order_key`) und je Modul
+ * (`lessons_moduleId_order_key`) eindeutig. Wird ein Modul oder eine Lektion
+ * eingeschoben, stieße das Upsert sonst auf den Platz eines bestehenden
+ * Eintrags (so geschehen beim Ausrollen von LP-12, 02.12.2026). Deshalb
+ * werden die bestehenden Positionen vorab in einen freien Bereich geschoben:
+ * Der Versatz liegt über jeder alten Position und über jeder neuen, sodass
+ * weder das Verschieben selbst (PostgreSQL prüft je Zeile) noch die
+ * folgenden Upserts kollidieren. Die Reihenfolge untereinander bleibt dabei
+ * erhalten, auch falls der Lauf danach abbricht.
+ */
+async function positionenFreimachen(
+  courseId: string,
+  inhalt: { modules: { lessons: unknown[] }[] },
+): Promise<void> {
+  const modulMax = await prisma.courseModule.aggregate({
+    where: { courseId },
+    _max: { order: true },
+  });
+  const modulVersatz = Math.max((modulMax._max.order ?? -1) + 1, inhalt.modules.length);
+  const lektionen = await prisma.lesson.aggregate({
+    where: { module: { courseId } },
+    _max: { order: true },
+  });
+  const meisteLektionen = Math.max(...inhalt.modules.map((m) => m.lessons.length));
+  const lektionsVersatz = Math.max((lektionen._max.order ?? -1) + 1, meisteLektionen);
+  await prisma.$transaction([
+    prisma.courseModule.updateMany({
+      where: { courseId },
+      data: { order: { increment: modulVersatz } },
+    }),
+    prisma.lesson.updateMany({
+      where: { module: { courseId } },
+      data: { order: { increment: lektionsVersatz } },
+    }),
+  ]);
+}
+
+/** Eine Aufgabe samt ihren Begriffen, in einer Lektion oder als Ziel eines Auftrags. */
+async function aufgabeAnlegen(
+  exercise: ExerciseContent,
+  conceptIdBySlug: ReadonlyMap<string, string>,
+  platz: { lessonId: string | null; order: number },
+): Promise<void> {
+  const inhalt = {
+    type: exercise.type,
+    title: exercise.title,
+    prompt: exercise.prompt,
+    payload: exercise.payload,
+    solutionNotes: exercise.solutionNotes,
+    hints: exercise.hints,
+    difficulty: exercise.difficulty,
+    scaffoldLevel: exercise.scaffoldLevel,
+    transferContext: exercise.transferContext,
+    order: platz.order,
+    status: exercise.status,
+  };
+  const { id: exerciseId } = await prisma.exercise.upsert({
+    where: { slug: exercise.slug },
+    create: {
+      ...inhalt,
+      slug: exercise.slug,
+      lessonId: platz.lessonId,
+      contentVersion: '1.0.0',
+    },
+    update: inhalt,
+  });
+
+  await prisma.exerciseConcept.deleteMany({ where: { exerciseId } });
+  for (const [index, slug] of exercise.conceptSlugs.entries()) {
+    const conceptId = conceptIdBySlug.get(slug);
+    if (!conceptId) continue;
+    await prisma.exerciseConcept.create({
+      data: { exerciseId, conceptId, weight: index === 0 ? 1 : 0.5 },
+    });
+  }
+}
+
 async function main(): Promise<void> {
   console.log('→ Inhalte werden geprüft …');
 
@@ -37,23 +118,28 @@ async function main(): Promise<void> {
   const parsedConcepts: ConceptContent[] = conceptDrafts.map((c) => conceptSchema.parse(c));
   const parsedLabs = labDrafts.map((l) => labSchema.parse(l));
 
-  const validation = validateCourseGraph({
-    course: parsedCourse,
-    concepts: parsedConcepts,
-    labs: parsedLabs,
-  });
+  const issues = [
+    ...validateCourseGraph({
+      course: parsedCourse,
+      concepts: parsedConcepts,
+      labs: parsedLabs,
+    }).issues,
+    ...validateAuftraege({
+      auftraege: AUFTRAEGE,
+      course: parsedCourse,
+      conceptSlugs: new Set(parsedConcepts.map((konzept) => konzept.slug)),
+    }),
+  ];
 
-  for (const issue of validation.issues.filter((i) => i.severity === 'warning')) {
+  for (const issue of issues.filter((i) => i.severity === 'warning')) {
     console.warn(`  ⚠ ${issue.where}: ${issue.message}`);
   }
-  const errors = validation.issues.filter((i) => i.severity === 'error');
+  const errors = issues.filter((i) => i.severity === 'error');
   if (errors.length > 0) {
     for (const issue of errors) console.error(`  ✖ ${issue.where}: ${issue.message}`);
     throw new Error(`${errors.length} Inhaltsfehler. Seeding abgebrochen.`);
   }
-  console.log(
-    `  ✓ ${parsedConcepts.length} Konzepte, ${validation.issues.length} Hinweis(e), keine Fehler.`,
-  );
+  console.log(`  ✓ ${parsedConcepts.length} Konzepte, ${issues.length} Hinweis(e), keine Fehler.`);
 
   // --- Konzepte -------------------------------------------------------------
   console.log('→ Konzepte …');
@@ -103,6 +189,8 @@ async function main(): Promise<void> {
       version: parsedCourse.version,
     },
   });
+
+  await positionenFreimachen(courseRow.id, parsedCourse);
 
   for (const [moduleIndex, mod] of parsedCourse.modules.entries()) {
     const moduleRow = await prisma.courseModule.upsert({
@@ -180,48 +268,21 @@ async function main(): Promise<void> {
       }
 
       for (const [exerciseIndex, exercise] of lesson.exercises.entries()) {
-        const exerciseRow = await prisma.exercise.upsert({
-          where: { slug: exercise.slug },
-          create: {
-            lessonId: lessonRow.id,
-            slug: exercise.slug,
-            type: exercise.type,
-            title: exercise.title,
-            prompt: exercise.prompt,
-            payload: exercise.payload,
-            solutionNotes: exercise.solutionNotes,
-            hints: exercise.hints,
-            difficulty: exercise.difficulty,
-            scaffoldLevel: exercise.scaffoldLevel,
-            transferContext: exercise.transferContext,
-            order: exerciseIndex,
-            contentVersion: '1.0.0',
-            status: exercise.status,
-          },
-          update: {
-            type: exercise.type,
-            title: exercise.title,
-            prompt: exercise.prompt,
-            payload: exercise.payload,
-            solutionNotes: exercise.solutionNotes,
-            hints: exercise.hints,
-            difficulty: exercise.difficulty,
-            scaffoldLevel: exercise.scaffoldLevel,
-            transferContext: exercise.transferContext,
-            order: exerciseIndex,
-            status: exercise.status,
-          },
+        await aufgabeAnlegen(exercise, conceptIdBySlug, {
+          lessonId: lessonRow.id,
+          order: exerciseIndex,
         });
-
-        await prisma.exerciseConcept.deleteMany({ where: { exerciseId: exerciseRow.id } });
-        for (const [index, slug] of exercise.conceptSlugs.entries()) {
-          const conceptId = conceptIdBySlug.get(slug);
-          if (!conceptId) continue;
-          await prisma.exerciseConcept.create({
-            data: { exerciseId: exerciseRow.id, conceptId, weight: index === 0 ? 1 : 0.5 },
-          });
-        }
       }
+    }
+  }
+
+  // --- Aufträge ---------------------------------------------------------------
+  // Aufgaben ohne Lektion. Zettel, Reihenfolge und Ergebnis stehen im Code
+  // (`src/content/auftraege`), in der Datenbank liegt nur, was bewertet wird.
+  console.log('→ Aufträge …');
+  for (const auftrag of AUFTRAEGE) {
+    for (const [order, ziel] of auftrag.ziele.entries()) {
+      await aufgabeAnlegen(ziel.aufgabe, conceptIdBySlug, { lessonId: null, order });
     }
   }
 

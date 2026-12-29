@@ -6,6 +6,8 @@ import {
   horizontalOverflow,
   verschachtelteLiveRegionen,
 } from './feedback-pruefung';
+import { ERSTE_LEKTION, oeffneAufgabe } from './lektion-schritte';
+import { waehleFarbschema } from './suche-pruefung';
 
 /**
  * LP-03B — Badges und Callouts in SQLPfad aus dem gemeinsamen Statusvertrag,
@@ -36,11 +38,25 @@ async function bild(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 }
 
+/** Löst die erste Aufgabe, damit ihre Plakette „Gelöst“ auf einer echten Seite steht. */
+async function loeseErsteAufgabe(page: Page): Promise<void> {
+  await page.goto(`/lernen/${ERSTE_LEKTION.slug}`);
+  const bereich = await oeffneAufgabe(page, 1);
+  const { optionen, richtig } = ERSTE_LEKTION.aufgaben[0]!.nutzlast as {
+    optionen: string[];
+    richtig: number;
+  };
+  await bereich.getByRole('radio', { name: optionen[richtig]! }).check();
+  await bereich.getByRole('button', { name: /Antwort abgeben/ }).click();
+  await expect(bereich.getByText('Gelöst', { exact: true })).toBeVisible();
+}
+
 const STELLEN = [
   {
-    route: '/projekte',
-    finde: (page: Page) => page.locator('.lp-feedback-badge', { hasText: 'Offen' }).first(),
-    tone: 'neutral',
+    route: `/lernen/${ERSTE_LEKTION.slug}?schritt=2`,
+    finde: (page: Page) =>
+      page.locator('.lp-feedback-badge', { hasText: 'Gelöst' }).filter({ visible: true }).first(),
+    tone: 'success',
   },
   {
     route: '/fortschritt',
@@ -64,6 +80,7 @@ test('echte Seiten: Vertragsfarben, Kontrast, Umbruch — System hell und dunkel
   page,
 }) => {
   await anmelden(page);
+  await loeseErsteAufgabe(page);
   for (const schema of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: schema, reducedMotion: 'reduce' });
     for (const stelle of STELLEN) {
@@ -79,7 +96,7 @@ test('echte Seiten: Vertragsfarben, Kontrast, Umbruch — System hell und dunkel
             0,
           );
           if (breite !== 640)
-            await bild(page, `status-sql${stelle.route.replace('/', '-')}-${breite}-${schema}`);
+            await bild(page, `status-sql${stelle.route.replace(/\W+/g, '-')}-${breite}-${schema}`);
         });
       }
       // Ganze Seite, auch /abfrage: Der Editor trägt jetzt einen zugänglichen Namen
@@ -112,18 +129,13 @@ test('ausgewähltes Farbschema (Umschalter) schlägt das System — in beide Ric
   const warnung = page.locator('.lp-feedback-callout', {
     hasText: 'Abfragen ausführen ist gerade nicht möglich',
   });
-  const schalter = page.getByRole('button', { name: /Farbschema umschalten/ });
   for (const [system, gewaehlt] of [
     ['light', 'dark'],
     ['dark', 'light'],
   ] as const) {
     await page.emulateMedia({ colorScheme: system });
     await page.goto('/fortschritt');
-    for (let i = 0; i < 3; i += 1) {
-      if ((await page.evaluate(() => document.documentElement.dataset.theme)) === gewaehlt) break;
-      await schalter.click();
-    }
-    await expect(page.locator('html')).toHaveAttribute('data-theme', gewaehlt);
+    await waehleFarbschema(page, gewaehlt);
     await erwarteVertrag(warnung, gewaehlt, `System ${system}, gewählt ${gewaehlt}`);
     await bild(page, `status-sql-fortschritt-1280-system-${system}-gewaehlt-${gewaehlt}`);
   }

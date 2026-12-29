@@ -255,6 +255,9 @@ export function pruefeLehrplan(lehrplan: Lehrplan): Befund[] {
         problem: 'Ohne Abnahmekriterien weiß niemand, wann das Projekt fertig ist.',
       });
     }
+    if (projekt.kurz.trim() === '' || projekt.kurz.length > 110) {
+      befunde.push({ ort, problem: 'Der Satz für die Übersicht fehlt oder ist zu lang.' });
+    }
   }
 
   /*

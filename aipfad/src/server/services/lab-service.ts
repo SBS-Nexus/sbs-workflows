@@ -42,6 +42,18 @@ export async function recordLabAttempt(
   });
 }
 
+/** Titel und Dauer veröffentlichter Labs, in der Reihenfolge der Kennungen. */
+export async function listLabTitles(
+  slugs: readonly string[],
+): Promise<{ slug: string; title: string; estimatedMinutes: number }[]> {
+  if (slugs.length === 0) return [];
+  const labs = await prisma.lab.findMany({
+    where: { slug: { in: [...slugs] }, status: 'PUBLISHED' },
+    select: { slug: true, title: true, estimatedMinutes: true },
+  });
+  return slugs.flatMap((slug) => labs.filter((lab) => lab.slug === slug));
+}
+
 export async function listLabsWithStatus(userId: string) {
   const labs = await prisma.lab.findMany({
     where: { status: 'PUBLISHED' },

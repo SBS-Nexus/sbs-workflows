@@ -5,7 +5,7 @@
  * enthalten ist alles, was im Kurs nicht vorkommt: Wer beim Tippen von `f`
  * eine Liste mit `filter`, `frozenset`, `format` und `float` bekommt, lernt
  * daraus nichts, sondern wird abgelenkt. Angeboten wird deshalb nur, was in
- * den vier Modulen tatsächlich gebraucht wird.
+ * den Modulen des Kurses tatsächlich gebraucht wird.
  *
  * Jeder Eintrag erklärt auf Deutsch, was der Baustein tut – in der Sprache
  * der Lektionen und ohne Fachbegriffe, die dort noch nicht eingeführt sind.
@@ -283,6 +283,133 @@ export const PYTHON_VOCABULARY: readonly VocabularyEntry[] = [
     description: 'Ersetzt jedes Vorkommen eines Textstücks durch ein anderes.',
     example: 'text.replace("alt", "neu")',
     introducedIn: 1,
+  },
+  // --- Modul 4: Listen und Tupel --------------------------------------------
+  {
+    name: 'insert',
+    kind: 'method',
+    description: 'Fügt einen Eintrag an einer bestimmten Stelle in eine Liste ein.',
+    example: 'namen.insert(0, "Ada")',
+    introducedIn: 4,
+  },
+  {
+    name: 'remove',
+    kind: 'method',
+    description: 'Entfernt den ersten Eintrag mit genau diesem Wert aus einer Liste.',
+    example: 'namen.remove("Ada")',
+    introducedIn: 4,
+  },
+  {
+    name: 'pop',
+    kind: 'method',
+    description:
+      'Nimmt einen Eintrag aus der Liste heraus und gibt ihn zurück; ohne Angabe den letzten.',
+    example: 'letzter = zahlen.pop()',
+    introducedIn: 4,
+  },
+  {
+    name: 'sort',
+    kind: 'method',
+    description: 'Sortiert die Liste selbst und gibt dafür None zurück.',
+    example: 'zahlen.sort()',
+    introducedIn: 4,
+  },
+  {
+    name: 'count',
+    kind: 'method',
+    description: 'Zählt, wie oft ein Wert in einer Liste vorkommt.',
+    example: 'noten.count(2)',
+    introducedIn: 4,
+  },
+  {
+    name: 'index',
+    kind: 'method',
+    description: 'Nennt die Position, an der ein Wert zum ersten Mal vorkommt.',
+    example: 'tage.index("Mi")',
+    introducedIn: 4,
+  },
+  {
+    name: 'enumerate',
+    kind: 'function',
+    description: 'Liefert beim Durchlaufen zu jedem Eintrag seine laufende Nummer mit.',
+    example: 'for nummer, name in enumerate(namen, start=1):',
+    introducedIn: 4,
+  },
+  // --- Modul 5: Wörterbücher und Mengen -------------------------------------
+  {
+    name: 'get',
+    kind: 'method',
+    description:
+      'Liefert den Wert zu einem Schlüssel oder einen Ersatzwert, wenn es den Schlüssel nicht gibt.',
+    example: 'preise.get("Tee", 0)',
+    introducedIn: 5,
+  },
+  {
+    name: 'items',
+    kind: 'method',
+    description: 'Liefert alle Einträge eines Wörterbuchs als Paare aus Schlüssel und Wert.',
+    example: 'for name, preis in preise.items():',
+    introducedIn: 5,
+  },
+  {
+    name: 'values',
+    kind: 'method',
+    description: 'Liefert nur die Werte eines Wörterbuchs, etwa zum Aufsummieren.',
+    example: 'sum(stunden.values())',
+    introducedIn: 5,
+  },
+  {
+    name: 'set',
+    kind: 'function',
+    description: 'Legt eine Menge an; aus einer Liste entfernt es dabei alle Doppelungen.',
+    example: 'eindeutig = set(namen)',
+    introducedIn: 5,
+  },
+  {
+    name: 'add',
+    kind: 'method',
+    description: 'Nimmt einen Wert in eine Menge auf, sofern er noch nicht enthalten ist.',
+    example: 'orte.add("Ulm")',
+    introducedIn: 5,
+  },
+  // --- Modul 7: Fehler finden und behandeln ---------------------------------
+  {
+    name: 'try',
+    kind: 'keyword',
+    description: 'Leitet einen Versuch ein, dessen Fehler mit except abgefangen werden kann.',
+    example: 'try:',
+    introducedIn: 7,
+  },
+  {
+    name: 'except',
+    kind: 'keyword',
+    description:
+      'Fängt einen bestimmten Fehler aus dem try-Block ab, damit das Programm weiterläuft.',
+    example: 'except ValueError:',
+    introducedIn: 7,
+  },
+  {
+    name: 'raise',
+    kind: 'keyword',
+    description:
+      'Löst bewusst einen Fehler mit eigener Meldung aus, etwa bei einer ungültigen Eingabe.',
+    example: 'raise ValueError("menge muss größer als 0 sein")',
+    introducedIn: 7,
+  },
+  {
+    name: 'assert',
+    kind: 'keyword',
+    description:
+      'Prüft eine Erwartung und bricht mit einem AssertionError ab, wenn sie nicht stimmt.',
+    example: 'assert rabatt(100, 20) == 80',
+    introducedIn: 7,
+  },
+  {
+    name: 'ValueError',
+    kind: 'constant',
+    description: 'Der Fehlertyp für einen Wert, der zwar den richtigen Typ hat, aber nicht passt.',
+    example: 'except ValueError:',
+    introducedIn: 7,
   },
 ];
 

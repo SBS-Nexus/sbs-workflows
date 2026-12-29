@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/server/auth/session';
+import { requirePageUser } from '@/server/auth/session';
 import { istSqlRunnerVerfuegbar } from '@/server/env';
 import { AbfrageWerkbank } from '@/components/editor/abfrage-werkbank';
 import { SchemaExplorer } from '@/components/sql/schema-explorer';
@@ -28,7 +28,7 @@ ORDER BY Name;`;
  * muss, wird genau dann nicht geöffnet, wenn er gebraucht würde.
  */
 export default async function AbfrageSeite(): Promise<React.ReactElement> {
-  await requireUser();
+  await requirePageUser();
   const ausfuehrbar = istSqlRunnerVerfuegbar();
 
   return (

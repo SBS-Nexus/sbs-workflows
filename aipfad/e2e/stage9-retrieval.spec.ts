@@ -1,6 +1,13 @@
 import { test, expect, type Locator, type Page, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { onboardingAbschliessen, registriere } from './helfer';
+import {
+  aufgabeLoesen,
+  geteiltesKonto,
+  modulAufklappen,
+  onboardingAbschliessen,
+  registriere,
+  reihenfolgeLegen,
+} from './helfer';
 
 /**
  * End-to-End-Abdeckung von LP-10A (Stufe 9): Modul finden, eine Lektion samt
@@ -41,6 +48,9 @@ async function anmelden(page: Page): Promise<void> {
   await onboardingAbschliessen(page);
 }
 
+/** Für Prüfungen, die Bibliothek und Lab nur ansehen und bedienen. */
+const mitleser = geteiltesKonto('Retrieval-Test');
+
 function rangliste(page: Page): Locator {
   return page.getByRole('table', { name: /absteigend nach Score/ });
 }
@@ -67,9 +77,10 @@ async function setzeK(page: Page, k: number): Promise<void> {
 }
 
 test('Das Modul erscheint in der Bibliothek, ein unbekanntes Lab nicht', async ({ page }) => {
-  await anmelden(page);
+  await mitleser(page);
   await page.goto('/lernen');
   await expect(page.getByRole('heading', { name: 'Embeddings & semantische Suche' })).toBeVisible();
+  await modulAufklappen(page, 'Embeddings & semantische Suche');
   for (const titel of [
     'Vektoren und Embeddings',
     'Ähnlichkeit berechnen',
@@ -95,34 +106,27 @@ test('Eine Lektion lässt sich mit Rückmeldung zu den Aufgaben durchlaufen', as
   await page.goto('/lektion/aehnlichkeit-berechnen/1');
   await expect(page.getByRole('heading', { name: 'Ähnlichkeit berechnen' })).toBeVisible();
   await page.getByRole('link', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Alles zeigen' }).click();
   await expect(page.getByText('Kosinus(a, b) = 24 / (5 · 5) = 24 / 25 = 0,96')).toBeVisible();
   await page.getByRole('link', { name: 'Weiter' }).click();
 
   // Schritt 3: Reihenfolge — mit den Pfeilknöpfen sortieren, kein Ziehen.
-  const ziel = [
+  await reihenfolgeLegen(page, [
     'Prüfen, ob beide Vektoren gleich viele Dimensionen haben.',
     'Das Skalarprodukt bilden',
     'Das Skalarprodukt durch das Produkt',
     'Kontrollieren, dass das Ergebnis',
     'Den Wert mit den Werten anderer Dokumente',
-  ];
-  const zeilen = page.locator('main ol').first().getByRole('listitem');
-  await expect(zeilen).toHaveCount(ziel.length);
-  for (const [index, text] of ziel.entries()) {
-    const aktuell = (await zeilen.allInnerTexts()).findIndex((z) => z.includes(text));
-    expect(aktuell, text).toBeGreaterThanOrEqual(index);
-    for (let platz = aktuell; platz > index; platz -= 1) {
-      await zeilen.nth(platz).getByRole('button', { name: 'Nach oben' }).click();
-      // Erst weiter, wenn die Zeile wirklich eine Position nach oben gerückt ist.
-      await expect(zeilen.nth(platz - 1)).toContainText(text);
-    }
-  }
+  ]);
   await page.getByRole('button', { name: 'Reihenfolge abgeben' }).click();
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Weiter' }).click();
 
-  // Schritt 4: Rechenaufgabe — erst mit vergessener Wurzel, dann richtig.
-  await expect(page).toHaveURL(/\/lektion\/aehnlichkeit-berechnen\/4$/);
+  await aufgabeLoesen(page, 'emb-winkel-deuten');
+  await page.getByRole('link', { name: 'Weiter' }).click();
+
+  // Schritt 5: Rechenaufgabe — erst mit vergessener Wurzel, dann richtig.
+  await expect(page).toHaveURL(/\/lektion\/aehnlichkeit-berechnen\/5$/);
   await page.getByLabel('Summe der Produkte 1·2 + 2·1 + 2·2').fill('8');
   await page.getByLabel('Wurzel aus 1² + 2² + 2²').fill('9');
   await page.getByLabel('Skalarprodukt geteilt durch das Produkt der Längen').fill('8/9');
@@ -138,7 +142,7 @@ test('Eine Lektion lässt sich mit Rückmeldung zu den Aufgaben durchlaufen', as
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Weiter' }).click();
 
-  // Schritt 5: Transferaufgabe.
+  // Schritt 6: Transferaufgabe.
   await page.getByText('Beide Treffer lesen und klären, ob ein Rahmenvertrag vorliegt').click();
   await page.getByRole('button', { name: 'Antwort abgeben' }).click();
   await expect(page.getByText('Richtig', { exact: true })).toBeVisible();
@@ -251,7 +255,7 @@ test('Das Lab rechnet, rankt, ändert Top-k und speichert den Abschluss', async 
 
 test('Das Lab ist vollständig mit der Tastatur bedienbar', async ({ page }) => {
   const fehler = beobachteFehler(page);
-  await anmelden(page);
+  await mitleser(page);
   await page.goto(LAB_URL);
 
   // Anfrage per Pfeiltaste wechseln (native Radiogruppe).
@@ -299,7 +303,7 @@ test.describe('bei 375 px Breite', () => {
 
   test('bleibt das Lab ohne horizontales Scrollen der Seite lesbar', async ({ page }) => {
     const fehler = beobachteFehler(page);
-    await anmelden(page);
+    await mitleser(page);
     await page.goto(LAB_URL);
 
     await expect(rangliste(page)).toBeVisible();

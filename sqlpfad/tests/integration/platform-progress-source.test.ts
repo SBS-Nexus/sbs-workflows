@@ -137,7 +137,7 @@ describe('SQLPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
   it('ohne eigene Aktivität: ehrliche Nullen, kein Zeitpunkt, Projekte als „abgegeben"', async () => {
     const stand = await readPlatformProgressSource(anna, { now: NOW });
     expect(stand).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       source: 'sql',
       generatedAt: NOW.toISOString(),
       participation: { hasActivity: false },
@@ -153,7 +153,11 @@ describe('SQLPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
         done: 0,
         total: await prisma.project.count({ where: { status: 'PUBLISHED' } }),
       },
+      modules: expect.any(Array),
     });
+    // E5.7: Stand je Modul teilt dieselben Lektionen auf.
+    expect(stand.modules.reduce((summe, m) => summe + m.total, 0)).toBe(stand.lessons.total);
+    expect(stand.modules.every((m) => m.completed === 0)).toBe(true);
   });
 
   it('Konzepte wie die Wissenslandkarte: beobachtet = bearbeitet, bereit = nur „sitzt"; masteryScore zählt nie', async () => {
@@ -289,6 +293,9 @@ describe('SQLPfad-Fortschrittsquelle (LP-07, echte Datenbank)', () => {
       completed: 1,
       total: await prisma.lesson.count({ where: { status: 'PUBLISHED' } }),
     });
+    expect(stand.modules.reduce((summe, m) => summe + m.completed, 0)).toBe(
+      stand.lessons.completed,
+    );
     expect(stand.reviews).toEqual({ due: 2 });
     expect(stand.projects).toEqual({
       kind: 'submitted',

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { nummerDerArt, oeffneAufgabe } from './lektion-schritte';
 
 /**
  * Eine Aufgabe wirklich bearbeiten.
@@ -52,10 +53,7 @@ test('eine Auswahlaufgabe lässt sich beantworten und antwortet zurück', async 
   await meldeAn(page);
   await page.goto(LEKTION);
 
-  const aufgabe = page
-    .locator('li')
-    .filter({ has: page.getByRole('radio') })
-    .first();
+  const aufgabe = await oeffneAufgabe(page, nummerDerArt('EINFACHAUSWAHL'));
   await expect(aufgabe).toBeVisible();
 
   await aufgabe.getByRole('radio').first().check();
@@ -74,10 +72,7 @@ test('ohne Auswahl kommt keine Bewertung, sondern eine Bitte', async ({ page }) 
   await meldeAn(page);
   await page.goto(LEKTION);
 
-  const aufgabe = page
-    .locator('li')
-    .filter({ has: page.getByRole('radio') })
-    .first();
+  const aufgabe = await oeffneAufgabe(page, nummerDerArt('EINFACHAUSWAHL'));
   await aufgabe.getByRole('button', { name: /Antwort abgeben/i }).click();
 
   await expect(aufgabe.getByText('Wähle zuerst eine Antwort aus.')).toBeVisible();
@@ -92,10 +87,7 @@ test('die Lösung kommt erst nach den Hinweisen', async ({ page }) => {
   await meldeAn(page);
   await page.goto(LEKTION);
 
-  const aufgabe = page
-    .locator('li')
-    .filter({ has: page.locator('.cm-editor') })
-    .first();
+  const aufgabe = await oeffneAufgabe(page, nummerDerArt('ABFRAGE_SCHREIBEN'));
   await aufgabe.getByRole('button', { name: /Lösung ansehen/i }).click();
 
   await expect(aufgabe.getByText(/noch Hinweise übrig/)).toBeVisible();
@@ -105,10 +97,7 @@ test('eine Schreibaufgabe wird geprüft, aber nicht erfunden', async ({ page }) 
   await meldeAn(page);
   await page.goto(LEKTION);
 
-  const aufgabe = page
-    .locator('li')
-    .filter({ has: page.locator('.cm-editor') })
-    .first();
+  const aufgabe = await oeffneAufgabe(page, nummerDerArt('ABFRAGE_SCHREIBEN'));
   await expect(aufgabe).toBeVisible();
 
   await aufgabe.locator('.cm-content').fill('SELECT Name FROM Kunden;');

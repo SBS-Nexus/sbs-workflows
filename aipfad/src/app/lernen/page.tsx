@@ -1,7 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SiteHeader } from '@/components/marketing/site-header';
-import { Badge, Card, SectionHeading } from '@/components/ui/primitives';
+import { SeitenKopf } from '@/components/app/seiten-kopf';
+import {
+  Bibliothek,
+  type BibliothekLektion,
+  type BibliothekModul,
+} from '@/components/bibliothek/bibliothek';
+import { ModulZeichen } from '@/components/ui/modul-zeichen';
+import { EmptyState, SeitenTitel } from '@/components/ui/primitives';
+import { feldStil, nachThemenfeld } from '@/domain/design/themenfelder';
+import { getCurrentUser } from '@/server/auth/session';
 import { prisma } from '@/server/db/prisma';
 import { veroeffentlichtesModul } from '@/server/content/publication';
 
@@ -14,72 +22,93 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function LernenPage(): Promise<React.ReactElement> {
-  const modules = await prisma.courseModule.findMany({
-    where: veroeffentlichtesModul,
-    orderBy: { order: 'asc' },
-    include: {
-      lessons: {
-        where: { status: 'PUBLISHED' },
-        orderBy: { order: 'asc' },
-        select: { slug: true, title: true, estimatedMinutes: true },
+  const user = await getCurrentUser();
+  const [modules, progress] = await Promise.all([
+    prisma.courseModule.findMany({
+      where: veroeffentlichtesModul,
+      orderBy: { order: 'asc' },
+      select: {
+        slug: true,
+        title: true,
+        summary: true,
+        lessons: {
+          where: { status: 'PUBLISHED' },
+          orderBy: { order: 'asc' },
+          select: {
+            slug: true,
+            title: true,
+            estimatedMinutes: true,
+            concepts: { select: { concept: { select: { name: true } } } },
+          },
+        },
       },
-    },
+    }),
+    user
+      ? prisma.lessonProgress.findMany({
+          where: { userId: user.id },
+          select: { state: true, lesson: { select: { slug: true } } },
+        })
+      : [],
+  ]);
+
+  const stand = new Map<string, BibliothekLektion['stand']>(
+    progress.map((p) => [p.lesson.slug, p.state === 'COMPLETED' ? 'fertig' : 'begonnen']),
+  );
+  const bestand: BibliothekModul[] = modules.map((modul) => {
+    const lektionen = modul.lessons.map((lesson) => ({
+      slug: lesson.slug,
+      title: lesson.title,
+      minuten: lesson.estimatedMinutes,
+      stand: stand.get(lesson.slug) ?? null,
+      begriffe: lesson.concepts.map(({ concept }) => concept.name).join(' '),
+    }));
+    const fertig = lektionen.length > 0 && lektionen.every((l) => l.stand === 'fertig');
+    return {
+      slug: modul.slug,
+      title: modul.title,
+      summary: modul.summary,
+      // Ohne Anmeldung gibt es keinen Stand; dann zeigt das Zeichen nur das Thema.
+      zeichen: (
+        <ModulZeichen modul={modul.slug} zustand={fertig || !user ? 'fertig' : 'begonnen'} />
+      ),
+      lektionen,
+    };
   });
+
+  const felder = nachThemenfeld(bestand, (modul) => modul.slug).map(({ feld, eintraege }) => ({
+    id: feld?.id ?? 'weitere',
+    titel: feld?.titel ?? 'Weitere Themen',
+    text: feld?.text ?? 'Noch keinem Themenfeld zugeordnet.',
+    stil: feld ? feldStil(feld) : {},
+    module: eintraege,
+  }));
 
   return (
     <>
-      <SiteHeader />
-      <main id="hauptinhalt" className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-signal-600 dark:text-signal-300">
-          Bibliothek
-        </p>
-        <h1 className="mt-2 font-mono text-3xl font-bold tracking-tight">Direkt nach Thema</h1>
-        <p className="mt-3 max-w-2xl text-[var(--fg-muted)]">
-          Der geführte{' '}
-          <Link
-            href="/pfad"
-            className="underline underline-offset-4 hover:text-signal-600 dark:hover:text-signal-300"
-          >
-            Pfad
-          </Link>{' '}
-          schlägt eine Reihenfolge vor — hier springst du direkt zu einem Thema. Beides greift auf
-          dieselben Lektionen, denselben Fortschritt zu.
-        </p>
+      <SeitenKopf />
+      <main id="hauptinhalt" className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
+        <SeitenTitel
+          etikett="Bibliothek"
+          beschreibung={
+            <>
+              Hier springst du direkt zu einem Thema. Eine Reihenfolge schlägt dir dein{' '}
+              <Link href="/pfad" className="underline underline-offset-4">
+                Pfad
+              </Link>{' '}
+              vor. Beides zählt auf denselben Fortschritt.
+            </>
+          }
+        >
+          Direkt nach Thema
+        </SeitenTitel>
 
-        {modules.length === 0 ? (
-          <Card className="mt-8">
-            <p className="font-mono font-semibold">Noch keine Inhalte veröffentlicht.</p>
-            <p className="mt-1 text-sm text-[var(--fg-muted)]">
-              Die Datenbank wurde noch nicht geseedet (
-              <code className="font-mono">npm run db:seed</code>).
-            </p>
-          </Card>
+        {felder.length === 0 ? (
+          <EmptyState
+            title="Gerade keine Lektionen"
+            description="Die Inhalte werden vorbereitet. Schau in ein paar Minuten noch einmal vorbei."
+          />
         ) : (
-          <div className="mt-8 space-y-10">
-            {modules.map((mod) => (
-              <section key={mod.id} aria-labelledby={`modul-${mod.slug}`}>
-                <SectionHeading id={`modul-${mod.slug}`} description={mod.summary}>
-                  {mod.title}
-                </SectionHeading>
-                <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
-                  {mod.lessons.map((lesson) => (
-                    <li
-                      key={lesson.slug}
-                      className="flex items-center justify-between gap-4 py-3.5"
-                    >
-                      <Link
-                        href={`/lektion/${lesson.slug}/1`}
-                        className="font-medium underline-offset-4 hover:underline"
-                      >
-                        {lesson.title}
-                      </Link>
-                      <Badge tone="neutral">~{lesson.estimatedMinutes} Min.</Badge>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <Bibliothek felder={felder} />
         )}
       </main>
     </>

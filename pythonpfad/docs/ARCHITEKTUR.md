@@ -266,13 +266,15 @@ Zusätzlich führt `scripts/verify_tracer.py` das echte Gerüst aus der
 TypeScript-Datei aus und prüft 32 Zusicherungen – so kann die Aufzeichnung
 nicht auseinanderlaufen, ohne dass es auffällt.
 
-### Suchverzeichnis der Befehlspalette
+### Suchverzeichnis der Schnellsuche
 
-Wird im Rahmenlayout je Seitenaufruf zusammengestellt und an den Browser
-gegeben. Das ist vertretbar, weil es klein ist und nur veröffentlichte Inhalte
-enthält – also nichts, was nicht ohnehin über die Navigation erreichbar wäre.
-Personenbezogenes steht nicht darin; der Fortschrittsvermerk nennt nur
-„begonnen" oder „abgeschlossen".
+Der Browser holt es beim Öffnen des Suchfensters über `GET /api/suche`. Vorher
+steckte es in jeder Seite, auch wenn niemand suchte. Es enthält nur
+veröffentlichte Inhalte und den eigenen Vermerk „begonnen" oder
+„abgeschlossen", geht nur an Angemeldete und wird nirgends zwischengespeichert.
+Gesucht wird im Browser; die Eingabe verlässt das Gerät nicht.
+Fenster und Suche stammen aus dem Shell-Vertrag (`docs/learning-shell/`), die
+Einträge aus `src/server/services/sucheintraege.ts`.
 
 Die unscharfe Suche ist eigenhändig umgesetzt statt zugekauft. Der Grund ist
 nicht Sparsamkeit, sondern eine Anforderung, die die verbreiteten Pakete nicht
@@ -297,16 +299,16 @@ SVG-Beschriftung.
 
 ### Organisationen
 
-Fünf Tabellen: `organizations`, `memberships`, `cohorts`, `cohort_memberships`,
-`invitations`, dazu `audit_entries`. Die Berechtigungen liegen als reine
-Funktionen in `src/domain/organisation/permissions.ts`; geprüft wird trotzdem
-dort, wo die Daten gelesen werden – die Funktionen beschreiben die Regel
-einheitlich, sie ersetzen die Prüfung nicht.
+Seit E5.6 (02.12.2026) gibt es Organisationen nur noch auf der Lernplattform
+(`/organisation` im Hub, `docs/E5-PLAN.md` im Repository). Seiten,
+Server Actions, Dienste und Berechtigungen des früheren Bereichs sind entfernt,
+nicht nur abgeschaltet: Server Actions sind eigene Einstiegspunkte und blieben
+hinter einem Schalter aufrufbar.
 
-Server Actions prüfen die Mitgliedschaft jedes Mal neu. Dass die aufrufende
-Seite schon geprüft hat, genügt nicht: Server Actions sind eigene
-Einstiegspunkte und lassen sich unabhängig von der Seite aufrufen, auf der ihr
-Knopf steht.
+Die Tabellen `organizations`, `memberships`, `cohorts`, `cohort_memberships`,
+`invitations` und `audit_entries` stehen noch im Schema. Sie waren bei der
+Zählung am 02.12.2026 leer; abgebaut werden sie erst mit Freigabe. Alte
+Adressen leitet `src/proxy.ts` zum Hub weiter.
 
 ### Funktionsschalter
 

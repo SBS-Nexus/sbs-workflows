@@ -16,11 +16,11 @@ const parsedConcepts = concepts.map((c) => conceptSchema.parse(c));
 const parsedLabs = labs.map((l) => labSchema.parse(l));
 
 describe('LP-11A – Offline-Grundlagen', () => {
-  it('enthält drei vollständige Lektionen mit neun bewertbaren Aufgaben', () => {
+  it('enthält drei vollständige Lektionen mit je vier bewertbaren Aufgaben', () => {
     const modul = parsedCourse.modules.find((m) => m.slug === 'structured-outputs-tool-calling');
     expect(modul?.status).toBe('PUBLISHED');
     expect(modul?.lessons).toHaveLength(3);
-    expect(modul?.lessons.flatMap((l) => l.exercises)).toHaveLength(9);
+    expect(modul?.lessons.map((l) => l.exercises.length)).toEqual([4, 4, 4]);
     expect(modul?.prerequisiteModuleSlugs).toEqual([
       'prompting-grundlagen',
       'rag-wissen-mit-quellen',
@@ -81,7 +81,7 @@ describe('LP-11A – Offline-Grundlagen', () => {
   it('hat drei fachlich gestufte Hilfen je Aufgabe statt generischer Ein-Satz-Hinweise', () => {
     const modul = parsedCourse.modules.find((m) => m.slug === 'structured-outputs-tool-calling');
     const aufgaben = modul?.lessons.flatMap((l) => l.exercises) ?? [];
-    expect(aufgaben).toHaveLength(9);
+    expect(aufgaben).toHaveLength(12);
     const unique = new Set<string>();
     for (const aufgabe of aufgaben) {
       expect(aufgabe.hints.map((h) => h.level)).toEqual([1, 2, 3]);
@@ -89,7 +89,7 @@ describe('LP-11A – Offline-Grundlagen', () => {
       expect(aufgabe.hints.every((h) => h.text.length > 35)).toBe(true);
       unique.add(aufgabe.hints[0]?.text ?? '');
     }
-    expect(unique.size).toBe(9);
+    expect(unique.size).toBe(12);
   });
 
   it('hat ein validiertes, rein offline arbeitendes Lab mit positiven und negativen Fällen', () => {
