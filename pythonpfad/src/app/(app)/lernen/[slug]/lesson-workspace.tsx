@@ -62,7 +62,16 @@ export function LessonWorkspace({ lesson }: { lesson: LessonView }): React.React
   useEffect(() => {
     if (zuletzt.current === aktuell) return;
     zuletzt.current = aktuell;
-    void saveSectionAction(lesson.slug, `schritt-${aktuell}`);
+    // Wer schnell weiterklickt, hat zwei Speicheraufträge zugleich unterwegs, und
+    // der ältere kann zuletzt ankommen. Dann den neuesten Schritt noch einmal melden.
+    const merke = async (): Promise<void> => {
+      let gemeldet: number;
+      do {
+        gemeldet = zuletzt.current;
+        await saveSectionAction(lesson.slug, `schritt-${gemeldet}`);
+      } while (gemeldet !== zuletzt.current);
+    };
+    void merke();
     window.scrollTo({ top: 0 });
     buehne.current?.focus({ preventScroll: true });
   }, [aktuell, lesson.slug]);
