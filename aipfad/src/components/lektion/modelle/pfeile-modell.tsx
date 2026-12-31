@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { kommazahl, pfeilAehnlichkeit, pfeilUrteil } from '@/domain/lektion/modelle';
-import { ModellKarte, Regler } from './modell-karte';
+import { ModellKarte, Regler } from '@/components/lernbuehne/modell-karte';
 
 const EINHEIT = 44;
 

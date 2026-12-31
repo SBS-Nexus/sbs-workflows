@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { mergeVorschau } from '@/domain/lektion/modelle';
-import { ModellKarte, Regler } from './modell-karte';
+import { ModellKarte, Regler } from '@/components/lernbuehne/modell-karte';
 import { ZeigerBild } from './zeiger-bild';
 
 const anzahl = (n: number): string => (n === 0 ? 'keiner' : String(n));

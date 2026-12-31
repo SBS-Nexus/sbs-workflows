@@ -218,77 +218,6 @@ hineinkommen.
 `.trim(),
       aufgaben: [
         {
-          slug: 'a-unique-schreiben',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Keine zwei gleichen Namen',
-          aufgabenstellung:
-            'Im Dienstplan werden Mitarbeitende über den Namen gefunden. Lege fest, dass kein ' +
-            'Name in Mitarbeitende doppelt vorkommen darf. Gib der Einschränkung den Namen ' +
-            'UQ_Mitarbeitende_Name.',
-          erlaubteKlassen: ['DDL'],
-          startSql: 'ALTER TABLE Mitarbeitende\n',
-          loesungSql:
-            'ALTER TABLE Mitarbeitende ADD CONSTRAINT UQ_Mitarbeitende_Name UNIQUE (Name);',
-          loesungsErklaerung:
-            'Die Einschränkung kommt mit ALTER TABLE … ADD CONSTRAINT an eine vorhandene ' +
-            'Tabelle. Weil die vier Namen schon verschieden sind, läuft sie durch. Gäbe es bereits ' +
-            'eine Doppelung, würde SQL Server die Einschränkung ablehnen.',
-          hinweise: [
-            'Eine Regel an eine vorhandene Tabelle hängt man mit ALTER TABLE an.',
-            'Benannte Regeln beginnen mit CONSTRAINT und ihrem Namen.',
-            'Die Regel für „nur einmal“ heißt UNIQUE und nennt die Spalte in Klammern.',
-          ],
-          schwierigkeit: 3,
-          konzepte: ['unique-und-default', 'einschraenkung'],
-        },
-        {
-          slug: 'a-default-schreiben',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Priorität mit Vorgabe',
-          aufgabenstellung:
-            'Aufträge sollen eine Spalte Prioritaet bekommen: Text mit höchstens 10 Zeichen, nie ' +
-            'leer, und ohne Angabe „normal“. In Auftraege stehen schon zwölf Zeilen. Nenne den ' +
-            'Vorgabewert DF_Auftraege_Prioritaet.',
-          erlaubteKlassen: ['DDL'],
-          startSql: 'ALTER TABLE Auftraege\n',
-          loesungSql:
-            "ALTER TABLE Auftraege ADD Prioritaet nvarchar(10) NOT NULL CONSTRAINT DF_Auftraege_Prioritaet DEFAULT N'normal';",
-          loesungsErklaerung:
-            'NOT NULL allein würde an den zwölf vorhandenen Zeilen scheitern. Zusammen mit dem ' +
-            'DEFAULT trägt SQL Server „normal“ in jede vorhandene Zeile ein – und in jede neue, ' +
-            'bei der keine Priorität angegeben ist.',
-          hinweise: [
-            'Die neue Spalte braucht Namen, Typ und NOT NULL.',
-            'Was soll in den zwölf vorhandenen Zeilen stehen?',
-            'Der Vorgabewert folgt mit CONSTRAINT, Namen und DEFAULT.',
-          ],
-          schwierigkeit: 4,
-          konzepte: ['unique-und-default', 'tabelle-anlegen'],
-        },
-        {
-          slug: 'a-unique-null',
-          art: 'EINFACHAUSWAHL',
-          titel: 'Wie oft darf NULL?',
-          aufgabenstellung:
-            'Die Spalte Telefon in Kunden bekommt eine UNIQUE-Einschränkung. Wie viele Zeilen ' +
-            'ohne Telefonnummer (NULL) lässt SQL Server danach zu?',
-          nutzlast: {
-            optionen: ['Genau eine', 'Beliebig viele', 'Keine', 'Zwei'],
-            richtig: 0,
-            aufloesung:
-              'SQL Server behandelt NULL in einer UNIQUE-Spalte wie einen Wert: Ein zweites NULL ' +
-              'gilt als Doppelung. In den Übungsdaten fehlt die Nummer bei Mehmet Kaya und Jonas ' +
-              'Brandt – die Einschränkung ließe sich deshalb gar nicht anlegen. Andere Datenbanken ' +
-              'erlauben hier beliebig viele NULL.',
-          },
-          hinweise: [
-            'Wie viele Kundinnen haben in den Übungsdaten keine Nummer?',
-            'Zählt SQL Server ein zweites NULL als Doppelung?',
-          ],
-          schwierigkeit: 4,
-          konzepte: ['unique-und-default', 'null-bedeutung'],
-        },
-        {
           slug: 'a-regel-in-der-tabelle',
           art: 'MEHRFACHAUSWAHL',
           titel: 'Warum in der Tabelle?',
@@ -316,6 +245,30 @@ hineinkommen.
           konzepte: ['unique-und-default', 'einschraenkung'],
         },
         {
+          slug: 'a-unique-schreiben',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Keine zwei gleichen Namen',
+          aufgabenstellung:
+            'Im Dienstplan werden Mitarbeitende über den Namen gefunden. Lege fest, dass kein ' +
+            'Name in Mitarbeitende doppelt vorkommen darf. Gib der Einschränkung den Namen ' +
+            'UQ_Mitarbeitende_Name.',
+          erlaubteKlassen: ['DDL'],
+          startSql: 'ALTER TABLE Mitarbeitende\n',
+          loesungSql:
+            'ALTER TABLE Mitarbeitende ADD CONSTRAINT UQ_Mitarbeitende_Name UNIQUE (Name);',
+          loesungsErklaerung:
+            'Die Einschränkung kommt mit ALTER TABLE … ADD CONSTRAINT an eine vorhandene ' +
+            'Tabelle. Weil die vier Namen schon verschieden sind, läuft sie durch. Gäbe es bereits ' +
+            'eine Doppelung, würde SQL Server die Einschränkung ablehnen.',
+          hinweise: [
+            'Eine Regel an eine vorhandene Tabelle hängt man mit ALTER TABLE an.',
+            'Benannte Regeln beginnen mit CONSTRAINT und ihrem Namen.',
+            'Die Regel für „nur einmal“ heißt UNIQUE und nennt die Spalte in Klammern.',
+          ],
+          schwierigkeit: 3,
+          konzepte: ['unique-und-default', 'einschraenkung'],
+        },
+        {
           slug: 'a-unique-verletzt',
           art: 'FEHLER_ERKLAEREN',
           titel: 'Fehler 2627',
@@ -337,6 +290,53 @@ hineinkommen.
           ],
           schwierigkeit: 3,
           konzepte: ['unique-und-default'],
+        },
+        {
+          slug: 'a-unique-null',
+          art: 'EINFACHAUSWAHL',
+          titel: 'Wie oft darf NULL?',
+          aufgabenstellung:
+            'Die Spalte Telefon in Kunden bekommt eine UNIQUE-Einschränkung. Wie viele Zeilen ' +
+            'ohne Telefonnummer (NULL) lässt SQL Server danach zu?',
+          nutzlast: {
+            optionen: ['Genau eine', 'Beliebig viele', 'Keine', 'Zwei'],
+            richtig: 0,
+            aufloesung:
+              'SQL Server behandelt NULL in einer UNIQUE-Spalte wie einen Wert: Ein zweites NULL ' +
+              'gilt als Doppelung. In den Übungsdaten fehlt die Nummer bei Mehmet Kaya und Jonas ' +
+              'Brandt – die Einschränkung ließe sich deshalb gar nicht anlegen. Andere Datenbanken ' +
+              'erlauben hier beliebig viele NULL.',
+          },
+          hinweise: [
+            'Wie viele Kundinnen haben in den Übungsdaten keine Nummer?',
+            'Zählt SQL Server ein zweites NULL als Doppelung?',
+          ],
+          schwierigkeit: 4,
+          konzepte: ['unique-und-default', 'null-bedeutung'],
+        },
+        {
+          slug: 'a-default-schreiben',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Priorität mit Vorgabe',
+          aufgabenstellung:
+            'Aufträge sollen eine Spalte Prioritaet bekommen: Text mit höchstens 10 Zeichen, nie ' +
+            'leer, und ohne Angabe „normal“. In Auftraege stehen schon zwölf Zeilen. Nenne den ' +
+            'Vorgabewert DF_Auftraege_Prioritaet.',
+          erlaubteKlassen: ['DDL'],
+          startSql: 'ALTER TABLE Auftraege\n',
+          loesungSql:
+            "ALTER TABLE Auftraege ADD Prioritaet nvarchar(10) NOT NULL CONSTRAINT DF_Auftraege_Prioritaet DEFAULT N'normal';",
+          loesungsErklaerung:
+            'NOT NULL allein würde an den zwölf vorhandenen Zeilen scheitern. Zusammen mit dem ' +
+            'DEFAULT trägt SQL Server „normal“ in jede vorhandene Zeile ein – und in jede neue, ' +
+            'bei der keine Priorität angegeben ist.',
+          hinweise: [
+            'Die neue Spalte braucht Namen, Typ und NOT NULL.',
+            'Was soll in den zwölf vorhandenen Zeilen stehen?',
+            'Der Vorgabewert folgt mit CONSTRAINT, Namen und DEFAULT.',
+          ],
+          schwierigkeit: 4,
+          konzepte: ['unique-und-default', 'tabelle-anlegen'],
         },
       ],
     },
@@ -383,27 +383,6 @@ Server auch den Index nachführen, und er belegt Speicher. Faustregeln:
 `.trim(),
       aufgaben: [
         {
-          slug: 'a-index-schreiben',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Aufträge je Kunde schneller finden',
-          aufgabenstellung:
-            'Die Übersicht „Aufträge einer Kundin“ sucht immer über die KundeId. Lege einen ' +
-            'Index auf diese Spalte in Auftraege an und nenne ihn IX_Auftraege_KundeId.',
-          erlaubteKlassen: ['DDL'],
-          startSql: 'CREATE INDEX\n',
-          loesungSql: 'CREATE INDEX IX_Auftraege_KundeId ON Auftraege (KundeId);',
-          loesungsErklaerung:
-            'Der Name folgt dem Muster IX_Tabelle_Spalte, damit man ihn im Ausführungsplan sofort ' +
-            'zuordnen kann. KundeId ist ein Fremdschlüssel – genau die Art Spalte, über die ' +
-            'gesucht und verbunden wird.',
-          hinweise: [
-            'Ein Index bekommt einen Namen und wird auf eine Tabelle gelegt.',
-            'Nach ON folgen die Tabelle und in Klammern die Spalte.',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['index'],
-        },
-        {
           slug: 'a-index-wofuer',
           art: 'EINFACHAUSWAHL',
           titel: 'Wofür ein Index?',
@@ -425,6 +404,27 @@ Server auch den Index nachführen, und er belegt Speicher. Faustregeln:
           hinweise: [
             'Wonach wird in Abfragen auf Auftraege am häufigsten gefiltert oder verbunden?',
             'Ändert ein Index, was eine Abfrage liefert?',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['index'],
+        },
+        {
+          slug: 'a-index-schreiben',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Aufträge je Kunde schneller finden',
+          aufgabenstellung:
+            'Die Übersicht „Aufträge einer Kundin“ sucht immer über die KundeId. Lege einen ' +
+            'Index auf diese Spalte in Auftraege an und nenne ihn IX_Auftraege_KundeId.',
+          erlaubteKlassen: ['DDL'],
+          startSql: 'CREATE INDEX\n',
+          loesungSql: 'CREATE INDEX IX_Auftraege_KundeId ON Auftraege (KundeId);',
+          loesungsErklaerung:
+            'Der Name folgt dem Muster IX_Tabelle_Spalte, damit man ihn im Ausführungsplan sofort ' +
+            'zuordnen kann. KundeId ist ein Fremdschlüssel – genau die Art Spalte, über die ' +
+            'gesucht und verbunden wird.',
+          hinweise: [
+            'Ein Index bekommt einen Namen und wird auf eine Tabelle gelegt.',
+            'Nach ON folgen die Tabelle und in Klammern die Spalte.',
           ],
           schwierigkeit: 2,
           konzepte: ['index'],
@@ -529,23 +529,26 @@ es ab.
 `.trim(),
       aufgaben: [
         {
-          slug: 'a-view-schreiben',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Die Morgenliste',
-          aufgabenstellung:
-            'Lege eine Sicht OffeneAuftraege an, die AuftragId, Bezeichnung und Eingangsdatum ' +
-            'aller Aufträge ohne Abschlussdatum zeigt.',
-          erlaubteKlassen: ['DDL'],
-          startSql: 'CREATE VIEW OffeneAuftraege AS\n',
-          loesungSql:
-            'CREATE VIEW OffeneAuftraege AS SELECT AuftragId, Bezeichnung, Eingegangen FROM Auftraege WHERE Abgeschlossen IS NULL;',
-          loesungsErklaerung:
-            'Hinter AS steht eine gewöhnliche Abfrage. Die Sicht speichert sie unter dem Namen ' +
-            'OffeneAuftraege; jede Abfrage auf die Sicht führt sie neu aus.',
+          slug: 'a-view-aussagen',
+          art: 'MEHRFACHAUSWAHL',
+          titel: 'Was eine Sicht ist',
+          aufgabenstellung: 'Welche Aussagen über Sichten treffen zu?',
+          nutzlast: {
+            optionen: [
+              'Eine Sicht speichert die Abfrage, nicht die Daten.',
+              'Ein neuer offener Auftrag erscheint ohne weiteres Zutun in der Sicht.',
+              'Eine Sicht verdoppelt den Speicherbedarf der Tabelle.',
+              'Über eine Sicht lassen sich gezielt nur bestimmte Spalten freigeben.',
+            ],
+            richtig: [0, 1, 3],
+            aufloesung:
+              'Weil nur die Abfrage gespeichert ist, kostet eine Sicht fast keinen Platz und ist ' +
+              'immer auf dem Stand der Tabelle. Sie eignet sich deshalb auch, um nur ausgewählte ' +
+              'Spalten zugänglich zu machen.',
+          },
           hinweise: [
-            'Eine Sicht beginnt mit CREATE VIEW, ihrem Namen und AS.',
-            'Danach folgt die Abfrage, die du sonst jeden Morgen schreiben würdest.',
-            'Offen heißt: kein Abschlussdatum.',
+            'Was passiert beim Lesen einer Sicht – werden Daten kopiert oder wird eine Abfrage ausgeführt?',
+            'Wann wird die gespeicherte Abfrage ausgeführt?',
           ],
           schwierigkeit: 3,
           konzepte: ['sicht'],
@@ -580,31 +583,6 @@ es ab.
           konzepte: ['sicht', 'null-bedeutung'],
         },
         {
-          slug: 'a-view-aussagen',
-          art: 'MEHRFACHAUSWAHL',
-          titel: 'Was eine Sicht ist',
-          aufgabenstellung: 'Welche Aussagen über Sichten treffen zu?',
-          nutzlast: {
-            optionen: [
-              'Eine Sicht speichert die Abfrage, nicht die Daten.',
-              'Ein neuer offener Auftrag erscheint ohne weiteres Zutun in der Sicht.',
-              'Eine Sicht verdoppelt den Speicherbedarf der Tabelle.',
-              'Über eine Sicht lassen sich gezielt nur bestimmte Spalten freigeben.',
-            ],
-            richtig: [0, 1, 3],
-            aufloesung:
-              'Weil nur die Abfrage gespeichert ist, kostet eine Sicht fast keinen Platz und ist ' +
-              'immer auf dem Stand der Tabelle. Sie eignet sich deshalb auch, um nur ausgewählte ' +
-              'Spalten zugänglich zu machen.',
-          },
-          hinweise: [
-            'Was passiert beim Lesen einer Sicht – werden Daten kopiert oder wird eine Abfrage ausgeführt?',
-            'Wann wird die gespeicherte Abfrage ausgeführt?',
-          ],
-          schwierigkeit: 3,
-          konzepte: ['sicht'],
-        },
-        {
           slug: 'a-view-order-by',
           art: 'EINFACHAUSWAHL',
           titel: 'Sortierte Sicht?',
@@ -630,6 +608,28 @@ es ab.
           ],
           schwierigkeit: 3,
           konzepte: ['sicht', 'sortierung'],
+        },
+        {
+          slug: 'a-view-schreiben',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Die Morgenliste',
+          aufgabenstellung:
+            'Lege eine Sicht OffeneAuftraege an, die AuftragId, Bezeichnung und Eingangsdatum ' +
+            'aller Aufträge ohne Abschlussdatum zeigt.',
+          erlaubteKlassen: ['DDL'],
+          startSql: 'CREATE VIEW OffeneAuftraege AS\n',
+          loesungSql:
+            'CREATE VIEW OffeneAuftraege AS SELECT AuftragId, Bezeichnung, Eingegangen FROM Auftraege WHERE Abgeschlossen IS NULL;',
+          loesungsErklaerung:
+            'Hinter AS steht eine gewöhnliche Abfrage. Die Sicht speichert sie unter dem Namen ' +
+            'OffeneAuftraege; jede Abfrage auf die Sicht führt sie neu aus.',
+          hinweise: [
+            'Eine Sicht beginnt mit CREATE VIEW, ihrem Namen und AS.',
+            'Danach folgt die Abfrage, die du sonst jeden Morgen schreiben würdest.',
+            'Offen heißt: kein Abschlussdatum.',
+          ],
+          schwierigkeit: 3,
+          konzepte: ['sicht'],
         },
       ],
     },

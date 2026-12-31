@@ -1,6 +1,6 @@
 # Lernerlebnis: Grundsätze, Entscheidungen, Etappen
 
-Stand: 28.12.2026
+Stand: 31.12.2026
 
 Dieses Dokument hält fest, wie sich das Lernen in AIPfad, PythonPfad und
 SQLPfad anfühlen soll und warum. Es ergänzt den
@@ -107,6 +107,7 @@ Textlängen. Jeder Auftrag wird dort einmal gelöst.
 | 2      | Gleiche Tiefe  | Vier Aufgaben je Lektion in den zehn kürzeren Modulen (75 neue Aufgaben), kleine Modelle zum Drehen direkt in der Lektion | umgesetzt |
 | 3      | Eine Familie   | Dieselbe Bühne in PythonPfad und SQLPfad, Schnellsuche und Umschalter hell/dunkel überall, Landkarte nach Themenfeldern   | umgesetzt |
 | 4      | Aufträge       | Aufträge über mehrere Module, ein Betrieb, der in allen drei Apps wiederkehrt                                             | umgesetzt |
+| 5      | Zum Anfassen   | Ein kleines Modell je Modul auch in PythonPfad und SQLPfad, Aufgaben in SQLPfad vom Erkennen zum Schreiben                | umgesetzt |
 
 ## 6. Etappe 1 in Zahlen
 
@@ -201,3 +202,44 @@ der Aufgabe, und die Personen sind erfunden.
 Geprüft von `aipfad/e2e/auftraege.spec.ts`, `e2e/projekte.spec.ts` in PythonPfad
 und SQLPfad und den Tests `handwerksbetrieb.test.ts`. Jede Lösung läuft einmal:
 die Programme in Python, die Abfragen auf einem echten SQL Server.
+
+## 10. Etappe 5 in Zahlen
+
+| Messgröße                                             | vorher | nachher           |
+| ----------------------------------------------------- | ------ | ----------------- |
+| Kleine Modelle in PythonPfad                          | 0      | 8, eines je Modul |
+| Kleine Modelle in SQLPfad                             | 0      | 8, eines je Modul |
+| Stellungen der Modelle, die echtes Python nachrechnet | 0      | 702, also alle    |
+| Lektionen in PythonPfad mit weniger als vier Aufgaben | 2      | 0                 |
+| Lektionen in SQLPfad, die mit leerem Editor beginnen  | 11     | 0                 |
+
+**Die Modelle in PythonPfad.** Fehlersuche in Eingabe, Verarbeitung und Ausgabe,
+Tische für Teilen mit Rest, eine Treppe für `elif`, eine Drehtür für `while`,
+Schließfächer für Ausschnitte, zwei Gästelisten für Mengen, ein Automat für
+`return` und `print()`, ein Netz für `try` und `except`.
+
+**Die Modelle in SQLPfad.** Drei Antworten bei NULL, die Reihenfolge der
+Verarbeitung, INNER und LEFT JOIN, eine Transaktion, ein Kalender für
+`DATEDIFF`, Mengenoperationen, das Fenster einer laufenden Summe und ein
+Register für Indizes.
+
+**Regeln für ein Modell.** Es steht nur dort, wo ein Regler mehr erklärt als ein
+Absatz. Es wird nicht bewertet und nicht gespeichert, und es fragt keinen
+Server. Das Urteil sagt in Worten, was gerade passiert. Ohne Bild und ohne Farbe
+fehlt nichts.
+
+**Kein Modell behauptet etwas Falsches.** Es rechnet im Browser und erklärt eine
+andere Sprache. Deshalb laufen alle Stellungen auch in echtem Python und auf
+einem echten SQL Server, bei der Transaktion sechs typische Abläufe. Nur das
+Register rechnet vereinfacht und sagt das dazu.
+
+**Reihenfolge der Aufgaben.** Eine Lektion beginnt mit Lesen oder Erkennen und
+endet mit etwas Eigenem. In SQLPfad sind dafür 14 Lektionen umgeordnet. Wer
+schon Aufgaben gelöst hat, behält sie: Der Stand hängt am Namen der Aufgabe,
+nicht an ihrer Nummer.
+
+Geprüft von `e2e/modelle.spec.ts` in PythonPfad und SQLPfad,
+`aipfad/e2e/lernbuehne.spec.ts`, der gemeinsamen Hilfe `buehnen-pruefung.ts` und
+den Tests `lektions-modelle.test.ts` und `gleiche-tiefe.test.ts`. Gegen die
+echten Sprachen prüfen `pythonpfad/scripts/modell-proben.ts` und
+`sqlpfad/tests/sql/modelle.integration.test.ts`.

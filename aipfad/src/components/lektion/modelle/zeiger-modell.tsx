@@ -8,7 +8,7 @@ import {
   zeigerCommit,
   zeigerWechsel,
 } from '@/domain/lektion/modelle';
-import { ModellKarte } from './modell-karte';
+import { ModellKarte } from '@/components/lernbuehne/modell-karte';
 import { ZeigerBild } from './zeiger-bild';
 
 const START = 'Beide Lesezeichen stecken auf derselben Seite. Du bist auf main.';

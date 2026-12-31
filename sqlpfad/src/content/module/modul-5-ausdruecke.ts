@@ -243,6 +243,33 @@ Weg dazu.
 `.trim(),
       aufgaben: [
         {
+          slug: 'a-len-vorhersagen',
+          art: 'ERGEBNIS_VORHERSAGEN',
+          titel: 'Wie lang ist ein Name?',
+          aufgabenstellung:
+            'Sag das Ergebnis voraus: `SELECT Name, LEN(Name) AS Laenge FROM Mitarbeitende WHERE ' +
+            "Gewerk = N'Elektro'`. Leerzeichen zwischen Vor- und Nachname zählen mit.",
+          erwartetesErgebnis: {
+            spalten: ['Name', 'Laenge'],
+            zeilen: [
+              ['Katrin Storz', 12],
+              ['Miriam Hoff', 11],
+            ],
+          },
+          vergleich: { reihenfolgeZaehlt: false },
+          loesungSql:
+            "SELECT Name, LEN(Name) AS Laenge FROM Mitarbeitende WHERE Gewerk = N'Elektro';",
+          loesungsErklaerung:
+            'Zwei Zeilen, weil nur zwei Personen im Gewerk Elektro arbeiten. „Katrin Storz“ hat ' +
+            '6 + 1 + 5 = 12 Zeichen, „Miriam Hoff“ 6 + 1 + 4 = 11. Das Leerzeichen zählt mit.',
+          hinweise: [
+            'Wie viele Zeilen lässt das WHERE übrig?',
+            'Zähle Buchstaben und Leerzeichen.',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['textfunktionen'],
+        },
+        {
           slug: 'a-text-plus-null',
           art: 'EINFACHAUSWAHL',
           titel: 'Ein Teil fehlt',
@@ -262,6 +289,28 @@ Weg dazu.
           ],
           schwierigkeit: 3,
           konzepte: ['textfunktionen', 'null-bedeutung'],
+        },
+        {
+          slug: 'a-text-bereinigen',
+          art: 'MEHRFACHAUSWAHL',
+          titel: 'Leerzeichen entfernen',
+          aufgabenstellung:
+            "In einer importierten Liste steht die Stadt als `N'  Mannheim  '` – mit " +
+            'Leerzeichen davor und dahinter. Welche Ausdrücke liefern genau „Mannheim“?',
+          nutzlast: {
+            optionen: ['TRIM(Stadt)', 'LTRIM(RTRIM(Stadt))', 'UPPER(Stadt)', 'LEFT(Stadt, 8)'],
+            richtig: [0, 1],
+            aufloesung:
+              'TRIM entfernt Leerzeichen an beiden Enden, LTRIM und RTRIM jeweils an einer Seite – ' +
+              'zusammen dasselbe. UPPER ändert nur die Schreibweise. LEFT(Stadt, 8) nimmt die ' +
+              'ersten acht Zeichen, also zwei Leerzeichen und „Mannhe“.',
+          },
+          hinweise: [
+            'Welche Funktionen haben mit Leerzeichen zu tun?',
+            'Was sind die ersten acht Zeichen, wenn vorne zwei Leerzeichen stehen?',
+          ],
+          schwierigkeit: 3,
+          konzepte: ['textfunktionen'],
         },
         {
           slug: 'a-kuerzel-schreiben',
@@ -293,55 +342,6 @@ Weg dazu.
           ],
           schwierigkeit: 2,
           konzepte: ['textfunktionen', 'berechnete-spalten'],
-        },
-        {
-          slug: 'a-len-vorhersagen',
-          art: 'ERGEBNIS_VORHERSAGEN',
-          titel: 'Wie lang ist ein Name?',
-          aufgabenstellung:
-            'Sag das Ergebnis voraus: `SELECT Name, LEN(Name) AS Laenge FROM Mitarbeitende WHERE ' +
-            "Gewerk = N'Elektro'`. Leerzeichen zwischen Vor- und Nachname zählen mit.",
-          erwartetesErgebnis: {
-            spalten: ['Name', 'Laenge'],
-            zeilen: [
-              ['Katrin Storz', 12],
-              ['Miriam Hoff', 11],
-            ],
-          },
-          vergleich: { reihenfolgeZaehlt: false },
-          loesungSql:
-            "SELECT Name, LEN(Name) AS Laenge FROM Mitarbeitende WHERE Gewerk = N'Elektro';",
-          loesungsErklaerung:
-            'Zwei Zeilen, weil nur zwei Personen im Gewerk Elektro arbeiten. „Katrin Storz“ hat ' +
-            '6 + 1 + 5 = 12 Zeichen, „Miriam Hoff“ 6 + 1 + 4 = 11. Das Leerzeichen zählt mit.',
-          hinweise: [
-            'Wie viele Zeilen lässt das WHERE übrig?',
-            'Zähle Buchstaben und Leerzeichen.',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['textfunktionen'],
-        },
-        {
-          slug: 'a-text-bereinigen',
-          art: 'MEHRFACHAUSWAHL',
-          titel: 'Leerzeichen entfernen',
-          aufgabenstellung:
-            "In einer importierten Liste steht die Stadt als `N'  Mannheim  '` – mit " +
-            'Leerzeichen davor und dahinter. Welche Ausdrücke liefern genau „Mannheim“?',
-          nutzlast: {
-            optionen: ['TRIM(Stadt)', 'LTRIM(RTRIM(Stadt))', 'UPPER(Stadt)', 'LEFT(Stadt, 8)'],
-            richtig: [0, 1],
-            aufloesung:
-              'TRIM entfernt Leerzeichen an beiden Enden, LTRIM und RTRIM jeweils an einer Seite – ' +
-              'zusammen dasselbe. UPPER ändert nur die Schreibweise. LEFT(Stadt, 8) nimmt die ' +
-              'ersten acht Zeichen, also zwei Leerzeichen und „Mannhe“.',
-          },
-          hinweise: [
-            'Welche Funktionen haben mit Leerzeichen zu tun?',
-            'Was sind die ersten acht Zeichen, wenn vorne zwei Leerzeichen stehen?',
-          ],
-          schwierigkeit: 3,
-          konzepte: ['textfunktionen'],
         },
       ],
     },
@@ -394,6 +394,57 @@ Server gruppiert, bevor es die Spalten benennt (siehe Modul 2).
 `.trim(),
       aufgaben: [
         {
+          slug: 'a-datediff-grenzen',
+          art: 'EINFACHAUSWAHL',
+          titel: 'Ein Tag, ein Monat?',
+          aufgabenstellung: "Was liefert `DATEDIFF(month, '2026-01-31', '2026-02-01')`?",
+          nutzlast: {
+            optionen: ['1', '0', 'NULL', 'Die Abfrage bricht ab.'],
+            richtig: 0,
+            aufloesung:
+              'DATEDIFF zählt Grenzen, keine vollen Einheiten. Zwischen den beiden Daten liegt ' +
+              'der Monatswechsel – also 1, obwohl nur ein Tag vergangen ist.',
+          },
+          hinweise: [
+            'Zählt DATEDIFF vergangene volle Monate oder überschrittene Monatsgrenzen?',
+            'Liegt zwischen den beiden Daten ein Monatswechsel?',
+          ],
+          schwierigkeit: 4,
+          konzepte: ['datumsfunktionen'],
+        },
+        {
+          slug: 'a-datediff-fehler',
+          art: 'FEHLER_FINDEN',
+          titel: 'Minus sieben Tage',
+          aufgabenstellung:
+            'Die Abfrage im Editor soll die Dauer der Aufträge 1 und 3 in Tagen liefern, zeigt ' +
+            'aber -7 und -8. Finde den Fehler und korrigiere die Abfrage.',
+          startSql:
+            'SELECT AuftragId, DATEDIFF(day, Abgeschlossen, Eingegangen) AS Tage\nFROM Auftraege\n' +
+            'WHERE AuftragId IN (1, 3);\n',
+          loesungSql:
+            'SELECT AuftragId, DATEDIFF(day, Eingegangen, Abgeschlossen) AS Tage FROM Auftraege ' +
+            'WHERE AuftragId IN (1, 3);',
+          loesungsErklaerung:
+            'DATEDIFF rechnet vom zweiten zum dritten Argument. Steht das spätere Datum vorne, ' +
+            'wird das Ergebnis negativ. Die Abfrage lief fehlerfrei – nur das Vorzeichen verriet ' +
+            'den Fehler.',
+          erwartetesErgebnis: {
+            spalten: ['AuftragId', 'Tage'],
+            zeilen: [
+              [1, 7],
+              [3, 8],
+            ],
+          },
+          vergleich: { reihenfolgeZaehlt: false },
+          hinweise: [
+            'Ein negatives Ergebnis heißt: Das Ende liegt vor dem Anfang.',
+            'Welches der beiden Daten ist das frühere?',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['datumsfunktionen'],
+        },
+        {
           slug: 'a-dauer-schreiben',
           art: 'ABFRAGE_SCHREIBEN',
           titel: 'Wie lange hat es gedauert?',
@@ -430,25 +481,6 @@ Server gruppiert, bevor es die Spalten benennt (siehe Modul 2).
           konzepte: ['datumsfunktionen', 'null-bedeutung'],
         },
         {
-          slug: 'a-datediff-grenzen',
-          art: 'EINFACHAUSWAHL',
-          titel: 'Ein Tag, ein Monat?',
-          aufgabenstellung: "Was liefert `DATEDIFF(month, '2026-01-31', '2026-02-01')`?",
-          nutzlast: {
-            optionen: ['1', '0', 'NULL', 'Die Abfrage bricht ab.'],
-            richtig: 0,
-            aufloesung:
-              'DATEDIFF zählt Grenzen, keine vollen Einheiten. Zwischen den beiden Daten liegt ' +
-              'der Monatswechsel – also 1, obwohl nur ein Tag vergangen ist.',
-          },
-          hinweise: [
-            'Zählt DATEDIFF vergangene volle Monate oder überschrittene Monatsgrenzen?',
-            'Liegt zwischen den beiden Daten ein Monatswechsel?',
-          ],
-          schwierigkeit: 4,
-          konzepte: ['datumsfunktionen'],
-        },
-        {
           slug: 'a-monat-vorhersagen',
           art: 'ERGEBNIS_VORHERSAGEN',
           titel: 'Aufträge je Monat',
@@ -473,38 +505,6 @@ Server gruppiert, bevor es die Spalten benennt (siehe Modul 2).
           hinweise: ['Welcher Auftrag stammt nicht aus 2026?', 'Zähle die Eingangsdaten je Monat.'],
           schwierigkeit: 3,
           konzepte: ['datumsfunktionen', 'gruppierung'],
-        },
-        {
-          slug: 'a-datediff-fehler',
-          art: 'FEHLER_FINDEN',
-          titel: 'Minus sieben Tage',
-          aufgabenstellung:
-            'Die Abfrage im Editor soll die Dauer der Aufträge 1 und 3 in Tagen liefern, zeigt ' +
-            'aber -7 und -8. Finde den Fehler und korrigiere die Abfrage.',
-          startSql:
-            'SELECT AuftragId, DATEDIFF(day, Abgeschlossen, Eingegangen) AS Tage\nFROM Auftraege\n' +
-            'WHERE AuftragId IN (1, 3);\n',
-          loesungSql:
-            'SELECT AuftragId, DATEDIFF(day, Eingegangen, Abgeschlossen) AS Tage FROM Auftraege ' +
-            'WHERE AuftragId IN (1, 3);',
-          loesungsErklaerung:
-            'DATEDIFF rechnet vom zweiten zum dritten Argument. Steht das spätere Datum vorne, ' +
-            'wird das Ergebnis negativ. Die Abfrage lief fehlerfrei – nur das Vorzeichen verriet ' +
-            'den Fehler.',
-          erwartetesErgebnis: {
-            spalten: ['AuftragId', 'Tage'],
-            zeilen: [
-              [1, 7],
-              [3, 8],
-            ],
-          },
-          vergleich: { reihenfolgeZaehlt: false },
-          hinweise: [
-            'Ein negatives Ergebnis heißt: Das Ende liegt vor dem Anfang.',
-            'Welches der beiden Daten ist das frühere?',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['datumsfunktionen'],
         },
         {
           slug: 'a-faellig-schreiben',
@@ -584,6 +584,25 @@ Werte eine Kommazahl, rechnet SQL Server mit Nachkommastellen.
 `.trim(),
       aufgaben: [
         {
+          slug: 'a-coalesce-erster-wert',
+          art: 'EINFACHAUSWAHL',
+          titel: 'Der erste bekannte Wert',
+          aufgabenstellung: "Was liefert `COALESCE(NULL, NULL, N'Ulm', N'Kiel')`?",
+          nutzlast: {
+            optionen: ['Ulm', 'Kiel', 'NULL', 'Ulm, Kiel'],
+            richtig: 0,
+            aufloesung:
+              'COALESCE geht von links nach rechts und nimmt den ersten Wert, der nicht NULL ist. ' +
+              'Das ist „Ulm“; „Kiel“ wird gar nicht mehr betrachtet.',
+          },
+          hinweise: [
+            'In welcher Richtung geht COALESCE die Werte durch?',
+            'Gesucht ist der erste Wert, der nicht NULL ist – nicht alle.',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['null-ersetzen', 'null-bedeutung'],
+        },
+        {
           slug: 'a-coalesce-telefon',
           art: 'ABFRAGE_SCHREIBEN',
           titel: 'Telefonliste ohne Lücken',
@@ -618,25 +637,6 @@ Werte eine Kommazahl, rechnet SQL Server mit Nachkommastellen.
           ],
           schwierigkeit: 2,
           konzepte: ['null-ersetzen'],
-        },
-        {
-          slug: 'a-coalesce-erster-wert',
-          art: 'EINFACHAUSWAHL',
-          titel: 'Der erste bekannte Wert',
-          aufgabenstellung: "Was liefert `COALESCE(NULL, NULL, N'Ulm', N'Kiel')`?",
-          nutzlast: {
-            optionen: ['Ulm', 'Kiel', 'NULL', 'Ulm, Kiel'],
-            richtig: 0,
-            aufloesung:
-              'COALESCE geht von links nach rechts und nimmt den ersten Wert, der nicht NULL ist. ' +
-              'Das ist „Ulm“; „Kiel“ wird gar nicht mehr betrachtet.',
-          },
-          hinweise: [
-            'In welcher Richtung geht COALESCE die Werte durch?',
-            'Gesucht ist der erste Wert, der nicht NULL ist – nicht alle.',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['null-ersetzen', 'null-bedeutung'],
         },
         {
           slug: 'a-ganzzahl-division',

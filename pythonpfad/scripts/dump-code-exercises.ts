@@ -9,12 +9,16 @@
  * entsprechen, die Python wirklich erzeugt. Eine falsche Vorhersage würde
  * richtige Antworten als falsch werten. Programme mit input() bleiben außen
  * vor, weil ihre Ausgabe von den Eingaben abhängt.
+ *
+ * Dasselbe gilt für die kleinen Modelle in den Lektionen: Jede Stellung ihrer
+ * Regler wird mitgeprüft (scripts/modell-proben.ts).
  */
 import { rawCourse, projects } from '../src/content';
+import { MODELLPROBEN } from './modell-proben';
 
 interface DumpEntry {
   slug: string;
-  kind: 'exercise' | 'project' | 'example';
+  kind: 'exercise' | 'project' | 'example' | 'model';
   solution: string;
   sourceChecks: Array<{ id: string; mustMatch?: string; mustNotMatch?: string; message: string }>;
   tests: Array<{
@@ -86,6 +90,21 @@ for (const mod of rawCourse.modules) {
       );
     }
   }
+}
+
+for (const probe of MODELLPROBEN) {
+  entries.push({
+    slug: `modell:${probe.modell}`,
+    kind: 'model',
+    solution: probe.programm,
+    sourceChecks: [],
+    tests: probe.stellungen.map((stellung) => ({
+      id: stellung.name,
+      name: 'Stellung des Modells',
+      setup: stellung.vorher,
+      expectedStdout: stellung.ausgabe,
+    })),
+  });
 }
 
 process.stdout.write(JSON.stringify(entries, null, 2));

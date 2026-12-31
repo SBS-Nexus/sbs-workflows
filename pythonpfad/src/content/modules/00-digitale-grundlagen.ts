@@ -420,6 +420,35 @@ print(grad_fahrenheit)`,
           conceptSlugs: ['eva-prinzip', 'code-tracing'],
         },
         {
+          slug: 'g0-eva-fehler-finden',
+          type: 'FIND_ERROR',
+          title: 'In welchem Teil steckt der Fehler?',
+          prompt:
+            'Das Programm soll die Fläche eines Zimmers in Quadratmetern ausgeben. Es läuft ohne Meldung durch, zeigt aber 7 statt 12. Markiere die Zeile, in der der Fehler steckt.',
+          payload: {
+            kind: 'findError',
+            codeLines: ['laenge = 4', 'breite = 3', 'flaeche = laenge + breite', 'print(flaeche)'],
+            faultyLineNumbers: [3],
+            explanation:
+              'Die Eingabe stimmt: 4 und 3 sind die richtigen Maße. Auch die Ausgabe stimmt, sie zeigt genau den berechneten Wert. Der Fehler steckt in der Verarbeitung: Zeile 3 zählt die Maße zusammen, eine Fläche entsteht aber durch Malnehmen. Richtig wäre flaeche = laenge * breite.',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Geh die drei Teile durch. Stimmt die Eingabe? Zeigt die Ausgabe den richtigen Namen?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Python kann nicht wissen, was du ausrechnen wolltest. Ein falsches Rechenzeichen fällt nur auf, wenn du das Ergebnis selbst nachrechnest.',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 4,
+          conceptSlugs: ['eva-prinzip', 'code-tracing'],
+        },
+        {
           slug: 'g0-eva-zerlegen',
           type: 'FREE_TEXT',
           title: 'Aufgabe zerlegen',

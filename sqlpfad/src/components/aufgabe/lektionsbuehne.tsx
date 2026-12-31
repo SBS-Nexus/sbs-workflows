@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Aufgabe, type AufgabenAnsicht } from '@/components/aufgabe/aufgaben-karte';
+import { KleinesModell } from '@/components/lektion/modelle/kleines-modell';
 import { BuehnenKopf } from '@/components/lernbuehne/buehnen-kopf';
 import { SchrittLeiste, schrittKlick } from '@/components/lernbuehne/schritt-leiste';
 import { Icon } from '@/components/ui/icon';
@@ -11,6 +12,7 @@ import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { ButtonLink, Callout, CardLink } from '@/components/ui/primitives';
 import { anfangsSchritt } from '@/domain/aufgabe/einstieg';
 import { moduleTheme, themeStyle } from '@/domain/design/module-theme';
+import { modellVonLektion } from '@/domain/lektion/modelle';
 import type { UebungsDatensatz } from '@/domain/sql/schema';
 import { lernSchritte, leseSchritt } from '@/lib/learning-stage';
 import type { Lektionsstand } from '@/server/lernen/lektionsstand';
@@ -95,6 +97,7 @@ export function Lektionsbuehne({
   };
 
   const stil = themeStyle(moduleTheme(lektion.modul.order));
+  const modell = modellVonLektion(lektion.slug);
   const aufgabenSchritt = schritt?.art === 'aufgabe';
   const nochZuTun = aufgabenSchritt && !schritt.bestanden;
 
@@ -148,6 +151,11 @@ export function Lektionsbuehne({
                         {lektion.leitfrage}
                       </h2>
                       <div className="mt-4">{text}</div>
+                      {modell ? (
+                        <div className="mt-6">
+                          <KleinesModell name={modell} />
+                        </div>
+                      ) : null}
                     </section>
                   ) : null}
                   {aufgabe ? (

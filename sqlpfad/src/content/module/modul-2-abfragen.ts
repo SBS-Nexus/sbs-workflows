@@ -68,34 +68,6 @@ Spalte fällt bei jedem dieser Operatoren heraus, auch bei \`<>\`.
 `.trim(),
       aufgaben: [
         {
-          slug: 'a-where-text',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Alle aus Mannheim',
-          aufgabenstellung:
-            'Schreibe eine Abfrage, die Name und Telefon aller Kundinnen und Kunden aus Mannheim ' +
-            'liefert.',
-          startSql: 'SELECT Name, Telefon\nFROM Kunden\nWHERE ',
-          loesungSql: "SELECT Name, Telefon FROM Kunden WHERE Stadt = 'Mannheim';",
-          loesungsErklaerung:
-            'Der Text steht in einfachen Anführungszeichen. Ohne sie würde SQL Server nach einer ' +
-            'Spalte namens Mannheim suchen und mit Fehler 207 abbrechen.',
-          erwartetesErgebnis: {
-            spalten: ['Name', 'Telefon'],
-            zeilen: [
-              ['Anna Brandt', '0621 445566'],
-              ['Sofia Adler', '0621 998877'],
-              ['Jonas Brandt', null],
-            ],
-          },
-          vergleich: { reihenfolgeZaehlt: false },
-          hinweise: [
-            'Die Bedingung gehört hinter WHERE.',
-            'Ein Textwert braucht einfache Anführungszeichen.',
-          ],
-          schwierigkeit: 1,
-          konzepte: ['where-filter'],
-        },
-        {
           /*
            * Eine Aufgabe zu WHERE, die sich ohne Übungsserver beurteilen lässt.
            *
@@ -131,36 +103,56 @@ Spalte fällt bei jedem dieser Operatoren heraus, auch bei \`<>\`.
           konzepte: ['where-filter'],
         },
         {
-          slug: 'a-where-datum',
+          slug: 'a-where-text',
           art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Aufträge seit Februar',
+          titel: 'Alle aus Mannheim',
           aufgabenstellung:
-            'Schreibe eine Abfrage, die Bezeichnung und Eingegangen aller Aufträge liefert, die ' +
-            'am 1. Februar 2026 oder später eingegangen sind.',
-          startSql: 'SELECT Bezeichnung, Eingegangen\nFROM Auftraege\nWHERE ',
-          loesungSql:
-            "SELECT Bezeichnung, Eingegangen FROM Auftraege WHERE Eingegangen >= '2026-02-01';",
+            'Schreibe eine Abfrage, die Name und Telefon aller Kundinnen und Kunden aus Mannheim ' +
+            'liefert.',
+          startSql: 'SELECT Name, Telefon\nFROM Kunden\nWHERE ',
+          loesungSql: "SELECT Name, Telefon FROM Kunden WHERE Stadt = 'Mannheim';",
           loesungsErklaerung:
-            '„Oder später" schließt den Tag selbst ein – also >= und nicht >. Diese eine Stelle ' +
-            'ist der häufigste Fehler bei Datumsgrenzen.',
+            'Der Text steht in einfachen Anführungszeichen. Ohne sie würde SQL Server nach einer ' +
+            'Spalte namens Mannheim suchen und mit Fehler 207 abbrechen.',
           erwartetesErgebnis: {
-            spalten: ['Bezeichnung', 'Eingegangen'],
+            spalten: ['Name', 'Telefon'],
             zeilen: [
-              ['Tropfenden Wasserhahn abdichten', new Date('2026-02-02T00:00:00Z')],
-              ['Heizung macht Geräusche', new Date('2026-03-02T00:00:00Z')],
-              ['Beleuchtung Verkaufsraum erweitern', new Date('2026-02-18T00:00:00Z')],
-              ['Neues Waschbecken einbauen', new Date('2026-02-25T00:00:00Z')],
-              ['Thermostate tauschen', new Date('2026-03-01T00:00:00Z')],
-              ['Angebot für Elektroprüfung', new Date('2026-03-10T00:00:00Z')],
+              ['Anna Brandt', '0621 445566'],
+              ['Sofia Adler', '0621 998877'],
+              ['Jonas Brandt', null],
             ],
           },
           vergleich: { reihenfolgeZaehlt: false },
           hinweise: [
-            'Ein Datum schreibt man als Text: 2026-02-01',
-            '„Am 1. Februar oder später" – wird der 1. Februar selbst mitgezählt?',
+            'Die Bedingung gehört hinter WHERE.',
+            'Ein Textwert braucht einfache Anführungszeichen.',
           ],
-          schwierigkeit: 2,
-          konzepte: ['where-filter', 'vergleichsoperatoren'],
+          schwierigkeit: 1,
+          konzepte: ['where-filter'],
+        },
+        {
+          slug: 'a-fehler-anfuehrungszeichen',
+          art: 'FEHLER_FINDEN',
+          titel: 'Ungültiger Spaltenname',
+          aufgabenstellung:
+            "Diese Abfrage bricht mit „Invalid column name 'Elektro'\" ab: " +
+            '`SELECT Name FROM Mitarbeitende WHERE Gewerk = Elektro`. Schreibe sie richtig.',
+          startSql: 'SELECT Name FROM Mitarbeitende WHERE Gewerk = Elektro;',
+          loesungSql: "SELECT Name FROM Mitarbeitende WHERE Gewerk = 'Elektro';",
+          loesungsErklaerung:
+            'Ohne Anführungszeichen liest SQL Server Elektro als Spaltennamen. Die Fehlermeldung ' +
+            'sagt das sogar – man muss sie nur als solche lesen.',
+          erwartetesErgebnis: {
+            spalten: ['Name'],
+            zeilen: [['Katrin Storz'], ['Miriam Hoff']],
+          },
+          vergleich: { reihenfolgeZaehlt: false },
+          hinweise: [
+            'Die Meldung nennt Elektro einen Spaltennamen. Was sollte es stattdessen sein?',
+            'Wie unterscheidet SQL Server einen Textwert von einem Namen?',
+          ],
+          schwierigkeit: 1,
+          konzepte: ['where-filter', 'datentyp'],
         },
         {
           slug: 'a-ungleich-und-null',
@@ -192,28 +184,36 @@ Spalte fällt bei jedem dieser Operatoren heraus, auch bei \`<>\`.
           konzepte: ['vergleichsoperatoren', 'dreiwertige-logik'],
         },
         {
-          slug: 'a-fehler-anfuehrungszeichen',
-          art: 'FEHLER_FINDEN',
-          titel: 'Ungültiger Spaltenname',
+          slug: 'a-where-datum',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Aufträge seit Februar',
           aufgabenstellung:
-            "Diese Abfrage bricht mit „Invalid column name 'Elektro'\" ab: " +
-            '`SELECT Name FROM Mitarbeitende WHERE Gewerk = Elektro`. Schreibe sie richtig.',
-          startSql: 'SELECT Name FROM Mitarbeitende WHERE Gewerk = Elektro;',
-          loesungSql: "SELECT Name FROM Mitarbeitende WHERE Gewerk = 'Elektro';",
+            'Schreibe eine Abfrage, die Bezeichnung und Eingegangen aller Aufträge liefert, die ' +
+            'am 1. Februar 2026 oder später eingegangen sind.',
+          startSql: 'SELECT Bezeichnung, Eingegangen\nFROM Auftraege\nWHERE ',
+          loesungSql:
+            "SELECT Bezeichnung, Eingegangen FROM Auftraege WHERE Eingegangen >= '2026-02-01';",
           loesungsErklaerung:
-            'Ohne Anführungszeichen liest SQL Server Elektro als Spaltennamen. Die Fehlermeldung ' +
-            'sagt das sogar – man muss sie nur als solche lesen.',
+            '„Oder später" schließt den Tag selbst ein – also >= und nicht >. Diese eine Stelle ' +
+            'ist der häufigste Fehler bei Datumsgrenzen.',
           erwartetesErgebnis: {
-            spalten: ['Name'],
-            zeilen: [['Katrin Storz'], ['Miriam Hoff']],
+            spalten: ['Bezeichnung', 'Eingegangen'],
+            zeilen: [
+              ['Tropfenden Wasserhahn abdichten', new Date('2026-02-02T00:00:00Z')],
+              ['Heizung macht Geräusche', new Date('2026-03-02T00:00:00Z')],
+              ['Beleuchtung Verkaufsraum erweitern', new Date('2026-02-18T00:00:00Z')],
+              ['Neues Waschbecken einbauen', new Date('2026-02-25T00:00:00Z')],
+              ['Thermostate tauschen', new Date('2026-03-01T00:00:00Z')],
+              ['Angebot für Elektroprüfung', new Date('2026-03-10T00:00:00Z')],
+            ],
           },
           vergleich: { reihenfolgeZaehlt: false },
           hinweise: [
-            'Die Meldung nennt Elektro einen Spaltennamen. Was sollte es stattdessen sein?',
-            'Wie unterscheidet SQL Server einen Textwert von einem Namen?',
+            'Ein Datum schreibt man als Text: 2026-02-01',
+            '„Am 1. Februar oder später" – wird der 1. Februar selbst mitgezählt?',
           ],
-          schwierigkeit: 1,
-          konzepte: ['where-filter', 'datentyp'],
+          schwierigkeit: 2,
+          konzepte: ['where-filter', 'vergleichsoperatoren'],
         },
       ],
     },
@@ -267,6 +267,56 @@ Zwei Kurzschreibweisen sparen Tipparbeit und machen die Absicht deutlicher:
 `.trim(),
       aufgaben: [
         {
+          slug: 'a-between-grenzen',
+          art: 'EINFACHAUSWAHL',
+          titel: 'Schließt BETWEEN die Grenzen ein?',
+          aufgabenstellung:
+            'Welche Stundensätze liefert `WHERE Stundensatz BETWEEN 64.50 AND 68.00` aus der ' +
+            'Tabelle Mitarbeitende?',
+          nutzlast: {
+            optionen: [
+              '64,50 und 68,00 sind dabei',
+              'Nur was echt dazwischen liegt, ohne die Grenzen',
+              'Nur die untere Grenze zählt mit',
+              'Nur die obere Grenze zählt mit',
+            ],
+            richtig: 0,
+            aufloesung:
+              'BETWEEN schließt beide Grenzen ein. Es entspricht >= 64.50 AND <= 68.00 – ein ' +
+              'Punkt, an dem sich viele einmal vertun und danach nie wieder.',
+          },
+          hinweise: [
+            'BETWEEN lässt sich in zwei Vergleiche übersetzen. In welche?',
+            'Tobias Renner kostet genau 64,50. Ist er dabei?',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['bereich-und-liste'],
+        },
+        {
+          slug: 'a-in-liste',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Zwei Städte',
+          aufgabenstellung:
+            'Schreibe eine Abfrage, die den Namen aller Kundinnen und Kunden aus Mannheim oder ' +
+            'Weinheim liefert. Benutze dafür IN.',
+          startSql: 'SELECT Name\nFROM Kunden\nWHERE ',
+          loesungSql: "SELECT Name FROM Kunden WHERE Stadt IN ('Mannheim', 'Weinheim');",
+          loesungsErklaerung:
+            'IN ist kürzer als zwei OR-Bedingungen und sagt die Absicht deutlicher: „einer aus ' +
+            'dieser Liste".',
+          erwartetesErgebnis: {
+            spalten: ['Name'],
+            zeilen: [['Anna Brandt'], ['Mehmet Kaya'], ['Sofia Adler'], ['Jonas Brandt']],
+          },
+          vergleich: { reihenfolgeZaehlt: false },
+          hinweise: [
+            'IN erwartet eine Liste in runden Klammern.',
+            'Die einzelnen Werte sind Text und werden durch Kommas getrennt.',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['bereich-und-liste'],
+        },
+        {
           slug: 'a-and-verbinden',
           art: 'ABFRAGE_SCHREIBEN',
           titel: 'Offen und älter als Februar',
@@ -314,56 +364,6 @@ Zwei Kurzschreibweisen sparen Tipparbeit und machen die Absicht deutlicher:
           ],
           schwierigkeit: 4,
           konzepte: ['logische-verknuepfung'],
-        },
-        {
-          slug: 'a-in-liste',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Zwei Städte',
-          aufgabenstellung:
-            'Schreibe eine Abfrage, die den Namen aller Kundinnen und Kunden aus Mannheim oder ' +
-            'Weinheim liefert. Benutze dafür IN.',
-          startSql: 'SELECT Name\nFROM Kunden\nWHERE ',
-          loesungSql: "SELECT Name FROM Kunden WHERE Stadt IN ('Mannheim', 'Weinheim');",
-          loesungsErklaerung:
-            'IN ist kürzer als zwei OR-Bedingungen und sagt die Absicht deutlicher: „einer aus ' +
-            'dieser Liste".',
-          erwartetesErgebnis: {
-            spalten: ['Name'],
-            zeilen: [['Anna Brandt'], ['Mehmet Kaya'], ['Sofia Adler'], ['Jonas Brandt']],
-          },
-          vergleich: { reihenfolgeZaehlt: false },
-          hinweise: [
-            'IN erwartet eine Liste in runden Klammern.',
-            'Die einzelnen Werte sind Text und werden durch Kommas getrennt.',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['bereich-und-liste'],
-        },
-        {
-          slug: 'a-between-grenzen',
-          art: 'EINFACHAUSWAHL',
-          titel: 'Schließt BETWEEN die Grenzen ein?',
-          aufgabenstellung:
-            'Welche Stundensätze liefert `WHERE Stundensatz BETWEEN 64.50 AND 68.00` aus der ' +
-            'Tabelle Mitarbeitende?',
-          nutzlast: {
-            optionen: [
-              '64,50 und 68,00 sind dabei',
-              'Nur was echt dazwischen liegt, ohne die Grenzen',
-              'Nur die untere Grenze zählt mit',
-              'Nur die obere Grenze zählt mit',
-            ],
-            richtig: 0,
-            aufloesung:
-              'BETWEEN schließt beide Grenzen ein. Es entspricht >= 64.50 AND <= 68.00 – ein ' +
-              'Punkt, an dem sich viele einmal vertun und danach nie wieder.',
-          },
-          hinweise: [
-            'BETWEEN lässt sich in zwei Vergleiche übersetzen. In welche?',
-            'Tobias Renner kostet genau 64,50. Ist er dabei?',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['bereich-und-liste'],
         },
       ],
     },
@@ -413,6 +413,27 @@ Das Prozentzeichen steht für beliebig viele Zeichen, auch für keines. Der
 Unterstrich \`_\` steht für genau ein Zeichen.
 `.trim(),
       aufgaben: [
+        {
+          slug: 'a-muster-lesen',
+          art: 'MEHRFACHAUSWAHL',
+          titel: 'Welche Namen trifft das Muster?',
+          aufgabenstellung:
+            "Die Bedingung lautet WHERE Name LIKE 'B%t'. Welche der folgenden Namen erfüllt sie?",
+          nutzlast: {
+            optionen: ['Brandt', 'Bogert', 'Bernhardt', 'Albert', 'Bast'],
+            richtig: [0, 1, 2, 4],
+            aufloesung:
+              'Das Muster verlangt: fängt mit B an, endet auf t, dazwischen beliebig viel – auch ' +
+              'nichts. Albert fängt mit A an und fällt deshalb heraus, obwohl er auf t endet. ' +
+              'Das Prozentzeichen steht für beliebig viele Zeichen, auch für null.',
+          },
+          hinweise: [
+            'Lies das Muster von links nach rechts: erst B, dann beliebig viel, dann t.',
+            'Einer der Namen scheitert nicht am Ende, sondern am Anfang.',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['mustersuche'],
+        },
         {
           slug: 'a-order-by-schreiben',
           art: 'ABFRAGE_SCHREIBEN',
@@ -484,52 +505,6 @@ Unterstrich \`_\` steht für genau ein Zeichen.
           konzepte: ['sortierung'],
         },
         {
-          slug: 'a-like-suchen',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Alle Brandts',
-          aufgabenstellung:
-            'Im Betrieb gibt es zwei Kundinnen und Kunden mit dem Nachnamen Brandt. Schreibe ' +
-            'eine Abfrage, die alle Namen liefert, die auf „Brandt" enden.',
-          startSql: 'SELECT Name\nFROM Kunden\nWHERE ',
-          loesungSql: "SELECT Name FROM Kunden WHERE Name LIKE '%Brandt';",
-          loesungsErklaerung:
-            'Das Prozentzeichen am Anfang steht für den Vornamen – beliebig viele Zeichen. Am ' +
-            'Ende steht keines, deshalb muss der Name dort aufhören.',
-          erwartetesErgebnis: {
-            spalten: ['Name'],
-            zeilen: [['Anna Brandt'], ['Jonas Brandt']],
-          },
-          vergleich: { reihenfolgeZaehlt: false },
-          hinweise: [
-            'Für eine Mustersuche brauchst du LIKE statt =.',
-            'Das Prozentzeichen steht für beliebig viele Zeichen.',
-            'Wo muss es stehen, damit der Name auf Brandt endet?',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['mustersuche'],
-        },
-        {
-          slug: 'a-muster-lesen',
-          art: 'MEHRFACHAUSWAHL',
-          titel: 'Welche Namen trifft das Muster?',
-          aufgabenstellung:
-            "Die Bedingung lautet WHERE Name LIKE 'B%t'. Welche der folgenden Namen erfüllt sie?",
-          nutzlast: {
-            optionen: ['Brandt', 'Bogert', 'Bernhardt', 'Albert', 'Bast'],
-            richtig: [0, 1, 2, 4],
-            aufloesung:
-              'Das Muster verlangt: fängt mit B an, endet auf t, dazwischen beliebig viel – auch ' +
-              'nichts. Albert fängt mit A an und fällt deshalb heraus, obwohl er auf t endet. ' +
-              'Das Prozentzeichen steht für beliebig viele Zeichen, auch für null.',
-          },
-          hinweise: [
-            'Lies das Muster von links nach rechts: erst B, dann beliebig viel, dann t.',
-            'Einer der Namen scheitert nicht am Ende, sondern am Anfang.',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['mustersuche'],
-        },
-        {
           slug: 'a-null-sortierung',
           art: 'EINFACHAUSWAHL',
           titel: 'Wo landet NULL beim Sortieren?',
@@ -555,6 +530,31 @@ Unterstrich \`_\` steht für genau ein Zeichen.
           ],
           schwierigkeit: 3,
           konzepte: ['sortierung', 'null-bedeutung'],
+        },
+        {
+          slug: 'a-like-suchen',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Alle Brandts',
+          aufgabenstellung:
+            'Im Betrieb gibt es zwei Kundinnen und Kunden mit dem Nachnamen Brandt. Schreibe ' +
+            'eine Abfrage, die alle Namen liefert, die auf „Brandt" enden.',
+          startSql: 'SELECT Name\nFROM Kunden\nWHERE ',
+          loesungSql: "SELECT Name FROM Kunden WHERE Name LIKE '%Brandt';",
+          loesungsErklaerung:
+            'Das Prozentzeichen am Anfang steht für den Vornamen – beliebig viele Zeichen. Am ' +
+            'Ende steht keines, deshalb muss der Name dort aufhören.',
+          erwartetesErgebnis: {
+            spalten: ['Name'],
+            zeilen: [['Anna Brandt'], ['Jonas Brandt']],
+          },
+          vergleich: { reihenfolgeZaehlt: false },
+          hinweise: [
+            'Für eine Mustersuche brauchst du LIKE statt =.',
+            'Das Prozentzeichen steht für beliebig viele Zeichen.',
+            'Wo muss es stehen, damit der Name auf Brandt endet?',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['mustersuche'],
         },
       ],
     },
@@ -661,6 +661,33 @@ keinen. In der Anzeige stünde dann eine Überschrift wie „Spalte1".
           konzepte: ['verarbeitungsreihenfolge'],
         },
         {
+          slug: 'a-rechnen-wirkung',
+          art: 'EINFACHAUSWAHL',
+          titel: 'Was passiert dabei mit der Tabelle?',
+          aufgabenstellung:
+            'Du führst SELECT Bezeichnung, Menge * Einzelpreis AS Zeilensumme FROM Positionen ' +
+            'aus. Was steht danach in der Tabelle Positionen?',
+          nutzlast: {
+            optionen: [
+              'Dasselbe wie vorher – die Spalte Zeilensumme gibt es nur im Ergebnis.',
+              'Eine neue Spalte Zeilensumme, dauerhaft gespeichert.',
+              'Eine neue Spalte, die beim nächsten Neustart wieder verschwindet.',
+              'Nichts mehr – die Abfrage ersetzt den Inhalt.',
+            ],
+            richtig: 0,
+            aufloesung:
+              'Ein SELECT liest nur. Die berechnete Spalte entsteht für die Dauer dieses einen ' +
+              'Ergebnisses und wird nirgends abgelegt. Um eine Spalte wirklich anzulegen, ' +
+              'bräuchte es ALTER TABLE – das kommt in Modul 4.',
+          },
+          hinweise: [
+            'Welches Wort steht am Anfang der Anweisung, und was tut es?',
+            'Was müsste dastehen, wenn sich die Tabelle wirklich ändern soll?',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['berechnete-spalten'],
+        },
+        {
           slug: 'a-berechnete-spalte',
           art: 'ABFRAGE_SCHREIBEN',
           titel: 'Die Summe je Position',
@@ -711,33 +738,6 @@ keinen. In der Anzeige stünde dann eine Überschrift wie „Spalte1".
           ],
           schwierigkeit: 2,
           konzepte: ['berechnete-spalten', 'alias'],
-        },
-        {
-          slug: 'a-rechnen-wirkung',
-          art: 'EINFACHAUSWAHL',
-          titel: 'Was passiert dabei mit der Tabelle?',
-          aufgabenstellung:
-            'Du führst SELECT Bezeichnung, Menge * Einzelpreis AS Zeilensumme FROM Positionen ' +
-            'aus. Was steht danach in der Tabelle Positionen?',
-          nutzlast: {
-            optionen: [
-              'Dasselbe wie vorher – die Spalte Zeilensumme gibt es nur im Ergebnis.',
-              'Eine neue Spalte Zeilensumme, dauerhaft gespeichert.',
-              'Eine neue Spalte, die beim nächsten Neustart wieder verschwindet.',
-              'Nichts mehr – die Abfrage ersetzt den Inhalt.',
-            ],
-            richtig: 0,
-            aufloesung:
-              'Ein SELECT liest nur. Die berechnete Spalte entsteht für die Dauer dieses einen ' +
-              'Ergebnisses und wird nirgends abgelegt. Um eine Spalte wirklich anzulegen, ' +
-              'bräuchte es ALTER TABLE – das kommt in Modul 4.',
-          },
-          hinweise: [
-            'Welches Wort steht am Anfang der Anweisung, und was tut es?',
-            'Was müsste dastehen, wenn sich die Tabelle wirklich ändern soll?',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['berechnete-spalten'],
         },
         {
           slug: 'a-alias-im-order-by',
