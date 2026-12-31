@@ -1272,7 +1272,7 @@ print(type(stunden))`,
           type: 'FIND_ERROR',
           title: 'Fehlende Umwandlung finden',
           prompt:
-            'Dieses Programm soll das Alter in Tagen ausrechnen, bricht aber ab. Markiere die Zeile, in der die Ursache liegt.',
+            'Dieses Programm soll das Alter in Tagen ausrechnen. Bei der Eingabe 30 zeigt es aber eine sehr lange Reihe aus 30303030. Markiere die Zeile, in der die Ursache liegt.',
           payload: {
             kind: 'findError',
             codeLines: ['alter = input("Alter: ")', 'tage = alter * 365', 'print(tage)'],
@@ -1289,7 +1289,7 @@ print(type(stunden))`,
             {
               level: 2,
               kind: 'concept',
-              text: 'Die Ursache liegt nicht immer dort, wo Python abbricht. Verfolge, woher der beteiligte Wert stammt.',
+              text: 'Python meldet hier keinen Fehler, denn Text mal Zahl ist erlaubt. Verfolge, woher der beteiligte Wert stammt.',
             },
             {
               level: 3,

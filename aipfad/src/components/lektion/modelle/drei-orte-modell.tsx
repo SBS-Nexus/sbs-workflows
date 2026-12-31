@@ -8,7 +8,7 @@ import {
   dreiOrteUrteil,
   type DreiOrteSchritt,
 } from '@/domain/lektion/modelle';
-import { ModellKarte } from './modell-karte';
+import { ModellKarte } from '@/components/lernbuehne/modell-karte';
 
 const ORTE = [
   { schluessel: 'arbeitsverzeichnis', name: 'Arbeitsverzeichnis', bild: 'der Tisch' },

@@ -45,7 +45,7 @@ Kapitelschema.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Module                      | 8 (Digitale Grundlagen, Erste Python-Schritte, Entscheidungen, Schleifen, Listen und Tupel, Wörterbücher und Mengen, Funktionen, Fehler finden und behandeln) |
 | Lektionen                   | 31, vollständig ausformuliert                                                                                                                                 |
-| Interaktive Aufgaben        | 135                                                                                                                                                           |
+| Interaktive Aufgaben        | 137                                                                                                                                                           |
 | Interaktionsformen          | 8 (Einfach-/Mehrfachauswahl, freie Erklärung, Ausgabe vorhersagen, Zeilen ordnen, Code ergänzen, Fehler finden, Code schreiben)                               |
 | Didaktische Aufgabentypen   | 13, darunter Transfer, Refactoring, Fehlererklärung und Lösungsvergleich                                                                                      |
 | Konzepte im Kompetenzmodell | 50                                                                                                                                                            |
@@ -362,7 +362,8 @@ npx tsx scripts/dump-code-exercises.ts > /tmp/aufgaben.json
 python3 scripts/verify_solutions.py /tmp/aufgaben.json scripts/project-reference-solutions.json
 ```
 
-Aktueller Stand: 54 Testfälle, keine Abweichung.
+Aktueller Stand: 879 Testfälle, keine Abweichung. 702 davon sind die Stellungen der
+kleinen Modelle in den Lektionen (`scripts/modell-proben.ts`).
 
 ---
 

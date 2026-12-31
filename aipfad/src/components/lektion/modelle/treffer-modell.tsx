@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { cx } from '@/components/ui/primitives';
 import { TREFFERLISTE, trefferGuete, trefferUrteil } from '@/domain/lektion/modelle';
-import { ModellKarte, Regler } from './modell-karte';
+import { ModellKarte, Regler } from '@/components/lernbuehne/modell-karte';
 
 export function TrefferModell(): React.ReactElement {
   const [k, setK] = useState(2);

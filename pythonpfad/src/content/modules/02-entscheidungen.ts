@@ -447,7 +447,7 @@ print(f"Zu zahlen: {bestellwert + versandkosten:.2f} Euro")`,
               'betrag = 20',
               'if betrag >= 100:',
               '    print("Grosskunde")',
-              'print("Rabatt gewaehrt")',
+              'print("Rabatt gewährt")',
             ],
             faultyLineNumbers: [4],
             explanation:
@@ -619,6 +619,35 @@ print(stufe)`,
       supportingConceptSlugs: ['if-bedingung', 'else-zweig'],
       prerequisiteConceptSlugs: ['if-bedingung', 'else-zweig'],
       exercises: [
+        {
+          slug: 'e2-elif-vorhersage',
+          type: 'PREDICT_OUTPUT',
+          title: 'Welcher Eintritt gilt?',
+          prompt:
+            'Lies den Code, ohne ihn auszuführen. Was erscheint in der Ausgabe? Schreibe jede Ausgabezeile untereinander.',
+          payload: {
+            kind: 'predictOutput',
+            code: `alter = 6\n\nif alter < 6:\n    eintritt = 0\nelif alter < 18:\n    eintritt = 5\nelse:\n    eintritt = 12\n\nprint(eintritt)\nprint("Viel Spaß")`,
+            expectedOutput: '5\nViel Spaß',
+            explanation:
+              'Die erste Prüfung fragt, ob 6 kleiner als 6 ist. Das ist False, denn beide Zahlen sind gleich. Die zweite Prüfung ist True, also gilt 5, und die Kette endet. Die letzte Zeile steht am linken Rand und gehört nicht mehr zur Kette. Deshalb erscheint sie in jedem Fall.',
+          },
+          hints: [
+            {
+              level: 1,
+              kind: 'impulse',
+              text: 'Setz die 6 in die erste Bedingung ein. Ist 6 kleiner als 6?',
+            },
+            {
+              level: 2,
+              kind: 'concept',
+              text: 'Von der ganzen Kette läuft genau ein Zweig. Was dahinter am linken Rand steht, läuft immer.',
+            },
+          ],
+          difficulty: 2,
+          scaffoldLevel: 3,
+          conceptSlugs: ['elif-kette', 'code-tracing'],
+        },
         {
           slug: 'e2-elif-reihenfolge',
           type: 'SINGLE_CHOICE',

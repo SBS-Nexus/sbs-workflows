@@ -41,7 +41,7 @@ grundlegend andere Architektur der Codeausführung.
 
 ### Der Lehrplan
 
-Acht Module, 31 Lektionen, 134 Aufgaben, 48 Konzepte, 8 Projekte.
+Acht Module, 31 Lektionen, 135 Aufgaben, 48 Konzepte, 8 Projekte.
 
 | Modul                       | Lektionen | Worum es geht                                               |
 | --------------------------- | --------- | ----------------------------------------------------------- |

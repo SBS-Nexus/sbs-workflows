@@ -7,6 +7,7 @@ import {
   registriere,
   zuordnen,
 } from './helfer';
+import { erwarteModellBedienbar } from './buehnen-pruefung';
 import { MODELL_VON_LEKTION } from '../src/domain/lektion/modelle';
 
 /**
@@ -208,18 +209,11 @@ test('Kleine Modelle antworten auf Regler und Knöpfe, auch mit der Tastatur', a
 });
 
 test('Kleine Modelle passen auf jedes Telefon und haben daumengroße Regler', async () => {
-  await page.setViewportSize({ width: 320, height: 700 });
+  test.setTimeout(90_000);
   for (const slug of Object.keys(MODELL_VON_LEKTION)) {
     await page.goto(`/lektion/${slug}/1`);
-    const modell = page.locator('[data-modell]');
-    await expect(modell).toBeVisible();
-    const breite = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(breite, slug).toBeLessThanOrEqual(320);
-    for (const bedienung of await modell.locator('button, input').all()) {
-      expect((await bedienung.boundingBox())!.height, slug).toBeGreaterThanOrEqual(44);
-    }
+    await erwarteModellBedienbar(page, slug);
   }
-  await page.setViewportSize({ width: 1280, height: 900 });
 });
 
 test('Bibliothek und Glossar lassen sich durchsuchen', async () => {

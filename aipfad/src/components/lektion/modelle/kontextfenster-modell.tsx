@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { cx } from '@/components/ui/primitives';
 import { GESPRAECH, herausgefallen } from '@/domain/lektion/modelle';
-import { ModellKarte, Regler } from './modell-karte';
+import { ModellKarte, Regler } from '@/components/lernbuehne/modell-karte';
 
 export function KontextfensterModell(): React.ReactElement {
   const [laenge, setLaenge] = useState(3);

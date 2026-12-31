@@ -30,8 +30,8 @@ node scripts/check-learning-stage.mjs
 
 Der Check scheitert, wenn eine Kopie fehlt oder abweicht, eine App das CSS
 nicht einbindet, eigene `.lp-stage`-Regeln in ihre `globals.css` schreibt oder
-ihre Lektionsseite Kopf und Schrittleiste oder ihr Auftrag den Zettel nicht
-benutzt. Er läuft in
+ihre Lektionsseite Kopf und Schrittleiste, ihr Auftrag den Zettel oder ein
+kleines Modell die gemeinsame Karte nicht benutzt. Er läuft in
 `.github/workflows/lernpfade-ci.yml` als eigener Job.
 
 ## Bausteine
@@ -48,6 +48,9 @@ benutzt. Er läuft in
 | `AuftragsZettel` | Ein Auftrag aus dem Betrieb: Person, Nachricht, Ziele, Stempel „Erledigt“         |
 | `AuftragsKarte`  | Derselbe Auftrag in der Übersicht, mit Stand in Worten und „Passt jetzt“          |
 | `Haekchen`       | Das Kästchen vor einem Ziel, auch für ein echtes Ankreuzfeld daneben              |
+| `ModellKarte`    | Kleines Modell in der Idee: Auftrag, Bedienung, Bild, Urteil                      |
+| `Regler`, `Wahl` | Schieberegler und Auswahl für ein Modell, groß genug für den Daumen               |
+| `ProgrammZeilen` | Wenige Zeilen Programm, jede mit ihrem Zustand in Worten                          |
 
 `learning-stage.ts` rechnet: Reihenfolge der Schritte, Stand eines Schritts,
 Stand eines Moduls, gültige `?schritt=`-Werte. Sie kennt keine Datenbank.
@@ -63,9 +66,12 @@ Stand eines Moduls, gültige `?schritt=`-Werte. Sie kennt keine Datenbank.
 - **Kein Zwang.** Alle Schritte sind immer erreichbar, auch der Rückblick. Kein
   Auftrag ist gesperrt, höchstens einer trägt „Passt jetzt“.
 - **44 px** Mindesthöhe für alles, was man antippt.
+- **Das Urteil trägt das Modell.** Bild und Farbe sind Beiwerk. Ein Modell wird
+  nicht bewertet und nicht gespeichert, seine Knöpfe bleiben leise.
 - „Bewegung reduzieren“ schaltet Aufdecken und Stempel ab.
 
 ## App-eigen bleiben
 
-Die Motive der Modulzeichen, die Aufgaben und Aufträge selbst, die Texte und die zweite
-Spalte (in PythonPfad Idee und Beispiel, in SQLPfad die Tabellen).
+Die Motive der Modulzeichen, die Aufgaben und Aufträge selbst, was ein Modell
+zeigt und rechnet, die Texte und die zweite Spalte (in PythonPfad Idee und
+Beispiel, in SQLPfad die Tabellen).

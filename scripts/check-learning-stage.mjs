@@ -7,14 +7,14 @@
  *     Dateien aus `docs/learning-stage/`.
  *  2. Jede App bindet das CSS in `src/app/globals.css` ein und definiert keine
  *     der Klassen daneben noch einmal selbst.
- *  3. Jede App benutzt die Bühne auf ihrer Lektionsseite und den Zettel in
- *     ihren Aufträgen, statt eine ungenutzte Kopie neben einer eigenen Lösung
+ *  3. Jede App benutzt die Bühne auf ihrer Lektionsseite, den Zettel in ihren
+ *     Aufträgen und die Karte in ihren kleinen Modellen, statt eine ungenutzte Kopie neben einer eigenen Lösung
  *     zu führen.
  *
  * Es wird nichts repariert. Aufruf: `node scripts/check-learning-stage.mjs`.
  * Exit-Code 0 = alles im Vertrag, 1 = Drift (mit Liste der Befunde).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,6 +32,7 @@ const SHARED = {
   'auftrags-zettel.tsx': 'src/components/lernbuehne/auftrags-zettel.tsx',
   'buehnen-kopf.tsx': 'src/components/lernbuehne/buehnen-kopf.tsx',
   'buehnen-symbole.tsx': 'src/components/lernbuehne/buehnen-symbole.tsx',
+  'modell-karte.tsx': 'src/components/lernbuehne/modell-karte.tsx',
   'modul-weg.tsx': 'src/components/lernbuehne/modul-weg.tsx',
   'schritt-leiste.tsx': 'src/components/lernbuehne/schritt-leiste.tsx',
   'zeichen-rahmen.tsx': 'src/components/lernbuehne/zeichen-rahmen.tsx',
@@ -51,6 +52,9 @@ const AUFTRAEGE = {
   sqlpfad: 'src/components/projekt/projekt-zettel.tsx',
 };
 
+/** Wo jede App ihre kleinen Modelle sammelt, und was sie dafür rechnet. */
+const MODELLE = 'src/components/lektion/modelle';
+
 const CSS_IMPORT = "@import '../styles/learning-stage.css';";
 
 const failures = [];
@@ -69,8 +73,7 @@ for (const [name, target] of Object.entries(SHARED)) {
     const file = path.join(root, app, target);
     const copy = read(file);
     if (copy === null) fail(`Kopie fehlt: ${rel(file)}`);
-    else if (!copy.equals(canonical))
-      fail(`Kopie weicht ab: ${rel(file)} ≠ ${rel(canonicalFile)}`);
+    else if (!copy.equals(canonical)) fail(`Kopie weicht ab: ${rel(file)} ≠ ${rel(canonicalFile)}`);
   }
 }
 
@@ -96,6 +99,19 @@ for (const [app, stage] of Object.entries(APPS)) {
   if (order === undefined) fail(`fehlt: ${rel(orderFile)}`);
   else if (!order.includes(`'@/components/lernbuehne/auftrags-zettel'`))
     fail(`${rel(orderFile)} nutzt den gemeinsamen Baustein auftrags-zettel nicht`);
+
+  const modelDir = path.join(root, app, MODELLE);
+  const models = existsSync(modelDir)
+    ? readdirSync(modelDir).filter(
+        (name) => name.endsWith('-modell.tsx') && name !== 'kleines-modell.tsx',
+      )
+    : [];
+  if (models.length === 0) fail(`keine kleinen Modelle in ${rel(modelDir)}`);
+  for (const name of models) {
+    const source = read(path.join(modelDir, name)).toString('utf8');
+    if (!source.includes(`'@/components/lernbuehne/modell-karte'`))
+      fail(`${rel(path.join(modelDir, name))} nutzt den gemeinsamen Baustein modell-karte nicht`);
+  }
 }
 
 if (failures.length > 0) {
@@ -109,5 +125,5 @@ if (failures.length > 0) {
 
 console.log(
   `Lernbühne: ${Object.keys(SHARED).length} Vertragsdateien in ${Object.keys(APPS).length} Apps ` +
-    'bytegleich, CSS eingebunden, Lektionen und Aufträge bauen darauf auf.',
+    'bytegleich, CSS eingebunden, Lektionen, Aufträge und Modelle bauen darauf auf.',
 );

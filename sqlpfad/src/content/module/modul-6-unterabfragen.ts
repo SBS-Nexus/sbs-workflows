@@ -67,6 +67,32 @@ Abhilfe: in der Unterabfrage \`WHERE … IS NOT NULL\` ergänzen – oder gleich
 `.trim(),
       aufgaben: [
         {
+          slug: 'a-in-liste-lesen',
+          art: 'EINFACHAUSWAHL',
+          titel: 'Was steht in der Klammer?',
+          aufgabenstellung:
+            "In `WHERE KundeId IN (SELECT KundeId FROM Kunden WHERE Stadt = N'Mannheim')` wird " +
+            'zuerst die Klammer ausgewertet. Was liefert sie?',
+          nutzlast: {
+            optionen: [
+              'Die Namen aller Kundinnen und Kunden aus Mannheim.',
+              'Die Nummern aller Kundinnen und Kunden aus Mannheim.',
+              'Die Aufträge aller Kundinnen und Kunden aus Mannheim.',
+              'Nur die erste passende Nummer.',
+            ],
+            richtig: 1,
+            aufloesung:
+              'Im SELECT der Klammer steht nur KundeId, also entsteht eine Liste von Nummern: ' +
+              '1, 3 und 5. Die äußere Abfrage vergleicht jede Zeile mit dieser Liste.',
+          },
+          hinweise: [
+            'Lies in der Klammer nur, was hinter SELECT steht.',
+            'IN verträgt mehrere Werte. Eine einzelne Zahl braucht es dafür nicht.',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['unterabfrage'],
+        },
+        {
           slug: 'a-in-unterabfrage-schreiben',
           art: 'ABFRAGE_SCHREIBEN',
           titel: 'Aufträge aus Mannheim',
@@ -217,6 +243,61 @@ unbekannt zu machen.
 `.trim(),
       aufgaben: [
         {
+          slug: 'a-exists-select-1',
+          art: 'EINFACHAUSWAHL',
+          titel: 'Warum SELECT 1?',
+          aufgabenstellung:
+            'In EXISTS-Unterabfragen steht oft `SELECT 1` statt einer Spalte. Warum funktioniert ' +
+            'das?',
+          nutzlast: {
+            optionen: [
+              'EXISTS prüft nur, ob es eine Zeile gibt – welche Spalten sie hat, ist gleichgültig.',
+              'Die 1 steht in SQL für „wahr“.',
+              'Mit einer Spalte gäbe es einen Fehler.',
+              'SQL Server liest dann nur die erste Zeile der Tabelle.',
+            ],
+            richtig: 0,
+            aufloesung:
+              'EXISTS liefert wahr, sobald die Unterabfrage eine Zeile hat. Was in dieser Zeile ' +
+              'steht, wird nie angesehen. SELECT 1 macht das beim Lesen deutlich; SELECT * ginge ' +
+              'ebenso.',
+          },
+          hinweise: [
+            'Was genau prüft EXISTS – den Inhalt oder das Vorhandensein?',
+            'Würde sich das Ergebnis ändern, wenn dort SELECT * stünde?',
+          ],
+          schwierigkeit: 3,
+          konzepte: ['exists'],
+        },
+        {
+          slug: 'a-exists-reihenfolge',
+          art: 'REIHENFOLGE',
+          titel: 'Eine korrelierte Unterabfrage bauen',
+          aufgabenstellung:
+            'Bring die Teile in die richtige Reihenfolge, sodass eine Abfrage entsteht, die alle ' +
+            'Kundinnen und Kunden ohne Auftrag liefert.',
+          nutzlast: {
+            optionen: [
+              'SELECT k.Name',
+              'FROM Kunden AS k',
+              'WHERE NOT EXISTS (',
+              'SELECT 1 FROM Auftraege AS a',
+              'WHERE a.KundeId = k.KundeId)',
+            ],
+            richtig: [0, 1, 2, 3, 4],
+            aufloesung:
+              'Außen steht eine gewöhnliche Abfrage auf Kunden. Im WHERE folgt NOT EXISTS mit ' +
+              'einer Unterabfrage, deren eigene Bedingung auf k.KundeId verweist – den Alias von ' +
+              'außen. Erst dadurch fragt sie je Kundin.',
+          },
+          hinweise: [
+            'Die äußere Abfrage beginnt wie jede andere.',
+            'Die innere Bedingung braucht den Alias k – er muss vorher eingeführt sein.',
+          ],
+          schwierigkeit: 3,
+          konzepte: ['exists', 'unterabfrage'],
+        },
+        {
           slug: 'a-exists-schreiben',
           art: 'ABFRAGE_SCHREIBEN',
           titel: 'Gerade in Arbeit',
@@ -275,61 +356,6 @@ unbekannt zu machen.
           schwierigkeit: 4,
           konzepte: ['exists', 'not-in-und-null'],
         },
-        {
-          slug: 'a-exists-select-1',
-          art: 'EINFACHAUSWAHL',
-          titel: 'Warum SELECT 1?',
-          aufgabenstellung:
-            'In EXISTS-Unterabfragen steht oft `SELECT 1` statt einer Spalte. Warum funktioniert ' +
-            'das?',
-          nutzlast: {
-            optionen: [
-              'EXISTS prüft nur, ob es eine Zeile gibt – welche Spalten sie hat, ist gleichgültig.',
-              'Die 1 steht in SQL für „wahr“.',
-              'Mit einer Spalte gäbe es einen Fehler.',
-              'SQL Server liest dann nur die erste Zeile der Tabelle.',
-            ],
-            richtig: 0,
-            aufloesung:
-              'EXISTS liefert wahr, sobald die Unterabfrage eine Zeile hat. Was in dieser Zeile ' +
-              'steht, wird nie angesehen. SELECT 1 macht das beim Lesen deutlich; SELECT * ginge ' +
-              'ebenso.',
-          },
-          hinweise: [
-            'Was genau prüft EXISTS – den Inhalt oder das Vorhandensein?',
-            'Würde sich das Ergebnis ändern, wenn dort SELECT * stünde?',
-          ],
-          schwierigkeit: 3,
-          konzepte: ['exists'],
-        },
-        {
-          slug: 'a-exists-reihenfolge',
-          art: 'REIHENFOLGE',
-          titel: 'Eine korrelierte Unterabfrage bauen',
-          aufgabenstellung:
-            'Bring die Teile in die richtige Reihenfolge, sodass eine Abfrage entsteht, die alle ' +
-            'Kundinnen und Kunden ohne Auftrag liefert.',
-          nutzlast: {
-            optionen: [
-              'SELECT k.Name',
-              'FROM Kunden AS k',
-              'WHERE NOT EXISTS (',
-              'SELECT 1 FROM Auftraege AS a',
-              'WHERE a.KundeId = k.KundeId)',
-            ],
-            richtig: [0, 1, 2, 3, 4],
-            aufloesung:
-              'Außen steht eine gewöhnliche Abfrage auf Kunden. Im WHERE folgt NOT EXISTS mit ' +
-              'einer Unterabfrage, deren eigene Bedingung auf k.KundeId verweist – den Alias von ' +
-              'außen. Erst dadurch fragt sie je Kundin.',
-          },
-          hinweise: [
-            'Die äußere Abfrage beginnt wie jede andere.',
-            'Die innere Bedingung braucht den Alias k – er muss vorher eingeführt sein.',
-          ],
-          schwierigkeit: 3,
-          konzepte: ['exists', 'unterabfrage'],
-        },
       ],
     },
 
@@ -378,37 +404,28 @@ Zwei Regeln:
 `.trim(),
       aufgaben: [
         {
-          slug: 'a-cte-schreiben',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Große Aufträge',
-          aufgabenstellung:
-            'Schreibe eine Abfrage mit WITH, die für alle Aufträge mit einer Positionssumme über ' +
-            '400 Euro die Bezeichnung und die Summe als „Gesamt“ liefert.',
-          startSql: 'WITH Summen AS (\n\n)\nSELECT\n',
-          loesungSql:
-            'WITH Summen AS (SELECT AuftragId, SUM(Menge * Einzelpreis) AS Gesamt FROM Positionen GROUP BY AuftragId) SELECT a.Bezeichnung, s.Gesamt FROM Summen AS s JOIN Auftraege AS a ON a.AuftragId = s.AuftragId WHERE s.Gesamt > 400;',
-          loesungsErklaerung:
-            'Der erste Schritt rechnet je Auftrag, der zweite filtert und holt die Bezeichnung ' +
-            'dazu. Dasselbe ginge mit HAVING und einem JOIN in einer Abfrage – mit WITH lässt ' +
-            'sich jeder Schritt einzeln lesen und prüfen.',
-          erwartetesErgebnis: {
-            spalten: ['Bezeichnung', 'Gesamt'],
-            zeilen: [
-              ['Beleuchtung Verkaufsraum erweitern', 1165],
-              ['Neues Waschbecken einbauen', 412.5],
-              ['Notbeleuchtung nachrüsten', 955],
-              ['Treppenhauslicht auf Bewegungsmelder', 459.2],
-              ['Rohrbruch im Keller', 438.9],
+          slug: 'a-cte-aussagen',
+          art: 'MEHRFACHAUSWAHL',
+          titel: 'Was eine CTE ist',
+          aufgabenstellung: 'Welche Aussagen über CTEs mit WITH treffen zu?',
+          nutzlast: {
+            optionen: [
+              'Eine CTE gilt nur für die eine Abfrage, die direkt folgt.',
+              'Eine CTE legt eine Tabelle an, die danach dauerhaft bestehen bleibt.',
+              'Jede Spalte einer CTE braucht einen Namen.',
+              'In der folgenden Abfrage lässt sich eine CTE wie eine Tabelle verbinden und filtern.',
             ],
+            richtig: [0, 2, 3],
+            aufloesung:
+              'Eine CTE ist ein benanntes Zwischenergebnis für genau eine Abfrage. Gespeichert wird ' +
+              'nichts; wer ein dauerhaftes Ergebnis braucht, legt eine Tabelle oder eine Sicht an.',
           },
-          vergleich: { reihenfolgeZaehlt: false, spaltennamenZaehlen: true },
           hinweise: [
-            'Erster Schritt: die Summe je AuftragId aus Positionen.',
-            'Zweiter Schritt: das Zwischenergebnis mit Auftraege verbinden und filtern.',
-            'Die Summenspalte braucht im ersten Schritt einen Namen.',
+            'Was passiert mit einer CTE, nachdem die Abfrage gelaufen ist?',
+            'Wie spricht die folgende Abfrage eine Spalte der CTE an?',
           ],
-          schwierigkeit: 4,
-          konzepte: ['cte', 'aggregatfunktion', 'inner-join'],
+          schwierigkeit: 3,
+          konzepte: ['cte'],
         },
         {
           slug: 'a-cte-vorhersagen',
@@ -468,28 +485,37 @@ Zwei Regeln:
           konzepte: ['cte'],
         },
         {
-          slug: 'a-cte-aussagen',
-          art: 'MEHRFACHAUSWAHL',
-          titel: 'Was eine CTE ist',
-          aufgabenstellung: 'Welche Aussagen über CTEs mit WITH treffen zu?',
-          nutzlast: {
-            optionen: [
-              'Eine CTE gilt nur für die eine Abfrage, die direkt folgt.',
-              'Eine CTE legt eine Tabelle an, die danach dauerhaft bestehen bleibt.',
-              'Jede Spalte einer CTE braucht einen Namen.',
-              'In der folgenden Abfrage lässt sich eine CTE wie eine Tabelle verbinden und filtern.',
+          slug: 'a-cte-schreiben',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Große Aufträge',
+          aufgabenstellung:
+            'Schreibe eine Abfrage mit WITH, die für alle Aufträge mit einer Positionssumme über ' +
+            '400 Euro die Bezeichnung und die Summe als „Gesamt“ liefert.',
+          startSql: 'WITH Summen AS (\n\n)\nSELECT\n',
+          loesungSql:
+            'WITH Summen AS (SELECT AuftragId, SUM(Menge * Einzelpreis) AS Gesamt FROM Positionen GROUP BY AuftragId) SELECT a.Bezeichnung, s.Gesamt FROM Summen AS s JOIN Auftraege AS a ON a.AuftragId = s.AuftragId WHERE s.Gesamt > 400;',
+          loesungsErklaerung:
+            'Der erste Schritt rechnet je Auftrag, der zweite filtert und holt die Bezeichnung ' +
+            'dazu. Dasselbe ginge mit HAVING und einem JOIN in einer Abfrage – mit WITH lässt ' +
+            'sich jeder Schritt einzeln lesen und prüfen.',
+          erwartetesErgebnis: {
+            spalten: ['Bezeichnung', 'Gesamt'],
+            zeilen: [
+              ['Beleuchtung Verkaufsraum erweitern', 1165],
+              ['Neues Waschbecken einbauen', 412.5],
+              ['Notbeleuchtung nachrüsten', 955],
+              ['Treppenhauslicht auf Bewegungsmelder', 459.2],
+              ['Rohrbruch im Keller', 438.9],
             ],
-            richtig: [0, 2, 3],
-            aufloesung:
-              'Eine CTE ist ein benanntes Zwischenergebnis für genau eine Abfrage. Gespeichert wird ' +
-              'nichts; wer ein dauerhaftes Ergebnis braucht, legt eine Tabelle oder eine Sicht an.',
           },
+          vergleich: { reihenfolgeZaehlt: false, spaltennamenZaehlen: true },
           hinweise: [
-            'Was passiert mit einer CTE, nachdem die Abfrage gelaufen ist?',
-            'Wie spricht die folgende Abfrage eine Spalte der CTE an?',
+            'Erster Schritt: die Summe je AuftragId aus Positionen.',
+            'Zweiter Schritt: das Zwischenergebnis mit Auftraege verbinden und filtern.',
+            'Die Summenspalte braucht im ersten Schritt einen Namen.',
           ],
-          schwierigkeit: 3,
-          konzepte: ['cte'],
+          schwierigkeit: 4,
+          konzepte: ['cte', 'aggregatfunktion', 'inner-join'],
         },
       ],
     },
@@ -535,6 +561,27 @@ schneller.
 `.trim(),
       aufgaben: [
         {
+          slug: 'a-union-all-zaehlen',
+          art: 'EINFACHAUSWAHL',
+          titel: 'Wie viele Zeilen?',
+          aufgabenstellung:
+            "Wie viele Zeilen liefert `SELECT Stadt FROM Kunden WHERE Stadt = N'Mannheim' UNION ALL " +
+            "SELECT Stadt FROM Kunden WHERE Stadt = N'Mannheim'`?",
+          nutzlast: {
+            optionen: ['6', '3', '1', '2'],
+            richtig: 0,
+            aufloesung:
+              'Jeder Teil liefert drei Zeilen. UNION ALL stellt sie untereinander, ohne Doppelungen ' +
+              'zu entfernen: sechs Zeilen. Mit UNION bliebe eine.',
+          },
+          hinweise: [
+            'Wie viele Zeilen liefert jeder der beiden Teile für sich?',
+            'Entfernt UNION ALL Doppelungen?',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['mengenoperationen'],
+        },
+        {
           slug: 'a-union-vorhersagen',
           art: 'ERGEBNIS_VORHERSAGEN',
           titel: 'Zweimal Mannheim',
@@ -559,22 +606,26 @@ schneller.
           konzepte: ['mengenoperationen'],
         },
         {
-          slug: 'a-union-all-zaehlen',
+          slug: 'a-union-spaltenzahl',
           art: 'EINFACHAUSWAHL',
-          titel: 'Wie viele Zeilen?',
+          titel: 'Ungleiche Teile',
           aufgabenstellung:
-            "Wie viele Zeilen liefert `SELECT Stadt FROM Kunden WHERE Stadt = N'Mannheim' UNION ALL " +
-            "SELECT Stadt FROM Kunden WHERE Stadt = N'Mannheim'`?",
+            'Was passiert bei `SELECT Name, Stadt FROM Kunden UNION SELECT Name FROM Mitarbeitende`?',
           nutzlast: {
-            optionen: ['6', '3', '1', '2'],
+            optionen: [
+              'Die Abfrage bricht ab, weil beide Teile gleich viele Spalten haben müssen.',
+              'Für Mitarbeitende wird Stadt mit NULL aufgefüllt.',
+              'Nur die Spalte Name wird kombiniert, Stadt fällt weg.',
+              'Die Mitarbeitenden werden weggelassen.',
+            ],
             richtig: 0,
             aufloesung:
-              'Jeder Teil liefert drei Zeilen. UNION ALL stellt sie untereinander, ohne Doppelungen ' +
-              'zu entfernen: sechs Zeilen. Mit UNION bliebe eine.',
+              'UNION verlangt gleich viele Spalten. SQL Server füllt nichts auf und rät nichts – ' +
+              'es meldet Fehler 205. Wer die Spalte braucht, schreibt im zweiten Teil NULL AS Stadt.',
           },
           hinweise: [
-            'Wie viele Zeilen liefert jeder der beiden Teile für sich?',
-            'Entfernt UNION ALL Doppelungen?',
+            'Zähle die Spalten in beiden Teilen.',
+            'Füllt SQL Server fehlende Spalten von sich aus?',
           ],
           schwierigkeit: 2,
           konzepte: ['mengenoperationen'],
@@ -648,31 +699,6 @@ schneller.
           ],
           schwierigkeit: 4,
           konzepte: ['mengenoperationen', 'inner-join'],
-        },
-        {
-          slug: 'a-union-spaltenzahl',
-          art: 'EINFACHAUSWAHL',
-          titel: 'Ungleiche Teile',
-          aufgabenstellung:
-            'Was passiert bei `SELECT Name, Stadt FROM Kunden UNION SELECT Name FROM Mitarbeitende`?',
-          nutzlast: {
-            optionen: [
-              'Die Abfrage bricht ab, weil beide Teile gleich viele Spalten haben müssen.',
-              'Für Mitarbeitende wird Stadt mit NULL aufgefüllt.',
-              'Nur die Spalte Name wird kombiniert, Stadt fällt weg.',
-              'Die Mitarbeitenden werden weggelassen.',
-            ],
-            richtig: 0,
-            aufloesung:
-              'UNION verlangt gleich viele Spalten. SQL Server füllt nichts auf und rät nichts – ' +
-              'es meldet Fehler 205. Wer die Spalte braucht, schreibt im zweiten Teil NULL AS Stadt.',
-          },
-          hinweise: [
-            'Zähle die Spalten in beiden Teilen.',
-            'Füllt SQL Server fehlende Spalten von sich aus?',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['mengenoperationen'],
         },
       ],
     },

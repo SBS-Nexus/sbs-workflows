@@ -519,35 +519,6 @@ Spalte weiterhin \`KundeSeit\`.
           konzepte: ['alias'],
         },
         {
-          slug: 'a-alias-schreiben',
-          art: 'ABFRAGE_SCHREIBEN',
-          titel: 'Eine Liste für den Aushang',
-          aufgabenstellung:
-            'Schreibe eine Abfrage, die aus Mitarbeitende den Namen als „Mitarbeiterin" und das ' +
-            'Gewerk als „Bereich" liefert.',
-          startSql: 'SELECT \nFROM Mitarbeitende;',
-          loesungSql: 'SELECT Name AS Mitarbeiterin, Gewerk AS Bereich FROM Mitarbeitende;',
-          loesungsErklaerung:
-            'Zwei Aliase, ein Komma dazwischen. Beide Namen kommen ohne Leerzeichen aus und ' +
-            'brauchen deshalb keine eckigen Klammern.',
-          erwartetesErgebnis: {
-            spalten: ['Mitarbeiterin', 'Bereich'],
-            zeilen: [
-              ['Katrin Storz', 'Elektro'],
-              ['Tobias Renner', 'Sanitär'],
-              ['Miriam Hoff', 'Elektro'],
-              ['Paul Denk', 'Heizung'],
-            ],
-          },
-          vergleich: { reihenfolgeZaehlt: false, spaltennamenZaehlen: true },
-          hinweise: [
-            'Ein Alias steht hinter der Spalte, mit AS dazwischen.',
-            'Zwei Spalten trennt ein Komma.',
-          ],
-          schwierigkeit: 2,
-          konzepte: ['alias', 'select-grundform'],
-        },
-        {
           slug: 'a-fehler-finden-komma',
           art: 'FEHLER_FINDEN',
           titel: 'Was stimmt hier nicht?',
@@ -580,6 +551,35 @@ Spalte weiterhin \`KundeSeit\`.
           ],
           schwierigkeit: 1,
           konzepte: ['select-grundform', 'alias'],
+        },
+        {
+          slug: 'a-alias-schreiben',
+          art: 'ABFRAGE_SCHREIBEN',
+          titel: 'Eine Liste für den Aushang',
+          aufgabenstellung:
+            'Schreibe eine Abfrage, die aus Mitarbeitende den Namen als „Mitarbeiterin" und das ' +
+            'Gewerk als „Bereich" liefert.',
+          startSql: 'SELECT \nFROM Mitarbeitende;',
+          loesungSql: 'SELECT Name AS Mitarbeiterin, Gewerk AS Bereich FROM Mitarbeitende;',
+          loesungsErklaerung:
+            'Zwei Aliase, ein Komma dazwischen. Beide Namen kommen ohne Leerzeichen aus und ' +
+            'brauchen deshalb keine eckigen Klammern.',
+          erwartetesErgebnis: {
+            spalten: ['Mitarbeiterin', 'Bereich'],
+            zeilen: [
+              ['Katrin Storz', 'Elektro'],
+              ['Tobias Renner', 'Sanitär'],
+              ['Miriam Hoff', 'Elektro'],
+              ['Paul Denk', 'Heizung'],
+            ],
+          },
+          vergleich: { reihenfolgeZaehlt: false, spaltennamenZaehlen: true },
+          hinweise: [
+            'Ein Alias steht hinter der Spalte, mit AS dazwischen.',
+            'Zwei Spalten trennt ein Komma.',
+          ],
+          schwierigkeit: 2,
+          konzepte: ['alias', 'select-grundform'],
         },
       ],
     },

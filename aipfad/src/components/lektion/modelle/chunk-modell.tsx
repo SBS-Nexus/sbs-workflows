@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { cx } from '@/components/ui/primitives';
 import { CHUNK_PAAR, CHUNK_SAETZE, chunkMitPaar, chunkVorschau } from '@/domain/lektion/modelle';
-import { ModellKarte, Regler } from './modell-karte';
+import { ModellKarte, Regler } from '@/components/lernbuehne/modell-karte';
 
 const MARKE: Record<number, string> = {
   [CHUNK_PAAR.regel]: 'Regel',

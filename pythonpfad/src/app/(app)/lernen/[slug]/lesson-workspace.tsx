@@ -6,12 +6,14 @@ import { WorkedExampleRunner } from '@/components/editor/worked-example-runner';
 import { ExercisePanel } from '@/components/exercise/exercise-panel';
 import { useFeedback } from '@/components/feedback/use-feedback';
 import { AufdeckListe } from '@/components/lernbuehne/aufdeck-liste';
+import { KleinesModell } from '@/components/lektion/modelle/kleines-modell';
 import { BuehnenKopf } from '@/components/lernbuehne/buehnen-kopf';
 import { SchrittLeiste, schrittKlick } from '@/components/lernbuehne/schritt-leiste';
 import { Icon } from '@/components/ui/icon';
 import { ModulZeichen } from '@/components/ui/modul-zeichen';
 import { Button, ButtonLink, Callout, CardLink, CodeBlock } from '@/components/ui/primitives';
 import { moduleTheme, themeStyle } from '@/domain/design/module-theme';
+import { modellVonLektion } from '@/domain/lektion/modelle';
 import { anfangsSchritt } from '@/domain/lesson/resume-step';
 import { lernSchritte, leseSchritt } from '@/lib/learning-stage';
 import {
@@ -237,8 +239,9 @@ export function LessonWorkspace({ lesson }: { lesson: LessonView }): React.React
   );
 }
 
-/** Erst die Frage aus dem Alltag, dann das Bild dazu. */
+/** Erst die Frage aus dem Alltag, dann das Bild dazu, dann etwas zum Drehen. */
 function Idee({ lesson }: { lesson: LessonView }): React.ReactElement {
+  const modell = modellVonLektion(lesson.slug);
   return (
     <div className="space-y-8">
       <section aria-labelledby="alltag">
@@ -255,6 +258,8 @@ function Idee({ lesson }: { lesson: LessonView }): React.ReactElement {
         </h2>
         <p className="mt-2 leading-relaxed">{lesson.mentalModel}</p>
       </section>
+
+      {modell ? <KleinesModell name={modell} /> : null}
     </div>
   );
 }
